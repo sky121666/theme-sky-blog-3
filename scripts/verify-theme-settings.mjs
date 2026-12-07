@@ -2,109 +2,37 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { pathToFileURL } from 'node:url';
-
 const root = process.cwd();
-const core = await import(pathToFileURL(
-  path.join(root, 'src/shell/desktop-shell/runtime/desktop/theme-settings-core.js')
-).href);
-
+const core = await import(pathToFileURL(path.join(root, 'src/shell/desktop-shell/runtime/desktop/theme-settings-core.js')).href);
 function assert(condition, message) {
   if (!condition) {
     throw new Error(message);
   }
 }
-
-function read(relativePath) {
-  return fs.readFileSync(path.join(root, relativePath), 'utf8');
-}
-
+function read(relativePath) { return fs.readFileSync(path.join(root, relativePath), 'utf8'); }
 const sourceConfig = {
   header: {
-    logo: {
-      title: 'Sky Desktop'
-    },
-    theme: {
-      enable_frontend_setting: false,
-      default_mode: 'dark'
-    },
-    actions: {
-      search_enabled: false,
-      auth_enabled: true,
-      mobile_menu_enabled: false
-    },
-    time: {
+    logo: { title: 'Sky Desktop' }, theme: { enable_frontend_setting: false, default_mode: 'dark' }, actions: { search_enabled: false, auth_enabled: true, mobile_menu_enabled: false }, time: {
       enabled: true,
-      desktop_preset: 'date-time',
-      mobile_preset: 'time-only',
-      hour_cycle: 24
-    },
-    auth: {
-      login_label: '账户'
-    },
-    dropdown: {
-      light_bg: 'rgba(80, 82, 88, 0.64)',
-      dark_bg: '#222326'
-    }
-  },
-  desktop: {
+      desktop_preset: 'date-time', mobile_preset: 'time-only', hour_cycle: 24
+    }, auth: { login_label: '账户' }, dropdown: { light_bg: 'rgba(80, 82, 88, 0.64)', dark_bg: '#222326' }
+  }, desktop: {
     appearance: {
-      mode: 'preset',
-      preset: 'green',
+      mode: 'preset', preset: 'green',
       accent_color: '#123456'
-    },
-    background: {
-      mode: 'preset',
-      preset: 'deep-sea',
-      solid_color: '#112233',
+    }, background: {
+      mode: 'preset', preset: 'deep-sea', solid_color: '#112233',
       image_url: 'https://example.com/wallpaper.webp'
-    },
-    icons: {
-      posts: ['post-a']
-    }
-  },
-  dock: {
-    appearance: {
-      show_labels: 'true',
-      magnification: true,
-      icon_size: '46',
-      icon_gap: '12',
-      dock_padding: '10',
-      magnification_scale: '1.4',
-      glass_blur: '100',
-      glass_opacity: '10'
-    }
-  },
-  widgets: {
+    }, icons: { posts: ['post-a'] }
+  }, dock: { appearance: { show_labels: 'true', magnification: true, icon_size: '46', icon_gap: '12', dock_padding: '10', magnification_scale: '1.4', glass_blur: '100', glass_opacity: '10' } }, widgets: {
     behavior: {
-      enabled: true,
-      hide_on_mobile: false,
-      edit_enabled: true,
+      enabled: true, hide_on_mobile: false, edit_enabled: true,
       fallback_cover: 'https://example.com/fallback.webp',
       grid_columns: 16
-    },
-    modules: {
-      weather: {
-        city_name: '张家港',
-        refresh_minutes: '30',
-        mode: 'city'
-      },
-      latest_posts: {
-        limit: 5
-      }
-    }
-  },
-  sidebar: {
-    notification_center: {
-      title: '消息中心',
-      guest_title: '桌面组件',
-      default_open: true
-    }
-  },
-  developer: {
-    debug_mode: true
-  }
+    }, modules: { weather: { city_name: '张家港', refresh_minutes: '30', mode: 'city' }, latest_posts: { limit: 5 } }
+  }, sidebar: { notification_center: { title: '消息中心', guest_title: '桌面组件', default_open: true } },
+  developer: { debug_mode: true }
 };
-
 const draft = core.buildThemeSettingsDraft(sourceConfig);
 assert(draft.header.logo.title === 'Sky Desktop', '应读取 header.logo.title');
 assert(draft.header.theme.default_mode === 'dark', '应读取 header.theme.default_mode');
@@ -125,7 +53,6 @@ assert(draft.sidebar.notification_center.title === '消息中心', '应读取通
 assert(draft.sidebar.notification_center.default_open === true, '应读取通知中心默认展开状态');
 const clearedTitleDraft = core.updateThemeSettingsDraft(draft, 'header.logo.title', '');
 assert(clearedTitleDraft.header.logo.title === '', '应用名称必须允许清空并回退站点标题');
-
 let updatedDraft = core.updateThemeSettingsDraft(draft, 'dock.appearance.icon_size', 64);
 updatedDraft = core.updateThemeSettingsDraft(updatedDraft, 'widgets.modules.weather.city_name', ' 杭州 ');
 updatedDraft = core.updateThemeSettingsDraft(updatedDraft, 'desktop.background.solid_color', '#abcdef');
@@ -140,25 +67,16 @@ assert(updatedDraft.header.logo.title === ' 5ee 桌面 ', '编辑期间应保留
 assert(updatedDraft.header.time.hour_cycle === 12, '小时制应规范化为数字');
 assert(updatedDraft.header.dropdown.light_bg === 'rgba(20, 30, 40, 0.5)', '应规范化菜单背景颜色');
 assert(updatedDraft.sidebar.notification_center.guest_title === '访客组件', '应更新访客通知标题');
-
 let rejected = false;
 try {
   core.updateThemeSettingsDraft(updatedDraft, 'developer.unsupported_setting', false);
-} catch (_error) {
+}
+catch (_error) {
   rejected = true;
 }
 assert(rejected, '不得更新白名单之外的主题字段');
-
-const merged = core.applyThemeSettingsDraftToConfig(sourceConfig, updatedDraft, [
-  'dock.appearance.icon_size',
-  'widgets.modules.weather.city_name',
-  'desktop.background.solid_color',
-  'header.logo.title',
-  'header.time.hour_cycle',
-  'header.dropdown.light_bg',
-  'sidebar.notification_center.guest_title',
-  'developer.debug_mode'
-]);
+const merged = core.applyThemeSettingsDraftToConfig(sourceConfig, updatedDraft, ['dock.appearance.icon_size', 'widgets.modules.weather.city_name', 'desktop.background.solid_color', 'header.logo.title',
+  'header.time.hour_cycle', 'header.dropdown.light_bg', 'sidebar.notification_center.guest_title', 'developer.debug_mode']);
 assert(merged.dock.appearance.icon_size === 64, '应合并 Dock 修改');
 assert(merged.widgets.modules.weather.city_name === ' 杭州 ', '应保留草稿中的天气城市修改');
 assert(merged.desktop.background.solid_color === '#ABCDEF', '应合并背景颜色修改');
@@ -172,60 +90,33 @@ assert(merged.desktop.icons.posts[0] === 'post-a', '不得覆盖桌面内容选�
 assert(merged.widgets.behavior.grid_columns === 16, '不得覆盖小组件高级字段');
 assert(merged.widgets.modules.latest_posts.limit === 5, '不得覆盖其他小组件模块');
 assert(sourceConfig.dock.appearance.icon_size === '46', '合并过程不得修改原配置对象');
-
 const wrappedConfig = {
-  spec: {
-    value: sourceConfig
-  },
-  metadata: {
-    name: 'theme-sky-blog-3'
-  }
+  spec: { value: sourceConfig }, metadata: { name: 'theme-sky-blog-3' }
 };
-const wrappedMerged = core.applyThemeSettingsDraftToConfig(wrappedConfig, updatedDraft, [
-  'dock.appearance.icon_size'
-]);
+const wrappedMerged = core.applyThemeSettingsDraftToConfig(wrappedConfig, updatedDraft, ['dock.appearance.icon_size']);
 assert(wrappedMerged.spec.value.dock.appearance.icon_size === 64, '应兼容 spec.value 配置外壳');
 assert(wrappedMerged.metadata.name === 'theme-sky-blog-3', '不得破坏配置外壳元数据');
-
 const savedBaseline = core.buildThemeSettingsDraft(merged);
 let editedDuringSave = core.updateThemeSettingsDraft(savedBaseline, 'dock.appearance.icon_size', 48);
 editedDuringSave = core.updateThemeSettingsDraft(editedDuringSave, 'header.logo.title', '保存期间的新标题');
-const rebasedAfterSave = core.rebaseThemeSettingsDraftAfterSave(
-  savedBaseline,
-  editedDuringSave,
-  ['dock.appearance.icon_size', 'header.logo.title']
-);
-assert(
-  JSON.stringify(rebasedAfterSave.dirtyPaths.sort())
-    === JSON.stringify(['dock.appearance.icon_size', 'header.logo.title'].sort()),
-  '保存期间产生的新修改必须继续保持 dirty'
-);
+const rebasedAfterSave = core.rebaseThemeSettingsDraftAfterSave(savedBaseline, editedDuringSave, ['dock.appearance.icon_size', 'header.logo.title']);
+assert(JSON.stringify(rebasedAfterSave.dirtyPaths.sort())
+  === JSON.stringify(['dock.appearance.icon_size', 'header.logo.title'].sort()), '保存期间产生的新修改必须继续保持 dirty');
 assert(rebasedAfterSave.draft.dock.appearance.icon_size === 48, '同一路径保存后的再次修改不得丢失');
 assert(rebasedAfterSave.draft.header.logo.title === '保存期间的新标题', '保存期间新增路径必须保留');
-const cleanRebase = core.rebaseThemeSettingsDraftAfterSave(
-  savedBaseline,
-  savedBaseline,
-  ['dock.appearance.icon_size']
-);
+const cleanRebase = core.rebaseThemeSettingsDraftAfterSave(savedBaseline, savedBaseline, ['dock.appearance.icon_size']);
 assert(cleanRebase.dirtyPaths.length === 0, '与新基线一致的值不得残留 dirty 状态');
-
-const layoutTemplate = read('templates/modules/shell/layout.html');
+import { readModularShellSource } from './lib/shell-template-source.mjs';
+const layoutTemplate = readModularShellSource(root);
 const headerTemplate = read('templates/modules/shell/header.html');
 const settingsTemplate = read('templates/modules/shell/theme-settings.html') + fs.readdirSync(path.join(root, 'templates/modules/shell/settings')).filter((name) => name.endsWith('.html')).map((name) => read(`templates/modules/shell/settings/${name}`)).join('\n');
 const settingsRuntime = read('src/shell/desktop-shell/runtime/desktop/theme-settings.js') + read('src/shell/desktop-shell/runtime/desktop/settings-model/preview.js');
-const probeAccessSource = settingsRuntime.slice(
-  settingsRuntime.indexOf('    async probeAccess() {'),
-  settingsRuntime.indexOf('    async requestOpen() {')
-);
+const probeAccessSource = settingsRuntime.slice(settingsRuntime.indexOf('    async probeAccess() {'), settingsRuntime.indexOf('    async requestOpen() {'));
 assert(probeAccessSource.includes('this.setEntryFeedback('), '必须从真实设置 Store 提取权限错误反馈');
 const probeAccess = vm.runInNewContext(`({ ${probeAccessSource} })`).probeAccess;
-for (const [error, expectedFeedback] of [
-  [new DOMException('cancelled', 'AbortError'), '主题设置暂时无法连接，请稍后重试。'],
-  [Object.assign(new Error('配置模块加载失败，请刷新重试。'), { code: 'module-load-failed' }), '配置模块加载失败，请刷新重试。']
-]) {
+for (const [error, expectedFeedback] of [[new DOMException('cancelled', 'AbortError'), '主题设置暂时无法连接，请稍后重试。'], [Object.assign(new Error('配置模块加载失败，请刷新重试。'), { code: 'module-load-failed' }), '配置模块加载失败，请刷新重试。']]) {
   let feedback = '';
-  const state = { authenticated: true, endpoint: '/fixture', loading: false,
-    fetchConfig: async () => { throw error; }, setEntryFeedback: (message) => { feedback = message; } };
+  const state = { authenticated: true, endpoint: '/fixture', loading: false, fetchConfig: async () => { throw error; }, setEntryFeedback: (message) => { feedback = message; } };
   assert(await probeAccess.call(state) === false, '读取配置失败必须返回 false');
   assert(feedback === expectedFeedback, '异常代码不论数字或字符串都必须显示正确的设置反馈');
   assert(state.loading === false, '读取失败后必须退出 loading 状态');
@@ -238,8 +129,7 @@ const windowManagerRuntime = read('src/shell/desktop-shell/runtime/desktop/windo
 const dockRuntime = read('src/shell/desktop-shell/runtime/desktop/dock-runtime.js') + read('src/shell/desktop-shell/runtime/desktop/dock-geometry.js');
 const authStyles = read('src/entries/auth.css');
 const shellRuntime = read('src/shell/desktop-shell/runtime/desktop/shell.js');
-
-assert(layoutTemplate.includes('modules/shell/theme-settings :: window('), 'Shell 必须挂载系统设置窗口');
+assert(layoutTemplate.includes('modules/shell/theme-settings :: host(') || layoutTemplate.includes('modules/shell/theme-settings :: window('), 'Shell 必须挂载系统设置窗口或懒加载宿主槽位');
 assert(layoutTemplate.includes('api.console.halo.run/v1alpha1/themes/{name}/json-config'), '必须使用 Halo 官方主题配置接口');
 assert(headerTemplate.includes('menubar-control-center-btn'), '菜单栏右侧必须提供控制中心入口');
 assert(headerTemplate.includes('$store.themeSettings.requestOpen()'), '控制中心按钮必须连接系统设置入口');
@@ -320,5 +210,4 @@ assert(dockRuntime.includes('tooltip.hidden = !settings.showLabels'), 'Dock 引�
 assert(dockStyles.includes('blur(var(--dock-blur'), '真实 Dock 必须使用可调玻璃模糊参数');
 assert(dockStyles.includes('var(--dock-opacity'), '真实 Dock 必须使用可调玻璃透明度参数');
 assert(shellRuntime.includes('registerThemeSettings(Alpine)'), '系统设置 Store 必须在 Alpine 启动前注册');
-
 console.log('前端主题设置契约验证通过');

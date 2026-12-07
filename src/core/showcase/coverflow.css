@@ -1,0 +1,4 @@
+[data-coverflow-stage] [data-coverflow-item] {
+  transition: transform 320ms var(--ease-out-strong), opacity 240ms var(--ease-out);
+  transform-style: preserve-3d;
+}

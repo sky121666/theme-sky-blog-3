@@ -1,4 +1,3 @@
-/** SearchWidget 的模态框与表单可能位于两个独立的 Shadow DOM。 */
 const SEARCH_STYLE_OBSERVER_TIMEOUT_MS = 2000;
 const SEARCH_STYLE_RETRY_MS = 50;
 let searchStyleObserver = null;
@@ -6,66 +5,67 @@ let searchStyleObserverTimer = null;
 let searchStyleRetryTimer = null;
 const keyboardRoots = new WeakSet();
 const navigationForms = new WeakSet();
-// Audited SearchWidget 1.8.0: the method only records history and assigns
-// location.href. Do not replace a future implementation with other behavior.
 const SEARCH_OPEN_METHOD = /^handleOpenLink\(([$\w]+)\)\{let([$\w]+)=[$\w]+\(\[\1,\.\.\.this\.historyHits\],[`'"]id[`'"]\)\.slice\(0,50\);localStorage\.setItem\([$\w]+,JSON\.stringify\(\2\)\),this\.historyHits=\2,window\.location\.href=\1\.permalink\}$/;
-
 function bindSearchNavigation(modal, form) {
   if (!form || navigationForms.has(form) || typeof modal.close !== 'function'
     || typeof form.handleOpenLink !== 'function' || !Array.isArray(form.historyHits)
-    || !SEARCH_OPEN_METHOD.test(Function.prototype.toString.call(form.handleOpenLink).replace(/\s+/g, ''))) return;
+    || !SEARCH_OPEN_METHOD.test(Function.prototype.toString.call(form.handleOpenLink).replace(/\s+/g, '')))
+    return;
   navigationForms.add(form);
   const original = form.handleOpenLink;
   let pending = false;
-  // The official Enter handler opens the hit but does not cancel the key's
-  // default action. Closing now restores focus to the search trigger; without
-  // this guard the same Enter clicks that button and opens the modal again.
   form.addEventListener('keydown', (event) => {
     if (event.key === 'Enter' && event.composedPath()[0]?.matches?.('input')) {
       event.preventDefault();
     }
   }, { capture: true });
   form.handleOpenLink = function(hit) {
-    if (pending) return;
+    if (pending)
+      return;
     let url;
-    try { url = new URL(hit.permalink, window.location.href); } catch { return original.call(this, hit); }
-    if (typeof window.pjax?.loadUrl !== 'function' || !['http:', 'https:'].includes(url.protocol)
+    try {
+      url = new URL(hit.permalink, window.location.href);
+    }
+    catch {
+      return original.call(this, hit);
+    }
+    const navigateFn = window.__SKY_NAVIGATE__;
+    if (typeof navigateFn !== 'function' || !['http:', 'https:'].includes(url.protocol)
       || url.origin !== window.location.origin || url.username || url.password
       || (url.pathname === window.location.pathname && url.search === window.location.search && url.hash)) {
       return original.call(this, hit);
     }
-    // The shared coordinator owns draft confirmation, errors and native
-    // handoffs. A veto must keep this search and its result list available.
-    let accepted = false;
-    const onAccepted = ({ detail }) => { if (detail?.url === url.href) accepted = true; };
-    document.addEventListener('theme:navigation-accepted', onAccepted);
-    let completion;
-    try { completion = window.pjax.loadUrl(url.href, { triggerElement: form }); }
-    finally { document.removeEventListener('theme:navigation-accepted', onAccepted); }
-    if (accepted) {
+    pending = true;
+    const onVisitStart = ({ detail }) => {
+      if (detail?.toUrl !== url.href)
+        return;
+      document.removeEventListener('sky:visit:start', onVisitStart);
       const seen = new Set();
       const history = [hit, ...this.historyHits].filter(item => {
-        if (seen.has(item.id)) return false;
-        seen.add(item.id);
-        return true;
+        if (seen.has(item.id))
+          return false; seen.add(item.id); return true;
       }).slice(0, 50);
       this.historyHits = history;
-      try { window.localStorage.setItem('halo:search-widgets:history:hits', JSON.stringify(history)); }
-      catch (error) { console.warn('[theme] Search history could not be saved', error); }
+      try {
+        window.localStorage.setItem('halo:search-widgets:history:hits', JSON.stringify(history));
+      }
+      catch (error) {
+        console.warn('[theme] Search history could not be saved', error);
+      }
       modal.close();
-    }
-    pending = accepted;
-    return Promise.resolve(completion).catch(error => {
+    };
+    document.addEventListener('sky:visit:start', onVisitStart);
+    return Promise.resolve(navigateFn(url.href, { sourceEl: form })).catch(error => {
       console.warn('[theme] Search navigation failed', error);
       return false;
-    }).finally(() => { pending = false; });
+    }).finally(() => { document.removeEventListener('sky:visit:start', onVisitStart); pending = false; });
   };
 }
-
 function searchControls(root) {
   const controls = [];
   for (const node of root.children) {
-    if (node.inert || node.hidden) continue;
+    if (node.inert || node.hidden)
+      continue;
     if (node.matches('button, input, select, textarea, a[href], [tabindex]')
       && !node.matches(':disabled') && node.tabIndex >= 0
       && node.getClientRects().length && getComputedStyle(node).visibility === 'visible') {
@@ -75,32 +75,29 @@ function searchControls(root) {
   }
   return controls;
 }
-
 function bindSearchKeyboard(root) {
-  if (keyboardRoots.has(root)) return;
+  if (keyboardRoots.has(root))
+    return;
   keyboardRoots.add(root);
-  // Stay inside this modal's event path; Escape and all outside input remain official.
   root.addEventListener('keydown', (event) => {
-    if (event.key !== 'Tab' || event.defaultPrevented) return;
+    if (event.key !== 'Tab' || event.defaultPrevented)
+      return;
     const controls = searchControls(root);
-    if (!controls.length) return;
+    if (!controls.length)
+      return;
     const first = controls[0];
     const last = controls.at(-1);
     const active = event.composedPath().find((node) => controls.includes(node));
-    if (active && active !== (event.shiftKey ? first : last)) return;
+    if (active && active !== (event.shiftKey ? first : last))
+      return;
     event.preventDefault();
     (event.shiftKey ? last : first).focus({ preventScroll: true });
   });
 }
-
 function appendStyle(root, id, css) {
-  if (root.getElementById(id)) return;
-  const style = document.createElement('style');
-  style.id = id;
-  style.textContent = css;
-  root.appendChild(style);
+  if (root.getElementById(id))
+    return; const style = document.createElement('style'); style.id = id; style.textContent = css; root.appendChild(style);
 }
-
 function searchFormStyles(scope) {
   return `
     ${scope} > div:first-of-type,
@@ -169,10 +166,10 @@ function searchFormStyles(scope) {
     }
   `;
 }
-
 function injectSearchModalStyles(modalEl) {
   const root = modalEl?.shadowRoot;
-  if (!root) return false;
+  if (!root)
+    return false;
   bindSearchKeyboard(root);
   appendStyle(root, 'mac-search-style', `
     :host {
@@ -221,18 +218,18 @@ function injectSearchModalStyles(modalEl) {
   `);
   const nestedForm = root.querySelector('search-form');
   if (nestedForm) {
-    if (!nestedForm.shadowRoot) return false;
+    if (!nestedForm.shadowRoot)
+      return false;
     bindSearchNavigation(modalEl, nestedForm);
     appendStyle(nestedForm.shadowRoot, 'mac-search-form-style', searchFormStyles(':host'));
     return true;
   }
-  // Keep the earlier plugin's single-shadow-root layout supported.
-  if (!root.querySelector('form')) return false;
+  if (!root.querySelector('form'))
+    return false;
   bindSearchNavigation(modalEl, modalEl);
   appendStyle(root, 'mac-search-form-style', searchFormStyles('.modal__content'));
   return true;
 }
-
 function stopSearchWidgetObserver() {
   searchStyleObserver?.disconnect();
   searchStyleObserver = null;
@@ -240,17 +237,15 @@ function stopSearchWidgetObserver() {
     window.clearTimeout(searchStyleRetryTimer);
     searchStyleRetryTimer = null;
   }
-
   if (searchStyleObserverTimer !== null) {
     window.clearTimeout(searchStyleObserverTimer);
     searchStyleObserverTimer = null;
   }
 }
-
 function scanSearchWidgetStyles() {
   const modals = Array.from(document.querySelectorAll('search-modal'));
-  if (!modals.length) return false;
-
+  if (!modals.length)
+    return false;
   let allStyled = true;
   modals.forEach((modal) => {
     if (!injectSearchModalStyles(modal)) {
@@ -262,7 +257,6 @@ function scanSearchWidgetStyles() {
   }
   return allStyled;
 }
-
 export function openSearchWidget(options) {
   if (typeof window.SearchWidget?.open === 'function') {
     observeSearchWidget();
@@ -276,29 +270,18 @@ export function openSearchWidget(options) {
   }
   return false;
 }
-
 export function observeSearchWidget() {
-  if (scanSearchWidgetStyles()) return;
-  if (searchStyleObserver) return;
-
-  searchStyleObserver = new MutationObserver(() => {
-    scanSearchWidgetStyles();
-  });
-
-  searchStyleObserver.observe(document.documentElement, {
-    childList: true,
-    subtree: true
-  });
-
-  searchStyleObserverTimer = window.setTimeout(() => {
-    stopSearchWidgetObserver();
-  }, SEARCH_STYLE_OBSERVER_TIMEOUT_MS);
-
-  // attachShadow is not observable from the outer document. Retry only during
-  // the existing two-second opening window, never for the lifetime of the page.
+  if (scanSearchWidgetStyles())
+    return;
+  if (searchStyleObserver)
+    return;
+  searchStyleObserver = new MutationObserver(() => { scanSearchWidgetStyles(); });
+  searchStyleObserver.observe(document.documentElement, { childList: true, subtree: true });
+  searchStyleObserverTimer = window.setTimeout(() => { stopSearchWidgetObserver(); }, SEARCH_STYLE_OBSERVER_TIMEOUT_MS);
   const retry = () => {
     searchStyleRetryTimer = null;
-    if (!searchStyleObserver || scanSearchWidgetStyles()) return;
+    if (!searchStyleObserver || scanSearchWidgetStyles())
+      return;
     searchStyleRetryTimer = window.setTimeout(retry, SEARCH_STYLE_RETRY_MS);
   };
   searchStyleRetryTimer = window.setTimeout(retry, SEARCH_STYLE_RETRY_MS);

@@ -1,4 +1,3 @@
-/* ---------- 顶部菜单栏 (MenuBar) ---------- */
 .menubar {
   position: fixed;
   top: 0;
@@ -44,8 +43,7 @@
   background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.055), transparent);
 }
 
-.menubar-left,
-.menubar-right {
+.menubar-left, .menubar-right {
   position: relative;
   z-index: 1;
   display: flex;
@@ -86,9 +84,7 @@ button.menubar-mobile-trigger {
   box-shadow: none;
 }
 
-.menubar-item,
-.menubar-icon-btn,
-.menubar-auth-btn {
+.menubar-item, .menubar-icon-btn, .menubar-auth-btn {
   color: var(--shell-text-primary);
   text-decoration: none;
 }
@@ -152,14 +148,7 @@ button.menubar-mobile-trigger {
   opacity: 0.72;
 }
 
-.menubar-icon-btn svg,
-.menubar-icon-btn [class*="icon-["],
-.menubar-theme-btn svg,
-.menubar-theme-btn [class*="icon-["],
-.menubar-search-btn svg,
-.menubar-search-btn [class*="icon-["],
-.menubar-mobile-trigger svg,
-.menubar-mobile-trigger [class*="icon-["] {
+.menubar-icon-btn svg, .menubar-icon-btn [class*="icon-["], .menubar-theme-btn svg, .menubar-theme-btn [class*="icon-["], .menubar-search-btn svg, .menubar-search-btn [class*="icon-["], .menubar-mobile-trigger svg, .menubar-mobile-trigger [class*="icon-["] {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -182,16 +171,13 @@ button.menubar-mobile-trigger {
   width: 16px;
   height: 16px;
   flex: 0 0 16px;
-  /* Align the graphic optically with the label without moving its hit area. */
   transform: translateY(-1px);
 }
 
-.menubar-brand-glyph > svg,
-.menubar-brand-glyph svg {
+.menubar-brand-glyph > svg, .menubar-brand-glyph svg {
   display: block;
   width: 100%;
   height: 100%;
-  /* Override the 14px flex basis inherited from generic menubar icons. */
   flex: none;
 }
 
@@ -227,8 +213,7 @@ button.menubar-mobile-trigger {
   border-radius: 5px;
 }
 
-.menubar-auth-btn--icon svg,
-.menubar-auth-btn--icon [class*="icon-["] {
+.menubar-auth-btn--icon svg, .menubar-auth-btn--icon [class*="icon-["] {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -276,7 +261,6 @@ button.menubar-mobile-trigger {
   color: #e5e7eb;
 }
 
-/* ---------- 桌面端 Submenu ---------- */
 .menubar-dropdown {
   position: absolute;
   top: calc(100% + 1px);
@@ -292,21 +276,16 @@ button.menubar-mobile-trigger {
   border: 0.5px solid rgba(255, 255, 255, 0.10) !important;
   -webkit-backdrop-filter: blur(22px) saturate(125%) !important;
   backdrop-filter: blur(22px) saturate(125%) !important;
-  box-shadow:
-    0 8px 20px rgba(0, 0, 0, 0.18),
-    inset 0 1px 0 rgba(255, 255, 255, 0.035);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.035);
 }
 
 .dark .menubar-dropdown {
   background-color: var(--mac-header-dropdown-dark-bg, rgba(58, 62, 70, 0.72)) !important;
   background-image: none !important;
   border-color: rgba(255, 255, 255, 0.08) !important;
-  box-shadow:
-    0 9px 22px rgba(0, 0, 0, 0.24),
-    inset 0 1px 0 rgba(255, 255, 255, 0.026);
+  box-shadow: 0 9px 22px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.026);
 }
 
-/* ── submenu item 三列 grid ── */
 .menubar-dropdown-item {
   display: grid;
   grid-template-columns: 16px minmax(0, 1fr) 12px;
@@ -326,7 +305,6 @@ button.menubar-mobile-trigger {
   transition: background-color 0.06s ease, box-shadow 0.06s ease;
 }
 
-/* ── leading 列 ── */
 .menubar-dropdown-leading {
   display: flex;
   align-items: center;
@@ -351,8 +329,7 @@ button.menubar-mobile-trigger {
   opacity: 0.78;
 }
 
-.menubar-dropdown-icon-svg > svg,
-.menubar-dropdown-icon-svg svg {
+.menubar-dropdown-icon-svg > svg, .menubar-dropdown-icon-svg svg {
   width: 100%;
   height: 100%;
 }
@@ -362,14 +339,12 @@ button.menubar-mobile-trigger {
   height: 100%;
 }
 
-/* ── label 列 ── */
 .menubar-dropdown-label {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-/* ── trailing 列 ── */
 .menubar-dropdown-trailing {
   display: flex;
   align-items: center;
@@ -377,14 +352,12 @@ button.menubar-mobile-trigger {
   width: 12px;
 }
 
-.menubar-dropdown-trailing svg,
-.menubar-dropdown-trailing span {
+.menubar-dropdown-trailing svg, .menubar-dropdown-trailing span {
   width: 10px;
   height: 10px;
   opacity: 0.5;
 }
 
-/* ── hover / focus / active ── */
 .menubar-dropdown-item:hover {
   color: #ffffff;
   text-shadow: none;
@@ -401,13 +374,11 @@ button.menubar-mobile-trigger {
   --menu-text-outline: var(--mac-header-dropdown-dark-outline, transparent);
 }
 
-.dark .menubar-dropdown-item:hover,
-.dark .menubar-dropdown-item:focus-visible {
+.dark .menubar-dropdown-item:hover, .dark .menubar-dropdown-item:focus-visible {
   color: #ffffff;
 }
 
-.menubar-dropdown-item:hover .menubar-dropdown-trailing svg,
-.menubar-dropdown-item:hover .menubar-dropdown-trailing span {
+.menubar-dropdown-item:hover .menubar-dropdown-trailing svg, .menubar-dropdown-item:hover .menubar-dropdown-trailing span {
   opacity: 0.82;
 }
 
@@ -420,14 +391,12 @@ button.menubar-mobile-trigger {
   outline-offset: -1px;
 }
 
-/* ── separator ── */
 .menubar-dropdown-separator {
   height: 1px;
   margin: 4px 8px 4px 30px;
   background: rgba(255, 255, 255, 0.08);
 }
 
-/* ---------- 手机端 Header ---------- */
 .menubar-mobile-dropdown {
   position: fixed;
   top: 36px;
@@ -440,9 +409,7 @@ button.menubar-mobile-trigger {
   border: 0.5px solid rgba(255, 255, 255, 0.10) !important;
   -webkit-backdrop-filter: blur(22px) saturate(125%) !important;
   backdrop-filter: blur(22px) saturate(125%) !important;
-  box-shadow:
-    0 10px 22px rgba(0, 0, 0, 0.20),
-    inset 0 1px 0 rgba(255, 255, 255, 0.035);
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.20), inset 0 1px 0 rgba(255, 255, 255, 0.035);
 }
 
 .dark .menubar-mobile-dropdown {
@@ -497,10 +464,7 @@ button.menubar-mobile-trigger {
   opacity: 0.9;
 }
 
-.menubar-mobile-item-icon > svg,
-.menubar-mobile-item-icon svg,
-.menubar-mobile-item-icon>span,
-.menubar-mobile-item-icon > img {
+.menubar-mobile-item-icon > svg, .menubar-mobile-item-icon svg, .menubar-mobile-item-icon>span, .menubar-mobile-item-icon > img {
   display: block;
   width: 100%;
   height: 100%;
@@ -546,11 +510,9 @@ button.menubar-mobile-trigger {
     height: 44px;
     padding: 0 10px;
   }
-
   .menubar-left {
     gap: 4px;
   }
-
   .menubar-app-name {
     max-width: 120px;
     padding: 0 6px;
@@ -558,27 +520,19 @@ button.menubar-mobile-trigger {
     text-overflow: ellipsis;
     font-size: 12.5px;
   }
-
-  .menubar-nav,
-  .menubar-item--desktop,
-  .menubar-dropdown {
+  .menubar-nav, .menubar-item--desktop, .menubar-dropdown {
     display: none !important;
   }
-
   button.menubar-mobile-trigger {
     display: inline-flex;
   }
-
   .menubar-right {
     gap: 4px;
   }
-
-  .menubar-icon-btn,
-  .menubar-auth-btn--icon {
+  .menubar-icon-btn, .menubar-auth-btn--icon {
     width: 36px;
     height: 36px;
   }
-
   .menubar-time {
     min-width: 0;
     max-width: 68px;
@@ -586,8 +540,20 @@ button.menubar-mobile-trigger {
     padding: 0 0 0 6px;
     font-size: 12px;
   }
-
   .menubar-mobile-dropdown {
     top: 48px;
   }
+}
+
+#notification-center-panel[x-cloak], .notification-center-backdrop[x-cloak] {
+  display: none !important;
+}
+
+#notification-center-panel:not(.is-open) {
+  position: fixed;
+  top: 0;
+  right: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translate3d(105%, 0, 0);
 }

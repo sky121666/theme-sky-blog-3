@@ -6,10 +6,9 @@
     <h1 class="sr-only">瞬间</h1>
     <script type="application/json" data-app-props="moments">{"version":1,"appId":"moments","data":{"scene":"feed"}}</script>
     <div class="moments-feed-shell">
-
       <!-- 封面区 -->
       <div class="moments-cover-wrapper"
-           th:with="coverImage=${theme.config.moments?.cover?.image_url}"
+           th:with="momentsConf=${theme.config.plugins?.moments != null ? theme.config.plugins.moments : theme.config.moments},coverImage=${momentsConf?.cover?.image_url}"
            th:classappend="${coverImage == null or #strings.isEmpty(coverImage)} ? 'moments-cover-wrapper--empty'">
         <div class="moments-cover">
           <img class="moments-cover-img"
@@ -28,10 +27,10 @@
         <div class="moments-cover-user">
           <div class="moments-cover-identity">
             <span class="moments-cover-name"
-                  th:text="${!#strings.isEmpty(theme.config.moments?.profile?.display_name) ? theme.config.moments.profile.display_name : site.title}"></span>
+                  th:text="${!#strings.isEmpty(momentsConf?.profile?.display_name) ? momentsConf.profile.display_name : site.title}"></span>
             <span class="moments-cover-subtitle"
-                  th:if="${!#strings.isEmpty(theme.config.moments?.profile?.subtitle) or !#strings.isEmpty(site.subtitle)}"
-                  th:text="${!#strings.isEmpty(theme.config.moments?.profile?.subtitle) ? theme.config.moments.profile.subtitle : site.subtitle}"></span>
+                  th:if="${!#strings.isEmpty(momentsConf?.profile?.subtitle) or !#strings.isEmpty(site.subtitle)}"
+                  th:text="${!#strings.isEmpty(momentsConf?.profile?.subtitle) ? momentsConf.profile.subtitle : site.subtitle}"></span>
           </div>
           <img class="moments-cover-avatar"
                th:if="${site.logo != null and !#strings.isEmpty(site.logo)}"
@@ -42,24 +41,22 @@
                alt="" />
           <div class="moments-cover-avatar moments-cover-avatar--placeholder"
                th:if="${site.logo == null or #strings.isEmpty(site.logo)}"
-               th:with="initial=${!#strings.isEmpty(theme.config.moments?.profile?.display_name) ? #strings.substring(theme.config.moments.profile.display_name, 0, 1) : (!#strings.isEmpty(site.title) ? #strings.substring(site.title, 0, 1) : 'M')}"
+               th:with="initial=${!#strings.isEmpty(momentsConf?.profile?.display_name) ? #strings.substring(momentsConf.profile.display_name, 0, 1) : (!#strings.isEmpty(site.title) ? #strings.substring(site.title, 0, 1) : 'M')}"
                th:text="${initial}"></div>
         </div>
       </div>
-
       <!-- 标签区 -->
       <div class="moments-tags" th:if="${tags != null and !#lists.isEmpty(tags)}">
-        <a class="moments-tag pjax-link"
+        <a class="moments-tag"
            th:classappend="${(param.tag == null or #lists.isEmpty(param.tag)) ? 'is-active' : ''}"
            th:href="@{/moments}">全部</a>
         <th:block th:each="tag : ${tags}">
-          <a class="moments-tag pjax-link"
+          <a class="moments-tag"
              th:classappend="${param.tag != null and !#lists.isEmpty(param.tag) and param.tag[0] == tag.name ? 'is-active' : ''}"
              th:href="@{/moments(tag=${tag.name})}"
              th:text="${tag.name}"></a>
         </th:block>
       </div>
-
       <!-- 动态列表 -->
       <div class="moments-feed-region" data-moments-feed-region>
         <th:block th:replace="~{modules/shell/window-frame :: loadingOverlay(contentFragment=~{modules/moments-app/window :: loadingFeedSkeleton})}"></th:block>
@@ -78,11 +75,9 @@
                           data-upvote-count=${upvoteCount},
                           data-comment-count=${officialComments ? commentCount : 0},
                           data-detail-url=${momentDetailUrl}">
-
           <!-- 头像列 -->
           <div class="moment-feed-avatar-col">
-            <a class="moment-feed-avatar-link pjax-link"
-               data-pjax-app="explorer-author"
+            <a class="moment-feed-avatar-link"
                th:if="${!#strings.isEmpty(ownerUrl) and moment.owner != null and !#strings.isEmpty(moment.owner.avatar)}"
                th:href="${ownerUrl}"
                th:title="${moment.owner.displayName != null ? moment.owner.displayName : ownerName}">
@@ -101,22 +96,18 @@
                  fetchpriority="low"
                  alt="" />
           </div>
-
           <!-- 内容列 -->
           <div class="moment-feed-content-col">
-            <a class="moment-feed-nickname pjax-link"
-               data-pjax-app="explorer-author"
+            <a class="moment-feed-nickname"
                th:if="${!#strings.isEmpty(ownerUrl)}"
                th:href="${ownerUrl}"
                th:text="${moment.owner != null and moment.owner.displayName != null ? moment.owner.displayName : ownerName}"></a>
             <span class="moment-feed-nickname"
                   th:if="${#strings.isEmpty(ownerUrl)}"
                   th:text="${moment.owner != null and moment.owner.displayName != null ? moment.owner.displayName : '匿名'}"></span>
-
             <div class="moment-feed-body"
                  th:if="${moment.spec != null and moment.spec.content != null and moment.spec.content.html != null and !#strings.isEmpty(moment.spec.content.html)}"
                  th:utext="${moment.spec.content.html}"></div>
-
             <th:block th:if="${moment.spec != null and moment.spec.content != null and moment.spec.content.medium != null}">
               <div class="moment-feed-gallery"
                    th:if="${!#lists.isEmpty(moment.spec.content.medium)}"
@@ -143,24 +134,21 @@
                   <!-- 视频占位卡 -->
                   <a th:if="${media.type != null and media.type.name() == 'VIDEO'}"
                      th:href="${momentDetailUrl}"
-                     data-pjax-app="moments"
-                     class="moment-feed-video-placeholder moment-feed-media-placeholder pjax-link"
+                     class="moment-feed-video-placeholder moment-feed-media-placeholder"
                      title="点击查看视频">
                     <span class="icon-[lucide--play]" aria-hidden="true"></span>
                     <span class="moment-feed-video-label">视频</span>
                   </a>
                   <a th:if="${media.type != null and media.type.name() == 'AUDIO'}"
                      th:href="${momentDetailUrl}"
-                     data-pjax-app="moments"
-                     class="moment-feed-media-placeholder pjax-link"
+                     class="moment-feed-media-placeholder"
                      title="点击收听音频">
                     <span class="icon-[lucide--music]" aria-hidden="true"></span>
                     <span class="moment-feed-video-label">音频</span>
                   </a>
                   <a th:if="${media.type != null and media.type.name() == 'POST'}"
                      th:href="${momentDetailUrl}"
-                     data-pjax-app="moments"
-                     class="moment-feed-media-placeholder pjax-link"
+                     class="moment-feed-media-placeholder"
                      title="查看关联文章">
                     <span class="icon-[lucide--file-text]" aria-hidden="true"></span>
                     <span class="moment-feed-video-label">关联文章</span>
@@ -168,11 +156,9 @@
                 </th:block>
               </div>
             </th:block>
-
             <div class="moment-feed-footer">
               <div class="moment-feed-meta">
-                <a class="moment-feed-time-link pjax-link"
-                   data-pjax-app="moments"
+                <a class="moment-feed-time-link"
                    th:if="${moment.spec != null and moment.spec.releaseTime != null and !#strings.isEmpty(momentName)}"
                    th:href="${momentDetailUrl}">
                   <time th:text="${#dates.format(moment.spec.releaseTime, 'yyyy年MM月dd日 HH:mm')}"></time>
@@ -198,8 +184,7 @@
                     <span class="icon-[lucide--message-circle]" aria-hidden="true"></span>
                     <span>评论</span>
                   </button>
-                  <a class="moment-feed-popover-btn pjax-link"
-                     data-pjax-app="moments"
+                  <a class="moment-feed-popover-btn"
                      th:if="${haloCommentEnabled and !officialComments}"
                      th:href="${momentDetailUrl + '#moment-comments'}">
                     <span class="icon-[lucide--message-circle]" aria-hidden="true"></span>
@@ -222,8 +207,7 @@
               <th:block th:if="${officialComments}">
               <div class="moment-feed-comments-list" data-moment-comments-list></div>
               <button type="button" class="moment-feed-comments-load-more" data-moment-comments-more hidden>查看更多评论</button>
-              <a class="moment-feed-comments-more pjax-link"
-                 data-pjax-app="moments"
+              <a class="moment-feed-comments-more"
                  hidden
                  th:href="${momentDetailUrl + '#moment-comments'}">打开详情页评论</a>
               <div class="moment-feed-reply-bar" data-moment-reply-bar hidden>
@@ -258,7 +242,6 @@
           </div>
         </article>
       </div>
-      
       <!-- 翻页组件（瀑布流加载） -->
       <div class="moments-feed-pagination" 
            th:if="${moments != null and moments.hasNext()}"
@@ -301,11 +284,6 @@
                init() {
                    this.destroyed = false;
                    this.routeKey = this.currentPath();
-                   const pendingTarget = this.$el.closest('[data-pjax-target-url]')?.dataset.pjaxTargetUrl;
-                   if (pendingTarget) {
-                       const target = new URL(pendingTarget, location.href);
-                       this.routeKey = target.pathname + target.search;
-                   }
                    // 1. 尝试从单次返回缓存中恢复
                    const rawCache = sessionStorage.getItem(this.cacheKey);
                    if (rawCache) {
@@ -318,7 +296,6 @@
                                    if (targetList) {
                                        targetList.insertAdjacentHTML('beforeend', cache.extraHtml);
                                        this.debugLog(`restored extra html from cache, bytes: ${cache.extraHtml.length}`);
-
                                        if (typeof window.__initLazyImages === 'function') {
                                            window.__initLazyImages(targetList);
                                        }
@@ -329,7 +306,6 @@
                                }
                                this.nextUrl = typeof cache.nextUrl === 'string' ? cache.nextUrl : this.nextUrl;
                                this.hasMore = cache.hasMore !== false;
-                               
                                if (cache.scrollY) {
                                    const restoreGeneration = this.generation;
                                    setTimeout(() => {
@@ -355,12 +331,11 @@
                        // 用完即焚，保证刷新等其他动作时获取最新
                        sessionStorage.removeItem(this.cacheKey);
                    }
-                   
                    // 2. 仅在导航获准后保存状态并暂停分页
-                   this._onNavigationAccepted = (event) => {
-                       const intentId = event.detail?.intentId;
-                       if (intentId == null || this.navigationIntentId === intentId) return;
-                       this.navigationIntentId = intentId;
+                   this._onVisitStart = (event) => {
+                       const toUrl = event.detail?.toUrl || '';
+                       if (!toUrl || this.navigationIntentId === toUrl) return;
+                       this.navigationIntentId = toUrl;
                        this.resumePaginationAfterNavigationError = this.resumePaginationAfterNavigationError
                            || Boolean(this.loading && this.hasMore && this.nextUrl);
                        const targetList = this.feedList();
@@ -369,7 +344,6 @@
                            ? Array.from(targetList.children).filter((node) => node.matches('article.waterfall-injected'))
                            : [];
                        const currentScroll = scroller ? scroller.scrollTop : 0;
-                       
                        // 只有产生了下滚或有追加内容才值得缓存
                        if (injected.length > 0 || currentScroll > 50) {
                            try {
@@ -395,27 +369,25 @@
                            || !this.$el.isConnected) return;
                        this.loadError = '加载已中断，点击重试';
                    };
-                   this._onPjaxReady = (event) => {
-                       if (event.detail?.intentId == null
-                           || event.detail.intentId !== this.navigationIntentId) return;
+                   this._onVisitReady = (event) => {
+                       if (event?.detail?.toUrl && this.navigationIntentId && event.detail.toUrl !== this.navigationIntentId) return;
                        this.navigationIntentId = null;
                        this.resumePaginationAfterNavigationError = false;
                    };
-                   this._onNavigationSettled = (event) => {
-                       const { intentId, outcome } = event.detail || {};
-                       if (intentId == null || intentId !== this.navigationIntentId
-                           || !['cancelled', 'failed', 'native'].includes(outcome)) return;
+                   this._onVisitAbort = (event) => {
+                       if (!this.navigationIntentId || event?.detail?.abortedToNative) return;
+                       if (event?.detail?.toUrl && event.detail.toUrl !== this.navigationIntentId) return;
                        this.navigationIntentId = null;
                        this._restoreAfterNavigationFailure();
                    };
-                   document.addEventListener('theme:navigation-accepted', this._onNavigationAccepted);
-                   document.addEventListener('theme:pjax-ready', this._onPjaxReady);
-                   document.addEventListener('theme:navigation-settled', this._onNavigationSettled);
+                   document.addEventListener('sky:visit:start', this._onVisitStart);
+                   document.addEventListener('sky:visit:ready', this._onVisitReady);
+                   document.addEventListener('sky:visit:abort', this._onVisitAbort);
                },
                destroy() {
-                   document.removeEventListener('theme:navigation-accepted', this._onNavigationAccepted);
-                   document.removeEventListener('theme:pjax-ready', this._onPjaxReady);
-                   document.removeEventListener('theme:navigation-settled', this._onNavigationSettled);
+                   document.removeEventListener('sky:visit:start', this._onVisitStart);
+                   document.removeEventListener('sky:visit:ready', this._onVisitReady);
+                   document.removeEventListener('sky:visit:abort', this._onVisitAbort);
                    this.destroyed = true;
                    this.resumePaginationAfterNavigationError = false;
                    this.navigationIntentId = null;
@@ -460,7 +432,6 @@
                    const requestUrl = this.nextUrl;
                    const requestPath = this.routeKey;
                    if (!appRoot || !targetList || !this.$el.isConnected || requestPath !== this.currentPath()) return;
-
                    const generation = this.generation + 1;
                    const controller = new AbortController();
                    this.generation = generation;
@@ -475,7 +446,6 @@
                        const responseRoot = Array.from(doc.querySelectorAll('[data-app-root]'))
                            .find((node) => node.dataset.appRoot === 'moments');
                        if (!responseRoot) throw new Error('Moments response root missing');
-
                        if (controller.signal.aborted
                            || generation !== this.generation
                            || requestPath !== this.currentPath()
@@ -483,7 +453,6 @@
                            || this.appRoot() !== appRoot
                            || this.feedList() !== targetList
                            || !this.$el.isConnected) return;
-
                        const newCards = Array.from(responseRoot.querySelectorAll('.moments-feed-list > article'));
                        if (newCards.length > 0) {
                            newCards.forEach(card => {
@@ -491,18 +460,15 @@
                                targetList.appendChild(card);
                            });
                            this.debugLog(`appended ${newCards.length} cards`);
-                           
                            // 重新唤醒图片懒加载（关键修复）
                            if (typeof window.__initLazyImages === 'function') {
                                window.__initLazyImages(targetList);
                                this.debugLog('re-initialized lazy images observer');
                            }
-                           
                            window.dispatchEvent(new CustomEvent('moments:feed-updated', {
                                detail: { source: 'waterfall', root: targetList }
                            }));
                        }
-                       
                        // 解析下一页游标
                        const nextTrigger = responseRoot.querySelector('.moments-feed-pagination');
                        if (nextTrigger && nextTrigger.dataset.nextUrl) {
@@ -527,7 +493,6 @@
                }
            }"
            th:data-next-url="${moments.nextUrl}">
-           
         <!-- 探针区域 -->
         <div x-intersect.full.margin.200px="loadNext()" class="w-full py-8 flex items-center justify-center text-[13px] text-white/50 tracking-widest">
             <template x-if="hasMore && loading">
@@ -544,7 +509,6 @@
             </template>
         </div>
       </div>
-
       <div th:if="${moments == null or moments.items == null or #lists.isEmpty(moments.items)}" class="moment-feed-empty">
         暂无动态
       </div>

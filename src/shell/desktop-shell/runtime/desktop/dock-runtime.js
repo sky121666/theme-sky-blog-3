@@ -1,18 +1,15 @@
-import { applyDockAppearance, calculateDockGeometry, readDockSettings } from './dock-geometry.js';
+import { applyDockAppearance, calculateDockGeometry, readDockSettings, solveGaussianDockFast } from './dock-geometry.js';
 import { signalStartupReady } from '../../../../shared/startup-signals.js';
-
 const DOCK_RUNTIME_SYNC_EVENT = 'theme:dock-settings-change';
 const DESKTOP_RESERVE_PROPERTY = '--desktop-dock-reserve';
-
 function pixels(value, fallback = 0) {
   const parsed = Number.parseFloat(value);
   return Number.isFinite(parsed) ? parsed : fallback;
 }
-
-/** Mount one Dock and return its complete cleanup. */
 export function mountDock(component) {
   const dockBar = component.$refs.dockBar;
-  if (!dockBar) return;
+  if (!dockBar)
+    return;
   const el = component.$el;
   const doc = el.ownerDocument;
   const win = doc.defaultView;
@@ -31,18 +28,16 @@ export function mountDock(component) {
   let focusedIcon = null;
   const watchedImages = new WeakSet();
   el.dataset.dockReady = 'false';
-
-  const getIcons = () => Array.from(dockBar.querySelectorAll('.dock-icon')).filter((icon) =>
-    !icon.hidden
+  const getIcons = () => Array.from(dockBar.querySelectorAll('.dock-icon')).filter((icon) => !icon.hidden
     && !(icon.classList.contains('dock-settings-icon') && el.dataset.settingsEnabled === 'false')
     && win.getComputedStyle(icon).display !== 'none');
   const getSeparators = () => Array.from(dockBar.querySelectorAll('.dock-separator'));
   const itemSignature = () => `${getIcons().length}:${getSeparators().length}`;
   let signature = itemSignature();
-
   const fallbackIcon = (icon, image = null) => {
     const face = icon.querySelector?.('.dock-icon-face');
-    if (!face || face.querySelector?.('.dock-icon-svg--fallback')) return;
+    if (!face || face.querySelector?.('.dock-icon-svg--fallback'))
+      return;
     if (image) {
       image.hidden = true;
       icon.classList.add('dock-icon-image-failed');
@@ -57,17 +52,19 @@ export function mountDock(component) {
     fallback.appendChild(initial);
     face.appendChild(fallback);
   };
-
   const watchIconImages = () => {
     getIcons().forEach((icon) => {
       const face = icon.querySelector?.('.dock-icon-face');
-      if (!face) return;
+      if (!face)
+        return;
       const image = icon.querySelector('.dock-icon-img');
       if (!image) {
-        if (face.children.length === 0) fallbackIcon(icon);
+        if (face.children.length === 0)
+          fallbackIcon(icon);
         return;
       }
-      if (image.complete && image.naturalWidth === 0) fallbackIcon(icon, image);
+      if (image.complete && image.naturalWidth === 0)
+        fallbackIcon(icon, image);
       if (!watchedImages.has(image)) {
         watchedImages.add(image);
         image.addEventListener('error', () => fallbackIcon(icon, image), { signal });
@@ -75,37 +72,60 @@ export function mountDock(component) {
     });
   };
   watchIconImages();
-
   const applySettings = () => {
     const nextSettings = readDockSettings(el.dataset, { reduceMotion: motionPreference?.matches });
     applyDockAppearance(el, nextSettings);
     return nextSettings;
   };
   let settings = applySettings();
-
+  let cachedIcons = [];
+  let restCenters = new Float64Array(0);
+  let scalesBuf = new Float64Array(0);
+  let shiftsBuf = new Float64Array(0);
+  let liftsBuf = new Float64Array(0);
+  const ensureBuffers = (count) => {
+    if (restCenters.length === count)
+      return;
+    restCenters = new Float64Array(count);
+    scalesBuf = new Float64Array(count);
+    shiftsBuf = new Float64Array(count);
+    liftsBuf = new Float64Array(count);
+  };
+  const cacheRestCenters = () => {
+    cachedIcons = getIcons();
+    ensureBuffers(cachedIcons.length);
+    for (let i = 0; i < cachedIcons.length; i += 1) {
+      const icon = cachedIcons[i];
+      icon.style.width = icon.style.height = `${settings.baseSize}px`;
+      icon.style.transform = 'translate3d(0px, 0px, 0) scale(1)';
+    }
+    for (let i = 0; i < cachedIcons.length; i += 1) {
+      const rect = cachedIcons[i].getBoundingClientRect();
+      restCenters[i] = rect.left + rect.width / 2;
+    }
+  };
   const resetIcons = () => {
-    getIcons().forEach((icon) => {
+    const icons = cachedIcons.length ? cachedIcons : getIcons();
+    icons.forEach((icon) => {
       icon.classList.add('dock-animating');
       icon.classList.remove('dock-tooltip-visible');
       icon.style.width = icon.style.height = `${settings.baseSize}px`;
-      icon.style.transform = 'translateY(0px)';
+      icon.style.transform = 'translate3d(0px, 0px, 0) scale(1)';
       icon.style.zIndex = '';
     });
-    if (settings.showLabels && focusedIcon && getIcons().includes(focusedIcon)) {
+    if (settings.showLabels && focusedIcon && icons.includes(focusedIcon)) {
       focusedIcon.classList.add('dock-tooltip-visible');
     }
   };
-
   const syncGeometry = () => {
     const separatorWidths = getSeparators().map((separator) => {
       const style = win.getComputedStyle(separator);
       return pixels(style.width) + pixels(style.marginLeft) + pixels(style.marginRight);
     });
+    const icons = getIcons();
     const geometry = calculateDockGeometry(settings, {
       viewportWidth: win.innerWidth,
-      iconCount: getIcons().length,
-      separatorWidths,
-      bottomInset: pixels(win.getComputedStyle(el).bottom, 12)
+      iconCount: icons.length, separatorWidths, bottomInset: pixels(win.getComputedStyle(el).bottom, 12)
     });
     fitScale = geometry.fitScale;
     if (Number(el.style.getPropertyValue('--dock-fit-scale')) !== fitScale) {
@@ -116,97 +136,81 @@ export function mountDock(component) {
       rootStyle.setProperty(DESKTOP_RESERVE_PROPERTY, reserve);
     }
     lastPublishedReserve = reserve;
+    cacheRestCenters();
   };
-
   const queueAnimation = (callback) => {
-    if (disposed) return;
+    if (disposed)
+      return;
     win.cancelAnimationFrame(animationFrame);
-    animationFrame = win.requestAnimationFrame(() => {
-      animationFrame = null;
-      callback();
-    });
+    animationFrame = win.requestAnimationFrame(() => { animationFrame = null; callback(); });
   };
-
   const queueGeometry = () => {
-    if (disposed || geometryFrame !== null) return;
-    geometryFrame = win.requestAnimationFrame(() => {
-      geometryFrame = null;
-      syncGeometry();
-    });
+    if (disposed || geometryFrame !== null)
+      return;
+    geometryFrame = win.requestAnimationFrame(() => { geometryFrame = null; syncGeometry(); });
   };
-
-  const refreshGeometry = () => {
-    queueAnimation(resetIcons);
-    queueGeometry();
-  };
-
+  const refreshGeometry = () => { queueAnimation(resetIcons); queueGeometry(); };
   const updateDock = (mouseX) => {
-    const { baseSize, range, maxScale, maxLift, showLabels } = settings;
-    let tooltipTarget = null;
-    let nearestDistance = Infinity;
-    const iconMeasurements = getIcons().map((icon) => {
-      const rect = icon.getBoundingClientRect();
-      return [icon, rect.left + rect.width / 2];
-    });
-
-    iconMeasurements.forEach(([icon, centerX]) => {
+    const { baseSize, range, maxScale, maxLift, showLabels, enableMagnification } = settings;
+    const count = cachedIcons.length;
+    if (count === 0)
+      return;
+    const invFit = fitScale > 0 ? 1 / fitScale : 1;
+    const sigma = Math.max(1, range * 0.42);
+    const scaleSpan = enableMagnification ? Math.max(0, maxScale - 1) : 0;
+    const nearestIndex = solveGaussianDockFast(mouseX, restCenters, invFit, baseSize, range, -0.5 / (sigma * sigma), scaleSpan, scaleSpan > 0 ? maxLift / scaleSpan : 0, scalesBuf, shiftsBuf, liftsBuf);
+    for (let i = 0; i < count; i += 1) {
+      const icon = cachedIcons[i];
+      const scale = scalesBuf[i];
+      const shift = shiftsBuf[i];
+      const lift = liftsBuf[i];
       icon.classList.remove('dock-animating', 'dock-tooltip-visible');
-      const distance = Math.abs(mouseX - centerX) / fitScale;
-      let scale = 1;
-      if (distance < range) {
-        const influence = Math.cos((distance / range) * Math.PI / 2);
-        scale = 1 + (maxScale - 1) * influence * influence * influence;
-      }
-      const lift = (scale - 1) * maxLift / (maxScale - 1 || 1);
-      icon.style.width = icon.style.height = `${baseSize * scale}px`;
-      icon.style.transform = `translateY(-${lift}px)`;
-      icon.style.zIndex = 10 + Math.round(scale * 10);
-      if (distance < nearestDistance) {
-        nearestDistance = distance;
-        tooltipTarget = icon;
-      }
-    });
-    if (showLabels && tooltipTarget && nearestDistance < range * 0.65) {
+      icon.style.transform = `translate3d(${shift.toFixed(2)}px, -${lift.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
+      icon.style.zIndex = String(10 + Math.round(scale * 10));
+    }
+    const tooltipTarget = nearestIndex >= 0 ? cachedIcons[nearestIndex] : null;
+    const nearestDist = nearestIndex >= 0 ? Math.abs(mouseX - restCenters[nearestIndex]) * invFit : Infinity;
+    if (showLabels && tooltipTarget && nearestDist < range * 0.65) {
       tooltipTarget.classList.add('dock-tooltip-visible');
     }
-    if (showLabels && focusedIcon && getIcons().includes(focusedIcon)) {
+    if (showLabels && focusedIcon && cachedIcons.includes(focusedIcon)) {
       focusedIcon.classList.add('dock-tooltip-visible');
     }
   };
-
   el.addEventListener('mousemove', (event) => {
     queueAnimation(() => updateDock(event.clientX));
   }, { signal });
-
   el.addEventListener('mouseleave', () => queueAnimation(resetIcons), { signal });
   el.addEventListener('focusin', (event) => {
     const icon = getIcons().find((candidate) => candidate === event.target || candidate.contains?.(event.target));
-    if (!icon) return;
+    if (!icon)
+      return;
     focusedIcon = icon;
     getIcons().forEach((item) => item.classList.remove('dock-tooltip-visible'));
-    if (settings.showLabels) icon.classList.add('dock-tooltip-visible');
+    if (settings.showLabels)
+      icon.classList.add('dock-tooltip-visible');
   }, { signal });
   el.addEventListener('focusout', (event) => {
-    if (event.target !== focusedIcon && !focusedIcon?.contains?.(event.target)) return;
+    if (event.target !== focusedIcon && !focusedIcon?.contains?.(event.target))
+      return;
     focusedIcon?.classList.remove('dock-tooltip-visible');
     focusedIcon = null;
   }, { signal });
-
   const refreshSettings = () => {
-    if (disposed) return;
+    if (disposed)
+      return;
     settings = applySettings();
     signature = itemSignature();
     refreshGeometry();
   };
   el.addEventListener(DOCK_RUNTIME_SYNC_EVENT, refreshSettings, { signal });
   win.addEventListener('resize', refreshGeometry, { signal });
-
   motionPreference?.addEventListener('change', refreshSettings, { signal });
-
   const observer = new win.MutationObserver(() => {
     watchIconImages();
     const nextSignature = itemSignature();
-    if (nextSignature === signature) return;
+    if (nextSignature === signature)
+      return;
     signature = nextSignature;
     refreshGeometry();
   });
@@ -214,14 +218,15 @@ export function mountDock(component) {
   const visibilityObserver = new win.MutationObserver(() => {
     watchIconImages();
     const nextSignature = itemSignature();
-    if (nextSignature === signature) return;
+    if (nextSignature === signature)
+      return;
     signature = nextSignature;
     refreshGeometry();
   });
   visibilityObserver.observe(el, { attributes: true, attributeFilter: ['data-settings-enabled'] });
-
   const cleanup = () => {
-    if (disposed) return;
+    if (disposed)
+      return;
     disposed = true;
     win.cancelAnimationFrame(animationFrame);
     win.cancelAnimationFrame(geometryFrame);
@@ -233,12 +238,12 @@ export function mountDock(component) {
       && rootStyle.getPropertyValue(DESKTOP_RESERVE_PROPERTY) === lastPublishedReserve) {
       if (previousReserve) {
         rootStyle.setProperty(DESKTOP_RESERVE_PROPERTY, previousReserve, previousReservePriority);
-      } else {
+      }
+      else {
         rootStyle.removeProperty(DESKTOP_RESERVE_PROPERTY);
       }
     }
   };
-
   refreshGeometry();
   readyFrame = win.requestAnimationFrame(() => {
     readyFrame = win.requestAnimationFrame(() => {

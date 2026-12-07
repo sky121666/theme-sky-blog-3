@@ -25,7 +25,6 @@
             "refreshMinutes": [[${weatherRefreshMinutes}]]
           }
         },
-
         "sources": {
           "hydrated": [[${isHome}]],
           "loaded": [[${loadedSources}]],
@@ -105,7 +104,6 @@
         }
       })();
     </script>
-
     <div class="desktop-widgets-layer desktop-early-layer"
          data-early-desktop-surface
          aria-hidden="true"
@@ -114,7 +112,6 @@
         <div class="desktop-widgets-grid" data-early-desktop-grid></div>
       </div>
     </div>
-
     <section class="desktop-widgets-layer"
              x-ref="layer"
              x-show="enabled"
@@ -125,7 +122,6 @@
              }"
              x-cloak
              style="display: none;">
-
       <div class="desktop-context-menu"
            x-show="showDesktopContextMenu"
            :style="desktopContextMenuPositionStyle"
@@ -153,7 +149,6 @@
                 <span>添加图标</span>
               </button>
             </div>
-            
             <div class="desktop-context-menu-group">
               <button type="button"
                       class="desktop-context-menu-item"
@@ -162,7 +157,6 @@
                 <span>整理图标</span>
               </button>
             </div>
-
             <div class="desktop-context-menu-group" x-show="isEditing">
               <button type="button"
                       class="desktop-context-menu-item"
@@ -179,7 +173,6 @@
                 <span>清空图标</span>
               </button>
             </div>
-
             <div class="desktop-context-menu-group" x-show="isEditing">
               <button type="button"
                       class="desktop-context-menu-item desktop-context-menu-item--primary"
@@ -191,7 +184,6 @@
             </div>
           </div>
         </template>
-
         <template x-if="desktopContextMenu.targetKind === 'widget' && canManageDefaultDesktopLayout">
           <div style="display: contents;">
             <div class="desktop-context-menu-group" x-show="canDesktopContextWidgetConfigure()">
@@ -202,7 +194,6 @@
                 <span>编辑设置</span>
               </button>
             </div>
-
             <div class="desktop-context-menu-group" x-show="hasDesktopContextWidgetSizeOptions()">
               <template x-for="option in desktopContextWidgetSizeOptions()" :key="option.key">
                 <button type="button"
@@ -214,7 +205,6 @@
                 </button>
               </template>
             </div>
-
             <div class="desktop-context-menu-group">
               <button type="button"
                       class="desktop-context-menu-item"
@@ -233,7 +223,6 @@
                 <span>移到桌面</span>
               </button>
             </div>
-
             <div class="desktop-context-menu-group">
               <button type="button"
                       class="desktop-context-menu-item"
@@ -243,7 +232,6 @@
                 <span>移除小组件</span>
               </button>
             </div>
-
             <div class="desktop-context-menu-group" x-show="isEditing">
               <button type="button"
                       class="desktop-context-menu-item desktop-context-menu-item--primary"
@@ -255,7 +243,6 @@
             </div>
           </div>
         </template>
-
         <template x-if="desktopContextMenu.targetKind === 'icon' && canManageDefaultDesktopLayout">
           <div style="display: contents;">
             <div class="desktop-context-menu-group">
@@ -273,7 +260,6 @@
                 <span>整理图标</span>
               </button>
             </div>
-
             <div class="desktop-context-menu-group" x-show="isEditing">
               <button type="button"
                       class="desktop-context-menu-item desktop-context-menu-item--primary"
@@ -286,7 +272,6 @@
           </div>
         </template>
       </div>
-
       <!-- 添加图标 modal -->
       <div class="desktop-add-icon-backdrop"
            x-show="addIconForm.open"
@@ -356,7 +341,6 @@
           </footer>
         </div>
       </div>
-
       <!-- 组件配置 modal（用于 hasConfig 组件，如图库分组选择） -->
       <div class="desktop-add-icon-backdrop"
            x-show="widgetConfigForm.open"
@@ -395,7 +379,6 @@
             <template x-for="field in widgetConfigForm.configSchema" :key="field.key">
               <div class="desktop-add-icon-field desktop-widget-config-field">
                 <span x-text="field.label || field.key"></span>
-
                 <template x-if="field.type === 'photo-group'">
                   <div class="desktop-widget-config-group-list" role="group" :aria-label="field.label || field.key">
                     <template x-for="group in widgetConfigPhotoGroups()" :key="group.metadata?.name">
@@ -413,7 +396,6 @@
                     </template>
                   </div>
                 </template>
-
                 <template x-if="field.type === 'select'">
                   <select class="desktop-widget-config-select"
                           :aria-label="field.label || field.key"
@@ -424,7 +406,6 @@
                     </template>
                   </select>
                 </template>
-
                 <template x-if="field.type === 'category-list'">
                   <div class="desktop-widget-config-category-list" role="group" :aria-label="field.label || field.key">
                     <p class="desktop-widget-config-help"
@@ -444,7 +425,6 @@
                     </template>
                   </div>
                 </template>
-
                 <template x-if="field.type === 'number'">
                   <input class="desktop-widget-config-input"
                          type="number"
@@ -455,7 +435,6 @@
                          :value="widgetConfigForm.meta[field.key]"
                          @input="updateWidgetConfigMeta(field.key, Number($event.target.value))">
                 </template>
-
                 <template x-if="field.type === 'text'">
                   <input class="desktop-widget-config-input"
                          type="text"
@@ -464,7 +443,6 @@
                          :value="widgetConfigForm.meta[field.key] || ''"
                          @input="updateWidgetConfigMeta(field.key, $event.target.value)">
                 </template>
-
                 <template x-if="field.type === 'toggle'">
                   <button type="button"
                           class="desktop-widget-config-toggle"
@@ -481,7 +459,6 @@
                 </template>
               </div>
             </template>
-
             <template x-if="widgetConfigForm.previewWidget">
               <div class="desktop-widget-config-preview" aria-label="组件预览"
                    x-data="{ previewVisible: false }"
@@ -518,7 +495,6 @@
           </footer>
         </div>
       </div>
-
       <div class="desktop-widget-center-backdrop"
            x-show="showWidgetCenter"
            :style="centerBackdropStyle"
@@ -529,7 +505,6 @@
            x-transition:leave-start="opacity-100"
            x-transition:leave-end="opacity-0"
            style="display: none;"></div>
-
       <section class="desktop-widget-center"
                x-show="showWidgetCenter"
                x-transition:enter="transition ease-out duration-280"
@@ -569,7 +544,6 @@
                       x-text="desktopLayoutSaveButtonLabel()"></button>
             </div>
           </header>
-
           <div class="desktop-widget-center-shell">
             <aside class="desktop-widget-center-sidebar">
               <label class="desktop-widget-center-search">
@@ -578,7 +552,6 @@
                        placeholder="搜索"
                        x-model.trim="widgetCenterSearch">
               </label>
-
               <div class="desktop-widget-center-nav">
                 <template x-for="category in widgetCenterCategories" :key="category.id">
                   <button type="button"
@@ -590,7 +563,6 @@
                 </template>
               </div>
             </aside>
-
             <div class="desktop-widget-center-content">
               <div class="desktop-widget-center-content-header">
                 <div>
@@ -598,16 +570,13 @@
                 </div>
                 <p class="desktop-widget-center-content-count" x-text="`${filteredWidgetCatalog.length} 项`"></p>
               </div>
-
               <div class="desktop-widget-center-grid">
                 <template x-if="!editingRuntime">
                   <div class="desktop-widget-center-empty">正在加载组件中心…</div>
                 </template>
-
                 <template x-if="editingRuntime && filteredWidgetCatalog.length === 0">
                   <div class="desktop-widget-center-empty">当前筛选条件下没有可展示的组件。</div>
                 </template>
-
                 <template x-for="entry in (editingRuntime ? groupedFilteredCatalog : [])" :key="entry._key || entry.catalogKey">
                   <div style="display:contents">
                     <!-- Section header -->
@@ -615,7 +584,6 @@
                       <h4 class="desktop-widget-center-section-title" x-text="entry.label"></h4>
                       <p class="desktop-widget-center-section-desc" x-show="entry.description" x-text="entry.description"></p>
                     </div>
-
                     <!-- Widget card -->
                     <article class="desktop-widget-center-item"
                              x-data="{ previewVisible: false }"
@@ -642,7 +610,6 @@
                                x-widget-content="renderWidgetBody(selectedWidgetVariant(entry), { preview: true, visible: showWidgetCenter && previewVisible && !entry._type })"></div>
                         </article>
                       </div>
-
                       <!-- 底栏 -->
                       <div class="desktop-widget-center-item-foot">
                         <div class="desktop-widget-center-item-info">
@@ -683,11 +650,9 @@
               </div>
             </div>
           </div>
-
           <div class="desktop-widget-center-safe-area" aria-hidden="true"></div>
         </div>
       </section>
-
       <div class="desktop-widgets-grid-shell" x-ref="gridShell">
         <div class="desktop-widgets-grid" x-ref="grid" :style="gridStyle" :class="{ 'is-editing': isEditing }">
           <template x-for="guide in snapGuides" :key="guide.key">
@@ -695,13 +660,11 @@
                  :class="`is-${guide.axis}`"
                  :style="guide.style"></div>
           </template>
-
           <div class="desktop-widget-drop-preview"
                x-show="previewPlacement"
                :class="previewPlacementClass()"
                :style="previewStyle"
                style="display: none;"></div>
-
           <template x-for="node in visibleDesktopNodes" :key="desktopNodeLoopKey(node)">
             <div :class="desktopNodeSlotClassName(node)"
                  :style="getDesktopNodeStyle(node)"
@@ -734,14 +697,12 @@
                       title="删除">
                 <span class="icon-[lucide--trash-2]" aria-hidden="true"></span>
               </button>
-
               <template x-if="isIconNode(node)">
                 <a class="desktop-icon"
                    :class="desktopNodeContentClassName(node)"
                    :href="node.href"
                    :target="node.external ? '_blank' : null"
                    :rel="node.external ? 'noopener noreferrer' : null"
-                   :data-pjax-app="node.pjaxApp || null"
                    :data-id="node.dataId"
                    :data-desktop-key="node.key"
                    @click="handleDesktopIconClick($event, node.key)"
@@ -764,7 +725,6 @@
           </template>
         </div>
       </div>
-
       <div class="desktop-widget-drag-ghost"
            x-show="dragState.active"
            :style="dragGhostStyle"
@@ -780,7 +740,6 @@
           <div class="desktop-icon desktop-icon--ghost" x-html="dragState.iconMarkup"></div>
         </template>
       </div>
-
       <div class="desktop-save-hint"
            x-show="isEditing && canManageDefaultDesktopLayout"
            x-transition:enter="transition ease-out duration-300"

@@ -4,12 +4,6 @@ import vm from 'node:vm';
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';
 import { withRequestDeadline } from '../src/shared/request-deadline.js';
-
-// Offline regression checks for the comment-related Thymeleaf condition subset.
-// This is not a Thymeleaf renderer: real template compilation remains a reload gate.
-// Halo v2.26.1 CommentEnabledVariableProcessor combines the global switch, the
-// request's ENABLE_COMMENT_ATTRIBUTE and the enabled CommentWidget extension.
-// https://docs.halo.run/developer-guide/theme/plugin-integration.md
 const files = {
   post: 'templates/modules/browser-reader/post.html',
   page: 'templates/modules/browser-reader/page.html',
@@ -21,7 +15,6 @@ const files = {
   docs: 'templates/modules/docsme-app/content.html'
 };
 const voidTags = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr']);
-
 function parseTemplate(source) {
   const nodes = [];
   const stack = [];
@@ -32,7 +25,8 @@ function parseTemplate(source) {
     const name = tag.match(/^<\/?([\w:-]+)/)[1].toLowerCase();
     if (tag.startsWith('</')) {
       const index = stack.findLastIndex((node) => node.name === name);
-      if (index >= 0) stack.length = index;
+      if (index >= 0)
+        stack.length = index;
       continue;
     }
     const attrs = {};
@@ -42,14 +36,12 @@ function parseTemplate(source) {
     }
     const node = { name, attrs, parents: [...stack] };
     nodes.push(node);
-    if (!voidTags.has(name) && !/\/\s*>$/.test(tag)) stack.push(node);
+    if (!voidTags.has(name) && !/\/\s*>$/.test(tag))
+      stack.push(node);
   }
   return nodes;
 }
-
-const templates = Object.fromEntries(Object.entries(files).map(([name, file]) => (
-  [name, parseTemplate(fs.readFileSync(file, 'utf8'))]
-)));
+const templates = Object.fromEntries(Object.entries(files).map(([name, file]) => ([name, parseTemplate(fs.readFileSync(file, 'utf8'))])));
 const find = (name, predicate) => {
   const node = templates[name].find(predicate);
   assert.ok(node, `${files[name]}: expected comment-related element`);
@@ -57,19 +49,19 @@ const find = (name, predicate) => {
 };
 const byClass = (name) => (node) => (node.attrs.class || '').split(/\s+/).includes(name);
 const dynamicAttributes = (node) => [...(node.attrs['th:attr'] || '').matchAll(/([\w:-]+)=\$\{([^}]+)\}/g)];
-
 function evaluate(expression, context) {
   const body = expression.replace(/^\$\{|\}$/g, '').replace(/\band\b/g, '&&').replace(/\bor\b/g, '||');
   return vm.runInNewContext(`(${body})`, context);
 }
-
 function contextFor(node, state) {
   const context = {
     haloCommentEnabled: state.halo,
-    pluginFinder: { available: (id) => {
-      assert.equal(id, 'PluginCommentWidget');
-      return state.official;
-    } },
+    pluginFinder: {
+      available: (id) => {
+        assert.equal(id, 'PluginCommentWidget');
+        return state.official;
+      }
+    },
     commentCount: 3,
     upvoteCount: 5,
     momentName: 'moment-fixture',
@@ -83,37 +75,45 @@ function contextFor(node, state) {
   for (const ancestor of [...node.parents, node]) {
     for (const attribute of ['th:if', 'th:unless']) {
       const condition = ancestor.attrs[attribute];
-      if (!condition || !/haloCommentEnabled|officialComments|PluginCommentWidget/.test(condition)) continue;
+      if (!condition || !/haloCommentEnabled|officialComments|PluginCommentWidget/.test(condition))
+        continue;
       const enabled = Boolean(evaluate(condition, context));
-      if (attribute === 'th:if' ? !enabled : enabled) return null;
+      if (attribute === 'th:if' ? !enabled : enabled)
+        return null;
     }
     const binding = ancestor.attrs['th:with']?.match(/officialComments=\$\{([^}]+)\}/);
-    if (binding) context.officialComments = evaluate(binding[1], context);
+    if (binding)
+      context.officialComments = evaluate(binding[1], context);
   }
   return context;
 }
-
 function attributesFor(node, state) {
   const context = contextFor(node, state);
-  if (!context) return null;
+  if (!context)
+    return null;
   const attrs = Object.fromEntries(Object.entries(node.attrs).filter(([name]) => !name.startsWith('th:')));
   for (const [, name, expression] of dynamicAttributes(node)) {
     const value = evaluate(expression, context);
-    if (value == null) delete attrs[name];
-    else attrs[name] = String(value);
+    if (value == null)
+      delete attrs[name];
+    else
+      attrs[name] = String(value);
   }
   if (node.attrs['th:style']) {
     const style = evaluate(node.attrs['th:style'], context);
-    if (style == null) delete attrs.style;
-    else attrs.style = style;
+    if (style == null)
+      delete attrs.style;
+    else
+      attrs.style = style;
   }
   if (node.attrs['th:hidden']) {
-    if (evaluate(node.attrs['th:hidden'], context)) attrs.hidden = '';
-    else delete attrs.hidden;
+    if (evaluate(node.attrs['th:hidden'], context))
+      attrs.hidden = '';
+    else
+      delete attrs.hidden;
   }
   return attrs;
 }
-
 const subjects = {
   post: ['content.halo.run', 'Post', 'post-fixture'],
   page: ['content.halo.run', 'SinglePage', 'page-fixture'],
@@ -136,20 +136,20 @@ for (const [name, subject] of Object.entries(subjects)) {
   for (const state of states) {
     const attrs = attributesFor(nodes[0], state);
     assert.equal(Boolean(attrs), Boolean(state.halo), `${name}/${state.name}: combined condition controls comments`);
-    if (attrs) assert.deepEqual([attrs.group, attrs.kind, attrs.name], subject, `${name}: correct comment identity`);
+    if (attrs)
+      assert.deepEqual([attrs.group, attrs.kind, attrs.name], subject, `${name}: correct comment identity`);
     subjectChecks += 1;
   }
 }
-
 const entries = [
   find('post', (node) => node.attrs.href === '#post-comments'),
   find('photoWindow', (node) => 'data-photos-detail-comments-btn' in node.attrs),
   find('links', (node) => node.attrs.id === 'nav-board')
 ];
 for (const node of entries) {
-  for (const state of states) assert.equal(Boolean(attributesFor(node, state)), Boolean(state.halo), `${state.name}: no dead comment entry`);
+  for (const state of states)
+    assert.equal(Boolean(attributesFor(node, state)), Boolean(state.halo), `${state.name}: no dead comment entry`);
 }
-
 for (const name of ['post', 'page']) {
   const section = find(name, (node) => node.attrs.id === 'post-comments');
   const shell = find(name, byClass('post-comments-shell'));
@@ -162,13 +162,11 @@ for (const name of ['post', 'page']) {
   assert.equal('data-comment-hidden' in attributesFor(shell, alternative), false);
   assert.equal('style' in attributesFor(shell, alternative), false, `${name}: alternative widget is visible without theme lazy activation`);
 }
-
 const momentShell = find('moment', byClass('moment-comments-shell'));
 assert.equal('hidden' in attributesFor(momentShell, states[0]), true, 'official fallback remains hidden initially');
 assert.equal('hidden' in attributesFor(momentShell, states[1]), false, 'alternative moment widget is directly visible');
 assert.equal('style' in attributesFor(momentShell, states[1]), false);
 assert.equal('data-moment-official-comments' in attributesFor(momentShell, states[1]), false);
-
 const interactionsSource = fs.readFileSync('src/apps/moments/interactions.js', 'utf8');
 const commentPermalink = await import('../src/shared/comment-permalink.js');
 let momentsChecks = 0;
@@ -186,9 +184,12 @@ for (const name of ['moment', 'moments']) {
     assert.equal(attrs['data-comment-count'], official ? '3' : '0', `${name}: avoid native automatic comment requests`);
     const requests = [];
     const context = vm.createContext({
-      URL, AbortController, Element: class Element {},
+      URL, AbortController, Element: class Element {
+      },
       ...commentPermalink,
       withRequestDeadline,
+      isNavigationReady: () => false,
+      navigate: async () => false,
       window: { location: { origin: 'https://comments.test', hash: '' } },
       fetch: async (url) => {
         requests.push(String(url));
@@ -198,6 +199,7 @@ for (const name of ['moment', 'moments']) {
     // Keep actual initialization, state, queue and HTTP request logic; visual DOM
     // rendering is outside this offline fixture and is replaced by no-op sinks.
     vm.runInContext(`${interactionsSource
+      .replace(/^import .* from '\.\.\/\.\.\/core\/navigation\/client\.js';\n/m, '')
       .replace(/^import .* from '\.\.\/\.\.\/shared\/request-deadline\.js';\n/m, '')
       .replace(/^import .* from '\.\.\/\.\.\/shared\/comment-permalink\.js';\n/m, '')
       .replace('export function setupMomentInteractions', 'function setupMomentInteractions')}
@@ -206,9 +208,7 @@ for (const name of ['moment', 'moments']) {
       focusCommentsFromHash = () => {};
       globalThis.commentTest = { initCards, getState };
     `, context);
-    const dataset = Object.fromEntries(Object.entries(attrs).filter(([key]) => key.startsWith('data-')).map(([key, value]) => (
-      [key.slice(5).replace(/-([a-z])/g, (_, letter) => letter.toUpperCase()), value]
-    )));
+    const dataset = Object.fromEntries(Object.entries(attrs).filter(([key]) => key.startsWith('data-')).map(([key, value]) => ([key.slice(5).replace(/-([a-z])/g, (_, letter) => letter.toUpperCase()), value])));
     const card = {
       dataset, isConnected: true,
       hasAttribute: (key) => key in attrs,
@@ -232,7 +232,6 @@ const alternativeMomentEntry = find('moments', (node) => node.name === 'a' && no
 assert.ok(attributesFor(alternativeMomentEntry, states[1]), 'alternative widget retains a real detail entry');
 assert.equal(attributesFor(alternativeMomentEntry, states[0]), null);
 assert.equal(attributesFor(alternativeMomentEntry, states[2]), null);
-
 const observers = [];
 const originalObserver = Object.getOwnPropertyDescriptor(globalThis, 'IntersectionObserver');
 class Observer {
@@ -267,21 +266,21 @@ try {
   observers[1].trigger(current);
   assert.equal(current.hidden.style.display, '');
   assert.equal(observers[1].disconnects, 1);
-
   const disconnected = lazySection();
   initLazyComments(disconnected);
   disconnected.isConnected = false;
   observers[2].trigger(disconnected);
   assert.equal(disconnected.hidden.present, true, 'detached section is never activated');
   assert.equal(observers[2].disconnects, 1);
-
   globalThis.IntersectionObserver = undefined;
   const fallback = lazySection();
   initLazyComments(fallback);
   assert.equal(fallback.hidden.present, false, 'no observer support reveals official comments immediately');
-} finally {
-  if (originalObserver) Object.defineProperty(globalThis, 'IntersectionObserver', originalObserver);
-  else delete globalThis.IntersectionObserver;
 }
-
+finally {
+  if (originalObserver)
+    Object.defineProperty(globalThis, 'IntersectionObserver', originalObserver);
+  else
+    delete globalThis.IntersectionObserver;
+}
 console.log(`comment integration passed: ${subjectChecks} subject states, ${momentsChecks} actual Moments initialization states, entries, provider visibility and lazy lifecycle`);

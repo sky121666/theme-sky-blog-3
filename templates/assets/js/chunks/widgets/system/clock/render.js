@@ -1,1 +1,1 @@
-import{n as r}from"../../../rolldown-runtime.js?v=0.9.60&r=a88f798626e6";import{n as e}from"../../shared/clock-calendar.js?v=0.9.60&r=a88f798626e6";var d=r({renderWidget:()=>e});export{d as t};
+import{n as r}from"../../../rolldown-runtime.js?v=1.0.0&r=bebde8de3d7f";import{n as e}from"../calendar/render.js?v=1.0.0&r=bebde8de3d7f";var d=r({renderWidget:()=>e});export{d as t};

@@ -24,7 +24,7 @@ import SubscriptionBuyBox from "./SubscriptionBuyBox.svelte";
 import { getVariantQuantityLimit, normalizePurchaseQuantity, readPurchaseQuantityInput } from "../utils/purchase.js";
 import i18n from "../i18n";
 let { id, csrfToken } = $props();
-const currentUrl = $host().closest('[data-pjax-target-url]')?.dataset.pjaxTargetUrl || window.location.href;
+const currentUrl = window.location.href;
 const queryClient = new QueryClient();
 const lifecycle = createCommerceScope(queryClient);
 const productQuery = createQuery(

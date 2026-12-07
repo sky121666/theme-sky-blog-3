@@ -3,19 +3,19 @@
           th:with="
             rawTitle=${!#strings.isEmpty(title) ? title : '豆瓣书影音记录'},
             resolvedTitle=${!#strings.isEmpty(site.title) ? #strings.replace(rawTitle, ' - ' + site.title, '') : rawTitle},
-            configuredProfileTitle=${theme.config.douban?.profile?.display_name},
-            configuredProfileSubtitle=${theme.config.douban?.profile?.subtitle},
-            configuredProfileIcon=${theme.config.douban?.profile?.icon},
+            doubanConf=${theme.config.plugins?.douban != null ? theme.config.plugins.douban : theme.config.douban},
+            configuredProfileTitle=${doubanConf?.profile?.display_name},
+            configuredProfileSubtitle=${doubanConf?.profile?.subtitle},
+            configuredProfileIcon=${doubanConf?.profile?.icon},
             profileTitle=${!#strings.isEmpty(configuredProfileTitle) ? configuredProfileTitle : resolvedTitle},
             profileSubtitle=${!#strings.isEmpty(configuredProfileSubtitle) ? configuredProfileSubtitle : '记录阅读、观影、音乐、游戏与舞台剧痕迹，保存我的个人记忆。'},
-            colorMode=${theme.config.douban?.style?.color_mode ?: 'douban'}">
+            colorMode=${doubanConf?.style?.color_mode ?: 'douban'}">
   <div class="douban-app"
        data-app-root="douban"
        th:attr="data-douban-title=${profileTitle},data-douban-site-title=${site.title},data-douban-color-mode=${colorMode}">
     <script type="application/json"
             data-app-props="douban"
             th:inline="javascript">{"version":1,"appId":"douban","data":{"scene":"collection","title":[[${resolvedTitle}]]}}</script>
-
     <section class="douban-app-shell">
       <header class="douban-titlebar"
               @pointerdown="$dispatch('theme-window-drag-start', { surface: $el.closest('[data-window-surface]'), sourceEvent: $event })">
@@ -37,9 +37,7 @@
             </button>
           </div>
         </div>
-
         <nav class="douban-type-tabs" data-douban-types aria-label="豆瓣类型"></nav>
-
         <div class="douban-titlebar-actions">
           <label class="douban-search-wrap">
             <span class="icon-[lucide--search]" aria-hidden="true"></span>
@@ -52,7 +50,6 @@
           </label>
         </div>
       </header>
-
       <section class="douban-mobilebar">
         <div class="douban-mobilebar-head">
           <div class="douban-mobile-lights" aria-hidden="true">
@@ -67,7 +64,6 @@
           <input type="search" data-douban-search-mobile aria-label="搜索豆瓣条目" autocomplete="off" placeholder="搜索条目..." />
         </label>
       </section>
-
       <section class="douban-profile">
         <div class="douban-profile-copy">
           <div class="douban-profile-avatar" aria-hidden="true">
@@ -82,7 +78,6 @@
             <p class="douban-profile-subtitle" th:text="${profileSubtitle}">记录阅读、观影、音乐、游戏与舞台剧痕迹，保存我的个人记忆。</p>
           </div>
         </div>
-
         <div class="douban-stats" aria-label="当前类型统计">
           <div class="douban-stat">
             <span>总数</span>
@@ -102,12 +97,10 @@
           </div>
         </div>
       </section>
-
       <section class="douban-filterbar">
         <div class="douban-status-pills" data-douban-statuses role="group" aria-label="收藏状态"></div>
         <div class="douban-genre-pills" data-douban-genres role="group" aria-label="题材筛选"></div>
       </section>
-
       <main class="douban-main">
         <section class="douban-loading" data-douban-loading hidden>
           <div class="douban-loading-grid">
@@ -119,9 +112,7 @@
             <div class="douban-loading-card" aria-hidden="true"></div>
           </div>
         </section>
-
         <section class="douban-grid" data-douban-grid></section>
-
         <section class="douban-list-wrap" data-douban-list hidden>
           <table class="douban-table">
             <thead>
@@ -137,14 +128,12 @@
             <tbody data-douban-list-body></tbody>
           </table>
         </section>
-
         <section class="douban-empty" data-douban-empty hidden>
           <span class="douban-empty-icon icon-[lucide--search-x]" aria-hidden="true"></span>
           <h2>当前筛选暂无匹配记录</h2>
           <p>没有对应分类、状态或者关键词的条目。</p>
           <button class="douban-empty-retry" type="button" data-douban-clear-filters>清除筛选</button>
         </section>
-
         <section class="douban-empty douban-empty--error" data-douban-error hidden>
           <span class="douban-empty-icon icon-[lucide--circle-alert]" aria-hidden="true"></span>
           <h2>豆瓣数据暂时无法加载</h2>
@@ -155,7 +144,6 @@
           </button>
         </section>
       </main>
-
       <footer class="douban-pagination">
         <span class="douban-result-count" data-douban-result-count role="status" aria-live="polite"></span>
         <button class="douban-load-more" type="button" data-douban-load-more hidden>
@@ -164,7 +152,6 @@
         </button>
       </footer>
     </section>
-
     <div class="douban-quicklook"
          data-douban-quicklook
          aria-hidden="true"

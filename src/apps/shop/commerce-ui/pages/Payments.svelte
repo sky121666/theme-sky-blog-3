@@ -13,6 +13,7 @@
 
 <script>
 import { createCommerceScope } from "../lifecycle.js";
+import { isNavigationReady, navigate } from "../../../../core/navigation/client.js";
 import { createQuery, QueryClient, setQueryClientContext } from "@tanstack/svelte-query";
 import { formatPrice } from "../utils/price";
 import { checkIcon as MingcuteCheckLine } from "../icons.js";
@@ -34,8 +35,7 @@ import i18n from "../i18n";
 import { createTransactionApi, isOrderAccessLocked, preferredPaymentResponse, paymentInitiateError,
   isPaymentSessionTerminal, paymentPollingInterval, PAYMENT_POLL_TIMEOUT_MS } from "../utils/transactions.js";
 let { orderCode, csrfToken, authenticated, storefrontApi } = $props();
-// Same-app PJAX initializes this component before committing the target URL.
-const currentUrl = $host().closest('[data-pjax-target-url]')?.dataset.pjaxTargetUrl || window.location.href;
+const currentUrl = window.location.href;
 const currentPath = new URL(currentUrl, window.location.href).pathname;
 const transactionApi = $derived(createTransactionApi({ authenticated, storefrontApi, orderCode, csrfToken, currentPath }));
 const orderUrl = $derived(transactionApi.orderUrl);
@@ -224,7 +224,7 @@ $effect(() => {
     const timer = setTimeout(() => {
       if (!lifecycle.isActive()) return;
       const href = orderUrl;
-      if (typeof window.pjax?.loadUrl === 'function') window.pjax.loadUrl(href);
+      if (isNavigationReady()) void navigate(href);
       else window.location.href = href;
     }, 1e3);
     return () => clearTimeout(timer);

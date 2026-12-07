@@ -1,18 +1,14 @@
 import { buildWidgetPjaxLink } from '../../shared/link.js';
-
 const ALLOWED_TYPES = new Set(['auto', 'movie', 'book', 'music', 'game', 'drama']);
 const ALLOWED_STATUS = new Set(['auto', 'all', 'mark', 'doing', 'done']);
-
 function normalizeChoice(value, allowed, fallback) {
   const normalized = String(value || '').trim();
   return allowed.has(normalized) ? normalized : fallback;
 }
-
 export function renderWidget({ sources, escapeHtml, mode }, widget) {
   if (!sources.doubanAvailable) {
     return '<div class="desktop-widget-empty">未安装豆瓣插件。</div>';
   }
-
   const meta = widget?.meta || {};
   const type = normalizeChoice(meta.type, ALLOWED_TYPES, 'auto');
   const status = normalizeChoice(meta.status, ALLOWED_STATUS, 'auto');
@@ -20,11 +16,8 @@ export function renderWidget({ sources, escapeHtml, mode }, widget) {
   const href = escapeHtml(sources.doubanUrl || '/douban');
   const title = escapeHtml(widget?.title || '豆瓣');
   const disabled = mode === 'preview' ? 'true' : 'false';
-
   const mainContent = buildWidgetPjaxLink({
-    href,
-    app: 'douban',
-    className: 'wg-douban-main',
+    href, app: 'douban', className: 'wg-douban-main',
     attrs: `data-douban-content aria-label="${escapeHtml('打开豆瓣归档')}"`,
     disabled: mode === 'preview',
     innerHtml: `
@@ -46,7 +39,6 @@ export function renderWidget({ sources, escapeHtml, mode }, widget) {
       </div>
     `
   });
-
   return `
     <section class="wg-douban"
              data-douban-showcase
@@ -67,7 +59,7 @@ export function renderWidget({ sources, escapeHtml, mode }, widget) {
             <strong data-douban-heading>正在读取收藏</strong>
           </div>
         </div>
-        <a class="wg-douban-link pjax-link" data-pjax-app="douban" href="${href}" aria-label="打开豆瓣归档">
+        <a class="wg-douban-link" href="${href}" aria-label="打开豆瓣归档">
           <span class="icon-[lucide--arrow-up-right]" aria-hidden="true"></span>
         </a>
       </header>

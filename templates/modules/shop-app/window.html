@@ -10,11 +10,10 @@
       bodyFragment=~{::frameBody(contentFragment=${contentFragment}, windowResizable=${windowResizable})}
     )}"></th:block>
 </th:block>
-
 <th:block th:fragment="frameBody (contentFragment, windowResizable)">
   <th:block th:replace="~{modules/shell/window-frame :: resizeHandles(mode='full', enabled=${windowResizable == null or windowResizable != 'false'})}"></th:block>
   <div class="shop-window-content" data-window-scroll data-window-content-root>
-    <div id="pjax-container" data-window-content-variant="shop" class="shop-window-content">
+    <div data-window-content-variant="shop" class="shop-window-content">
       <th:block th:replace="${contentFragment}"></th:block>
     </div>
   </div>

@@ -13,7 +13,13 @@ import {
   serializeDeletedIconTombstone,
 } from '../../icons/index.js';
 import { cloneJsonValue, escapeHtml, toPositiveInt } from '../../shared/utils.js';
-import { registerNavigationGuard, isCoveredNativeBeforeUnload } from '../pjax/navigation-admission.js';
+import {
+  isCoveredNativeBeforeUnload,
+  isNavigationReady,
+  navigate,
+  registerLeaveGuard,
+  SKY_VISIT_READY_EVENT
+} from '../../../../../core/navigation/client.js';
 import { inferPageAppFromUrl } from '../../../../../shell-core/runtime/route-manifest.js';
 import { initLazyImages } from '../../shared/lazy-media.js';
 import { initLazyComments } from '../../shared/lazy-comment.js';
@@ -562,7 +568,12 @@ export function registerDesktopSurface(Alpine) {
         expectedShellVersion: DESKTOP_SHELL_VERSION,
         willReload: !sessionStorage.getItem(healKey)
       });
-      if (!sessionStorage.getItem(healKey) && !window.pjax) {
+      if (
+        !sessionStorage.getItem(healKey) &&
+        !isNavigationReady() &&
+        typeof sessionStorage?.setItem === 'function' &&
+        typeof window.location?.reload === 'function'
+      ) {
         sessionStorage.setItem(healKey, '1');
         markStartupRecoveryReload();
         window.location.reload();
@@ -592,7 +603,12 @@ export function registerDesktopSurface(Alpine) {
         willReload: !sessionStorage.getItem(healKey)
       });
 
-      if (!sessionStorage.getItem(healKey) && !window.pjax) {
+      if (
+        !sessionStorage.getItem(healKey) &&
+        !isNavigationReady() &&
+        typeof sessionStorage?.setItem === 'function' &&
+        typeof window.location?.reload === 'function'
+      ) {
         sessionStorage.setItem(healKey, '1');
         markStartupRecoveryReload();
         window.location.reload();
@@ -714,11 +730,7 @@ export function registerDesktopSurface(Alpine) {
         // The in-memory flag still covers PJAX navigation in this tab.
       }
 
-      if (window.pjax?.loadUrl) {
-        window.pjax.loadUrl('/');
-      } else {
-        window.location.assign('/');
-      }
+      void navigate('/');
       return true;
     },
 
@@ -734,7 +746,7 @@ export function registerDesktopSurface(Alpine) {
 
     installNavigationGuard() {
       this.unregisterNavigationGuard?.();
-      this.unregisterNavigationGuard = registerNavigationGuard({
+      this.unregisterNavigationGuard = registerLeaveGuard({
         id: 'desktop-layout',
         capture: () => this.captureNavigationGuardState(),
         allow: (snapshot) => {
@@ -932,7 +944,7 @@ export function registerDesktopSurface(Alpine) {
 
       window.addEventListener(DESKTOP_WIDGET_PROTOCOL_EVENT, this.protocolHydrationHandler);
       window.addEventListener(THEME_SETTINGS_WIDGET_SYNC_EVENT, this.themeSettingsWidgetSyncHandler);
-      window.addEventListener('theme:pjax-ready', this.routeSyncHandler);
+      window.addEventListener(SKY_VISIT_READY_EVENT, this.routeSyncHandler);
       window.addEventListener('pageshow', this.routeSyncHandler);
       window.addEventListener('resize', this.resizeHandler);
       window.addEventListener('theme-notification-widget-drag-start', this.handleNotificationWidgetDragStart);
@@ -1000,7 +1012,7 @@ export function registerDesktopSurface(Alpine) {
       this.unregisterNavigationGuard = null;
       window.removeEventListener(DESKTOP_WIDGET_PROTOCOL_EVENT, this.protocolHydrationHandler);
       window.removeEventListener(THEME_SETTINGS_WIDGET_SYNC_EVENT, this.themeSettingsWidgetSyncHandler);
-      window.removeEventListener('theme:pjax-ready', this.routeSyncHandler);
+      window.removeEventListener(SKY_VISIT_READY_EVENT, this.routeSyncHandler);
       window.removeEventListener('pageshow', this.routeSyncHandler);
       window.removeEventListener('resize', this.resizeHandler);
       this.desktopViewportCleanup?.();
@@ -2234,10 +2246,7 @@ export function registerDesktopSurface(Alpine) {
 
     desktopNodeContentClassName(node) {
       if (this.isIconNode(node)) {
-        return [
-          this.desktopNodeClassName(node),
-          node.pjax ? 'pjax-link' : ''
-        ].filter(Boolean).join(' ');
+        return this.desktopNodeClassName(node);
       }
 
       return this.widgetCardClass(node);

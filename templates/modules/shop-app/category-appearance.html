@@ -2,7 +2,8 @@
 <span th:fragment="icon (category, sidebar)"
       th:class="${sidebar ? 'shop-nav-icon' : 'shop-category-icon'}" aria-hidden="true"
       th:with="
-        rawAppearances=${theme.config.shop?.navigation != null ? theme.config.shop.navigation['category_appearances'] : null},
+        shopNavConf=${theme.config.plugins?.shop?.navigation != null ? theme.config.plugins.shop.navigation : theme.config.shop?.navigation},
+        rawAppearances=${shopNavConf != null ? shopNavConf['category_appearances'] : null},
         appearances=${rawAppearances instanceof T(java.util.List) ? rawAppearances : {}},
         matches=${appearances.?[#this instanceof T(java.util.Map) and #this['category_id'] != null and #strings.trim(#strings.toString(#this['category_id'])) == #strings.toString(#vars.category.id)]},
         appearance=${#lists.isEmpty(matches) ? null : matches[0]},

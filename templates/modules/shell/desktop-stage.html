@@ -1,0 +1,163 @@
+<th:block xmlns:th="https://www.thymeleaf.org" th:fragment="stage (ssrContent)">
+  <script th:inline="javascript">
+    window.__SKY_THEME_ROUTES__ = Object.freeze({
+      categoriesUri: [[${themeCategoriesUri}]],
+      tagsUri: [[${themeTagsUri}]],
+      archivesUri: [[${themeArchivesUri}]]
+    });
+  </script>
+  <th:block th:if="${pageModeValue == 'browser-home'}">
+    <th:block th:replace="${ssrContent}" />
+  </th:block>
+  <script th:inline="javascript">
+    (() => {
+      const baseColumns = Math.max(Number([[${widgetsColumns}]]) || 12, 12);
+      const rawIcons = [
+        /*[# th:each="icon : ${desktopCustomIcons}"]*/
+        {
+          key: [[${'icon-custom-' + icon.name}]],
+          title: [[${icon.name}]],
+          href: [[${icon.href}]],
+          pjax: [[${!icon.external}]],
+          pjaxApp: '',
+          external: [[${icon.external}]],
+          subtype: [[${icon.type ?: 'folder'}]],
+          dataId: [[${icon.name}]]
+        },
+        /*[/]*/
+        /*[# th:each="catName : ${desktopCategories}" th:with="desktopItem=${categoryFinder.getByName(catName)}"]*/
+        {
+          key: [[${'icon-category-' + catName}]],
+          title: [[${desktopItem != null ? desktopItem.spec.displayName : catName}]],
+          href: [[${desktopItem != null ? desktopItem.status.permalink : '#'}]],
+          pjax: true,
+          pjaxApp: 'explorer-categories',
+          external: false,
+          subtype: 'folder',
+          dataId: [[${catName}]]
+        },
+        /*[/]*/
+        /*[# th:each="tagName : ${desktopTags}" th:with="desktopItem=${tagFinder.getByName(tagName)}"]*/
+        {
+          key: [[${'icon-tag-' + tagName}]],
+          title: [[${desktopItem != null ? desktopItem.spec.displayName : tagName}]],
+          href: [[${desktopItem != null ? desktopItem.status.permalink : '#'}]],
+          pjax: true,
+          pjaxApp: 'explorer-tags',
+          external: false,
+          subtype: 'folder',
+          dataId: [[${tagName}]]
+        },
+        /*[/]*/
+        /*[# th:each="postName : ${desktopPosts}" th:with="
+            desktopListedPost=${posts != null ? posts.items.^[metadata.name == #vars.postName and spec.visible?.toString() == 'PUBLIC'] : null},
+            desktopWidgetPost=${desktopListedPost != null ? desktopListedPost : (widgetsLatestPosts != null ? widgetsLatestPosts.items.^[metadata.name == #vars.postName] : null)},
+            desktopItem=${desktopWidgetPost != null ? desktopWidgetPost : postFinder.getByName(postName)}"]*/
+        {
+          key: [[${'icon-post-' + postName}]],
+          title: [[${desktopItem != null ? desktopItem.spec.title : postName}]],
+          href: [[${desktopItem != null ? desktopItem.status.permalink : '#'}]],
+          pjax: true,
+          pjaxApp: 'reader',
+          external: false,
+          subtype: 'document',
+          dataId: [[${postName}]]
+        },
+        /*[/]*/
+        /*[# th:each="pageName : ${desktopSinglePages}" th:with="desktopItem=${singlePageFinder.getByName(pageName)}"]*/
+        {
+          key: [[${'icon-page-' + pageName}]],
+          title: [[${desktopItem != null ? desktopItem.spec.title : pageName}]],
+          href: [[${desktopItem != null ? desktopItem.status.permalink : '#'}]],
+          pjax: true,
+          pjaxApp: 'reader',
+          external: false,
+          subtype: 'document',
+          dataId: [[${pageName}]]
+        },
+        /*[/]*/
+      ];
+      window.__THEME_DESKTOP_PROTOCOL__ = Object.assign(window.__THEME_DESKTOP_PROTOCOL__ || {}, {
+        baseColumns,
+        icons: rawIcons
+      });
+      window.__THEME_DESKTOP_ICONS__ = window.__THEME_DESKTOP_PROTOCOL__.icons;
+    })();
+  </script>
+  <div class="desktop-surface"
+       data-desktop-shell-version="20261207-v1"
+       x-data="desktopWidgets"
+       x-ref="surface"
+       @click.window="handleDesktopSurfaceOutsideClick($event)"
+       @contextmenu="handleDesktopSurfaceContextMenu($event)"
+       @keydown.window="handleDesktopKeydown($event)">
+    <th:block th:replace="~{modules/shell/desktop-widgets :: layer(
+      enabled=${widgetsEnabled},
+      isHome=${isDesktopHome},
+      hideOnMobile=${widgetsHideOnMobile},
+      editEnabled=${widgetsEditEnabled},
+      columns=${widgetsColumns},
+      gap=${widgetsGap},
+      layoutVersion=${widgetsLayoutVersion},
+      serverLayoutJson=${desktopLayoutJson},
+      themeName=${desktopThemeName},
+      themeJsonConfigEndpoint=${widgetsEditEnabled} ? @{/apis/api.console.halo.run/v1alpha1/themes/{name}/json-config(name=${desktopThemeName})} : '',
+      weatherCityName=${widgetsWeatherCityName},
+      weatherRefreshMinutes=${widgetsWeatherRefreshMinutes},
+      latestPosts=${widgetsLatestPosts != null ? widgetsLatestPosts.items : {}},
+      loadedSources=${widgetsLoadedSources},
+      popularPosts=${widgetsPopularPosts != null ? widgetsPopularPosts.items : {}},
+      categoryTree=${widgetsCategoryTree},
+      siteStats=${widgetsSiteStats},
+      randomTags=${widgetsAllTags},
+      momentsAvailable=${widgetsMomentsAvailable},
+      recentMoments=${widgetsRecentMoments != null ? widgetsRecentMoments.items : {}},
+      bangumisAvailable=${widgetsBangumisAvailable},
+      friendsAvailable=${widgetsFriendsAvailable},
+      recentFriends=${widgetsRecentFriends != null ? widgetsRecentFriends.items : {}},
+      docsmeAvailable=${widgetsDocsmeAvailable},
+      docsmeProjects=${widgetsDocsmeProjects != null ? widgetsDocsmeProjects.items : {}},
+      photosAvailable=${widgetsPhotosAvailable},
+      photos=${widgetsPhotos != null ? widgetsPhotos.items : {}},
+      photoGroups=${widgetsPhotoGroups != null ? widgetsPhotoGroups : {}},
+      photoGroupName=${widgetsPhotoGroupName},
+      doubanAvailable=${widgetsDoubanAvailable},
+      steamAvailable=${widgetsSteamAvailable},
+      steamPlaying=${widgetsSteamPlaying},
+      steamStatusText=${widgetsSteamStatusText},
+      steamPersonaName=${widgetsSteamPersonaName},
+      steamAvatarFull=${widgetsSteamAvatarFull},
+      steamProfileUrl=${widgetsSteamProfileUrl},
+      steamLevel=${widgetsSteamLevel},
+      steamStatsTotalGames=${widgetsSteamTotalGames},
+      steamStatsRecentPlaytimeFormatted=${widgetsSteamRecentPlaytime},
+      steamStatsRecentPlaytimeMinutes=${widgetsSteamRecentPlaytimeMinutes},
+      steamRecentGames=${widgetsSteamRecentGames != null ? widgetsSteamRecentGames : {}},
+      steamOwnedGames=${widgetsSteamWidgetGames != null ? widgetsSteamWidgetGames.items : {}},
+      siteUrl=${site.url != null ? site.url.toString() : ''},
+      siteTitle=${widgetsSiteTitle},
+      siteSubtitle=${widgetsSiteSubtitle},
+      siteLogo=${widgetsSiteLogo},
+      authenticated=${notificationCenterAuthenticated},
+      currentUserName=${widgetsCurrentUserName},
+      currentUserDisplayName=${widgetsCurrentUserDisplayName},
+      currentUserAvatar=${widgetsCurrentUserAvatar},
+      currentUserBio=${widgetsCurrentUserBio},
+      archivesUrl=${site.routes != null and site.routes.archivesUri != null ? site.routes.archivesUri : '/archives'},
+      fallbackCover=${widgetsFallbackCover}
+    )}"></th:block>
+  </div>
+  <template id="desktop-launch-preview" th:if="${!isErrorPage}">
+    <div class="macos-window" data-launch-preview role="status" style="position:fixed;z-index:10;pointer-events:auto;box-sizing:border-box;border-radius:18px;background:var(--content-body-bg);backdrop-filter:none;-webkit-backdrop-filter:none;display:flex;flex-direction:column">
+      <div class="window-titlebar" style="height:48px;display:grid;place-items:center;border-bottom:1px solid var(--content-chrome-border)">
+        <span class="window-title-text" data-launch-title></span>
+      </div>
+      <div style="flex:1;display:grid;align-content:center;justify-items:center;gap:10px;padding-bottom:48px;color:var(--content-chrome-muted);font-size:13px">
+        <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">
+          <rect x="2.5" y="4" width="19" height="16" rx="3"/><path d="M3 9h18"/><path d="M6 6.6h.2m2.3 0h.2" stroke-linecap="round"/>
+        </svg>
+        <span>正在打开…</span>
+      </div>
+    </div>
+  </template>
+</th:block>

@@ -2,14 +2,12 @@
   display: none;
 }
 
-/* Glassmorphism Outer Container - Premium Apple-Style Slate Match */
 .desktop-widget-card.widget--plugin-docsme-quick {
   gap: 0;
   padding: 0;
   overflow: hidden;
 }
 
-/* Core Design Tokens mapped directly to standard theme variables */
 .wg-docsme {
   --wg-docsme-text: var(--widget-card-text, #f4f4f5);
   --wg-docsme-muted: var(--widget-card-muted, #a1a1aa);
@@ -22,7 +20,6 @@
   --wg-docsme-accent: var(--theme-accent, #60a5fa);
   --wg-docsme-accent-rgb: 96, 165, 250;
   --wg-docsme-progress-bg: var(--widget-card-outline, rgba(255, 255, 255, 0.06));
-
   position: relative;
   display: flex;
   width: 100%;
@@ -35,23 +32,16 @@
   z-index: 2;
 }
 
-/* Light Mode Custom Mapping for custom overlays only */
-:root:not(.dark) .desktop-widget-card[data-widget-appearance="follow"] .wg-docsme,
-.desktop-widget-card[data-widget-appearance="light"] .wg-docsme {
+:root:not(.dark) .desktop-widget-card[data-widget-appearance="follow"] .wg-docsme, .desktop-widget-card[data-widget-appearance="light"] .wg-docsme {
   --wg-docsme-panel: rgba(0, 0, 0, 0.012);
   --wg-docsme-panel-hover: rgba(0, 0, 0, 0.035);
   --wg-docsme-icon-bg: rgba(0, 0, 0, 0.02);
 }
 
-.wg-docsme--small,
-.wg-docsme--medium,
-.wg-docsme--large {
+.wg-docsme--small, .wg-docsme--medium, .wg-docsme--large {
   border-radius: inherit;
 }
 
-/* ==========================================================================
-   1. SMALL SIZE: Configurable Single Project (140x140px)
-   ========================================================================== */
 .wg-docsme--small {
   flex-direction: column;
   justify-content: space-between;
@@ -76,7 +66,7 @@
   background: rgba(var(--wg-docsme-accent-rgb), 0.08);
   border: 1px solid rgba(var(--wg-docsme-accent-rgb), 0.12);
   color: var(--wg-docsme-accent);
-  transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .wg-docsme--small:hover .wg-docsme-capsule {
@@ -140,9 +130,6 @@
   transition: width 0.8s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* ==========================================================================
-   2. LIST VIEW: Medium (300x140px) & Large (300x300px)
-   ========================================================================== */
 .wg-docsme-list-view {
   flex-direction: column;
   padding: 15px;
@@ -167,7 +154,6 @@
   min-width: 0;
 }
 
-
 .wg-docsme-header-left strong {
   font-size: 13.5px;
   font-weight: 700;
@@ -186,7 +172,6 @@
   white-space: nowrap;
 }
 
-/* Header icon decoration */
 .wg-docsme-header-icon {
   display: inline-flex;
   align-items: center;
@@ -215,7 +200,7 @@
   color: var(--wg-docsme-muted);
   background: var(--wg-docsme-panel);
   border: 1px solid var(--wg-docsme-line);
-  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.3s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.3s cubic-bezier(0.16, 1, 0.3, 1), color 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .wg-docsme-open:hover {
@@ -242,7 +227,7 @@
   padding: 3px 8px;
   border-radius: 99px;
   border: 1px solid transparent;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), color 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   letter-spacing: 0;
 }
 
@@ -262,7 +247,6 @@
   transform: translateX(2px);
 }
 
-/* Stack of list rows */
 .wg-docsme-list-stack {
   flex: 1;
   display: flex;
@@ -272,7 +256,6 @@
   justify-content: center;
 }
 
-/* Clean list row item */
 .wg-docsme-row-item {
   height: 40px;
   box-sizing: border-box;
@@ -299,7 +282,6 @@
   background: var(--wg-docsme-panel-hover);
 }
 
-/* Left indicator bar — premium elastic growth inline bar */
 .wg-docsme-row-indicator {
   width: 3px;
   height: 12px;
@@ -361,7 +343,7 @@
   background: var(--wg-docsme-line);
   padding: 2px 6px;
   border-radius: 6px;
-  transition: all 0.2s ease;
+  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 
 .wg-docsme-doc-pill [class*="icon-"] {
@@ -387,7 +369,6 @@
   color: var(--wg-docsme-accent);
 }
 
-/* Placeholder for empty rows */
 .wg-docsme-row-item--placeholder {
   border: 1px solid var(--wg-docsme-line);
   background: transparent !important;
@@ -410,7 +391,6 @@
   opacity: 0.6;
 }
 
-/* Footer for Large size (4x4) */
 .wg-docsme-footer {
   display: flex;
   align-items: center;
@@ -436,9 +416,6 @@
   opacity: 0.7;
 }
 
-/* ==========================================================================
-   3. SHARED ICONS & UTILS
-   ========================================================================== */
 .wg-docsme-icon {
   display: grid;
   place-items: center;
@@ -451,7 +428,7 @@
   border: 1px solid var(--wg-docsme-line);
   background: var(--wg-docsme-icon-bg);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
-  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.3s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.3s cubic-bezier(0.16, 1, 0.3, 1), color 0.3s cubic-bezier(0.16, 1, 0.3, 1);
   position: relative;
 }
 
@@ -474,7 +451,6 @@
   font-family: SF Mono, Courier New, monospace;
 }
 
-/* Hover dynamics inside rows */
 .wg-docsme-row-item:hover .wg-docsme-icon {
   transform: scale(1.04);
   border-color: rgba(var(--wg-docsme-accent-rgb), 0.2);
@@ -482,13 +458,11 @@
   color: var(--wg-docsme-accent);
 }
 
-/* Squircle Apple app icon mask */
 .wg-docsme-icon:has(img) {
   background: #ffffff !important;
   border-color: rgba(0, 0, 0, 0.06) !important;
 }
 
-/* Size modifiers */
 .wg-docsme-icon--small {
   width: 36px;
   height: 36px;
@@ -509,7 +483,6 @@
   font-size: 11px;
 }
 
-/* Error / Empty States */
 .wg-docsme--empty {
   display: flex;
   flex-direction: column;

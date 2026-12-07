@@ -1,4 +1,3 @@
-/* ─── Photos Design Tokens ─────────────────────────────────────── */
 .photos-window {
   --photos-bg: rgba(244, 245, 247, 0.96);
   --photos-form-surface: #f4f5f7;
@@ -20,19 +19,10 @@
   --photos-masonry-card-radius: 14px;
   --photos-masonry-card-bg: rgba(255, 255, 255, 0.56);
   --photos-masonry-card-border: rgba(15, 23, 42, 0.08);
-  --photos-masonry-card-shadow:
-    0 12px 24px rgba(15, 23, 42, 0.1),
-    0 3px 8px rgba(15, 23, 42, 0.06);
-  --photos-masonry-card-shadow-hover:
-    0 16px 28px rgba(15, 23, 42, 0.14),
-    0 5px 12px rgba(15, 23, 42, 0.08);
-  --photos-window-shadow:
-    0 0 0 0.5px rgba(15, 23, 42, 0.08),
-    0 22px 70px rgba(15, 23, 42, 0.16),
-    0 8px 20px rgba(15, 23, 42, 0.08);
-  --photos-titlebar-bg:
-    linear-gradient(180deg, rgba(250, 250, 252, 0.96), rgba(238, 240, 244, 0.92)),
-    color-mix(in srgb, var(--photos-bg) 94%, transparent);
+  --photos-masonry-card-shadow: 0 12px 24px rgba(15, 23, 42, 0.1), 0 3px 8px rgba(15, 23, 42, 0.06);
+  --photos-masonry-card-shadow-hover: 0 16px 28px rgba(15, 23, 42, 0.14), 0 5px 12px rgba(15, 23, 42, 0.08);
+  --photos-window-shadow: 0 0 0 0.5px rgba(15, 23, 42, 0.08), 0 22px 70px rgba(15, 23, 42, 0.16), 0 8px 20px rgba(15, 23, 42, 0.08);
+  --photos-titlebar-bg: linear-gradient(180deg, rgba(250, 250, 252, 0.96), rgba(238, 240, 244, 0.92)), color-mix(in srgb, var(--photos-bg) 94%, transparent);
   --photos-titlebar-border: rgba(15, 23, 42, 0.08);
   --photos-titlebar-highlight: rgba(255, 255, 255, 0.52);
   --photos-titlebar-btn-border: rgba(15, 23, 42, 0.06);
@@ -56,13 +46,8 @@
   --photos-toolbar-pressed-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.14);
   --photos-titlebar-segment-bg: rgba(255, 255, 255, 0.9);
   --photos-titlebar-segment-border: rgba(15, 23, 42, 0.12);
-  --photos-titlebar-segment-shadow:
-    0 1px 2px rgba(15, 23, 42, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 0.42);
-  --photos-titlebar-segment-rest-shadow:
-    0 1px 3px rgba(15, 23, 42, 0.08),
-    0 1px 1px rgba(15, 23, 42, 0.05),
-    0 0 0 0.5px rgba(15, 23, 42, 0.05);
+  --photos-titlebar-segment-shadow: 0 1px 2px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.42);
+  --photos-titlebar-segment-rest-shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 1px rgba(15, 23, 42, 0.05), 0 0 0 0.5px rgba(15, 23, 42, 0.05);
   --photos-titlebar-subtitle: rgba(75, 85, 99, 0.8);
   --photos-control-bg: rgba(15, 23, 42, 0.07);
   --photos-control-bg-hover: rgba(15, 23, 42, 0.12);
@@ -71,12 +56,8 @@
   --photos-badge-active-text: rgba(17, 24, 39, 0.82);
   --photos-badge-active-bg: rgba(255, 255, 255, 0.72);
   --photos-cover-bg: linear-gradient(180deg, rgba(232, 234, 238, 0.96), rgba(216, 219, 224, 0.98));
-  --photos-cover-shadow:
-    0 18px 32px rgba(15, 23, 42, 0.18),
-    inset 0 0 0 0.5px rgba(255, 255, 255, 0.24);
-  --photos-cover-shadow-hover:
-    0 24px 36px rgba(15, 23, 42, 0.22),
-    inset 0 0 0 0.5px rgba(255, 255, 255, 0.28);
+  --photos-cover-shadow: 0 18px 32px rgba(15, 23, 42, 0.18), inset 0 0 0 0.5px rgba(255, 255, 255, 0.24);
+  --photos-cover-shadow-hover: 0 24px 36px rgba(15, 23, 42, 0.22), inset 0 0 0 0.5px rgba(255, 255, 255, 0.28);
   --photos-overlay-mid: rgba(15, 23, 42, 0.24);
   --photos-overlay-end: rgba(15, 23, 42, 0.78);
   --photos-overlay-text: rgba(255, 255, 255, 0.96);
@@ -111,9 +92,7 @@
   --photos-detail-active-bg-muted: color-mix(in srgb, var(--photos-accent) 18%, transparent);
   --photos-detail-active-border: color-mix(in srgb, var(--photos-accent) 86%, var(--photos-detail-border));
   --photos-detail-control-shadow: inset 0 1px 0 var(--photos-detail-hairline);
-  --photos-detail-popover-shadow:
-    var(--photos-window-shadow),
-    inset 0 0 0 1px var(--photos-detail-border-soft);
+  --photos-detail-popover-shadow: var(--photos-window-shadow), inset 0 0 0 1px var(--photos-detail-border-soft);
   --photos-motion-fast: 0.14s;
   --photos-motion-base: 0.22s;
   --photos-motion-panel: 0.34s;
@@ -122,8 +101,7 @@
   --photos-motion-exit: cubic-bezier(0.4, 0, 1, 1);
 }
 
-.dark .photos-window,
-[data-color-scheme="dark"] .photos-window {
+.dark .photos-window, [data-color-scheme="dark"] .photos-window {
   --photos-bg: rgba(30, 30, 32, 0.96);
   --photos-form-surface: #1e1e20;
   --photos-sidebar-bg: rgba(36, 36, 38, 0.92);
@@ -138,19 +116,10 @@
   --photos-image-glow: rgba(255, 255, 255, 0.08);
   --photos-masonry-card-bg: rgba(42, 42, 44, 0.92);
   --photos-masonry-card-border: rgba(255, 255, 255, 0.08);
-  --photos-masonry-card-shadow:
-    0 18px 34px rgba(0, 0, 0, 0.34),
-    0 6px 14px rgba(0, 0, 0, 0.20);
-  --photos-masonry-card-shadow-hover:
-    0 22px 42px rgba(0, 0, 0, 0.42),
-    0 10px 18px rgba(0, 0, 0, 0.24);
-  --photos-window-shadow:
-    0 0 0 0.5px rgba(255, 255, 255, 0.12),
-    0 22px 70px rgba(0, 0, 0, 0.46),
-    0 8px 20px rgba(0, 0, 0, 0.18);
-  --photos-titlebar-bg:
-    linear-gradient(180deg, rgba(44, 44, 46, 0.96), rgba(36, 36, 38, 0.94)),
-    color-mix(in srgb, var(--photos-bg) 92%, transparent);
+  --photos-masonry-card-shadow: 0 18px 34px rgba(0, 0, 0, 0.34), 0 6px 14px rgba(0, 0, 0, 0.20);
+  --photos-masonry-card-shadow-hover: 0 22px 42px rgba(0, 0, 0, 0.42), 0 10px 18px rgba(0, 0, 0, 0.24);
+  --photos-window-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.12), 0 22px 70px rgba(0, 0, 0, 0.46), 0 8px 20px rgba(0, 0, 0, 0.18);
+  --photos-titlebar-bg: linear-gradient(180deg, rgba(44, 44, 46, 0.96), rgba(36, 36, 38, 0.94)), color-mix(in srgb, var(--photos-bg) 92%, transparent);
   --photos-titlebar-border: rgba(255, 255, 255, 0.06);
   --photos-titlebar-highlight: rgba(255, 255, 255, 0.04);
   --photos-titlebar-btn-border: rgba(255, 255, 255, 0.04);
@@ -174,13 +143,8 @@
   --photos-toolbar-pressed-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.24);
   --photos-titlebar-segment-bg: rgba(255, 255, 255, 0.11);
   --photos-titlebar-segment-border: rgba(255, 255, 255, 0.12);
-  --photos-titlebar-segment-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.18),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  --photos-titlebar-segment-rest-shadow:
-    0 1px 3px rgba(0, 0, 0, 0.1),
-    0 1px 1px rgba(0, 0, 0, 0.06),
-    0 0 0 0.5px rgba(0, 0, 0, 0.04);
+  --photos-titlebar-segment-shadow: 0 1px 2px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --photos-titlebar-segment-rest-shadow: 0 1px 3px rgba(0, 0, 0, 0.1), 0 1px 1px rgba(0, 0, 0, 0.06), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
   --photos-titlebar-subtitle: rgba(174, 174, 178, 0.86);
   --photos-control-bg: rgba(128, 128, 128, 0.1);
   --photos-control-bg-hover: rgba(128, 128, 128, 0.18);
@@ -189,12 +153,8 @@
   --photos-badge-active-text: rgba(255, 255, 255, 0.82);
   --photos-badge-active-bg: rgba(255, 255, 255, 0.08);
   --photos-cover-bg: linear-gradient(180deg, rgba(74, 74, 80, 0.88), rgba(46, 46, 50, 0.96));
-  --photos-cover-shadow:
-    0 18px 32px rgba(0, 0, 0, 0.22),
-    inset 0 0 0 0.5px rgba(255, 255, 255, 0.08);
-  --photos-cover-shadow-hover:
-    0 24px 36px rgba(0, 0, 0, 0.28),
-    inset 0 0 0 0.5px rgba(255, 255, 255, 0.09);
+  --photos-cover-shadow: 0 18px 32px rgba(0, 0, 0, 0.22), inset 0 0 0 0.5px rgba(255, 255, 255, 0.08);
+  --photos-cover-shadow-hover: 0 24px 36px rgba(0, 0, 0, 0.28), inset 0 0 0 0.5px rgba(255, 255, 255, 0.09);
   --photos-overlay-mid: rgba(0, 0, 0, 0.24);
   --photos-overlay-end: rgba(0, 0, 0, 0.78);
   --photos-overlay-text: rgba(255, 255, 255, 0.96);
@@ -210,8 +170,6 @@
   --photos-skeleton-sheen: rgba(255, 255, 255, 0.45);
 }
 
-
-/* ─── Window Frame ──────────────────────────────────────────────── */
 .photos-window {
   box-shadow: var(--photos-window-shadow);
 }
@@ -219,13 +177,12 @@
 .photos-window .photos-titlebar {
   border-bottom: 0.5px solid var(--photos-titlebar-border);
   background: var(--photos-titlebar-bg);
-  backdrop-filter: blur(32px) saturate(135%);
-  -webkit-backdrop-filter: blur(32px) saturate(135%);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   box-shadow: inset 0 1px 0 var(--photos-titlebar-highlight);
 }
 
-.photos-window .photos-titlebar-leading,
-.photos-window .photos-titlebar-trailing {
+.photos-window .photos-titlebar-leading, .photos-window .photos-titlebar-trailing {
   min-width: 112px;
 }
 
@@ -304,9 +261,7 @@
   border-radius: 999px;
   background: var(--photos-titlebar-group-bg);
   border: 1px solid var(--photos-titlebar-group-border);
-  box-shadow:
-    inset 0 1px 0 var(--photos-titlebar-highlight),
-    0 1px 2px rgba(0, 0, 0, 0.1);
+  box-shadow: inset 0 1px 0 var(--photos-titlebar-highlight), 0 1px 2px rgba(0, 0, 0, 0.1);
 }
 
 .photos-window .photos-titlebar-group--mode {
@@ -344,8 +299,7 @@
   opacity: 0.9;
 }
 
-.photos-window .photos-titlebar-group > .photos-titlebar-btn:is(:hover, :active, :disabled)::before,
-.photos-window .photos-titlebar-group > .photos-titlebar-btn.is-active::before {
+.photos-window .photos-titlebar-group > .photos-titlebar-btn:is(:hover, :active, :disabled)::before, .photos-window .photos-titlebar-group > .photos-titlebar-btn.is-active::before {
   opacity: 0;
 }
 
@@ -356,9 +310,7 @@
 .photos-window .photos-titlebar-segment.is-active {
   color: var(--photos-text);
   background: var(--photos-mode-active-bg);
-  box-shadow:
-    var(--photos-titlebar-segment-shadow),
-    inset 0 0 0 0.5px color-mix(in srgb, var(--photos-titlebar-highlight) 65%, transparent);
+  box-shadow: var(--photos-titlebar-segment-shadow), inset 0 0 0 0.5px color-mix(in srgb, var(--photos-titlebar-highlight) 65%, transparent);
 }
 
 .photos-window .photos-titlebar-segment.is-active:hover {
@@ -390,7 +342,6 @@
   color: var(--photos-action-disabled-fg);
 }
 
-/* ─── Shell ─────────────────────────────────────────────────────── */
 .photos-shell {
   display: flex;
   width: 100%;
@@ -400,7 +351,6 @@
   color: var(--photos-text);
 }
 
-/* ─── Sidebar ───────────────────────────────────────────────────── */
 .photos-sidebar {
   --floating-scrollbar-thumb: color-mix(in srgb, var(--photos-text-soft) 48%, transparent);
   --floating-scrollbar-thumb-hover: color-mix(in srgb, var(--photos-text) 34%, transparent);
@@ -408,8 +358,8 @@
   flex-shrink: 0;
   height: 100%;
   background: var(--photos-sidebar-bg);
-  backdrop-filter: blur(42px) saturate(140%);
-  -webkit-backdrop-filter: blur(42px) saturate(140%);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   border-right: 0.5px solid var(--photos-border);
   overflow-y: auto;
   display: flex;
@@ -505,8 +455,7 @@
   height: 100%;
 }
 
-.photos-sidebar-item:hover .photos-sidebar-icon,
-.photos-sidebar-item:hover .photos-sidebar-custom-icon {
+.photos-sidebar-item:hover .photos-sidebar-icon, .photos-sidebar-item:hover .photos-sidebar-custom-icon {
   opacity: 1;
 }
 
@@ -527,7 +476,6 @@
   flex-shrink: 0;
 }
 
-/* Sidebar thumb for group items */
 .photos-sidebar-thumb {
   width: 20px;
   height: 20px;
@@ -537,7 +485,6 @@
   background: var(--photos-row-hover);
 }
 
-/* ─── Main Area ─────────────────────────────────────────────────── */
 .photos-main {
   flex: 1;
   min-width: 0;
@@ -547,7 +494,6 @@
   overflow: hidden;
 }
 
-/* ─── Pane Header ───────────────────────────────────────────────── */
 .photos-pane-header {
   display: flex;
   align-items: center;
@@ -557,8 +503,8 @@
   flex-shrink: 0;
   border-bottom: 0.5px solid var(--photos-border);
   background: color-mix(in srgb, var(--photos-bg) 94%, transparent);
-  backdrop-filter: blur(18px) saturate(140%);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 .photos-pane-scope {
@@ -588,7 +534,6 @@
   text-overflow: ellipsis;
 }
 
-/* NSSegmentedControl pill style */
 .photos-zoom-controls {
   display: flex;
   align-items: center;
@@ -619,7 +564,6 @@
   background: var(--photos-control-bg-hover);
 }
 
-/* macOS Layout Toggle (Segmented Control style) */
 .photos-layout-toggles {
   display: flex;
   align-items: center;
@@ -642,7 +586,7 @@
   cursor: pointer;
   color: var(--photos-text);
   opacity: 0.6;
-  transition: all 0.2s cubic-bezier(0.25, 1, 0.5, 1);
+  transition: transform 0.2s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.2s cubic-bezier(0.25, 1, 0.5, 1), background-color 0.2s cubic-bezier(0.25, 1, 0.5, 1), border-color 0.2s cubic-bezier(0.25, 1, 0.5, 1), color 0.2s cubic-bezier(0.25, 1, 0.5, 1);
 }
 
 .photos-segmented-btn:hover {
@@ -660,8 +604,6 @@
   cursor: not-allowed;
 }
 
-
-/* ─── Albums View ───────────────────────────────────────────────── */
 .photos-albums-view {
   --floating-scrollbar-thumb: color-mix(in srgb, var(--photos-text-soft) 48%, transparent);
   --floating-scrollbar-thumb-hover: color-mix(in srgb, var(--photos-text) 34%, transparent);
@@ -699,7 +641,6 @@
   cursor: pointer;
 }
 
-/* Album cover: macOS Photos style */
 .photos-album-cover-stack {
   position: relative;
   aspect-ratio: 1 / 1;
@@ -742,8 +683,7 @@
   max-width: calc(100% - 24px);
 }
 
-.photos-album-overlay-title,
-.photos-album-overlay-count {
+.photos-album-overlay-title, .photos-album-overlay-count {
   display: block;
   text-align: left;
   text-shadow: var(--photos-overlay-text-shadow);
@@ -772,8 +712,7 @@
   filter: saturate(1.03);
 }
 
-.photos-album-cover::after,
-.photo-card-inner::after {
+.photos-album-cover::after, .photo-card-inner::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -789,9 +728,7 @@
   align-items: center;
   justify-content: center;
   color: var(--photos-text-muted);
-  background:
-    radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.08), transparent 36%),
-    var(--photos-cover-bg);
+  background: radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.08), transparent 36%), var(--photos-cover-bg);
 }
 
 @media (width <= 900px) {
@@ -804,34 +741,27 @@
   .photos-albums-view {
     padding: 16px 16px 28px;
   }
-
   .photos-album-grid {
     gap: 12px;
   }
-
   .photos-albums-section-title {
     font-size: 18px;
   }
-
   .photos-album-cover {
     border-radius: 14px;
   }
-
   .photos-album-overlay-copy {
     left: 10px;
     bottom: 10px;
   }
-
   .photos-album-overlay-title {
     font-size: 11px;
   }
-
   .photos-album-overlay-count {
     font-size: 9px;
   }
 }
 
-/* ─── Grid View ─────────────────────────────────────────────────── */
 .photos-grid-view {
   flex: 1;
   min-height: 0;
@@ -849,13 +779,11 @@
   overscroll-behavior: contain;
 }
 
-/* Grid and masonry variants */
 .photos-grid {
   padding: 0;
   width: 100%;
 }
 
-/* 1. Square Mode (Mac OS Standard) */
 .photos-grid.photos-grid--square {
   display: grid !important;
   grid-template-columns: repeat(var(--col-count, 4), minmax(0, 1fr));
@@ -892,7 +820,6 @@
   overflow: hidden;
 }
 
-/* 2. Masonry Mode (Stable append-only columns) */
 .photos-grid.photos-grid--masonry {
   padding: var(--photos-masonry-padding);
   display: grid;
@@ -917,12 +844,9 @@
   box-shadow: var(--photos-masonry-card-shadow);
   outline: 1px solid var(--photos-masonry-card-border);
   outline-offset: -1px;
-  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1),
-              box-shadow 0.26s ease,
-              opacity 0.4s ease;
+  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.26s ease, opacity 0.4s ease;
 }
 
-/* Shared Card Base */
 .photo-card {
   break-inside: avoid;
   display: block;
@@ -941,7 +865,6 @@
   .photo-card:hover {
     filter: brightness(0.95);
   }
-
   .photos-grid--masonry .photo-card:hover {
     filter: none;
     transform: translateY(-2px);
@@ -949,17 +872,13 @@
   }
 }
 
-/* Shimmer skeleton before image loads */
 .photo-card::before {
   content: '';
   position: absolute;
   inset: 0;
   z-index: 1;
   border-radius: inherit;
-  background: linear-gradient(90deg,
-    var(--photos-skeleton-base-start) 0%,
-    var(--photos-skeleton-base-mid) 50%,
-    var(--photos-skeleton-base-start) 100%);
+  background: linear-gradient(90deg, var(--photos-skeleton-base-start) 0%, var(--photos-skeleton-base-mid) 50%, var(--photos-skeleton-base-start) 100%);
   background-size: 200% 100%;
   animation: ph-shimmer var(--theme-skeleton-duration, 1.6s) var(--theme-skeleton-easing, ease-in-out) infinite;
   pointer-events: none;
@@ -990,8 +909,12 @@
 }
 
 @keyframes ph-shimmer {
-  0% { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
 }
 
 .photo-card:hover .photo-card-img {
@@ -1017,16 +940,13 @@
   height: 100%;
 }
 
-.photo-card--skeleton::before,
-.photo-card--skeleton .photo-card-overlay {
+.photo-card--skeleton::before, .photo-card--skeleton .photo-card-overlay {
   display: none;
 }
 
 .photo-card-skeleton-media {
   height: var(--photos-skeleton-height, 180px);
-  background:
-    linear-gradient(180deg, var(--photos-skeleton-surface-start), var(--photos-skeleton-surface-end)),
-    linear-gradient(135deg, var(--photos-skeleton-surface-accent-start), var(--photos-skeleton-surface-accent-end));
+  background: linear-gradient(180deg, var(--photos-skeleton-surface-start), var(--photos-skeleton-surface-end)), linear-gradient(135deg, var(--photos-skeleton-surface-accent-start), var(--photos-skeleton-surface-accent-end));
 }
 
 .photos-grid--square .photo-card--skeleton .photo-card-skeleton-media {
@@ -1051,18 +971,15 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .photo-card::before,
-  .photo-card-skeleton-sheen {
+  .photo-card::before, .photo-card-skeleton-sheen {
     animation: none !important;
     transition: none !important;
   }
 }
 
-/* ─── Stable-sidebar photo viewer ─────────────────────────────── */
-/* Image fade-in on load */
 .photo-card-img {
   width: 100%;
-  height: auto;  /* natural height — true masonry */
+  height: auto;
   display: block;
   position: relative;
   z-index: 2;
@@ -1083,7 +1000,6 @@
   }
 }
 
-/* Hover overlay: name at bottom */
 .photo-card-overlay {
   position: absolute;
   inset: 0;
@@ -1134,7 +1050,6 @@
   }
 }
 
-/* Placeholder before lazyload */
 .photo-card-img:not(.ph-loaded) {
   min-height: 80px;
 }
@@ -1143,7 +1058,6 @@
   min-height: 120px;
 }
 
-/* ─── Empty State ──────────────────────────────────────────────── */
 .photos-empty {
   display: flex;
   flex-direction: column;
@@ -1178,13 +1092,11 @@
   word-break: break-word;
 }
 
-.photos-detail-sidebar .photos-detail-info-head p:not(.photos-detail-kicker),
-.photos-detail-sidebar .photos-detail-meta dd {
+.photos-detail-sidebar .photos-detail-info-head p:not(.photos-detail-kicker), .photos-detail-sidebar .photos-detail-meta dd {
   color: var(--photos-text-soft);
 }
 
-.photos-detail-sidebar .photos-detail-kicker,
-.photos-detail-sidebar .photos-detail-meta dt {
+.photos-detail-sidebar .photos-detail-kicker, .photos-detail-sidebar .photos-detail-meta dt {
   color: var(--photos-text-muted);
 }
 
@@ -1225,7 +1137,6 @@
   margin: 0 28px 28px;
 }
 
-/* ─── Detail Page ──────────────────────────────────────────────── */
 .photos-detail-shell {
   --photos-detail-soft: var(--photos-text-soft);
   font-family: "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -1243,14 +1154,11 @@
   gap: 16px;
 }
 
-.photos-detail-back,
-.photos-detail-counter,
-.photos-detail-action,
-.photos-detail-adjacent-btn {
+.photos-detail-back, .photos-detail-counter, .photos-detail-action, .photos-detail-adjacent-btn {
   border: 1px solid var(--photos-detail-border);
   background: var(--photos-detail-panel);
   box-shadow: inset 0 0 0 1px var(--photos-titlebar-highlight);
-  backdrop-filter: blur(40px) saturate(150%);
+  backdrop-filter: none;
 }
 
 .photos-detail-back {
@@ -1301,10 +1209,7 @@
   transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.22s ease;
 }
 
-.photos-detail-adjacent-btn:active,
-.photos-detail-back:active,
-.photos-detail-action:active,
-.photos-detail-thumb:active {
+.photos-detail-adjacent-btn:active, .photos-detail-back:active, .photos-detail-action:active, .photos-detail-thumb:active {
   transform: scale(0.95);
 }
 
@@ -1327,10 +1232,8 @@
   border-radius: 18px;
   padding: 18px;
   background: var(--photos-detail-panel);
-  box-shadow:
-    var(--photos-window-shadow),
-    inset 0 0 0 1px var(--photos-titlebar-highlight);
-  backdrop-filter: blur(40px) saturate(150%);
+  box-shadow: var(--photos-window-shadow), inset 0 0 0 1px var(--photos-titlebar-highlight);
+  backdrop-filter: none;
 }
 
 .photos-detail-info-head {
@@ -1338,8 +1241,7 @@
   gap: 8px;
 }
 
-.photos-detail-kicker,
-.photos-detail-meta dt {
+.photos-detail-kicker, .photos-detail-meta dt {
   margin: 0;
   color: var(--photos-detail-muted);
   font-size: 10px;
@@ -1448,8 +1350,7 @@
   transition: opacity 0.22s ease, transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.22s ease;
 }
 
-.photos-detail-thumb:hover,
-.photos-detail-thumb.is-active {
+.photos-detail-thumb:hover, .photos-detail-thumb.is-active {
   opacity: 1;
   border-color: color-mix(in srgb, var(--photos-detail-accent) 72%, white 8%);
 }
@@ -1468,7 +1369,7 @@
   padding: 16px;
   background: var(--photos-detail-panel);
   box-shadow: inset 0 0 0 1px var(--photos-titlebar-highlight);
-  backdrop-filter: blur(40px) saturate(150%);
+  backdrop-filter: none;
 }
 
 .photos-detail-comments h2 {
@@ -1483,7 +1384,6 @@
   .photos-detail-shell {
     flex-direction: column;
   }
-
   .photos-detail-sidebar {
     flex: 0 0 auto;
     width: 100%;
@@ -1497,18 +1397,14 @@
   .photos-detail-stage {
     padding: 54px 14px 22px;
   }
-
   .photos-detail-toolbar {
     left: 12px;
     right: 12px;
   }
-
   .photos-detail-info {
     padding: 12px;
   }
-
-  .photos-detail-info-panel,
-  .photos-detail-comments {
+  .photos-detail-info-panel, .photos-detail-comments {
     border-radius: 14px;
     padding: 14px;
   }
@@ -1554,87 +1450,72 @@
   display: none !important;
 }
 
-/* ─── Responsive: Container ─────────────────────────────────────── */
 @container (max-width: 600px) {
   .photos-window .photos-shell {
     --photos-masonry-gap: 10px;
     --photos-masonry-padding: 12px;
     --photos-masonry-card-radius: 11px;
   }
-
   .photos-window .photos-titlebar-leading {
     width: 54px !important;
     min-width: 54px;
     gap: 6px;
   }
-
   .photos-window .photos-titlebar-center {
     min-width: 0;
     justify-content: flex-start;
     padding-left: 0;
     padding-right: 4px;
   }
-
   .photos-window .photos-titlebar-trailing {
     width: auto !important;
     min-width: 0;
     flex: 0 0 auto;
     gap: 5px;
   }
-
   .photos-window .photos-titlebar-meta {
     max-width: 76px;
     padding: 0;
   }
-
   .photos-window .photos-title-text {
     max-width: 76px;
     font-size: 12px;
   }
-
   .photos-window .photos-title-subtitle {
     display: none;
   }
-
   .photos-window .photos-titlebar-toolbar {
     gap: 4px;
   }
-
   .photos-window .photos-titlebar-group {
     min-height: 30px;
     padding: 2px;
   }
-
   .photos-window .photos-titlebar-btn {
     width: 28px;
     height: 28px;
     flex-basis: 28px;
     border-radius: 9px;
   }
-
   .photos-window .photos-titlebar-group > .photos-titlebar-btn {
     width: 27px;
     height: 25px;
   }
-
   .photos-window .photos-titlebar-trailing > button[title="切换明暗"] {
     display: none;
   }
-
-  #pjax-container:has(> .photos-shell) {
+  [data-window-content-variant]:has(> .photos-shell) {
     display: flex;
     height: 100%;
     min-height: 0;
     overflow: hidden;
   }
-
   .photos-shell {
     flex-direction: column;
     height: 100%;
     min-height: 0;
     overflow: hidden;
   }
-
   .photos-sidebar {
     width: 100%;
     height: auto;
@@ -1648,11 +1529,9 @@
     overflow-y: hidden;
     -webkit-overflow-scrolling: touch;
   }
-
   .photos-sidebar::-webkit-scrollbar {
     display: none;
   }
-
   .photos-sidebar-section {
     flex-direction: row;
     flex-wrap: wrap;
@@ -1660,19 +1539,15 @@
     border: 0;
     gap: 6px;
   }
-
-  .photos-sidebar-section,
-  .photos-sidebar-nav {
+  .photos-sidebar-section, .photos-sidebar-nav {
     display: flex;
     align-items: center;
     flex: 0 0 auto;
   }
-
   .photos-sidebar-nav {
     flex-direction: row;
     gap: 6px;
   }
-
   .photos-sidebar-item {
     min-height: 32px;
     max-width: 132px;
@@ -1682,88 +1557,66 @@
     border-radius: 10px;
     font-size: 12px;
   }
-
   .photos-sidebar-section-title {
     display: none;
   }
-
   .photos-sidebar-section + .photos-sidebar-section {
     border: 0;
     padding: 0;
   }
-
   .photos-main {
     min-height: 0;
     height: 100%;
     overflow: hidden;
   }
-
-  .photos-grid-view,
-  .photos-albums-view {
+  .photos-grid-view, .photos-albums-view {
     min-height: 0;
     overflow: hidden;
   }
-
   .photos-grid-scroll {
     overflow-y: auto;
     padding: 0;
   }
-
-  .photos-grid.photos-grid--square,
-  .photos-grid.photos-grid--masonry {
+  .photos-grid.photos-grid--square, .photos-grid.photos-grid--masonry {
     padding: var(--photos-masonry-padding);
     gap: var(--photos-masonry-gap);
     grid-template-columns: repeat(var(--col-count, 2), minmax(0, 1fr));
   }
-
-  .photos-grid--square .photo-card,
-  .photos-grid--masonry .photo-card {
+  .photos-grid--square .photo-card, .photos-grid--masonry .photo-card {
     border-radius: var(--photos-masonry-card-radius);
   }
-
   .photos-masonry-col {
     gap: var(--photos-masonry-gap);
   }
-
   .photos-albums-view {
     padding: 12px;
     overflow-y: auto;
   }
-
   .photos-album-grid {
     grid-template-columns: repeat(var(--albums-col-count, 2), minmax(0, 1fr));
     gap: 12px;
   }
-
   .photos-albums-section-header {
     margin-bottom: 10px;
   }
-
   .photos-albums-section-title {
     font-size: 17px;
   }
 }
 
-/* ─── Responsive: Mobile full immerse ──────────────────────────── */
 @media (max-width: 768px) {
-  body[data-page-app="photos"]:has(#pjax-container > .photos-shell) .menubar,
-  body[data-page-app="photos"]:has(#pjax-container > .photos-shell) .dock-container,
-  body[data-page-app="photos"]:has(#pjax-container > .photos-shell) .traffic-lights,
-  body[data-page-app="photos"]:has(#pjax-container > .photos-shell) .window-resize-handle {
+  body[data-page-app="photos"]:has([data-window-content-variant] > .photos-shell) .menubar, body[data-page-app="photos"]:has([data-window-content-variant] > .photos-shell) .dock-container, body[data-page-app="photos"]:has([data-window-content-variant] > .photos-shell) .traffic-lights, body[data-page-app="photos"]:has([data-window-content-variant] > .photos-shell) .window-resize-handle {
     display: none !important;
   }
-
-  body[data-page-app="photos"]:has(#pjax-container > .photos-shell) .window-layer {
+  body[data-page-app="photos"]:has([data-window-content-variant] > .photos-shell) .window-layer {
     top: 0 !important;
   }
-
-  body[data-page-app="photos"]:has(#pjax-container > .photos-shell) #window-frame-root {
+  body[data-page-app="photos"]:has([data-window-content-variant] > .photos-shell) #window-frame-root {
     width: 100% !important;
     height: 100dvh !important;
     min-height: 100svh !important;
   }
-
-  body[data-page-app="photos"]:has(#pjax-container > .photos-shell) .macos-window {
+  body[data-page-app="photos"]:has([data-window-content-variant] > .photos-shell) .macos-window {
     position: relative !important;
     top: auto !important;
     left: auto !important;
@@ -1777,8 +1630,7 @@
     transform: none !important;
     border-radius: 0 !important;
   }
-
-  body[data-page-app="photos"]:has(#pjax-container > .photos-shell) .window-body {
+  body[data-page-app="photos"]:has([data-window-content-variant] > .photos-shell) .window-body {
     flex: 1 !important;
     min-height: 0 !important;
     overflow-x: hidden !important;
@@ -1788,7 +1640,6 @@
   }
 }
 
-/* Keep photo detail inside the existing Photos app frame. */
 .photos-detail-shell {
   display: flex;
   grid-template-columns: none;
@@ -1832,7 +1683,6 @@
   .photos-detail-shell {
     flex-direction: column;
   }
-
   .photos-detail-sidebar {
     flex: 0 0 auto;
     width: 100%;
@@ -1842,7 +1692,6 @@
   }
 }
 
-/* ─── macOS Photos detail overrides ────────────────────────────── */
 .photos-detail-shell {
   --photos-detail-panel: var(--photos-card-fill);
   --photos-detail-panel-strong: var(--photos-sidebar-bg);
@@ -1887,8 +1736,7 @@
   background: var(--photos-detail-panel-strong);
 }
 
-.photos-detail-topbar-left,
-.photos-detail-actions-bar {
+.photos-detail-topbar-left, .photos-detail-actions-bar {
   display: inline-flex;
   align-items: center;
   gap: 9px;
@@ -1921,13 +1769,11 @@
   font-weight: 600;
 }
 
-.photos-detail-icon-btn,
-.photos-detail-comment-btn,
-.photos-detail-zoom {
+.photos-detail-icon-btn, .photos-detail-comment-btn, .photos-detail-zoom {
   border: 1px solid var(--photos-detail-border);
   background: var(--photos-detail-panel);
   box-shadow: inset 0 0 0 1px var(--photos-titlebar-highlight);
-  backdrop-filter: blur(30px) saturate(145%);
+  backdrop-filter: none;
 }
 
 .photos-detail-icon-btn {
@@ -1942,14 +1788,11 @@
   transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.18s ease;
 }
 
-.photos-detail-icon-btn:hover,
-.photos-detail-icon-btn.is-active {
+.photos-detail-icon-btn:hover, .photos-detail-icon-btn.is-active {
   background: var(--photos-titlebar-btn-hover-bg);
 }
 
-.photos-detail-icon-btn:active,
-.photos-detail-comment-btn:active,
-.photos-detail-zoom button:active {
+.photos-detail-icon-btn:active, .photos-detail-comment-btn:active, .photos-detail-zoom button:active {
   transform: scale(0.95);
 }
 
@@ -2012,7 +1855,7 @@
   border-radius: 16px;
   background: var(--photos-detail-panel-strong);
   box-shadow: var(--photos-window-shadow), inset 0 0 0 1px var(--photos-titlebar-highlight);
-  backdrop-filter: blur(40px) saturate(150%);
+  backdrop-filter: none;
 }
 
 .photos-detail-popover-head {
@@ -2022,9 +1865,7 @@
   border-bottom: 1px solid var(--photos-detail-border);
 }
 
-.photos-detail-popover-head span,
-.photos-detail-popover-desc span,
-.photos-detail-meta dt {
+.photos-detail-popover-head span, .photos-detail-popover-desc span, .photos-detail-meta dt {
   color: var(--photos-detail-muted);
   font-size: 10px;
   font-weight: 760;
@@ -2039,9 +1880,7 @@
   overflow-wrap: anywhere;
 }
 
-.photos-detail-popover-head p,
-.photos-detail-popover-desc p,
-.photos-detail-meta dd {
+.photos-detail-popover-head p, .photos-detail-popover-desc p, .photos-detail-meta dd {
   margin: 0;
   color: var(--photos-detail-text);
   font-size: 12px;
@@ -2125,7 +1964,7 @@
   border-radius: 11px;
   color: var(--photos-overlay-text);
   background: var(--photos-detail-overlay-bg, var(--photos-detail-panel-strong));
-  backdrop-filter: blur(24px) saturate(140%);
+  backdrop-filter: none;
   font-size: 12px;
   line-height: 1.45;
 }
@@ -2149,7 +1988,7 @@
   text-decoration: none;
   border: 1px solid var(--photos-detail-border);
   background: var(--photos-detail-panel);
-  backdrop-filter: blur(30px) saturate(145%);
+  backdrop-filter: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2172,8 +2011,7 @@
   border-radius: 8px;
 }
 
-.photos-detail-side-card strong,
-.photos-detail-side-card span {
+.photos-detail-side-card strong, .photos-detail-side-card span {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2215,8 +2053,7 @@
   font-size: 13px;
 }
 
-.photos-detail-comment-drawer > section,
-.photos-detail-comment-empty {
+.photos-detail-comment-drawer > section, .photos-detail-comment-empty {
   padding: 16px;
 }
 
@@ -2229,17 +2066,14 @@
   .photos-detail-topbar {
     grid-template-columns: 1fr;
   }
-
   .photos-detail-title {
     order: -1;
   }
-
   .photos-detail-shell.is-comments-open .photos-detail-comment-drawer {
     width: min(340px, 44vw);
   }
 }
 
-/* Detail scene uses the existing Photos window titlebar as its only header. */
 .photos-window .photos-titlebar-leading--detail {
   width: auto !important;
   min-width: 150px;
@@ -2272,10 +2106,8 @@
   border: 1px solid var(--photos-titlebar-group-border);
   border-radius: 999px;
   background: var(--photos-titlebar-group-bg);
-  box-shadow:
-    inset 0 1px 0 var(--photos-titlebar-highlight),
-    var(--photos-titlebar-segment-rest-shadow);
-  backdrop-filter: blur(28px) saturate(140%);
+  box-shadow: inset 0 1px 0 var(--photos-titlebar-highlight), var(--photos-titlebar-segment-rest-shadow);
+  backdrop-filter: none;
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -2298,9 +2130,7 @@
   color: var(--photos-text);
 }
 
-.photos-titlebar-zoom-btn:active,
-.photos-titlebar-comment-btn:active,
-.photos-detail-titlebar-back:active {
+.photos-titlebar-zoom-btn:active, .photos-titlebar-comment-btn:active, .photos-detail-titlebar-back:active {
   transform: scale(0.95);
 }
 
@@ -2365,25 +2195,20 @@
   .photos-window .photos-titlebar-leading--detail {
     min-width: 84px;
   }
-
   .photos-window .photos-titlebar-trailing--detail {
     min-width: 0;
     max-width: calc(100vw - 150px);
   }
-
   .photos-titlebar-detail-toolbar {
     gap: 5px;
   }
-
   .photos-titlebar-zoom {
     min-width: 104px;
     padding: 0 6px;
   }
-
   .photos-titlebar-zoom input {
     width: 52px;
   }
-
   .photos-titlebar-comment-btn {
     min-width: 30px;
     padding: 0;
@@ -2412,9 +2237,7 @@
   --photos-detail-active-bg-muted: color-mix(in srgb, var(--photos-accent) 18%, transparent);
   --photos-detail-active-border: color-mix(in srgb, var(--photos-accent) 86%, var(--photos-detail-border));
   --photos-detail-control-shadow: inset 0 1px 0 var(--photos-detail-hairline);
-  --photos-detail-popover-shadow:
-    var(--photos-window-shadow),
-    inset 0 0 0 1px var(--photos-detail-border-soft);
+  --photos-detail-popover-shadow: var(--photos-window-shadow), inset 0 0 0 1px var(--photos-detail-border-soft);
 }
 
 .photos-detail-sidebar {
@@ -2493,8 +2316,7 @@
   line-height: 1.2;
 }
 
-.photos-detail-side-card .photos-detail-side-meta,
-.photos-detail-side-card .photos-detail-side-meta span {
+.photos-detail-side-card .photos-detail-side-meta, .photos-detail-side-card .photos-detail-side-meta span {
   display: inline-flex !important;
 }
 
@@ -2511,16 +2333,11 @@
   aspect-ratio: 1;
   overflow: hidden;
   border-radius: 8px;
-  background:
-    linear-gradient(90deg, var(--photos-skeleton-base-start), var(--photos-skeleton-base-mid), var(--photos-skeleton-base-start)),
-    var(--photos-detail-surface-bg);
+  background: linear-gradient(90deg, var(--photos-skeleton-base-start), var(--photos-skeleton-base-mid), var(--photos-skeleton-base-start)), var(--photos-detail-surface-bg);
   border: 1px solid var(--photos-detail-border-soft);
   box-shadow: var(--photos-detail-control-shadow);
   text-decoration: none;
-  transition:
-    transform 0.18s cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 0.18s ease,
-    background-color 0.18s ease;
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.18s ease, background-color 0.18s ease;
 }
 
 .photos-detail-neighbor:hover {
@@ -2535,9 +2352,7 @@
 
 .photos-detail-neighbor.is-current {
   border-color: var(--photos-detail-active-border);
-  box-shadow:
-    0 0 0 1px var(--photos-detail-active-bg-muted),
-    var(--photos-detail-control-shadow);
+  box-shadow: 0 0 0 1px var(--photos-detail-active-bg-muted), var(--photos-detail-control-shadow);
 }
 
 .photos-detail-neighbor img {
@@ -2559,14 +2374,13 @@
   color: var(--photos-detail-overlay-text);
   background: var(--photos-detail-overlay-bg);
   border: 1px solid var(--photos-detail-border);
-  backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: none;
   font-size: 10px;
   font-weight: 650;
   line-height: 1;
 }
 
-.photos-detail-main,
-.photos-detail-stage {
+.photos-detail-main, .photos-detail-stage {
   background: var(--photos-detail-stage-bg);
 }
 
@@ -2694,9 +2508,7 @@
   padding: 2px 8px;
   border-color: var(--photos-titlebar-group-border);
   background: var(--photos-titlebar-group-bg);
-  box-shadow:
-    inset 0 1px 0 var(--photos-titlebar-highlight),
-    0 1px 2px color-mix(in srgb, var(--photos-detail-border) 70%, transparent);
+  box-shadow: inset 0 1px 0 var(--photos-titlebar-highlight), 0 1px 2px color-mix(in srgb, var(--photos-detail-border) 70%, transparent);
 }
 
 .photos-window .photos-titlebar-group--detail-actions {
@@ -2719,9 +2531,7 @@
 .photos-window .photos-titlebar-group--detail-actions > .photos-titlebar-btn.is-active {
   color: var(--photos-text);
   background: var(--photos-mode-active-bg) !important;
-  box-shadow:
-    var(--photos-titlebar-segment-shadow),
-    inset 0 0 0 0.5px color-mix(in srgb, var(--photos-titlebar-highlight) 65%, transparent);
+  box-shadow: var(--photos-titlebar-segment-shadow), inset 0 0 0 0.5px color-mix(in srgb, var(--photos-titlebar-highlight) 65%, transparent);
 }
 
 .photos-window .photos-titlebar-group--detail-actions > .photos-titlebar-comment-btn {
@@ -2733,7 +2543,6 @@
   border-radius: 8px;
 }
 
-/* Final detail chrome pass: reuse the library titlebar control system. */
 .photos-window .photos-titlebar-detail-toolbar {
   gap: 6px;
 }
@@ -2746,9 +2555,7 @@
   gap: 7px;
   background: var(--photos-titlebar-group-bg);
   border-color: var(--photos-titlebar-group-border);
-  box-shadow:
-    inset 0 1px 0 var(--photos-titlebar-highlight),
-    0 1px 2px color-mix(in srgb, var(--photos-detail-border) 70%, transparent);
+  box-shadow: inset 0 1px 0 var(--photos-titlebar-highlight), 0 1px 2px color-mix(in srgb, var(--photos-detail-border) 70%, transparent);
 }
 
 .photos-window .photos-titlebar-group--detail-zoom .photos-titlebar-zoom-btn {
@@ -2765,9 +2572,7 @@
 .photos-window .photos-titlebar-group--detail-actions {
   min-height: 34px;
   padding: 2px;
-  box-shadow:
-    inset 0 1px 0 var(--photos-titlebar-highlight),
-    0 1px 2px color-mix(in srgb, var(--photos-detail-border) 70%, transparent);
+  box-shadow: inset 0 1px 0 var(--photos-titlebar-highlight), 0 1px 2px color-mix(in srgb, var(--photos-detail-border) 70%, transparent);
 }
 
 .photos-window .photos-titlebar-group--detail-actions > .photos-titlebar-btn {
@@ -2783,8 +2588,7 @@
 }
 
 .photos-detail-sidebar {
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--photos-detail-sidebar-bg) 94%, var(--photos-detail-overlay-text) 6%), var(--photos-detail-sidebar-bg));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--photos-detail-sidebar-bg) 94%, var(--photos-detail-overlay-text) 6%), var(--photos-detail-sidebar-bg));
 }
 
 .photos-detail-neighbor-head {
@@ -2800,17 +2604,13 @@
   border-radius: 10px;
   background: color-mix(in srgb, var(--photos-detail-surface-bg) 78%, transparent);
   border-color: color-mix(in srgb, var(--photos-detail-border-soft) 86%, transparent);
-  box-shadow:
-    inset 0 1px 0 var(--photos-detail-hairline),
-    0 1px 1px color-mix(in srgb, var(--photos-detail-border) 42%, transparent);
+  box-shadow: inset 0 1px 0 var(--photos-detail-hairline), 0 1px 1px color-mix(in srgb, var(--photos-detail-border) 42%, transparent);
 }
 
 .photos-detail-neighbor.is-current {
   transform: none;
   border-color: var(--photos-detail-active-border);
-  box-shadow:
-    0 0 0 2px var(--photos-detail-active-bg-muted),
-    inset 0 1px 0 var(--photos-detail-hairline);
+  box-shadow: 0 0 0 2px var(--photos-detail-active-bg-muted), inset 0 1px 0 var(--photos-detail-hairline);
 }
 
 .photos-detail-neighbor-index {
@@ -2843,46 +2643,26 @@
   .photos-detail-main > .photos-detail-stage {
     padding: 24px;
   }
-
   .photos-detail-shell.is-comments-open .photos-detail-comment-drawer {
     width: min(340px, 44vw);
   }
 }
 
-/* ─── Detail control feedback ──────────────────────────────────── */
-.photos-window .photos-titlebar-btn,
-.photos-titlebar-zoom,
-.photos-titlebar-zoom-btn,
-.photos-detail-adjacent-btn,
-.photos-detail-neighbor,
-.photos-detail-tag {
-  transition:
-    transform var(--photos-motion-fast) var(--photos-motion-spring),
-    color var(--photos-motion-fast) ease,
-    background-color var(--photos-motion-base) ease,
-    border-color var(--photos-motion-base) ease,
-    box-shadow var(--photos-motion-base) ease,
-    opacity var(--photos-motion-base) ease;
+.photos-window .photos-titlebar-btn, .photos-titlebar-zoom, .photos-titlebar-zoom-btn, .photos-detail-adjacent-btn, .photos-detail-neighbor, .photos-detail-tag {
+  transition: transform var(--photos-motion-fast) var(--photos-motion-spring), color var(--photos-motion-fast) ease, background-color var(--photos-motion-base) ease, border-color var(--photos-motion-base) ease, box-shadow var(--photos-motion-base) ease, opacity var(--photos-motion-base) ease;
 }
 
-.photos-window .photos-titlebar-btn:hover,
-.photos-detail-adjacent-btn:hover {
+.photos-window .photos-titlebar-btn:hover, .photos-detail-adjacent-btn:hover {
   transform: translateY(-0.5px);
 }
 
-.photos-window .photos-titlebar-btn:active,
-.photos-titlebar-zoom-btn:active,
-.photos-detail-adjacent-btn:active,
-.photos-detail-tag:active {
+.photos-window .photos-titlebar-btn:active, .photos-titlebar-zoom-btn:active, .photos-detail-adjacent-btn:active, .photos-detail-tag:active {
   transform: scale(0.94);
 }
 
 .photos-titlebar-zoom {
   min-width: 128px;
-  box-shadow:
-    inset 0 1px 0 var(--photos-titlebar-highlight),
-    inset 0 -1px 0 color-mix(in srgb, var(--photos-detail-border) 70%, transparent),
-    0 1px 2px color-mix(in srgb, var(--photos-detail-border) 74%, transparent);
+  box-shadow: inset 0 1px 0 var(--photos-titlebar-highlight), inset 0 -1px 0 color-mix(in srgb, var(--photos-detail-border) 70%, transparent), 0 1px 2px color-mix(in srgb, var(--photos-detail-border) 74%, transparent);
 }
 
 .photos-titlebar-zoom input[type="range"] {
@@ -2898,9 +2678,7 @@
 .photos-titlebar-zoom input[type="range"]::-webkit-slider-runnable-track {
   height: 4px;
   border-radius: 999px;
-  background:
-    linear-gradient(var(--photos-detail-accent), var(--photos-detail-accent)) 0 0 / var(--photos-zoom-fill, 29%) 100% no-repeat,
-    color-mix(in srgb, var(--photos-detail-text-muted) 28%, transparent);
+  background: linear-gradient(var(--photos-detail-accent), var(--photos-detail-accent)) 0 0 / var(--photos-zoom-fill, 29%) 100% no-repeat, color-mix(in srgb, var(--photos-detail-text-muted) 28%, transparent);
   box-shadow: inset 0 1px 1px color-mix(in srgb, var(--photos-detail-border) 80%, transparent);
 }
 
@@ -2913,17 +2691,13 @@
   border: 1px solid color-mix(in srgb, var(--photos-detail-text) 26%, transparent);
   border-radius: 999px;
   background: color-mix(in srgb, var(--photos-detail-text) 96%, var(--photos-detail-sidebar-bg));
-  box-shadow:
-    0 1px 3px color-mix(in srgb, var(--photos-detail-border) 88%, transparent),
-    inset 0 1px 0 color-mix(in srgb, var(--photos-detail-overlay-text) 62%, transparent);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--photos-detail-border) 88%, transparent), inset 0 1px 0 color-mix(in srgb, var(--photos-detail-overlay-text) 62%, transparent);
   transition: transform var(--photos-motion-fast) var(--photos-motion-spring), box-shadow var(--photos-motion-fast) ease;
 }
 
 .photos-titlebar-zoom input[type="range"]:active::-webkit-slider-thumb {
   transform: scale(1.16);
-  box-shadow:
-    0 2px 8px color-mix(in srgb, var(--photos-detail-accent) 40%, transparent),
-    inset 0 1px 0 color-mix(in srgb, var(--photos-detail-overlay-text) 72%, transparent);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--photos-detail-accent) 40%, transparent), inset 0 1px 0 color-mix(in srgb, var(--photos-detail-overlay-text) 72%, transparent);
 }
 
 .photos-titlebar-zoom input[type="range"]::-moz-range-track {
@@ -2946,26 +2720,16 @@
   background: color-mix(in srgb, var(--photos-detail-text) 96%, var(--photos-detail-sidebar-bg));
 }
 
-/* ─── Native Photos Final Fit ──────────────────────────────────── */
 .photos-detail-shell {
-  --photos-native-panel-bg:
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--photos-detail-sidebar-bg) 92%, var(--photos-detail-overlay-text) 8%),
-      color-mix(in srgb, var(--photos-detail-sidebar-bg) 98%, transparent)
-    );
-  --photos-native-panel-shadow:
-    inset 0 1px 0 var(--photos-detail-hairline),
-    inset 0 0 0 1px var(--photos-detail-border-soft);
+  --photos-native-panel-bg: linear-gradient( 180deg, color-mix(in srgb, var(--photos-detail-sidebar-bg) 92%, var(--photos-detail-overlay-text) 8%), color-mix(in srgb, var(--photos-detail-sidebar-bg) 98%, transparent) );
+  --photos-native-panel-shadow: inset 0 1px 0 var(--photos-detail-hairline), inset 0 0 0 1px var(--photos-detail-border-soft);
 }
 
-.photos-detail-sidebar,
-.photos-detail-popover,
-.photos-detail-comment-drawer {
+.photos-detail-sidebar, .photos-detail-popover, .photos-detail-comment-drawer {
   background: var(--photos-native-panel-bg);
   box-shadow: var(--photos-native-panel-shadow);
-  backdrop-filter: blur(30px) saturate(145%);
-  -webkit-backdrop-filter: blur(30px) saturate(145%);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 .photos-detail-sidebar {
@@ -2996,9 +2760,7 @@
   border-radius: 9px;
   background: color-mix(in srgb, var(--photos-detail-surface-bg) 58%, transparent);
   border-color: color-mix(in srgb, var(--photos-detail-border-soft) 74%, transparent);
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--photos-detail-hairline) 80%, transparent),
-    0 1px 2px color-mix(in srgb, var(--photos-detail-border) 36%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--photos-detail-hairline) 80%, transparent), 0 1px 2px color-mix(in srgb, var(--photos-detail-border) 36%, transparent);
 }
 
 .photos-detail-neighbor:hover {
@@ -3008,15 +2770,10 @@
 
 .photos-detail-neighbor.is-current {
   border-color: var(--photos-detail-active-border);
-  box-shadow:
-    0 0 0 2px var(--photos-detail-active-bg-muted),
-    0 0 0 4px color-mix(in srgb, var(--photos-detail-active-bg-muted) 34%, transparent),
-    inset 0 1px 0 var(--photos-detail-hairline);
+  box-shadow: 0 0 0 2px var(--photos-detail-active-bg-muted), 0 0 0 4px color-mix(in srgb, var(--photos-detail-active-bg-muted) 34%, transparent), inset 0 1px 0 var(--photos-detail-hairline);
 }
 
-.photos-detail-neighbor:focus-visible,
-.photos-detail-adjacent-btn:focus-visible,
-.photos-titlebar-detail-toolbar button:focus-visible {
+.photos-detail-neighbor:focus-visible, .photos-detail-adjacent-btn:focus-visible, .photos-titlebar-detail-toolbar button:focus-visible {
   outline: 2px solid color-mix(in srgb, var(--photos-detail-accent) 78%, transparent);
   outline-offset: 2px;
 }
@@ -3033,8 +2790,8 @@
   min-height: 52px;
   padding-inline: 16px 10px;
   background: color-mix(in srgb, var(--photos-detail-sidebar-bg) 82%, transparent);
-  backdrop-filter: blur(22px) saturate(140%);
-  -webkit-backdrop-filter: blur(22px) saturate(140%);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 .photos-detail-popover {
@@ -3051,18 +2808,15 @@
     flex-basis: 106px;
     max-height: 106px;
   }
-
   .photos-detail-sidebar .photos-sidebar-section {
     padding: 8px 12px;
   }
-
   .photos-detail-neighbor {
     width: 68px;
     height: 68px;
     flex-basis: 68px;
     border-radius: 8px;
   }
-
   .photos-detail-comment-drawer {
     border-radius: 14px 0 0 0;
   }
@@ -3070,10 +2824,7 @@
 
 .photos-detail-image {
   filter: saturate(1.02) contrast(1.01);
-  transition:
-    transform var(--photos-motion-base) var(--photos-motion-spring),
-    filter var(--photos-motion-base) ease,
-    box-shadow var(--photos-motion-base) ease;
+  transition: transform var(--photos-motion-base) var(--photos-motion-spring), filter var(--photos-motion-base) ease, box-shadow var(--photos-motion-base) ease;
 }
 
 .photos-detail-stage.is-panning .photos-detail-image {
@@ -3086,64 +2837,48 @@
 }
 
 .photos-popover-enter {
-  transition:
-    opacity var(--photos-motion-base) var(--photos-motion-soft),
-    transform var(--photos-motion-base) var(--photos-motion-spring),
-    filter var(--photos-motion-base) ease;
+  transition: opacity var(--photos-motion-base) var(--photos-motion-soft), transform var(--photos-motion-base) var(--photos-motion-spring), filter var(--photos-motion-base) ease;
 }
 
-.photos-popover-enter-start,
-.photos-popover-leave-end {
+.photos-popover-enter-start, .photos-popover-leave-end {
   opacity: 0;
   transform: translateY(-6px) scale(0.975);
   filter: blur(2px);
 }
 
-.photos-popover-enter-end,
-.photos-popover-leave-start {
+.photos-popover-enter-end, .photos-popover-leave-start {
   opacity: 1;
   transform: translateY(0) scale(1);
   filter: blur(0);
 }
 
 .photos-popover-leave {
-  transition:
-    opacity var(--photos-motion-fast) ease,
-    transform var(--photos-motion-fast) var(--photos-motion-exit),
-    filter var(--photos-motion-fast) ease;
+  transition: opacity var(--photos-motion-fast) ease, transform var(--photos-motion-fast) var(--photos-motion-exit), filter var(--photos-motion-fast) ease;
 }
 
 .photos-detail-comment-drawer {
   width: min(360px, 36vw);
   transform-origin: right center;
-  box-shadow:
-    -24px 0 48px color-mix(in srgb, var(--photos-detail-border) 84%, transparent),
-    inset 1px 0 0 var(--photos-detail-hairline);
+  box-shadow: -24px 0 48px color-mix(in srgb, var(--photos-detail-border) 84%, transparent), inset 1px 0 0 var(--photos-detail-hairline);
   will-change: transform, opacity;
 }
 
 .photos-drawer-enter {
-  transition:
-    opacity var(--photos-motion-panel) var(--photos-motion-soft),
-    transform var(--photos-motion-panel) var(--photos-motion-spring);
+  transition: opacity var(--photos-motion-panel) var(--photos-motion-soft), transform var(--photos-motion-panel) var(--photos-motion-spring);
 }
 
-.photos-drawer-enter-start,
-.photos-drawer-leave-end {
+.photos-drawer-enter-start, .photos-drawer-leave-end {
   opacity: 0;
   transform: translateX(18px) scale(0.985);
 }
 
-.photos-drawer-enter-end,
-.photos-drawer-leave-start {
+.photos-drawer-enter-end, .photos-drawer-leave-start {
   opacity: 1;
   transform: translateX(0) scale(1);
 }
 
 .photos-drawer-leave {
-  transition:
-    opacity var(--photos-motion-fast) ease,
-    transform var(--photos-motion-fast) var(--photos-motion-exit);
+  transition: opacity var(--photos-motion-fast) ease, transform var(--photos-motion-fast) var(--photos-motion-exit);
 }
 
 .photos-detail-neighbor {
@@ -3155,8 +2890,7 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background:
-    linear-gradient(180deg, transparent 48%, color-mix(in srgb, var(--photos-detail-border) 86%, transparent));
+  background: linear-gradient(180deg, transparent 48%, color-mix(in srgb, var(--photos-detail-border) 86%, transparent));
   opacity: 0;
   pointer-events: none;
   transition: opacity var(--photos-motion-base) ease;
@@ -3164,13 +2898,10 @@
 
 .photos-detail-neighbor:hover {
   transform: translateY(-2px) scale(1.018);
-  box-shadow:
-    0 10px 20px color-mix(in srgb, var(--photos-detail-border) 100%, transparent),
-    var(--photos-detail-control-shadow);
+  box-shadow: 0 10px 20px color-mix(in srgb, var(--photos-detail-border) 100%, transparent), var(--photos-detail-control-shadow);
 }
 
-.photos-detail-neighbor:hover::after,
-.photos-detail-neighbor.is-current::after {
+.photos-detail-neighbor:hover::after, .photos-detail-neighbor.is-current::after {
   opacity: 1;
 }
 
@@ -3184,9 +2915,7 @@
 }
 
 .photos-detail-neighbor-index {
-  box-shadow:
-    inset 0 1px 0 var(--photos-detail-hairline),
-    0 2px 8px color-mix(in srgb, var(--photos-detail-border) 88%, transparent);
+  box-shadow: inset 0 1px 0 var(--photos-detail-hairline), 0 2px 8px color-mix(in srgb, var(--photos-detail-border) 88%, transparent);
 }
 
 .photos-detail-adjacent-btn {
@@ -3197,52 +2926,30 @@
   opacity: 1;
 }
 
-.photos-detail-figure figcaption,
-.photos-detail-neighbor-index {
-  transition:
-    opacity var(--photos-motion-base) ease,
-    transform var(--photos-motion-base) var(--photos-motion-spring);
+.photos-detail-figure figcaption, .photos-detail-neighbor-index {
+  transition: opacity var(--photos-motion-base) ease, transform var(--photos-motion-base) var(--photos-motion-spring);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .photos-detail-shell,
-  .photos-window .photos-titlebar-btn,
-  .photos-titlebar-zoom,
-  .photos-titlebar-zoom-btn,
-  .photos-titlebar-zoom input[type="range"]::-webkit-slider-thumb,
-  .photos-detail-adjacent-btn,
-  .photos-detail-neighbor,
-  .photos-detail-neighbor::after,
-  .photos-detail-neighbor img,
-  .photos-detail-image,
-  .photos-detail-preview,
-  .photos-detail-popover,
-  .photos-detail-comment-drawer,
-  .photos-detail-figure figcaption,
-  .photos-detail-neighbor-index {
+  .photos-detail-shell, .photos-window .photos-titlebar-btn, .photos-titlebar-zoom, .photos-titlebar-zoom-btn, .photos-titlebar-zoom input[type="range"]::-webkit-slider-thumb, .photos-detail-adjacent-btn, .photos-detail-neighbor, .photos-detail-neighbor::after, .photos-detail-neighbor img, .photos-detail-image, .photos-detail-preview, .photos-detail-popover, .photos-detail-comment-drawer, .photos-detail-figure figcaption, .photos-detail-neighbor-index {
     animation: none !important;
     transition: none !important;
   }
 }
 
-/* ─── Detail Navigation / Focus / Mobile Refinement ───────────── */
 html.photos-shared-view-transition {
   --photos-motion-spring: cubic-bezier(0.16, 1, 0.3, 1);
   --photos-motion-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 @supports (view-transition-name: none) {
-  .photo-card-inner,
-  .photos-detail-figure {
+  .photo-card-inner, .photos-detail-figure {
     contain: paint;
   }
-
 }
 
 .photos-detail-main {
-  transition:
-    transform var(--photos-motion-panel) var(--photos-motion-spring),
-    filter var(--photos-motion-panel) ease;
+  transition: transform var(--photos-motion-panel) var(--photos-motion-spring), filter var(--photos-motion-panel) ease;
 }
 
 .photos-detail-shell.is-comments-open .photos-detail-main {
@@ -3251,9 +2958,7 @@ html.photos-shared-view-transition {
 }
 
 .photos-detail-shell.is-comments-open .photos-detail-stage {
-  background:
-    radial-gradient(circle at 42% 50%, color-mix(in srgb, var(--photos-detail-active-bg-muted) 18%, transparent), transparent 42%),
-    var(--photos-detail-stage-bg);
+  background: radial-gradient(circle at 42% 50%, color-mix(in srgb, var(--photos-detail-active-bg-muted) 18%, transparent), transparent 42%), var(--photos-detail-stage-bg);
 }
 
 .photos-detail-shell.is-comments-open .photos-detail-image {
@@ -3261,13 +2966,7 @@ html.photos-shared-view-transition {
 }
 
 .photos-detail-sidebar {
-  transition:
-    flex-basis var(--photos-motion-panel) var(--photos-motion-spring),
-    width var(--photos-motion-panel) var(--photos-motion-spring),
-    opacity var(--photos-motion-fast) ease,
-    transform var(--photos-motion-panel) var(--photos-motion-spring),
-    padding var(--photos-motion-panel) var(--photos-motion-spring),
-    border-color var(--photos-motion-base) ease;
+  transition: flex-basis var(--photos-motion-panel) var(--photos-motion-spring), width var(--photos-motion-panel) var(--photos-motion-spring), opacity var(--photos-motion-fast) ease, transform var(--photos-motion-panel) var(--photos-motion-spring), padding var(--photos-motion-panel) var(--photos-motion-spring), border-color var(--photos-motion-base) ease;
 }
 
 .photos-detail-shell.is-comments-open .photos-detail-sidebar {
@@ -3283,7 +2982,6 @@ html.photos-shared-view-transition {
   .photos-detail-shell.is-comments-open .photos-detail-main {
     transform: translateX(-6px) scale(0.996);
   }
-
   .photos-detail-comment-drawer {
     flex-basis: min(340px, 44vw);
     max-width: min(340px, 44vw);
@@ -3294,49 +2992,38 @@ html.photos-shared-view-transition {
   .photos-window .photos-titlebar-leading--detail {
     min-width: 74px;
   }
-
   .photos-window .photos-titlebar-trailing--detail {
     min-width: 0;
     max-width: calc(100vw - 126px);
   }
-
   .photos-window .photos-titlebar-center {
     padding-left: 4px;
   }
-
   .photos-titlebar-copy [data-window-subtitle] {
     display: none !important;
   }
-
   .photos-titlebar-detail-toolbar {
     gap: 4px;
   }
-
   .photos-titlebar-zoom {
     min-width: 92px;
     height: 28px;
     padding-inline: 5px;
     gap: 4px;
   }
-
   .photos-titlebar-zoom input[type="range"] {
     width: 44px;
   }
-
-  .photos-titlebar-detail-toolbar > .photos-titlebar-btn,
-  .photos-detail-titlebar-back,
-  .photos-window .photos-titlebar-comment-btn {
+  .photos-titlebar-detail-toolbar > .photos-titlebar-btn, .photos-detail-titlebar-back, .photos-window .photos-titlebar-comment-btn {
     width: 28px !important;
     min-width: 28px;
     height: 28px !important;
     flex-basis: 28px !important;
     padding: 0;
   }
-
   .photos-detail-shell {
     flex-direction: column;
   }
-
   .photos-detail-sidebar {
     order: 2;
     width: 100%;
@@ -3349,44 +3036,35 @@ html.photos-shared-view-transition {
     overflow-x: auto;
     overflow-y: hidden;
   }
-
   .photos-detail-sidebar .photos-sidebar-section {
     min-width: max-content;
     padding: 8px 10px;
   }
-
-  .photos-detail-neighbor-head,
-  .photos-detail-sidebar .photos-sidebar-section-title {
+  .photos-detail-neighbor-head, .photos-detail-sidebar .photos-sidebar-section-title {
     display: none;
   }
-
   .photos-detail-neighbor-list {
     display: flex;
     grid-template-columns: none;
     gap: 8px;
     padding-inline: 0;
   }
-
   .photos-detail-neighbor {
     width: 72px;
     height: 72px;
     flex: 0 0 72px;
   }
-
   .photos-detail-main {
     order: 1;
     min-height: 0;
   }
-
   .photos-detail-main > .photos-detail-stage {
     padding: 18px 14px 20px;
   }
-
   .photos-detail-image {
     max-width: min(100%, 94vw);
     max-height: min(62vh, 620px);
   }
-
   .photos-detail-popover {
     left: 12px;
     right: 12px;
@@ -3394,7 +3072,6 @@ html.photos-shared-view-transition {
     width: auto;
     max-height: min(68vh, 560px);
   }
-
   .photos-detail-comment-drawer {
     position: absolute;
     inset: 48px 0 0 auto;
@@ -3407,12 +3084,10 @@ html.photos-shared-view-transition {
     border-top: 1px solid var(--photos-detail-border);
     border-radius: 16px 0 0 0;
   }
-
   .photos-detail-shell.is-comments-open .photos-detail-comment-drawer {
     width: min(360px, 92vw);
     max-width: min(360px, 92vw);
   }
-
   .photos-detail-shell.is-comments-open .photos-detail-sidebar {
     width: 100%;
     flex-basis: 0;
@@ -3421,7 +3096,6 @@ html.photos-shared-view-transition {
     transform: translateY(12px);
     border-top-color: transparent;
   }
-
   .photos-detail-shell.is-comments-open .photos-detail-main {
     transform: none;
     filter: saturate(0.98) brightness(0.92);
@@ -3433,67 +3107,52 @@ html.photos-shared-view-transition {
     justify-content: center;
     padding-inline: 0;
   }
-
   .photos-title-text {
     max-width: 34vw;
     font-size: 12px !important;
   }
-
   .photos-titlebar-zoom {
     min-width: 78px;
   }
-
   .photos-titlebar-zoom input[type="range"] {
     width: 34px;
   }
-
   .photos-titlebar-zoom-btn {
     width: 14px;
     height: 14px;
   }
-
   .photos-detail-adjacent {
     padding-inline: 8px;
   }
-
   .photos-detail-adjacent-btn {
     width: 30px;
     height: 30px;
   }
 }
 
-/* ─── Apple Photos Grade Refinement ────────────────────────────── */
 @supports (view-transition-name: none) {
   html.photos-shared-view-transition::view-transition-group(photos-active-photo) {
     animation-duration: 0.42s;
     animation-timing-function: var(--photos-motion-spring);
   }
-
   html.photos-shared-view-transition::view-transition-image-pair(photos-active-photo) {
     isolation: isolate;
     overflow: clip;
   }
-
-  /* Portrait cards and wide figures have different snapshot aspect ratios.
-     Bound both replaced images to the animated group without stretching them. */
-  html.photos-shared-view-transition::view-transition-old(photos-active-photo),
-  html.photos-shared-view-transition::view-transition-new(photos-active-photo) {
+  html.photos-shared-view-transition::view-transition-old(photos-active-photo), html.photos-shared-view-transition::view-transition-new(photos-active-photo) {
     width: 100%;
     height: 100%;
     object-fit: contain;
   }
-
   html.photos-shared-view-transition::view-transition-old(root) {
     animation: none;
   }
-
   html.photos-shared-view-transition::view-transition-new(root) {
     animation: none;
   }
 }
 
-.photos-detail-stage::before,
-.photos-detail-stage::after {
+.photos-detail-stage::before, .photos-detail-stage::after {
   content: "";
   position: absolute;
   pointer-events: none;
@@ -3508,18 +3167,13 @@ html.photos-shared-view-transition {
   filter: blur(44px) saturate(1.35) brightness(0.78);
   opacity: 0.22;
   transform: scale(1.08);
-  transition:
-    opacity var(--photos-motion-panel) ease,
-    filter var(--photos-motion-panel) ease,
-    transform var(--photos-motion-panel) var(--photos-motion-spring);
+  transition: opacity var(--photos-motion-panel) ease, filter var(--photos-motion-panel) ease, transform var(--photos-motion-panel) var(--photos-motion-spring);
 }
 
 .photos-detail-stage::after {
   inset: 0;
   z-index: 0;
-  background:
-    radial-gradient(circle at 50% 48%, transparent 0 34%, color-mix(in srgb, var(--photos-detail-stage-bg) 52%, transparent) 72%),
-    linear-gradient(180deg, color-mix(in srgb, var(--photos-detail-stage-bg) 20%, transparent), var(--photos-detail-stage-bg));
+  background: radial-gradient(circle at 50% 48%, transparent 0 34%, color-mix(in srgb, var(--photos-detail-stage-bg) 52%, transparent) 72%), linear-gradient(180deg, color-mix(in srgb, var(--photos-detail-stage-bg) 20%, transparent), var(--photos-detail-stage-bg));
   opacity: 0.86;
 }
 
@@ -3546,26 +3200,17 @@ html.photos-shared-view-transition {
 
 .photos-detail-image {
   border-radius: 2px;
-  box-shadow:
-    0 28px 60px color-mix(in srgb, var(--photos-detail-border) 88%, transparent),
-    0 8px 22px color-mix(in srgb, var(--photos-detail-border) 58%, transparent);
+  box-shadow: 0 28px 60px color-mix(in srgb, var(--photos-detail-border) 88%, transparent), 0 8px 22px color-mix(in srgb, var(--photos-detail-border) 58%, transparent);
 }
 
 .photos-detail-stage.is-panning .photos-detail-image {
-  box-shadow:
-    0 34px 70px color-mix(in srgb, var(--photos-detail-border) 92%, transparent),
-    0 10px 26px color-mix(in srgb, var(--photos-detail-border) 64%, transparent);
+  box-shadow: 0 34px 70px color-mix(in srgb, var(--photos-detail-border) 92%, transparent), 0 10px 26px color-mix(in srgb, var(--photos-detail-border) 64%, transparent);
 }
 
 .photos-detail-popover {
   border-radius: 18px;
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--photos-detail-sidebar-bg) 94%, var(--photos-detail-overlay-text) 6%), var(--photos-detail-sidebar-bg));
-  box-shadow:
-    0 34px 80px color-mix(in srgb, var(--photos-detail-border) 92%, transparent),
-    0 12px 28px color-mix(in srgb, var(--photos-detail-border) 68%, transparent),
-    inset 0 1px 0 var(--photos-detail-hairline),
-    inset 0 0 0 1px var(--photos-detail-border-soft);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--photos-detail-sidebar-bg) 94%, var(--photos-detail-overlay-text) 6%), var(--photos-detail-sidebar-bg));
+  box-shadow: 0 34px 80px color-mix(in srgb, var(--photos-detail-border) 92%, transparent), 0 12px 28px color-mix(in srgb, var(--photos-detail-border) 68%, transparent), inset 0 1px 0 var(--photos-detail-hairline), inset 0 0 0 1px var(--photos-detail-border-soft);
 }
 
 .photos-detail-popover-head {
@@ -3573,9 +3218,7 @@ html.photos-shared-view-transition {
   padding: 4px 4px 12px;
 }
 
-.photos-detail-popover-head span,
-.photos-detail-popover-desc span,
-.photos-detail-meta dt {
+.photos-detail-popover-head span, .photos-detail-popover-desc span, .photos-detail-meta dt {
   color: var(--photos-detail-text-muted);
   font-size: 10px;
   font-weight: 700;
@@ -3597,10 +3240,9 @@ html.photos-shared-view-transition {
 }
 
 .photos-detail-comment-drawer {
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--photos-detail-sidebar-bg) 94%, var(--photos-detail-overlay-text) 6%), var(--photos-detail-sidebar-bg));
-  backdrop-filter: blur(34px) saturate(145%);
-  -webkit-backdrop-filter: blur(34px) saturate(145%);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--photos-detail-sidebar-bg) 94%, var(--photos-detail-overlay-text) 6%), var(--photos-detail-sidebar-bg));
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 .photos-detail-comment-head {
@@ -3608,8 +3250,8 @@ html.photos-shared-view-transition {
   top: 0;
   z-index: 2;
   background: color-mix(in srgb, var(--photos-detail-sidebar-bg) 88%, transparent);
-  backdrop-filter: blur(22px) saturate(140%);
-  -webkit-backdrop-filter: blur(22px) saturate(140%);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   box-shadow: inset 0 -1px 0 var(--photos-detail-border);
 }
 
@@ -3622,9 +3264,7 @@ html.photos-shared-view-transition {
   width: 30px;
   height: 30px;
   border-radius: 999px;
-  transition:
-    transform var(--photos-motion-fast) var(--photos-motion-spring),
-    background-color var(--photos-motion-base) ease;
+  transition: transform var(--photos-motion-fast) var(--photos-motion-spring), background-color var(--photos-motion-base) ease;
 }
 
 .photos-detail-icon-btn:hover {
@@ -3636,14 +3276,12 @@ html.photos-shared-view-transition {
 }
 
 .photos-detail-sidebar {
-  backdrop-filter: blur(26px) saturate(138%);
-  -webkit-backdrop-filter: blur(26px) saturate(138%);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 .photos-detail-neighbor {
-  box-shadow:
-    0 1px 1px color-mix(in srgb, var(--photos-detail-border) 50%, transparent),
-    var(--photos-detail-control-shadow);
+  box-shadow: 0 1px 1px color-mix(in srgb, var(--photos-detail-border) 50%, transparent), var(--photos-detail-control-shadow);
 }
 
 .photos-detail-neighbor.is-current {
@@ -3654,7 +3292,6 @@ html.photos-shared-view-transition {
   .photos-window .photos-titlebar-detail-toolbar {
     gap: 4px;
   }
-
   .photos-window .photos-titlebar-detail-toolbar .photos-titlebar-group--detail-zoom {
     min-width: 92px;
     height: 30px;
@@ -3662,55 +3299,38 @@ html.photos-shared-view-transition {
     padding-inline: 5px;
     gap: 4px;
   }
-
   .photos-window .photos-titlebar-detail-toolbar .photos-titlebar-group--detail-zoom input[type="range"] {
     width: 38px;
   }
-
-  .photos-window .photos-titlebar-group--detail-zoom .photos-titlebar-zoom-btn,
-  .photos-window .photos-titlebar-group--detail-actions > .photos-titlebar-btn {
+  .photos-window .photos-titlebar-group--detail-zoom .photos-titlebar-zoom-btn, .photos-window .photos-titlebar-group--detail-actions > .photos-titlebar-btn {
     width: 26px !important;
     min-width: 26px;
     height: 26px !important;
     flex-basis: 26px !important;
   }
-
   .photos-window .photos-titlebar-group--detail-actions {
     min-height: 30px;
   }
-
   .photos-detail-stage::before {
     inset: -28px;
     filter: blur(34px) saturate(1.28) brightness(0.72);
     opacity: 0.2;
   }
-
   .photos-detail-image {
-    box-shadow:
-      0 22px 44px color-mix(in srgb, var(--photos-detail-border) 82%, transparent),
-      0 6px 18px color-mix(in srgb, var(--photos-detail-border) 54%, transparent);
+    box-shadow: 0 22px 44px color-mix(in srgb, var(--photos-detail-border) 82%, transparent), 0 6px 18px color-mix(in srgb, var(--photos-detail-border) 54%, transparent);
   }
-
   .photos-detail-comment-drawer {
-    box-shadow:
-      -24px 0 58px color-mix(in srgb, var(--photos-detail-border) 92%, transparent),
-      inset 1px 0 0 var(--photos-detail-hairline),
-      inset 0 1px 0 var(--photos-detail-hairline);
+    box-shadow: -24px 0 58px color-mix(in srgb, var(--photos-detail-border) 92%, transparent), inset 1px 0 0 var(--photos-detail-hairline), inset 0 1px 0 var(--photos-detail-hairline);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .photos-detail-stage::before,
-  .photos-detail-stage::after,
-  html.photos-shared-view-transition::view-transition-group(photos-active-photo),
-  html.photos-shared-view-transition::view-transition-old(root),
-  html.photos-shared-view-transition::view-transition-new(root) {
+  .photos-detail-stage::before, .photos-detail-stage::after, html.photos-shared-view-transition::view-transition-group(photos-active-photo), html.photos-shared-view-transition::view-transition-old(root), html.photos-shared-view-transition::view-transition-new(root) {
     animation: none !important;
     transition: none !important;
   }
 }
 
-/* ─── Stable Photos navigation and native-style viewer ──────── */
 .photos-detail-shell {
   display: flex !important;
   flex-direction: row;
@@ -3723,8 +3343,7 @@ html.photos-shared-view-transition {
   animation: none !important;
 }
 
-.photos-detail-shell > .photos-sidebar,
-.photos-detail-shell.is-comments-open > .photos-sidebar {
+.photos-detail-shell > .photos-sidebar, .photos-detail-shell.is-comments-open > .photos-sidebar {
   order: 0;
   width: var(--photos-sidebar-width);
   height: 100%;
@@ -3739,8 +3358,7 @@ html.photos-shared-view-transition {
   border-right-color: var(--photos-border);
 }
 
-.photos-detail-main,
-.photos-detail-shell.is-comments-open .photos-detail-main {
+.photos-detail-main, .photos-detail-shell.is-comments-open .photos-detail-main {
   position: relative;
   order: 1;
   display: grid !important;
@@ -3766,8 +3384,7 @@ html.photos-shared-view-transition {
   background: var(--photos-detail-stage-bg);
 }
 
-.photos-detail-stage::before,
-.photos-detail-stage::after {
+.photos-detail-stage::before, .photos-detail-stage::after {
   background: none;
   opacity: 0;
 }
@@ -3778,14 +3395,11 @@ html.photos-shared-view-transition {
   border-radius: 0;
 }
 
-.photos-detail-image,
-.photos-detail-stage.is-panning .photos-detail-image {
+.photos-detail-image, .photos-detail-stage.is-panning .photos-detail-image {
   max-width: calc(100% - 32px);
   max-height: calc(100% - 20px);
   border-radius: 2px;
-  box-shadow:
-    0 14px 32px color-mix(in srgb, var(--photos-detail-border) 62%, transparent),
-    0 3px 10px color-mix(in srgb, var(--photos-detail-border) 42%, transparent);
+  box-shadow: 0 14px 32px color-mix(in srgb, var(--photos-detail-border) 62%, transparent), 0 3px 10px color-mix(in srgb, var(--photos-detail-border) 42%, transparent);
 }
 
 .photos-detail-main > .photos-detail-filmstrip {
@@ -3812,10 +3426,7 @@ html.photos-shared-view-transition {
   transform: translate3d(-50%, 0, 0) scale(1);
   transform-origin: center bottom;
   backface-visibility: hidden;
-  transition:
-    opacity var(--photos-motion-base) var(--photos-motion-soft),
-    transform var(--photos-motion-panel) var(--photos-motion-spring),
-    visibility 0s linear 0s;
+  transition: opacity var(--photos-motion-base) var(--photos-motion-soft), transform var(--photos-motion-panel) var(--photos-motion-spring), visibility 0s linear 0s;
 }
 
 .photos-detail-shell[data-photos-filmstrip-state="hidden"] .photos-detail-filmstrip {
@@ -3823,10 +3434,7 @@ html.photos-shared-view-transition {
   visibility: hidden;
   pointer-events: none;
   transform: translate3d(-50%, 6px, 0) scale(0.992);
-  transition:
-    opacity 0.36s cubic-bezier(0.33, 0, 0.67, 1),
-    transform 0.4s cubic-bezier(0.33, 0, 0.67, 1),
-    visibility 0s linear 0.4s;
+  transition: opacity 0.36s cubic-bezier(0.33, 0, 0.67, 1), transform 0.4s cubic-bezier(0.33, 0, 0.67, 1), visibility 0s linear 0.4s;
 }
 
 .photos-detail-shell[data-photos-window-transition="true"] .photos-detail-filmstrip {
@@ -3858,25 +3466,16 @@ html.photos-shared-view-transition {
   border: 1px solid color-mix(in srgb, var(--photos-detail-border-soft) 82%, transparent);
   border-radius: 14px;
   background: color-mix(in srgb, var(--photos-detail-stage-bg) 76%, transparent);
-  backdrop-filter: blur(24px) saturate(145%);
-  -webkit-backdrop-filter: blur(24px) saturate(145%);
-  box-shadow:
-    0 14px 34px color-mix(in srgb, var(--photos-detail-border) 72%, transparent),
-    0 3px 10px color-mix(in srgb, var(--photos-detail-border) 46%, transparent),
-    inset 0 1px 0 color-mix(in srgb, var(--photos-detail-hairline) 86%, transparent);
-  transition:
-    background-color var(--photos-motion-base) ease,
-    border-color var(--photos-motion-base) ease,
-    box-shadow var(--photos-motion-base) ease;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: 0 14px 34px color-mix(in srgb, var(--photos-detail-border) 72%, transparent), 0 3px 10px color-mix(in srgb, var(--photos-detail-border) 46%, transparent), inset 0 1px 0 color-mix(in srgb, var(--photos-detail-hairline) 86%, transparent);
+  transition: background-color var(--photos-motion-base) ease, border-color var(--photos-motion-base) ease, box-shadow var(--photos-motion-base) ease;
 }
 
 .photos-detail-filmstrip:is(:hover, :focus-within) .photos-detail-neighbor-list {
   background: color-mix(in srgb, var(--photos-detail-stage-bg) 84%, transparent);
   border-color: color-mix(in srgb, var(--photos-detail-border-soft) 96%, transparent);
-  box-shadow:
-    0 16px 38px color-mix(in srgb, var(--photos-detail-border) 76%, transparent),
-    0 4px 12px color-mix(in srgb, var(--photos-detail-border) 52%, transparent),
-    inset 0 1px 0 var(--photos-detail-hairline);
+  box-shadow: 0 16px 38px color-mix(in srgb, var(--photos-detail-border) 76%, transparent), 0 4px 12px color-mix(in srgb, var(--photos-detail-border) 52%, transparent), inset 0 1px 0 var(--photos-detail-hairline);
 }
 
 .photos-detail-filmstrip .photos-detail-neighbor-list::-webkit-scrollbar {
@@ -3893,11 +3492,7 @@ html.photos-shared-view-transition {
   opacity: 0.74;
   transform: none;
   box-shadow: 0 1px 2px color-mix(in srgb, var(--photos-detail-border) 46%, transparent);
-  transition:
-    opacity 0.18s ease,
-    transform 0.2s var(--photos-motion-soft),
-    border-color 0.2s ease,
-    box-shadow 0.2s ease;
+  transition: opacity 0.18s ease, transform 0.2s var(--photos-motion-soft), border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .photos-detail-filmstrip .photos-detail-neighbor:hover {
@@ -3905,29 +3500,22 @@ html.photos-shared-view-transition {
   transform: translateY(-1px);
 }
 
-.photos-detail-filmstrip .photos-detail-neighbor.is-current,
-.photos-detail-filmstrip .photos-detail-neighbor.is-current:hover {
+.photos-detail-filmstrip .photos-detail-neighbor.is-current, .photos-detail-filmstrip .photos-detail-neighbor.is-current:hover {
   opacity: 1;
   transform: scale(1.025);
   border-color: var(--photos-detail-active-border);
-  box-shadow:
-    0 0 0 2px var(--photos-detail-stage-bg),
-    0 0 0 4px var(--photos-detail-active-bg-muted);
+  box-shadow: 0 0 0 2px var(--photos-detail-stage-bg), 0 0 0 4px var(--photos-detail-active-bg-muted);
 }
 
-.photos-detail-adjacent-btn,
-.photos-detail-stage:hover .photos-detail-adjacent-btn {
+.photos-detail-adjacent-btn, .photos-detail-stage:hover .photos-detail-adjacent-btn {
   opacity: 0;
 }
 
-.photos-detail-stage:hover .photos-detail-adjacent-btn:not(.is-disabled),
-.photos-detail-stage:focus-within .photos-detail-adjacent-btn:not(.is-disabled),
-.photos-detail-adjacent-btn:focus-visible {
+.photos-detail-stage:hover .photos-detail-adjacent-btn:not(.is-disabled), .photos-detail-stage:focus-within .photos-detail-adjacent-btn:not(.is-disabled), .photos-detail-adjacent-btn:focus-visible {
   opacity: 0.82;
 }
 
-.photos-detail-adjacent-btn.is-disabled,
-.photos-detail-stage:hover .photos-detail-adjacent-btn.is-disabled {
+.photos-detail-adjacent-btn.is-disabled, .photos-detail-stage:hover .photos-detail-adjacent-btn.is-disabled {
   opacity: 0;
 }
 
@@ -3937,7 +3525,6 @@ html.photos-shared-view-transition {
   }
 }
 
-/* ─── Apple-style detail stepping ────────────────────────────── */
 @keyframes photos-detail-step-next-out {
   from {
     opacity: 1;
@@ -4005,142 +3592,87 @@ html.photos-shared-view-transition {
 }
 
 @supports (view-transition-name: none) {
-  html.photos-shared-view-transition:is(
-    [data-photos-view-transition-kind="detail-step"],
-    [data-photos-view-transition-kind="list-to-detail"]
-  ) .photos-detail-filmstrip {
+  html.photos-shared-view-transition:is( [data-photos-view-transition-kind="detail-step"], [data-photos-view-transition-kind="list-to-detail"] ) .photos-detail-filmstrip {
     view-transition-name: photos-detail-filmstrip;
   }
-
-  html.photos-shared-view-transition:is(
-    [data-photos-view-transition-kind="detail-step"],
-    [data-photos-view-transition-kind="list-to-detail"]
-  )::view-transition-group(photos-active-photo) {
+  html.photos-shared-view-transition:is( [data-photos-view-transition-kind="detail-step"], [data-photos-view-transition-kind="list-to-detail"] )::view-transition-group(photos-active-photo) {
     z-index: 1;
   }
-
   html.photos-shared-view-transition[data-photos-view-transition-kind="detail-step"]::view-transition-group(photos-active-photo) {
     animation-duration: 0.26s;
     animation-timing-function: var(--photos-motion-soft);
   }
-
   html.photos-shared-view-transition[data-photos-view-transition-kind="detail-step"][data-photos-view-transition-direction="neutral"]::view-transition-group(photos-active-photo) {
     animation-duration: 0.24s;
   }
-
   html.photos-shared-view-transition[data-photos-view-transition-kind="detail-step"]::view-transition-image-pair(photos-active-photo) {
     isolation: isolate;
   }
-
-  html.photos-shared-view-transition:is(
-    [data-photos-view-transition-kind="detail-step"],
-    [data-photos-view-transition-kind="list-to-detail"]
-  )::view-transition-group(photos-detail-filmstrip) {
+  html.photos-shared-view-transition:is( [data-photos-view-transition-kind="detail-step"], [data-photos-view-transition-kind="list-to-detail"] )::view-transition-group(photos-detail-filmstrip) {
     z-index: 2;
     animation: none;
   }
-
-  html.photos-shared-view-transition:is(
-    [data-photos-view-transition-kind="detail-step"],
-    [data-photos-view-transition-kind="list-to-detail"]
-  )::view-transition-image-pair(photos-detail-filmstrip) {
+  html.photos-shared-view-transition:is( [data-photos-view-transition-kind="detail-step"], [data-photos-view-transition-kind="list-to-detail"] )::view-transition-image-pair(photos-detail-filmstrip) {
     isolation: isolate;
   }
-
-  html.photos-shared-view-transition:is(
-    [data-photos-view-transition-kind="detail-step"],
-    [data-photos-view-transition-kind="list-to-detail"]
-  )::view-transition-old(photos-detail-filmstrip),
-  html.photos-shared-view-transition:is(
-    [data-photos-view-transition-kind="detail-step"],
-    [data-photos-view-transition-kind="list-to-detail"]
-  )::view-transition-new(photos-detail-filmstrip) {
+  html.photos-shared-view-transition:is( [data-photos-view-transition-kind="detail-step"], [data-photos-view-transition-kind="list-to-detail"] )::view-transition-old(photos-detail-filmstrip), html.photos-shared-view-transition:is( [data-photos-view-transition-kind="detail-step"], [data-photos-view-transition-kind="list-to-detail"] )::view-transition-new(photos-detail-filmstrip) {
     animation: none;
     mix-blend-mode: normal;
   }
-
-  html.photos-shared-view-transition:is(
-    [data-photos-view-transition-kind="detail-step"],
-    [data-photos-view-transition-kind="list-to-detail"]
-  )::view-transition-old(photos-detail-filmstrip) {
+  html.photos-shared-view-transition:is( [data-photos-view-transition-kind="detail-step"], [data-photos-view-transition-kind="list-to-detail"] )::view-transition-old(photos-detail-filmstrip) {
     opacity: 0;
   }
-
-  html.photos-shared-view-transition:is(
-    [data-photos-view-transition-kind="detail-step"],
-    [data-photos-view-transition-kind="list-to-detail"]
-  )::view-transition-new(photos-detail-filmstrip) {
+  html.photos-shared-view-transition:is( [data-photos-view-transition-kind="detail-step"], [data-photos-view-transition-kind="list-to-detail"] )::view-transition-new(photos-detail-filmstrip) {
     opacity: 1;
   }
-
-  html.photos-shared-view-transition[data-photos-view-transition-kind="detail-step"]::view-transition-old(photos-active-photo),
-  html.photos-shared-view-transition[data-photos-view-transition-kind="detail-step"]::view-transition-new(photos-active-photo) {
+  html.photos-shared-view-transition[data-photos-view-transition-kind="detail-step"]::view-transition-old(photos-active-photo), html.photos-shared-view-transition[data-photos-view-transition-kind="detail-step"]::view-transition-new(photos-active-photo) {
     mix-blend-mode: normal;
     transform-origin: center;
     backface-visibility: hidden;
   }
-
   html.photos-shared-view-transition[data-photos-view-transition-kind="detail-step"][data-photos-view-transition-direction="next"]::view-transition-old(photos-active-photo) {
     animation: photos-detail-step-next-out 0.14s var(--photos-motion-soft) both;
   }
-
   html.photos-shared-view-transition[data-photos-view-transition-kind="detail-step"][data-photos-view-transition-direction="next"]::view-transition-new(photos-active-photo) {
     animation: photos-detail-step-next-in 0.2s var(--photos-motion-soft) 0.04s both;
   }
-
   html.photos-shared-view-transition[data-photos-view-transition-kind="detail-step"][data-photos-view-transition-direction="previous"]::view-transition-old(photos-active-photo) {
     animation: photos-detail-step-previous-out 0.14s var(--photos-motion-soft) both;
   }
-
   html.photos-shared-view-transition[data-photos-view-transition-kind="detail-step"][data-photos-view-transition-direction="previous"]::view-transition-new(photos-active-photo) {
     animation: photos-detail-step-previous-in 0.2s var(--photos-motion-soft) 0.04s both;
   }
-
   html.photos-shared-view-transition[data-photos-view-transition-kind="detail-step"][data-photos-view-transition-direction="neutral"]::view-transition-old(photos-active-photo) {
     animation: photos-detail-step-neutral-out 0.14s var(--photos-motion-soft) both;
   }
-
   html.photos-shared-view-transition[data-photos-view-transition-kind="detail-step"][data-photos-view-transition-direction="neutral"]::view-transition-new(photos-active-photo) {
     animation: photos-detail-step-neutral-in 0.2s var(--photos-motion-soft) 0.04s both;
   }
-
-  html.photos-shared-view-transition[data-photos-view-transition-kind="detail-step"]::view-transition-old(root),
-  html.photos-shared-view-transition[data-photos-view-transition-kind="detail-step"]::view-transition-new(root) {
+  html.photos-shared-view-transition[data-photos-view-transition-kind="detail-step"]::view-transition-old(root), html.photos-shared-view-transition[data-photos-view-transition-kind="detail-step"]::view-transition-new(root) {
     animation: none !important;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .photos-detail-main > .photos-detail-filmstrip,
-  .photos-detail-filmstrip .photos-detail-neighbor-list,
-  .photos-detail-filmstrip .photos-detail-neighbor,
-  html[data-photos-view-transition-kind="detail-step"]::view-transition-group(photos-active-photo),
-  html[data-photos-view-transition-kind="detail-step"]::view-transition-old(photos-active-photo),
-  html[data-photos-view-transition-kind="detail-step"]::view-transition-new(photos-active-photo) {
+  .photos-detail-main > .photos-detail-filmstrip, .photos-detail-filmstrip .photos-detail-neighbor-list, .photos-detail-filmstrip .photos-detail-neighbor, html[data-photos-view-transition-kind="detail-step"]::view-transition-group(photos-active-photo), html[data-photos-view-transition-kind="detail-step"]::view-transition-old(photos-active-photo), html[data-photos-view-transition-kind="detail-step"]::view-transition-new(photos-active-photo) {
     animation: none !important;
     transition: none !important;
   }
 }
 
 @container windowframe (max-width: 600px) {
-  .photos-detail-shell > .photos-sidebar,
-  .photos-detail-shell.is-comments-open > .photos-sidebar {
+  .photos-detail-shell > .photos-sidebar, .photos-detail-shell.is-comments-open > .photos-sidebar {
     display: none;
   }
-
   .photos-detail-shell > .photos-sidebar .photos-sidebar-badge {
     display: none;
   }
-
-  .photos-detail-main,
-  .photos-detail-shell.is-comments-open .photos-detail-main {
+  .photos-detail-main, .photos-detail-shell.is-comments-open .photos-detail-main {
     grid-template-rows: minmax(0, 1fr);
   }
-
   .photos-detail-main > .photos-detail-stage {
     padding: 14px 12px 8px;
   }
-
   .photos-detail-main > .photos-detail-filmstrip {
     justify-content: flex-start;
     width: calc(100% - 16px);
@@ -4148,12 +3680,10 @@ html.photos-shared-view-transition {
     bottom: max(8px, env(safe-area-inset-bottom, 0px));
     padding: 0;
   }
-
   .photos-detail-filmstrip .photos-detail-neighbor-list {
     justify-content: flex-start;
     width: 100%;
   }
-
   .photos-detail-filmstrip .photos-detail-neighbor {
     width: 46px;
     height: 40px;
@@ -4186,9 +3716,7 @@ html.photos-shared-view-transition {
   transition-duration: 0s;
 }
 
-.photos-detail-preview ~ .photos-detail-image,
-.photos-detail-stage.is-image-error .photos-detail-image,
-.photos-detail-neighbor img:not([src]) {
+.photos-detail-preview ~ .photos-detail-image, .photos-detail-stage.is-image-error .photos-detail-image, .photos-detail-neighbor img:not([src]) {
   opacity: 0;
 }
 
@@ -4231,23 +3759,16 @@ html.photos-shared-view-transition {
   cursor: pointer;
 }
 
-/* Finish the browsing path without changing the Photos visual language. */
 .photos-shell {
   position: relative;
 }
 
-.photos-sidebar-item:focus-visible,
-.photos-album-card:focus-visible,
-.photo-card:focus-visible,
-.photos-empty-action:focus-visible,
-.photos-detail-image-error button:focus-visible,
-.photos-titlebar-zoom-reset:focus-visible {
+.photos-sidebar-item:focus-visible, .photos-album-card:focus-visible, .photo-card:focus-visible, .photos-empty-action:focus-visible, .photos-detail-image-error button:focus-visible, .photos-titlebar-zoom-reset:focus-visible {
   outline: 2px solid var(--photos-accent);
   outline-offset: 3px;
 }
 
-.photo-card:focus-visible .photo-card-overlay,
-.photo-card:focus-visible .photo-card-overlay-text {
+.photo-card:focus-visible .photo-card-overlay, .photo-card:focus-visible .photo-card-overlay-text {
   opacity: 1;
   transform: none;
 }
@@ -4317,8 +3838,7 @@ html.photos-shared-view-transition {
   padding-bottom: max(20px, env(safe-area-inset-bottom, 0px));
 }
 
-.photos-detail-popover-desc p,
-.photos-detail-tag {
+.photos-detail-popover-desc p, .photos-detail-tag {
   overflow-wrap: anywhere;
 }
 
@@ -4369,45 +3889,35 @@ html.photos-shared-view-transition {
     border-radius: 0;
     background: var(--photos-bg);
   }
-
   .photos-detail-adjacent-btn {
     width: 40px;
     height: 40px;
   }
-
   .photos-detail-filmstrip .photos-detail-neighbor {
     min-height: 44px;
   }
-
-  .photos-detail-comment-head .photos-detail-icon-btn,
-  .photos-detail-popover-heading .photos-detail-icon-btn {
+  .photos-detail-comment-head .photos-detail-icon-btn, .photos-detail-popover-heading .photos-detail-icon-btn {
     width: 36px;
     height: 36px;
   }
-
   .photos-window .photos-titlebar-leading--detail {
     width: 40px !important;
     min-width: 40px;
   }
-
   .photos-window .photos-titlebar-detail-toolbar .photos-titlebar-group--detail-zoom input[type="range"] {
     display: none;
   }
-
   .photos-window .photos-titlebar-detail-toolbar .photos-titlebar-group--detail-zoom {
     min-width: 0;
     padding-inline: 2px;
     gap: 0;
   }
-
-  .photos-window .photos-titlebar-group--detail-zoom .photos-titlebar-zoom-btn,
-  .photos-window .photos-titlebar-group--detail-actions > .photos-titlebar-btn {
+  .photos-window .photos-titlebar-group--detail-zoom .photos-titlebar-zoom-btn, .photos-window .photos-titlebar-group--detail-actions > .photos-titlebar-btn {
     width: 32px !important;
     min-width: 32px;
     height: 32px !important;
     flex-basis: 32px !important;
   }
-
   .photos-titlebar-zoom-reset {
     min-height: 32px;
   }
@@ -4417,68 +3927,44 @@ html.photos-shared-view-transition {
   .photos-window .photos-titlebar-detail-toolbar .photos-titlebar-group--detail-zoom input[type="range"] {
     display: none;
   }
-
   .photos-window .photos-titlebar-detail-toolbar .photos-titlebar-group--detail-zoom {
     min-width: 0;
     padding-inline: 2px;
     gap: 0;
   }
-
-  .photos-window .photos-titlebar-group--detail-zoom .photos-titlebar-zoom-btn,
-  .photos-window .photos-titlebar-group--detail-actions > .photos-titlebar-btn {
+  .photos-window .photos-titlebar-group--detail-zoom .photos-titlebar-zoom-btn, .photos-window .photos-titlebar-group--detail-actions > .photos-titlebar-btn {
     width: 32px !important;
     min-width: 32px;
     height: 32px !important;
     flex-basis: 32px !important;
   }
-
   .photos-titlebar-zoom-reset {
     min-height: 32px;
   }
 }
 
-/* Control feedback follows the real pressed/selected state, including touch. */
-.photos-window :is(.photos-titlebar-btn, .photos-titlebar-zoom-btn),
-.photos-zoom-btn,
-.photos-segmented-btn,
-.photos-detail-icon-btn {
+.photos-window :is(.photos-titlebar-btn, .photos-titlebar-zoom-btn), .photos-zoom-btn, .photos-segmented-btn, .photos-detail-icon-btn {
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
-  transition:
-    transform var(--photos-motion-fast) var(--photos-motion-spring),
-    color var(--photos-motion-fast) ease,
-    background-color var(--photos-motion-base) ease,
-    box-shadow var(--photos-motion-base) ease,
-    opacity var(--photos-motion-fast) ease;
+  transition: transform var(--photos-motion-fast) var(--photos-motion-spring), color var(--photos-motion-fast) ease, background-color var(--photos-motion-base) ease, box-shadow var(--photos-motion-base) ease, opacity var(--photos-motion-fast) ease;
 }
 
-.photos-window :is(.photos-titlebar-btn, .photos-titlebar-zoom-btn):active:not(:disabled):not([aria-disabled="true"]),
-.photos-zoom-btn:active:not(:disabled),
-.photos-segmented-btn:active:not(:disabled),
-.photos-detail-icon-btn:active:not(:disabled) {
+.photos-window :is(.photos-titlebar-btn, .photos-titlebar-zoom-btn):active:not(:disabled):not([aria-disabled="true"]), .photos-zoom-btn:active:not(:disabled), .photos-segmented-btn:active:not(:disabled), .photos-detail-icon-btn:active:not(:disabled) {
   transform: scale(0.92);
 }
 
-.photos-window :is(.photos-titlebar-btn, .photos-titlebar-zoom-btn):focus-visible,
-.photos-zoom-btn:focus-visible,
-.photos-segmented-btn:focus-visible,
-.photos-detail-icon-btn:focus-visible {
+.photos-window :is(.photos-titlebar-btn, .photos-titlebar-zoom-btn):focus-visible, .photos-zoom-btn:focus-visible, .photos-segmented-btn:focus-visible, .photos-detail-icon-btn:focus-visible {
   outline: 2px solid var(--photos-accent);
   outline-offset: 3px;
 }
 
-.photos-window :is(.photos-titlebar-btn, .photos-titlebar-zoom-btn):is(:disabled, [aria-disabled="true"]),
-.photos-zoom-btn:disabled,
-.photos-segmented-btn:disabled,
-.photos-detail-icon-btn:disabled {
+.photos-window :is(.photos-titlebar-btn, .photos-titlebar-zoom-btn):is(:disabled, [aria-disabled="true"]), .photos-zoom-btn:disabled, .photos-segmented-btn:disabled, .photos-detail-icon-btn:disabled {
   cursor: not-allowed;
   opacity: 0.4;
   transform: none;
   box-shadow: none;
 }
 
-/* Share one width curve with the left sidebar, so the photo makes room for
-   comments while Alpine enters/leaves instead of jumping at display changes. */
 .photos-detail-comment-drawer {
   --photos-comment-drawer-width: min(360px, 36vw);
   width: var(--photos-comment-drawer-width);
@@ -4491,25 +3977,18 @@ html.photos-shared-view-transition {
   width: var(--photos-comment-drawer-width);
 }
 
-.photos-drawer-enter,
-.photos-drawer-leave {
-  transition:
-    flex-basis var(--photos-motion-panel) var(--photos-motion-spring),
-    max-width var(--photos-motion-panel) var(--photos-motion-spring),
-    transform var(--photos-motion-panel) var(--photos-motion-spring),
-    opacity var(--photos-motion-base) ease;
+.photos-drawer-enter, .photos-drawer-leave {
+  transition: flex-basis var(--photos-motion-panel) var(--photos-motion-spring), max-width var(--photos-motion-panel) var(--photos-motion-spring), transform var(--photos-motion-panel) var(--photos-motion-spring), opacity var(--photos-motion-base) ease;
 }
 
-.photos-drawer-enter-start,
-.photos-drawer-leave-end {
+.photos-drawer-enter-start, .photos-drawer-leave-end {
   flex-basis: 0;
   max-width: 0;
   opacity: 0;
   transform: translateX(12px);
 }
 
-.photos-drawer-enter-end,
-.photos-drawer-leave-start {
+.photos-drawer-enter-end, .photos-drawer-leave-start {
   flex-basis: var(--photos-comment-drawer-width);
   max-width: var(--photos-comment-drawer-width);
   opacity: 1;
@@ -4532,26 +4011,16 @@ html.photos-shared-view-transition {
 }
 
 @media (hover: none) {
-  .photos-window .photos-titlebar-btn:hover,
-  .photos-detail-adjacent-btn:hover {
+  .photos-window .photos-titlebar-btn:hover, .photos-detail-adjacent-btn:hover {
     transform: none;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .photos-window :is(.photos-titlebar-btn, .photos-titlebar-zoom-btn),
-  .photos-zoom-btn,
-  .photos-segmented-btn,
-  .photos-detail-icon-btn,
-  .photos-drawer-enter,
-  .photos-drawer-leave {
+  .photos-window :is(.photos-titlebar-btn, .photos-titlebar-zoom-btn), .photos-zoom-btn, .photos-segmented-btn, .photos-detail-icon-btn, .photos-drawer-enter, .photos-drawer-leave {
     transition: none !important;
   }
-
-  .photos-window :is(.photos-titlebar-btn, .photos-titlebar-zoom-btn):is(:hover, :active),
-  .photos-zoom-btn:active,
-  .photos-segmented-btn:active,
-  .photos-detail-icon-btn:active {
+  .photos-window :is(.photos-titlebar-btn, .photos-titlebar-zoom-btn):is(:hover, :active), .photos-zoom-btn:active, .photos-segmented-btn:active, .photos-detail-icon-btn:active {
     transform: none !important;
   }
 }

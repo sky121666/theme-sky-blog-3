@@ -1,0 +1,46 @@
+:root {
+  /* 5-tier concentric curvature radii: r = R - p */
+  --radius-window: 18px;
+  --radius-panel: 12px;
+  --radius-card: 10px;
+  --radius-control: 7px;
+  --radius-badge: 5px;
+  --radius-pill: 9999px;
+
+  /* 6 macOS 27 canonical easing curves */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out-strong: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.64, 0, 0.78, 0);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-overshoot: cubic-bezier(0.34, 1.32, 0.64, 1);
+  --ease-spring: linear(
+    0, 0.009, 0.037 2.1%, 0.153 4.6%, 0.776 13.8%, 0.968 18.4%,
+    1.035 21.8%, 1.051 24.4%, 1.038 28.6%, 1.01 35.2%, 0.999 42%,
+    0.998 50%, 1 65%, 1
+  );
+
+  --duration-fast: 150ms;
+  --duration-normal: 240ms;
+  --duration-spring: 420ms;
+}
+
+@supports (corner-shape: superellipse(1.25)) {
+  .macos-window,
+  .surface-liquid-glass,
+  .surface-grounded-canvas,
+  .sky-popover-menu,
+  .sky-btn,
+  .icon-macos27-layered {
+    corner-shape: superellipse(1.25);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --ease-overshoot: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+    --duration-fast: 90ms;
+    --duration-normal: 110ms;
+    --duration-spring: 120ms;
+  }
+}

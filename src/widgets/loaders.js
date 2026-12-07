@@ -1,29 +1,11 @@
+const loadWithCss = (loadJs, loadCss) => () => Promise.all([loadJs(), typeof document !== 'undefined' && loadCss ? loadCss() : null]).then(([m]) => m);
 const WIDGET_RENDERER_LOADERS = {
-  'system.clock': () => import('./system/clock/render.js'),
-  'system.calendar': () => import('./system/calendar/render.js'),
-  'system.weather': () => import('./system/weather/render.js'),
-  'halo.latest_posts': () => import('./halo/latest-posts/render.js'),
-  'halo.popular_posts': () => import('./halo/popular-posts/render.js'),
-  'halo.categories': () => import('./halo/categories/render.js'),
-  'halo.author_card': () => import('./halo/author-card/render.js'),
-  'halo.site_stats': () => import('./halo/site-stats/render.js'),
-  'halo.random_tags': () => import('./halo/random-tags/render.js'),
-  'plugin-moments.recent': () => import('./plugin/moments-recent/render.js'),
-  'plugin-bangumis.recent': () => import('./plugin/bangumis-recent/render.js'),
-  'plugin-links.feed': () => import('./plugin/links-feed/render.js'),
-  'plugin-docsme.quick': () => import('./plugin/docsme-quick/render.js'),
-  'plugin-photos.gallery': () => import('./plugin/photos/render.js'),
-  'plugin-douban.showcase': () => import('./plugin/douban-showcase/render.js'),
-  'plugin-steam.summary': () => import('./plugin/steam-summary/render.js')
+  'system.clock': () => import('./system/clock/render.js'), 'system.calendar': () => import('./system/calendar/render.js'), 'system.weather': () => import('./system/weather/render.js'),
+  'halo.latest_posts': () => import('./halo/latest-posts/render.js'), 'halo.popular_posts': loadWithCss(() => import('./halo/popular-posts/render.js'), () => import('../shell/desktop-shell/styles/widgets/content/popular-posts.css')), 'halo.categories': () => import('./halo/categories/render.js'),
+  'halo.author_card': () => import('./halo/author-card/render.js'), 'halo.site_stats': loadWithCss(() => import('./halo/site-stats/render.js'), () => import('../shell/desktop-shell/styles/widgets/content/site-stats.css')), 'halo.random_tags': () => import('./halo/random-tags/render.js'), 'plugin-moments.recent': loadWithCss(() => import('./plugin/moments-recent/render.js'), () => import('../shell/desktop-shell/styles/widgets/content/moments.css')), 'plugin-bangumis.recent': loadWithCss(() => import('./plugin/bangumis-recent/render.js'), () => import('../shell/desktop-shell/styles/widgets/content/bangumis.css')), 'plugin-links.feed': loadWithCss(() => import('./plugin/links-feed/render.js'), () => import('../shell/desktop-shell/styles/widgets/content/links-feed.css')), 'plugin-docsme.quick': loadWithCss(() => import('./plugin/docsme-quick/render.js'), () => import('../shell/desktop-shell/styles/widgets/content/docsme.css')), 'plugin-photos.gallery': loadWithCss(() => import('./plugin/photos/render.js'), () => import('../shell/desktop-shell/styles/widgets/content/photos.css')), 'plugin-douban.showcase': loadWithCss(() => import('./plugin/douban-showcase/render.js'), () => import('../shell/desktop-shell/styles/widgets/content/douban.css')), 'plugin-steam.summary': loadWithCss(() => import('./plugin/steam-summary/render.js'), () => import('../shell/desktop-shell/styles/widgets/content/steam.css'))
 };
-
-export function getWidgetRendererLoader(widgetId) {
-  return WIDGET_RENDERER_LOADERS[widgetId] || null;
-}
-
+export function getWidgetRendererLoader(widgetId) { return WIDGET_RENDERER_LOADERS[widgetId] || null; }
 export async function loadWidgetRenderer(widgetId) {
-  const loader = getWidgetRendererLoader(widgetId);
-  if (!loader) return null;
-  const mod = await loader();
-  return typeof mod?.renderWidget === 'function' ? mod.renderWidget : null;
+  const loader = getWidgetRendererLoader(widgetId); if (!loader)
+    return null; const mod = await loader(); return typeof mod?.renderWidget === 'function' ? mod.renderWidget : null;
 }

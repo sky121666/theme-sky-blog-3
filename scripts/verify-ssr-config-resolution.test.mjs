@@ -1,0 +1,70 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+test('eliminates ghost glass_*_color fields, 12x desktopLayoutJson substring scans, and defaults drift in modularized shell templates', () => {
+  const layout = fs.readFileSync('templates/modules/shell/layout.html', 'utf8');
+  assert.ok(!layout.includes('glass_light_color') && !layout.includes('glass_dark_color'), 'layout.html must not contain ghost glass_light_color / glass_dark_color fields');
+  assert.ok(!layout.includes('rgba(53, 53, 56, 0.82)') && !layout.includes('rgba(40, 40, 42, 0.9)'), 'layout.html must not retain drifted hardcoded dropdown colors');
+  assert.ok(layout.split(/\r?\n/).length <= 350, `layout.html must be modularized to <= 350 lines (actual: ${layout.split(/\r?\n/).length})`);
+  for (const modPath of ['templates/modules/config/resolve.html', 'templates/modules/shell/head-meta.html', 'templates/modules/shell/css-vars.html', 'templates/modules/shell/desktop-stage.html',
+    'templates/modules/shell/window-host.html']) {
+    assert.equal(fs.existsSync(modPath), true, `Missing extracted SSR module: ${modPath}`);
+  }
+  const resolveHtml = fs.readFileSync('templates/modules/config/resolve.html', 'utf8');
+  assert.ok(resolveHtml.includes('active_sources'), 'resolve.html must consume precomputed widgets.active_sources');
+  assert.ok(!resolveHtml.includes('glass_light_color') && !resolveHtml.includes('glass_dark_color'));
+  const cssVarsHtml = fs.readFileSync('templates/modules/shell/css-vars.html', 'utf8');
+  assert.ok(cssVarsHtml.includes('--sky-glass-clarity'), 'css-vars.html must emit sanitized --sky-glass-clarity');
+  assert.ok(cssVarsHtml.includes('rgba(88, 92, 100, 0.66)'), 'css-vars.html must use unified light dropdown default');
+  assert.ok(cssVarsHtml.includes('rgba(70, 74, 82, 0.72)'), 'css-vars.html must use unified dark dropdown default');
+  const postHtml = fs.readFileSync('templates/modules/browser-reader/post.html', 'utf8');
+  assert.ok(postHtml.includes('creation_type') && postHtml.includes('ai_disclosure_note'), 'Reader post.html must wire Post copyright & AI annotations');
+  const equipmentsHtml = fs.readFileSync('templates/modules/equipments-app/list.html', 'utf8');
+  assert.ok(equipmentsHtml.includes('data-card-finish') && equipmentsHtml.includes('card_back_specs'), 'Equipments list.html must wire 7-finish 3D card annotations');
+});
+test('syncs frontend theme-settings model with config-schema including live --sky-glass-clarity slider and active_sources persistence', async () => {
+  const core = await import('../src/shell/desktop-shell/runtime/desktop/theme-settings-core.js');
+  const preview = await import('../src/shell/desktop-shell/runtime/desktop/settings-model/preview.js');
+  const persistenceWrite = await import('../src/shell/desktop-shell/runtime/widgets/persistence-write.js');
+  const v1Loaded = core.buildThemeSettingsDraft({
+    visual: {
+      color_scheme: 'dark', glass_clarity: 75, glass_edge_refraction: false,
+      palette: { mode: 'custom', accent_color: '#FF453A' }
+    }, plugins: { shop: { display: { dock_entry_enabled: true } } }
+  });
+  assert.equal(core.themeSettingsValueAt(v1Loaded, 'visual.glass_clarity'), 75);
+  assert.equal(core.themeSettingsValueAt(v1Loaded, 'visual.glass_edge_refraction'), false);
+  assert.equal(core.themeSettingsValueAt(v1Loaded, 'header.theme.default_mode'), 'dark');
+  assert.equal(core.themeSettingsValueAt(v1Loaded, 'desktop.appearance.accent_color'), '#FF453A');
+  assert.equal(core.themeSettingsValueAt(v1Loaded, 'shop.display.dock_entry_enabled'), true);
+  const rootProps = new Map();
+  const bodyProps = new Map();
+  const prevDoc = globalThis.document;
+  globalThis.document = {
+    documentElement: {
+      dataset: {}, style: {
+        setProperty: (k, v) => rootProps.set(k, String(v)), getPropertyValue: (k) => rootProps.get(k) || '',
+        removeProperty: (k) => rootProps.delete(k)
+      }
+    }, body: {
+      classList: { add() { }, remove() { }, [Symbol.iterator]: function*() { } }, style: {
+        setProperty: (k, v) => bodyProps.set(k, String(v)),
+        getPropertyValue: (k) => bodyProps.get(k) || '', removeProperty: (k) => bodyProps.delete(k)
+      }
+    }
+  };
+  try {
+    const edited = core.updateThemeSettingsDraft(v1Loaded, 'visual.glass_clarity', 75);
+    preview.applyBodyPreview(edited);
+    assert.equal(rootProps.get('--sky-glass-clarity'), '0.75');
+  }
+  finally {
+    globalThis.document = prevDoc;
+  }
+  const layoutPayload = JSON.stringify({ version: 3, layoutVersion: 'v1', hasFullIconDefs: true, icons: [], instances: [{ type: 'system.weather' }, { type: 'plugin-moments.recent' }] });
+  const savedLayoutCfg = persistenceWrite.applyDesktopLayoutJsonToThemeConfig({ custom_plugin: { keep: 1 } }, layoutPayload);
+  assert.deepEqual(savedLayoutCfg.custom_plugin, { keep: 1 });
+  assert.equal(savedLayoutCfg.widgets.active_sources.has_weather, true);
+  assert.equal(savedLayoutCfg.widgets.active_sources.has_moments, true);
+  assert.equal(savedLayoutCfg.widgets.active_sources.has_steam, false);
+});

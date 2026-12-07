@@ -4,6 +4,7 @@ import { plusIcon as MingcuteAddLine, minusIcon as MingcuteMinimizeLine } from "
 
 import { createCommerceScope } from "../lifecycle.js";
 import { withRequestDeadline } from "../../../../shared/request-deadline.js";
+import { isNavigationReady, navigate as swupNavigate } from "../../../../core/navigation/client.js";
 import { getSubscriptionState } from "../utils/subscription-line.js";
 import { normalizePurchaseQuantity, readPurchaseQuantityInput } from "../utils/purchase.js";
 import "../styles/subscription.css";
@@ -290,7 +291,7 @@ const showSummary = $derived.by(() => {
 async function navigate(href) {
   if (!lifecycle.isActive()) return;
   try {
-    if (typeof window.pjax?.loadUrl === 'function') return await window.pjax.loadUrl(href);
+    if (isNavigationReady()) return await swupNavigate(href);
     window.location.href = href;
   } catch { /* A failed navigation never changes the acknowledged write result. */ }
 }

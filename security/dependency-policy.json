@@ -14,6 +14,10 @@
     "MPL-2.0": {
       "packages": ["lightningcss", "lightningcss-*"],
       "reason": "仅作为 Tailwind/Vite 构建工具及平台二进制使用，不修改或分发其源文件。"
+    },
+    "GPL-3.0": {
+      "packages": ["@halo-dev/ui-plugin-bundler-kit", "@halo-dev/api-client"],
+      "reason": "仅作为 Halo Console ui-plugin 构建期 Vite 插件与宿主依赖快照校验使用，vue 与 @formkit/core 均外部化由 Halo 宿主提供，不将任何 GPL 代码打包或分发进 MIT 主题产物。"
     }
   },
   "minimumReleaseAgeExceptions": [],

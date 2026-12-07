@@ -10,31 +10,26 @@
       bodyFragment=~{::frameBody(titleText=${titleText}, contentFragment=${contentFragment}, resizable=${resizable}, maximizable=${maximizable}, windowScene=${windowScene})}
     )}"></th:block>
 </th:block>
-
 <th:block th:fragment="frameBody (titleText, contentFragment, resizable, maximizable, windowScene)">
       <th:block th:replace="~{modules/shell/window-frame :: resizeHandles(mode='full', enabled=${resizable == true or resizable == 'true'})}"></th:block>
-
       <th:block th:replace="~{modules/shell/window-titlebar :: shell(
           extraClasses='photos-titlebar',
           inlineStyle='',
           contentFragment=~{::titlebarContent(titleText=${titleText}, maximizable=${maximizable}, windowScene=${windowScene})}
         )}"></th:block>
-          
      <div class="window-body flex-1 overflow-hidden relative select-text" data-window-scroll data-window-content-root>
-         <div id="pjax-container" data-window-content-variant="photos" class="w-full h-full">
+         <div data-window-content-variant="photos" class="w-full h-full">
             <th:block th:replace="${contentFragment}" />
          </div>
      </div>
 </th:block>
-
 <th:block th:fragment="titlebarContent (titleText, maximizable, windowScene)">
               <div class="window-titlebar-leading photos-titlebar-leading flex items-center gap-3 md:gap-4 w-[120px] md:w-[180px]"
                    th:classappend="${windowScene == 'detail' ? ' photos-titlebar-leading--detail' : ''}">
                 <th:block th:replace="~{modules/shell/window-titlebar-leading :: trafficLightsOnly(maximizable=${maximizable})}"></th:block>
                 <a th:if="${windowScene == 'detail'}"
                         th:href="${!#strings.isEmpty(backUrl) ? backUrl : '/photos'}"
-                        class="photos-titlebar-btn photos-detail-titlebar-back pjax-link"
-                        data-pjax-app="photos"
+                        class="photos-titlebar-btn photos-detail-titlebar-back"
                         aria-label="返回图库"
                         title="返回图库">
                   <span class="icon-[lucide--chevron-left] w-[16px] h-[16px]" aria-hidden="true"></span>
@@ -48,7 +43,6 @@
                 <th:block th:replace="~{::titlebarTrailing(windowScene=${windowScene})}"></th:block>
               </div>
 </th:block>
-
 <th:block th:fragment="titlebarCenter (titleText)">
               <div class="photos-titlebar-meta flex items-center gap-3">
                   <th:block th:replace="~{modules/shell/window-titlebar :: titleStack(
@@ -60,7 +54,6 @@
                   )}"></th:block>
               </div>
 </th:block>
-
 <th:block th:fragment="titlebarTrailing (windowScene)">
               <div class="photos-titlebar-toolbar" data-photos-toolbar th:if="${windowScene != 'detail'}">
                   <div class="photos-titlebar-group photos-titlebar-group--mode" data-photos-layout-group>

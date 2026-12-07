@@ -1,0 +1,38 @@
+/* macOS 27 Tier L1: Scoped Liquid Glass (Floating OS Chrome & Overlays ONLY) */
+.surface-liquid-glass {
+  --_glass-alpha: calc(0.42 + var(--sky-glass-clarity, 0.5) * 0.44);
+  --_glass-blur: calc(20px + var(--sky-glass-clarity, 0.5) * 14px);
+  --_glass-sat: calc(185% - var(--sky-glass-clarity, 0.5) * 45%);
+  background-color: rgba(var(--sky-glass-rgb, 255, 255, 255), var(--_glass-alpha));
+  -webkit-backdrop-filter: blur(var(--_glass-blur)) saturate(var(--_glass-sat));
+  backdrop-filter: blur(var(--_glass-blur)) saturate(var(--_glass-sat));
+  box-shadow:
+    0 0 0 0.5px var(--sky-glass-rim-outer),
+    inset 0 1px 0 0 var(--sky-glass-specular-top),
+    inset 0 0 0 0.5px var(--sky-glass-specular-inner),
+    var(--sky-shadow-floating);
+  background-image: radial-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 0);
+  background-size: 3px 3px;
+}
+
+/* Strictly forbid nested glass-on-glass: nested children flatten to subtle tinted fill */
+.surface-liquid-glass .surface-liquid-glass,
+.surface-grounded-canvas .surface-liquid-glass {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  box-shadow: inset 0 0 0 0.5px var(--sky-glass-specular-inner);
+}
+
+/* Chromium-only static container edge micro-refraction (auto-bypassed during drag/resize) */
+html[data-refraction-ready='true'][data-glass-refraction='true']:not([data-window-interacting='true'])
+  .surface-liquid-glass--refract {
+  backdrop-filter: url(#sky-macos27-edge-refraction) blur(var(--_glass-blur)) saturate(var(--_glass-sat));
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .surface-liquid-glass {
+    --_glass-alpha: 0.96;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}

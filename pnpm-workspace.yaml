@@ -12,8 +12,9 @@ allowBuilds:
 
 overrides:
   archiver: 8.0.0
+  "vue@3.5.41>@vue/server-renderer": "-"
 patchedDependencies:
-  '@halo-dev/theme-package-cli@1.1.1': patches/@halo-dev__theme-package-cli@1.1.1.patch
+  '@halo-dev/theme-package-cli@1.2.0': patches/@halo-dev__theme-package-cli@1.2.0.patch
 
 minimumReleaseAge: 10080
 minimumReleaseAgeStrict: true

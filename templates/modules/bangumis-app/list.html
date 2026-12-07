@@ -18,7 +18,6 @@
     <script type="application/json" data-bangumi-widget-payload th:inline="javascript">
       {"typeNum": [[${currentType}]], "status": [[${currentStatus}]], "size": [[${currentSize}]], "total": [[${totalCount}]], "items": [[${bangumis != null ? bangumis.items : {}}]]}
     </script>
-
     <div class="bangumis-app-shell"
          th:attr="data-bangumis-site-title=${site.title},data-bangumis-chrome-title=${headerTitle},data-bangumis-chrome-subtitle=${headerSubtitle}">
       <aside class="bangumis-sidebar">
@@ -26,12 +25,11 @@
              @pointerdown="$dispatch('theme-window-drag-start', { surface: $el.closest('[data-window-surface]'), sourceEvent: $event })">
           <th:block th:replace="~{modules/shell/window-controls :: trafficLights(maximizable=true)}"></th:block>
         </div>
-
         <div class="bangumis-sidebar-scroll">
           <section class="bangumis-sidebar-block">
             <p class="bangumis-sidebar-title">类型</p>
             <nav class="bangumis-sidebar-nav" aria-label="追番类型">
-              <a class="bangumis-sidebar-item pjax-link"
+              <a class="bangumis-sidebar-item"
                  th:href="@{/bangumis(typeNum=1,status=${currentStatus},size=${currentSize})}"
                  th:attr="aria-current=${!isDrama ? 'page' : null}"
                  th:classappend="${!isDrama ? 'is-active' : ''}">
@@ -40,7 +38,7 @@
                   <span class="bangumis-sidebar-label">追番</span>
                 </span>
               </a>
-              <a class="bangumis-sidebar-item pjax-link"
+              <a class="bangumis-sidebar-item"
                  th:href="@{/bangumis(typeNum=2,status=${currentStatus},size=${currentSize})}"
                  th:attr="aria-current=${isDrama ? 'page' : null}"
                  th:classappend="${isDrama ? 'is-active' : ''}">
@@ -51,11 +49,10 @@
               </a>
             </nav>
           </section>
-
           <section class="bangumis-sidebar-block">
             <p class="bangumis-sidebar-title">状态</p>
             <nav class="bangumis-sidebar-nav" aria-label="追番状态">
-              <a class="bangumis-sidebar-item pjax-link"
+              <a class="bangumis-sidebar-item"
                  th:href="@{/bangumis(typeNum=${currentType},status=0,size=${currentSize})}"
                  th:attr="aria-current=${currentStatus == 0 or currentStatus == '0' ? 'page' : null}"
                  th:classappend="${currentStatus == 0 or currentStatus == '0' ? 'is-active' : ''}">
@@ -68,7 +65,7 @@
                       th:title="${currentStatus == 0 or currentStatus == '0' ? '' : '数量加载中'}"
                       th:text="${currentStatus == 0 or currentStatus == '0' ? totalCount : '—'}">—</span>
               </a>
-              <a class="bangumis-sidebar-item pjax-link"
+              <a class="bangumis-sidebar-item"
                  th:href="@{/bangumis(typeNum=${currentType},status=1,size=${currentSize})}"
                  th:attr="aria-current=${currentStatus == 1 or currentStatus == '1' ? 'page' : null}"
                  th:classappend="${currentStatus == 1 or currentStatus == '1' ? 'is-active' : ''}">
@@ -81,7 +78,7 @@
                       th:title="${currentStatus == 1 or currentStatus == '1' ? '' : '数量加载中'}"
                       th:text="${currentStatus == 1 or currentStatus == '1' ? totalCount : '—'}">—</span>
               </a>
-              <a class="bangumis-sidebar-item pjax-link"
+              <a class="bangumis-sidebar-item"
                  th:href="@{/bangumis(typeNum=${currentType},status=2,size=${currentSize})}"
                  th:attr="aria-current=${currentStatus == 2 or currentStatus == '2' ? 'page' : null}"
                  th:classappend="${currentStatus == 2 or currentStatus == '2' ? 'is-active' : ''}">
@@ -94,7 +91,7 @@
                       th:title="${currentStatus == 2 or currentStatus == '2' ? '' : '数量加载中'}"
                       th:text="${currentStatus == 2 or currentStatus == '2' ? totalCount : '—'}">—</span>
               </a>
-              <a class="bangumis-sidebar-item pjax-link"
+              <a class="bangumis-sidebar-item"
                  th:href="@{/bangumis(typeNum=${currentType},status=3,size=${currentSize})}"
                  th:attr="aria-current=${currentStatus == 3 or currentStatus == '3' ? 'page' : null}"
                  th:classappend="${currentStatus == 3 or currentStatus == '3' ? 'is-active' : ''}">
@@ -111,14 +108,12 @@
           </section>
         </div>
       </aside>
-
       <section class="bangumis-main">
         <header class="bangumis-toolbar">
           <div class="bangumis-toolbar-heading">
             <h1 class="bangumis-toolbar-title" th:text="${headerTitle}">我的追番</h1>
             <span class="bangumis-toolbar-count" th:text="${headerSubtitle}">共 0 部</span>
           </div>
-
           <div class="bangumis-toolbar-actions">
             <label class="bangumis-search-wrap">
               <span class="bangumis-search-icon icon-[lucide--search]" aria-hidden="true"></span>
@@ -135,7 +130,6 @@
             </span>
           </div>
         </header>
-
         <div class="bangumis-main-scroll">
           <section class="bangumis-empty"
                    th:if="${bangumis == null}">
@@ -143,14 +137,12 @@
             <h2 class="bangumis-empty-title">插件未返回数据</h2>
             <p class="bangumis-empty-text">请确认 Bilibili 追番插件已安装并完成 UID 配置。</p>
           </section>
-
           <section class="bangumis-empty"
                    th:if="${bangumis != null and #lists.isEmpty(bangumis.items)}">
             <span class="bangumis-empty-icon icon-[lucide--tv-minimal]" aria-hidden="true"></span>
             <h2 class="bangumis-empty-title">暂无记录</h2>
             <p class="bangumis-empty-text">当前类型或状态下还没有公开的追番追剧数据。</p>
           </section>
-
           <section class="bangumis-library"
                    th:if="${bangumis != null and !#lists.isEmpty(bangumis.items)}">
             <div class="bangumis-search-feedback" x-show="searchQuery.trim()" x-cloak>
@@ -191,7 +183,6 @@
                   <span class="bangumi-episodes" th:if="${!#strings.isEmpty(bangumi.spec.totalCount)}"
                         th:text="${bangumi.spec.totalCount}">全12话</span>
                 </div>
-
                 <div class="bangumi-card-body">
                   <div class="bangumi-card-head">
                     <h2 class="bangumi-card-title" th:text="${bangumi.spec.title}">标题</h2>
@@ -227,13 +218,11 @@
                 </div>
               </a>
             </div>
-
             <section class="bangumis-empty bangumis-empty--inline" x-show="visibleCount() === 0" x-cloak>
               <span class="bangumis-empty-icon icon-[lucide--search-x]" aria-hidden="true"></span>
               <h2 class="bangumis-empty-title">没有匹配条目</h2>
               <p class="bangumis-empty-text">换一个关键词，或继续加载更多条目。</p>
             </section>
-
             <div class="bangumis-infinite-loader"
                  data-bangumis-loadmore
                  role="status"

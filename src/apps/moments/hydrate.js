@@ -1,44 +1,34 @@
 import { withRequestDeadline } from '../../shared/request-deadline.js';
 import { registerPageAppLifecycle } from '../../shared/page-app-bridge.js';
 import { warnApiCall } from '../../shell/desktop-shell/runtime/shared/debug.js';
+import { isNavigationReady, navigate, SKY_VISIT_START_EVENT } from '../../core/navigation/client.js';
 import { resolveMomentsAppProtocol } from './protocol.js';
 import { setupMomentInteractions } from './interactions.js';
 import { setupMomentPublish } from './publish.js';
-
 function setupMomentsScrollChrome(root = document) {
   const appRoot = root && typeof root === 'object' ? root : document;
   const win = appRoot.closest?.('.moments-window')
     || appRoot.querySelector?.('.moments-window')
     || document.querySelector('.moments-window');
-  if (!win) return null;
-
+  if (!win)
+    return null;
   const body = appRoot.closest?.('.moments-body')
     || win.querySelector('.moments-body');
   const bar = win.querySelector('.window-titlebar');
-  if (!body || !bar) return null;
-
+  if (!body || !bar)
+    return null;
   if (body._momentsScrollFn) {
     body.removeEventListener('scroll', body._momentsScrollFn);
     body._momentsScrollFn = null;
   }
-
   const isFeed = !!body.querySelector('.moments-app--feed');
   if (!isFeed) {
     bar.classList.remove('scrolled');
-    return () => {
-      bar.classList.remove('scrolled');
-    };
+    return () => { bar.classList.remove('scrolled'); };
   }
-
-  function onScroll() {
-    const cover = body.querySelector('.moments-cover');
-    const threshold = cover ? cover.offsetHeight - 48 : 200;
-    bar.classList.toggle('scrolled', body.scrollTop > threshold);
-  }
-
+  function onScroll() { const cover = body.querySelector('.moments-cover'); const threshold = cover ? cover.offsetHeight - 48 : 200; bar.classList.toggle('scrolled', body.scrollTop > threshold); }
   body._momentsScrollFn = onScroll;
   body.addEventListener('scroll', onScroll, { passive: true });
-
   let tries = 0;
   (function poll() {
     const cover = body.querySelector('.moments-cover');
@@ -49,7 +39,6 @@ function setupMomentsScrollChrome(root = document) {
     tries += 1;
     requestAnimationFrame(poll);
   })();
-
   return () => {
     if (body._momentsScrollFn) {
       body.removeEventListener('scroll', body._momentsScrollFn);
@@ -58,110 +47,82 @@ function setupMomentsScrollChrome(root = document) {
     bar.classList.remove('scrolled');
   };
 }
-
 const MOMENT_NOTIFICATION_PAGE_SIZE = 10;
 const MOMENT_NOTIFICATION_FETCH_SIZE = 50;
 const MOMENT_NOTIFICATION_USER_ENDPOINT = '/apis/api.console.halo.run/v1alpha1/users/-';
 const MOMENT_NOTIFICATION_ENDPOINT = '/apis/api.notification.halo.run/v1alpha1/userspaces/{username}/notifications';
 const MOMENT_NOTIFICATION_MARK_READ_ENDPOINT = '/apis/api.notification.halo.run/v1alpha1/userspaces/{username}/notifications/{name}/mark-as-read';
 const HALO_ANONYMOUS_USERNAME = 'anonymousUser';
-
 function stripHtml(value = '') {
   const template = document.createElement('template');
   template.innerHTML = String(value || '');
   return (template.content.textContent || '').replace(/\s+/g, ' ').trim();
 }
-
-function escapeHtml(value = '') {
-  return String(value || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
-
+function escapeHtml(value = '') { return String(value || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 function timeAgo(value) {
   const timestamp = Date.parse(value || '');
-  if (!Number.isFinite(timestamp)) return '';
+  if (!Number.isFinite(timestamp))
+    return '';
   const diff = Math.max(0, Date.now() - timestamp);
   const minute = 60 * 1000;
   const hour = 60 * minute;
   const day = 24 * hour;
-  if (diff < minute) return '刚刚';
-  if (diff < hour) return `${Math.floor(diff / minute)}分钟前`;
-  if (diff < day) return `${Math.floor(diff / hour)}小时前`;
-  if (diff < 7 * day) return `${Math.floor(diff / day)}天前`;
+  if (diff < minute)
+    return '刚刚';
+  if (diff < hour)
+    return `${Math.floor(diff / minute)}分钟前`;
+  if (diff < day)
+    return `${Math.floor(diff / hour)}小时前`;
+  if (diff < 7 * day)
+    return `${Math.floor(diff / day)}天前`;
   return new Date(timestamp).toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' });
 }
-
-function firstImageFromHtml(value = '') {
-  const template = document.createElement('template');
-  template.innerHTML = String(value || '');
-  return template.content.querySelector('img')?.getAttribute('src') || '';
-}
-
-function firstLinkFromHtml(value = '') {
-  const template = document.createElement('template');
-  template.innerHTML = String(value || '');
-  return template.content.querySelector('a[href]')?.getAttribute('href') || '';
-}
-
+function firstImageFromHtml(value = '') { const template = document.createElement('template'); template.innerHTML = String(value || ''); return template.content.querySelector('img')?.getAttribute('src') || ''; }
+function firstLinkFromHtml(value = '') { const template = document.createElement('template'); template.innerHTML = String(value || ''); return template.content.querySelector('a[href]')?.getAttribute('href') || ''; }
 function resolveMomentBaseOrigin(baseOrigin = '') {
   try {
     return new URL(baseOrigin || window.location.origin).origin;
-  } catch (_error) {
+  }
+  catch (_error) {
     return window.location.origin;
   }
 }
-
 function normalizeMomentHref(value = '', baseOrigin = '') {
   const raw = String(value || '').trim();
-  if (!raw || /[\u0000-\u001f\u007f]/.test(raw)) return '';
-
+  if (!raw || /[\u0000-\u001f\u007f]/.test(raw))
+    return '';
   try {
     const origin = resolveMomentBaseOrigin(baseOrigin);
     const url = new URL(raw, `${origin}/`);
-    if (url.protocol !== 'http:' && url.protocol !== 'https:') return '';
+    if (url.protocol !== 'http:' && url.protocol !== 'https:')
+      return '';
     return url.origin === origin
       ? `${url.pathname}${url.search}${url.hash}`
       : url.href;
-  } catch (_error) {
+  }
+  catch (_error) {
     return '';
   }
 }
-
 function resolveMomentNavigation(value = '', baseOrigin = '') {
   const origin = resolveMomentBaseOrigin(baseOrigin);
   const href = normalizeMomentHref(value, origin);
-  if (!href) return null;
+  if (!href)
+    return null;
   const url = new URL(href, `${origin}/`);
   return {
     href: url.origin === origin ? `${url.pathname}${url.search}${url.hash}` : url.href,
-    sameOrigin: url.origin === origin,
-    url
+    sameOrigin: url.origin === origin, url
   };
 }
-
-function textFromSelector(value = '', selector = '') {
-  const template = document.createElement('template');
-  template.innerHTML = String(value || '');
-  return stripHtml(template.content.querySelector(selector)?.innerHTML || '');
-}
-
-function targetTextFromHtml(value = '') {
-  const template = document.createElement('template');
-  template.innerHTML = String(value || '');
-  const anchor = template.content.querySelector('a[href]');
-  return stripHtml(anchor?.innerHTML || '');
-}
-
+function textFromSelector(value = '', selector = '') { const template = document.createElement('template'); template.innerHTML = String(value || ''); return stripHtml(template.content.querySelector(selector)?.innerHTML || ''); }
+function targetTextFromHtml(value = '') { const template = document.createElement('template'); template.innerHTML = String(value || ''); const anchor = template.content.querySelector('a[href]'); return stripHtml(anchor?.innerHTML || ''); }
 function recipientFromNotification(html = '', raw = '') {
   const honorific = textFromSelector(html, '.honorific');
   const source = honorific || stripHtml(raw);
   const match = source.match(/@?([\w\u4e00-\u9fa5.-]+)\s*你好/);
   return match?.[1]?.trim() || '';
 }
-
 function interactionFromTitle(title = '', raw = '') {
   const source = `${title} ${stripHtml(raw)}`.replace(/\s+/g, ' ').trim();
   const actorMatch = source.match(/^(.+?)\s*(评论了|回复了|回复)/);
@@ -172,24 +133,15 @@ function interactionFromTitle(title = '', raw = '') {
   const action = isReply ? '回复' : '评论';
   return { actor, action, object };
 }
-
-function isJsonResponse(response) {
-  return (response.headers.get('content-type') || '').includes('application/json');
-}
-
+function isJsonResponse(response) { return (response.headers.get('content-type') || '').includes('application/json'); }
 async function fetchJson(url, signal) {
   return withRequestDeadline(async (requestSignal) => {
-    const response = await fetch(url.toString(), {
-      credentials: 'same-origin',
-      headers: { Accept: 'application/json' },
-      signal: requestSignal
-    });
+    const response = await fetch(url.toString(), { credentials: 'same-origin', headers: { Accept: 'application/json' }, signal: requestSignal });
     const data = response.ok && !response.redirected && isJsonResponse(response)
       ? await response.json() : null;
     return { response, data };
   }, { signal });
 }
-
 async function resolveCurrentUsername(endpoint, signal) {
   const { response, data } = await fetchJson(new URL(endpoint, window.location.origin), signal);
   if (response.status === 401 || response.status === 403 || response.redirected) {
@@ -204,7 +156,6 @@ async function resolveCurrentUsername(endpoint, signal) {
   }
   return { status: 'authenticated', username };
 }
-
 function buildUserNotificationUrl(endpoint, username) {
   const path = endpoint.includes('{username}')
     ? endpoint.replace('{username}', encodeURIComponent(username))
@@ -215,14 +166,10 @@ function buildUserNotificationUrl(endpoint, username) {
   url.searchParams.append('sort', 'metadata.creationTimestamp,desc');
   return url;
 }
-
 function buildMarkNotificationReadUrl(endpoint, username, notificationName) {
-  const path = endpoint
-    .replace('{username}', encodeURIComponent(username))
-    .replace('{name}', encodeURIComponent(notificationName));
+  const path = endpoint.replace('{username}', encodeURIComponent(username)).replace('{name}', encodeURIComponent(notificationName));
   return new URL(path, window.location.origin);
 }
-
 function isMomentNotification(item = {}) {
   const spec = item.spec || {};
   const html = spec.htmlContent || '';
@@ -232,7 +179,6 @@ function isMomentNotification(item = {}) {
   return /(?:^|\/)moments(?:\/|\?|#|$)/i.test(link)
     || /(?:瞬间|moment)/i.test(text);
 }
-
 function normalizeMomentNotification(item = {}) {
   const spec = item.spec || {};
   const title = spec.title || '瞬间互动消息';
@@ -240,45 +186,28 @@ function normalizeMomentNotification(item = {}) {
   const raw = spec.rawContent || '';
   const interaction = interactionFromTitle(title, raw);
   const content = textFromSelector(html, '.content') || stripHtml(raw) || stripHtml(html) || title;
-  const body = content
-    .replace(/^@?.+?你好：?/, '')
-    .replace(/^.+?以下是评论的具体内容：?/, '')
-    .replace(/<[^>]*>/g, '')
-    .replace(/\s+/g, ' ')
-    .trim();
+  const body = content.replace(/^@?.+?你好：?/, '').replace(/^.+?以下是评论的具体内容：?/, '')
+    .replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
   return {
-    id: item.metadata?.name || '',
-    author: interaction.actor,
-    action: interaction.action,
-    object: interaction.object,
-    recipient: recipientFromNotification(html, raw),
-    title,
-    body: body || title,
-    target: targetTextFromHtml(html),
-    url: normalizeMomentHref(firstLinkFromHtml(html)),
-    thumbnail: firstImageFromHtml(html),
-    unread: spec.unread === true,
-    timeText: timeAgo(item.metadata?.creationTimestamp)
+    id: item.metadata?.name || '', author: interaction.actor, action: interaction.action, object: interaction.object, recipient: recipientFromNotification(html, raw), title,
+    body: body || title, target: targetTextFromHtml(html), url: normalizeMomentHref(firstLinkFromHtml(html)), thumbnail: firstImageFromHtml(html), unread: spec.unread === true, timeText: timeAgo(item.metadata?.creationTimestamp)
   };
 }
-
 function renderNotificationItems(list, items) {
-  if (!list) return;
+  if (!list)
+    return;
   list.innerHTML = items.map((item) => {
     const initial = escapeHtml((item.author || '访').slice(0, 1).toUpperCase());
     const navigation = resolveMomentNavigation(item.url);
     const href = navigation ? escapeHtml(navigation.href) : '#';
     const navigationHref = navigation ? escapeHtml(navigation.href) : '';
-    const pjaxClass = navigation?.sameOrigin ? ' pjax-link' : '';
-    const pjaxAttribute = navigation?.sameOrigin ? ' data-pjax-app="moments"' : '';
     const thumb = item.thumbnail
       ? `<img class="moments-notification-thumb" src="${escapeHtml(item.thumbnail)}" alt="" loading="lazy" decoding="async">`
       : '<span class="moments-notification-thumb is-empty"><span class="icon-[lucide--message-circle]" aria-hidden="true"></span></span>';
     return `
-      <a class="moments-notification-item${pjaxClass}${item.unread ? ' is-unread' : ''}"
+      <a class="moments-notification-item${item.unread ? ' is-unread' : ''}"
          href="${href}"
          data-notification-href="${navigationHref}"
-         ${pjaxAttribute}
          data-notification-id="${escapeHtml(item.id)}">
         <span class="moments-notification-avatar">${initial}</span>
         <span class="moments-notification-copy">
@@ -293,9 +222,9 @@ function renderNotificationItems(list, items) {
       </a>`;
   }).join('');
 }
-
 function setNotificationState(node, state, message) {
-  if (!node) return;
+  if (!node)
+    return;
   node.dataset.state = state;
   const status = node.querySelector('[data-moments-notification-status]');
   if (status) {
@@ -303,7 +232,6 @@ function setNotificationState(node, state, message) {
     status.hidden = !message;
   }
 }
-
 function setupMomentNotifications(root = document) {
   const scope = root && typeof root.querySelectorAll === 'function' ? root : document;
   const nodes = Array.from(scope.querySelectorAll('[data-moments-notification]'));
@@ -311,12 +239,10 @@ function setupMomentNotifications(root = document) {
     nodes.push(...document.querySelectorAll('[data-moments-notification]'));
   }
   const cleanups = [];
-
   nodes.forEach((node) => {
     if (node._momentsNotificationCleanup) {
       node._momentsNotificationCleanup();
     }
-
     const button = node.querySelector('[data-moments-notification-toggle]');
     const panel = node.querySelector('[data-moments-notification-panel]');
     const list = node.querySelector('[data-moments-notification-list]');
@@ -331,61 +257,51 @@ function setupMomentNotifications(root = document) {
     let notificationOperationGeneration = 0;
     let markReadController = null;
     let cleaned = false;
-
     function syncUnreadDot() {
-      if (!dot) return;
+      if (!dot)
+        return;
       dot.hidden = !list?.querySelector('.moments-notification-item.is-unread');
     }
-
     function markItemReadLocally(anchor) {
-      if (!anchor?.classList.contains('is-unread')) return;
-      anchor.classList.remove('is-unread');
-      syncUnreadDot();
+      if (!anchor?.classList.contains('is-unread'))
+        return; anchor.classList.remove('is-unread'); syncUnreadDot();
     }
-
     function removeItemLocally(anchor) {
-      anchor?.remove();
-      syncUnreadDot();
-      if (!list?.querySelector('.moments-notification-item')) {
+      anchor?.remove(); syncUnreadDot(); if (!list?.querySelector('.moments-notification-item')) {
         setNotificationState(node, 'empty', '暂无新消息');
       }
     }
-
     async function markNotificationAsRead(notificationName, signal) {
-      if (!currentUsername || !notificationName || !markReadEndpoint) return false;
+      if (!currentUsername || !notificationName || !markReadEndpoint)
+        return false;
       try {
         await withRequestDeadline(async (requestSignal) => {
-          const response = await fetch(buildMarkNotificationReadUrl(markReadEndpoint, currentUsername, notificationName), {
-            method: 'PUT',
-            credentials: 'same-origin',
-            headers: { Accept: 'application/json' },
-            signal: requestSignal
-          });
-          if (!response.ok && response.status !== 404) throw new Error(`HTTP ${response.status}`);
+          const response = await fetch(buildMarkNotificationReadUrl(markReadEndpoint, currentUsername, notificationName), { method: 'PUT', credentials: 'same-origin', headers: { Accept: 'application/json' }, signal: requestSignal });
+          if (!response.ok && response.status !== 404)
+            throw new Error(`HTTP ${response.status}`);
           await response.text();
         }, { signal });
         return true;
-      } catch (_error) {
-        if (_error?.name === 'AbortError' || signal?.aborted) return false;
+      }
+      catch (_error) {
+        if (_error?.name === 'AbortError' || signal?.aborted)
+          return false;
         if (_error?.name === 'TimeoutError') {
           setNotificationState(node, 'error', '已读状态待确认，请刷新消息查看。');
         }
-        warnApiCall('moments', '瞬间通知已读标记失败', {
-          notificationName,
-          message: _error?.message || String(_error || ''),
-          action: 'keep-unread-state',
-          hint: '检查通知已读接口、当前登录态和 notificationName 是否仍存在。'
-        });
+        warnApiCall('moments', '瞬间通知已读标记失败', { notificationName, message: _error?.message || String(_error || ''), action: 'keep-unread-state', hint: '检查通知已读接口、当前登录态和 notificationName 是否仍存在。' });
         return false;
       }
     }
-
     async function load({ force = false } = {}) {
-      if (loading || (loaded && !force)) return;
+      if (loading || (loaded && !force))
+        return;
       if (!endpoint) {
         setNotificationState(node, 'unsupported', '当前 Halo 未开放用户通知接口');
-        if (dot) dot.hidden = true;
-        if (list) list.innerHTML = '';
+        if (dot)
+          dot.hidden = true;
+        if (list)
+          list.innerHTML = '';
         loaded = true;
         return;
       }
@@ -393,147 +309,144 @@ function setupMomentNotifications(root = document) {
       controller?.abort();
       controller = new AbortController();
       setNotificationState(node, 'loading', '正在加载瞬间互动...');
-      if (list) list.innerHTML = '';
-
+      if (list)
+        list.innerHTML = '';
       try {
         const user = await resolveCurrentUsername(userEndpoint, controller.signal);
         if (user.status === 'unauthenticated') {
           setNotificationState(node, 'unauthenticated', '登录后查看瞬间互动消息');
-          if (dot) dot.hidden = true;
+          if (dot)
+            dot.hidden = true;
           loaded = true;
           return;
         }
         if (user.status === 'unsupported') {
           setNotificationState(node, 'unsupported', '当前 Halo 未开放用户通知接口');
-          if (dot) dot.hidden = true;
+          if (dot)
+            dot.hidden = true;
           loaded = true;
           return;
         }
         if (user.status !== 'authenticated') {
           throw new Error('Unable to resolve current user');
         }
-
         currentUsername = user.username;
         const url = buildUserNotificationUrl(endpoint, user.username);
         const { response, data } = await fetchJson(url, controller.signal);
-
         if (response.status === 401 || response.status === 403 || response.redirected) {
           setNotificationState(node, 'unauthenticated', '登录后查看瞬间互动消息');
-          if (dot) dot.hidden = true;
+          if (dot)
+            dot.hidden = true;
           loaded = true;
           return;
         }
-
         if (response.status === 404) {
           setNotificationState(node, 'unsupported', '当前 Halo 未开放用户通知接口');
-          if (dot) dot.hidden = true;
+          if (dot)
+            dot.hidden = true;
           loaded = true;
           return;
         }
-
         if (!response.ok || !isJsonResponse(response)) {
           throw new Error(`HTTP ${response.status}`);
         }
-
         const items = Array.isArray(data.items)
-          ? data.items
-            .filter(isMomentNotification)
-            .map(normalizeMomentNotification)
-            .filter((item) => item.unread)
-            .slice(0, MOMENT_NOTIFICATION_PAGE_SIZE)
+          ? data.items.filter(isMomentNotification).map(normalizeMomentNotification).filter((item) => item.unread).slice(0, MOMENT_NOTIFICATION_PAGE_SIZE)
           : [];
         if (!items.length) {
           setNotificationState(node, 'empty', '暂无新消息');
-          if (dot) dot.hidden = true;
-        } else {
+          if (dot)
+            dot.hidden = true;
+        }
+        else {
           renderNotificationItems(list, items);
           setNotificationState(node, 'ready', '');
           syncUnreadDot();
         }
         loaded = true;
-      } catch (error) {
+      }
+      catch (error) {
         if (error?.name !== 'AbortError') {
           warnApiCall('moments', '瞬间通知加载失败', {
-            message: error?.message || String(error || ''),
-            action: 'show-notification-error',
+            message: error?.message || String(error || ''), action: 'show-notification-error',
             hint: '检查 Halo 用户通知接口、登录态、响应 Content-Type 和 Moments 通知过滤规则。'
           });
           setNotificationState(node, 'error', '加载失败，稍后重试');
-          if (dot) dot.hidden = true;
+          if (dot)
+            dot.hidden = true;
         }
-      } finally {
+      }
+      finally {
         loading = false;
       }
     }
-
     function close({ restoreFocus = false } = {}) {
       const wasOpen = !panel.hidden;
       panel.hidden = true;
       button?.setAttribute('aria-expanded', 'false');
       node.classList.remove('is-open');
-      if (wasOpen && restoreFocus) button?.focus({ preventScroll: true });
+      if (wasOpen && restoreFocus)
+        button?.focus({ preventScroll: true });
     }
-
     function open({ focusPanel = false } = {}) {
-      panel.hidden = false;
-      button?.setAttribute('aria-expanded', 'true');
-      node.classList.add('is-open');
-      if (focusPanel) panel.focus({ preventScroll: true });
-      load();
+      panel.hidden = false; button?.setAttribute('aria-expanded', 'true'); node.classList.add('is-open'); if (focusPanel)
+        panel.focus({ preventScroll: true }); load();
     }
-
     function toggle(event) {
-      event.preventDefault();
-      event.stopPropagation();
-      if (panel.hidden) open({ focusPanel: event.detail === 0 });
-      else close();
+      event.preventDefault(); event.stopPropagation(); if (panel.hidden)
+        open({ focusPanel: event.detail === 0 });
+      else
+        close();
     }
-
     function onDocumentClick(event) {
-      if (!node.contains(event.target)) close();
+      if (!node.contains(event.target))
+        close();
     }
-
     function onKeydown(event) {
       if (event.key === 'Escape' && !panel.hidden && node.contains(document.activeElement)) {
         event.preventDefault();
         close({ restoreFocus: true });
       }
     }
-
     async function onNotificationClick(event) {
       const anchor = event.target instanceof Element
         ? event.target.closest('.moments-notification-item[data-notification-id]')
         : null;
-      if (!anchor) return;
+      if (!anchor)
+        return;
       if (event.defaultPrevented || event.button !== 0
         || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
         || anchor.hasAttribute('download')
-        || (anchor.getAttribute('target') && anchor.getAttribute('target').toLowerCase() !== '_self')) return;
+        || (anchor.getAttribute('target') && anchor.getAttribute('target').toLowerCase() !== '_self'))
+        return;
       const navigation = resolveMomentNavigation(anchor.dataset.notificationHref || '');
       event.preventDefault();
       event.stopPropagation();
       event.stopImmediatePropagation?.();
-      if (navigation?.sameOrigin && window.pjax?.loadUrl) {
-        // Admission emits synchronously before returning its completion promise.
-        // A veto retains this panel and the notification's authoritative state.
+      if (navigation?.sameOrigin && isNavigationReady()) {
         let accepted = false;
         const onAccepted = (acceptedEvent) => {
           try {
-            accepted = new URL(acceptedEvent.detail?.url, window.location.href).href === navigation.url.href;
-          } catch (_error) { /* Ignore unrelated/malformed navigation events. */ }
+            accepted = new URL(acceptedEvent.detail?.toUrl, window.location.href).href === navigation.url.href;
+          }
+          catch (_error) { /* Ignore unrelated/malformed navigation events. */ }
         };
-        document.addEventListener('theme:navigation-accepted', onAccepted);
+        document.addEventListener(SKY_VISIT_START_EVENT, onAccepted);
         try {
-          window.pjax.loadUrl(navigation.href, { triggerElement: anchor });
-        } finally {
-          document.removeEventListener('theme:navigation-accepted', onAccepted);
+          await navigate(navigation.href, { sourceEl: anchor });
         }
-        if (!accepted) return;
-      } else if (navigation) {
+        finally {
+          document.removeEventListener(SKY_VISIT_START_EVENT, onAccepted);
+        }
+        if (!accepted)
+          return;
+      }
+      else if (navigation) {
         window.location.assign(navigation.url.href);
       }
       close();
-      if (anchor.dataset.notificationReadPending === 'true' || cleaned) return;
+      if (anchor.dataset.notificationReadPending === 'true' || cleaned)
+        return;
       const notificationName = anchor.dataset.notificationId || '';
       markReadController?.abort();
       const operationController = new AbortController();
@@ -548,22 +461,22 @@ function setupMomentNotifications(root = document) {
         && !operationController.signal.aborted
         && notificationOperationGeneration === operationGeneration
         && markReadController === operationController;
-      if (!isCurrentOperation) return;
+      if (!isCurrentOperation)
+        return;
       markReadController = null;
       if (marked) {
         markItemReadLocally(anchor);
         removeItemLocally(anchor);
       }
     }
-
     button?.addEventListener('click', toggle);
     list?.addEventListener('click', onNotificationClick, true);
     document.addEventListener('click', onDocumentClick);
     document.addEventListener('keydown', onKeydown);
     setNotificationState(node, 'idle', '打开后加载消息');
-
     const cleanup = () => {
-      if (cleaned) return;
+      if (cleaned)
+        return;
       cleaned = true;
       notificationOperationGeneration += 1;
       markReadController?.abort();
@@ -580,33 +493,23 @@ function setupMomentNotifications(root = document) {
     node._momentsNotificationCleanup = cleanup;
     cleanups.push(cleanup);
   });
-
   return () => cleanups.forEach((cleanup) => cleanup());
 }
-
 if (typeof window !== 'undefined') {
   window.__momentsScrollSetup = () => setupMomentsScrollChrome(document);
 }
-
 registerPageAppLifecycle('moments', {
-  resolveProtocol: resolveMomentsAppProtocol,
-  hydrate(root) {
+  resolveProtocol: resolveMomentsAppProtocol, hydrate(root) {
     const cleanupScroll = setupMomentsScrollChrome(root);
     const cleanupNotifications = setupMomentNotifications(document);
     const cleanupPublish = setupMomentPublish(document);
     const cleanupInteractions = setupMomentInteractions(root);
-    return () => {
-      cleanupScroll?.();
-      cleanupNotifications?.();
-      cleanupPublish?.();
-      cleanupInteractions?.();
-    };
+    return () => { cleanupScroll?.(); cleanupNotifications?.(); cleanupPublish?.(); cleanupInteractions?.(); };
   },
   getDocumentState(_root, context) {
     const isDetail = context.state?.scene === 'detail';
     return {
-      title: context.documentTitle || document.title,
-      windowTitle: isDetail ? '详情' : (context.documentTitle || document.title),
+      title: context.documentTitle || document.title, windowTitle: isDetail ? '详情' : (context.documentTitle || document.title),
       windowVariant: 'moments'
     };
   }

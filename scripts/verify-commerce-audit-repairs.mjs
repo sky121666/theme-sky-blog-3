@@ -9,11 +9,8 @@ import { parse, compile } from 'svelte/compiler';
 import { withRequestDeadline } from '../src/shared/request-deadline.js';
 import { buildShopBrowseUrl } from '../src/apps/shop/model.js';
 import { checkout, addresses, contextId, csrf, api } from './fixtures/commerce-data.mjs';
-
 const root = new URL('../', import.meta.url);
 const read = (file) => readFile(new URL(file, root), 'utf8');
-// An optional read-only source snapshot proves later-added cases detect the
-// pre-fix defect without mutating the working tree or any existing WIP.
 const baseline = process.env.COMMERCE_AUDIT_BASELINE
   ? JSON.parse(await readFile(process.env.COMMERCE_AUDIT_BASELINE, 'utf8')) : {};
 const shopSource = baseline.runtime ?? await read('src/apps/shop/runtime.js');
@@ -23,96 +20,94 @@ const shopAst = parse(`<script>${shopSource}</script>`);
 const subscriptionAst = parse(subscriptionSource);
 const checkoutAst = parse(checkoutSource);
 function find(node, predicate) {
-  if (!node || typeof node !== 'object') return;
-  if (predicate(node)) return node;
+  if (!node || typeof node !== 'object')
+    return;
+  if (predicate(node))
+    return node;
   for (const value of Object.values(node)) {
-    if (Array.isArray(value)) { for (const child of value) { const hit = find(child, predicate); if (hit) return hit; } }
-    else { const hit = find(value, predicate); if (hit) return hit; }
+    if (Array.isArray(value)) {
+      for (const child of value) {
+        const hit = find(child, predicate);
+        if (hit)
+          return hit;
+      }
+    }
+    else {
+      const hit = find(value, predicate);
+      if (hit)
+        return hit;
+    }
   }
 }
-function code(source, ast, name) {
-  const node = find(ast.instance.content, (item) => item.type === 'FunctionDeclaration' && item.id.name === name);
-  return node ? source.slice(node.start, node.end) : '';
-}
-function functions(source, ast, names, scope) {
-  vm.createContext(scope);
-  vm.runInContext(names.map((name) => code(source, ast, name)).join('\n'), scope);
-  return scope;
-}
+function code(source, ast, name) { const node = find(ast.instance.content, (item) => item.type === 'FunctionDeclaration' && item.id.name === name); return node ? source.slice(node.start, node.end) : ''; }
+function functions(source, ast, names, scope) { vm.createContext(scope); vm.runInContext(names.map((name) => code(source, ast, name)).join('\n'), scope); return scope; }
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
-// Break caught: browse/its real click, search and select handlers drop the actual trigger.
 test('COM-01 browse forwards link, form and select origins to the guarded gateway', async () => {
   const calls = [];
   const scope = functions(`<script>${shopSource}</script>`, shopAst, ['browse', 'releaseBrowse'], {
-    window: { location: { href: 'https://theme.test/shop/products' }, pjax: { loadUrl: (...args) => calls.push(args) } },
-    buildShopBrowseUrl,
-    pendingBrowse: null, committedFilters: new Map(),
-    app: { querySelector: () => null },
+    window: { location: { href: 'https://theme.test/shop/products' } },
+    isNavigationReady: () => true, navigate: (...args) => calls.push(args), buildShopBrowseUrl, pendingBrowse: null, committedFilters: new Map(), app: { querySelector: () => null },
     controller: { signal: { aborted: false } },
   });
   for (const type of ['link', 'form', 'select']) {
     const trigger = { type };
     await scope.browse({ view: 'categories' }, trigger);
-    assert.equal(calls.at(-1)[1]?.triggerElement, trigger);
+    assert.equal(calls.at(-1)[1]?.sourceEl, trigger);
   }
 });
-
 for (const type of ['click', 'submit', 'change']) {
   test(`COM-01 real ${type} handler retains the originating element`, () => {
     const calls = [];
     const link = { href: 'https://theme.test/shop/products?view=categories', target: '', dataset: { shopView: 'categories' }, hasAttribute: () => false };
     const form = {};
     const field = { name: 'view', value: 'categories' };
-    const window = { location: { href: 'https://theme.test/shop/products', origin: 'https://theme.test' }, pjax: { loadUrl: (...args) => calls.push(args) } };
+    const window = { location: { href: 'https://theme.test/shop/products', origin: 'https://theme.test' } };
     const scope = functions(`<script>${shopSource}</script>`, shopAst, ['browse', 'releaseBrowse', 'canHandleClick'], {
-      window, win: window, doc: { querySelector: () => null }, buildShopBrowseUrl, URL,
-      pendingBrowse: null, committedFilters: new Map(), controller: { signal: { aborted: false } },
-      app: { dataset: { shopScene: 'home' }, querySelector: () => null }, navigationHref: (href) => href,
-      FormData: class { has(name) { return name === 'view'; } get() { return 'categories'; } },
+      window, win: window, doc: { querySelector: () => null }, buildShopBrowseUrl, URL, isNavigationReady: () => true, navigate: (...args) => calls.push(args),
+      pendingBrowse: null, committedFilters: new Map(), controller: { signal: { aborted: false } }, app: { dataset: { shopScene: 'home' }, querySelector: () => null }, navigationHref: (href) => href,
+      FormData: class {
+        has(name) { return name === 'view'; }
+        get() { return 'categories'; }
+      },
     });
     const call = find(shopAst.instance.content, (item) => item.type === 'CallExpression' && item.callee?.object?.name === 'app'
       && item.callee?.property?.name === 'addEventListener' && item.arguments[0]?.value === type);
     const callback = call.arguments[1];
     vm.runInContext(`globalThis.handler = (${`<script>${shopSource}</script>`.slice(callback.start, callback.end)})`, scope);
     const trigger = type === 'click' ? link : type === 'submit' ? form : field;
-    const event = { defaultPrevented: false, button: 0, preventDefault() { this.defaultPrevented = true; },
-      target: { closest: (selector) => selector === 'button' || selector === 'a[href]' ? null : trigger } };
+    const event = {
+      defaultPrevented: false, button: 0, preventDefault() { this.defaultPrevented = true; },
+      target: { closest: (selector) => selector === 'button' || selector === 'a[href]' ? null : trigger }
+    };
     scope.handler(event);
     assert.equal(calls[0]?.[0], 'https://theme.test/shop/products?view=categories');
-    assert.equal(calls[0]?.[1]?.triggerElement, trigger);
+    assert.equal(calls[0]?.[1]?.sourceEl, trigger);
     if (type === 'click') {
       scope.handler({ ...event, defaultPrevented: false, ctrlKey: true });
       assert.equal(calls.length, 1, 'modifier click retains native behavior');
     }
   });
 }
-
 function subscriptionHarness(fetch) {
   let active = true;
   const controller = new AbortController();
   const navigations = [];
   const scope = functions(subscriptionSource, subscriptionAst, ['navigate', 'handleAddToCart'], {
     submitting: false, error: null, cartOutcome: 'idle', selectedPlan: { id: 1 },
-    cartLines: [{ productVariantId: 101, quantity: 2 }], csrfToken: 'fixture-csrf',
-    currentUrl: '/shop/product/plan', fetch, URL, URLSearchParams, Error, TypeError,
-    lifecycle: { signal: controller.signal, isActive: () => active },
-    withRequestDeadline: (work, options) => withRequestDeadline(work, { ...options, timeoutMs: 20 }),
-    $i18n: { t: (key) => key },
-    window: { location: { href: 'https://theme.test/shop/product/plan' }, pjax: { loadUrl: async (href) => navigations.push(href) } },
+    cartLines: [{ productVariantId: 101, quantity: 2 }], csrfToken: 'fixture-csrf', currentUrl: '/shop/product/plan', fetch, URL, URLSearchParams, Error, TypeError,
+    lifecycle: { signal: controller.signal, isActive: () => active }, withRequestDeadline: (work, options) => withRequestDeadline(work, { ...options, timeoutMs: 20 }), $i18n: { t: (key) => key },
+    isNavigationReady: () => true, swupNavigate: async (href) => navigations.push(href),
+    window: { location: { href: 'https://theme.test/shop/product/plan' } },
   });
   return { scope, navigations, dispose: () => { active = false; controller.abort(); } };
 }
 function response(status, text = async () => '') { return { status, ok: status >= 200 && status < 300, text }; }
-
-// Break caught: a pending transport/body never leaves submitting or replays the POST on timeout.
 for (const phase of ['transport', 'body']) {
   test(`COM-02 subscription ${phase} deadline releases busy and requires cart reconciliation without POST replay`, async () => {
     let posts = 0;
     const harness = subscriptionHarness(async () => {
-      posts++;
-      if (phase === 'transport') return new Promise(() => {});
-      return response(200, () => new Promise(() => {}));
+      posts++; if (phase === 'transport')
+        return new Promise(() => { }); return response(200, () => new Promise(() => { }));
     });
     const pending = harness.scope.handleAddToCart();
     await delay(60);
@@ -163,31 +158,26 @@ test('COM-02 leaving during a subscription write suppresses errors and navigatio
   assert.equal(harness.scope.error, null);
   assert.deepEqual(harness.navigations, []);
 });
-
 function checkoutHarness() {
   const mutations = [];
   let finish;
   const pending = new Promise((resolve) => { finish = resolve; });
   const makeMutation = (name) => ({ isPending: false, mutate: (value) => mutations.push([name, structuredClone(value)]), mutateAsync: async (value) => { mutations.push([name, structuredClone(value)]); await pending; } });
   const scope = functions(checkoutSource, checkoutAst, ['runCheckoutMutation', 'applyDiscount', 'handleDiscountCodeKeydown', 'removeDiscount', 'applyCoupons', 'toggleCoupon', 'handleCheckoutSubmit'], {
-    checkoutActionPending: false, checkoutSubmitting: false,
-    discountCodeInput: ' SAVE5 ', isAuthenticated: true, addressSelectionInitialized: true,
-    selectedCouponIds: [9], availableCoupons: [{ id: 9 }], selectedHasNonCombinableCoupon: false,
-    contextQuery: { isFetching: false, isSuccess: true, isError: false, data: { isShippingRequired: true } },
-    addressQuery: { isFetching: false, isSuccess: true }, myCouponsQuery: { isFetching: false },
-    lifecycle: { isActive: () => true, signal: new AbortController().signal },
-    applyDiscountMutation: makeMutation('discount'), removeDiscountMutation: makeMutation('remove'), applyCouponsMutation: makeMutation('coupons'),
-    couponError: '', toast: { info() {} }, get: (value) => value, i18n: { t: (key) => key },
+    checkoutActionPending: false, checkoutSubmitting: false, discountCodeInput: ' SAVE5 ', isAuthenticated: true, addressSelectionInitialized: true,
+    selectedCouponIds: [9], availableCoupons: [{ id: 9 }], selectedHasNonCombinableCoupon: false, contextQuery: { isFetching: false, isSuccess: true, isError: false, data: { isShippingRequired: true } },
+    addressQuery: { isFetching: false, isSuccess: true }, myCouponsQuery: { isFetching: false }, lifecycle: { isActive: () => true, signal: new AbortController().signal },
+    applyDiscountMutation: makeMutation('discount'), removeDiscountMutation: makeMutation('remove'), applyCouponsMutation: makeMutation('coupons'), couponError: '', toast: { info() { } }, get: (value) => value, i18n: { t: (key) => key },
   });
   const declaration = find(checkoutAst.instance.content, (item) => item.type === 'VariableDeclarator' && item.id?.name === 'checkoutBusy');
   const expression = declaration?.init?.arguments?.[0];
-  // Use the real component's derived predicate, reevaluated as Svelte would.
-  if (expression) vm.runInContext(`Object.defineProperty(globalThis, 'checkoutBusy', {get(){return (${checkoutSource.slice(expression.start, expression.end)});}})`, scope);
-  else scope.checkoutBusy = false;
+  if (expression)
+    vm.runInContext(`Object.defineProperty(globalThis, 'checkoutBusy', {get(){return (${checkoutSource.slice(expression.start, expression.end)});}})`, scope);
+  else
+    scope.checkoutBusy = false;
   return { scope, mutations, finish };
 }
-function keyEvent() { return { key: 'Enter', preventDefault() {} }; }
-// Break caught: Enter/mutation functions bypass disabled buttons or release before the authoritative refresh.
+function keyEvent() { return { key: 'Enter', preventDefault() { } }; }
 test('COM-03 repeated Enter and other promotions cannot overlap the first pending mutation', async () => {
   const harness = checkoutHarness();
   harness.scope.handleDiscountCodeKeydown(keyEvent());
@@ -204,14 +194,22 @@ test('COM-03 repeated Enter and other promotions cannot overlap the first pendin
 for (const phase of ['context', 'address', 'coupons', 'summary-error']) {
   test(`COM-03 ${phase} read state blocks all promotion entry points and final form submission`, () => {
     const { scope, mutations } = checkoutHarness();
-    if (phase === 'context') scope.contextQuery.isFetching = true;
-    if (phase === 'address') scope.addressQuery.isFetching = true;
-    if (phase === 'coupons') scope.myCouponsQuery.isFetching = true;
-    if (phase === 'summary-error') { scope.contextQuery.isError = true; scope.contextQuery.isSuccess = false; }
-    scope.applyDiscount(); scope.removeDiscount(); scope.applyCoupons();
+    if (phase === 'context')
+      scope.contextQuery.isFetching = true;
+    if (phase === 'address')
+      scope.addressQuery.isFetching = true;
+    if (phase === 'coupons')
+      scope.myCouponsQuery.isFetching = true;
+    if (phase === 'summary-error') {
+      scope.contextQuery.isError = true;
+      scope.contextQuery.isSuccess = false;
+    }
+    scope.applyDiscount();
+    scope.removeDiscount();
+    scope.applyCoupons();
     assert.equal(mutations.length, 0);
     assert.equal(typeof scope.handleCheckoutSubmit, 'function');
-    const event = { defaultPrevented: false, preventDefault() { this.defaultPrevented = true; }, currentTarget: { addEventListener() {} } };
+    const event = { defaultPrevented: false, preventDefault() { this.defaultPrevented = true; }, currentTarget: { addEventListener() { } } };
     scope.handleCheckoutSubmit(event);
     assert.equal(event.defaultPrevented, true);
   });
@@ -235,9 +233,6 @@ test('COM-03 final submit closes the shared gate until the shop runtime releases
   assert.equal(scope.checkoutSubmitting, false);
   assert.equal(button.disabled, false);
 });
-
-// Break caught: Svelte commits submit-busy before the real ancestor serializer
-// reads FormData, dropping a disabled named address selector from the POST.
 test('COM-03 real Checkout and shop serializer retain the chosen address exactly once while submit is busy', async () => {
   const script = await bundleCommerceFixture(`
     import './src/apps/shop/commerce-ui/pages/Checkout.svelte';
@@ -253,27 +248,34 @@ test('COM-03 real Checkout and shop serializer retain the chosen address exactly
   page.on('pageerror', (error) => errors.push(error.message));
   await context.addInitScript(() => {
     window.__checkoutPayloads = [];
-    window.pjax = { loadUrl(href, options) {
-      const form = options.triggerElement;
-      window.__checkoutPayloads.push({ href,
-        fields: options.requestOptions.requestParams.map(({ name, value }) => [decodeURIComponent(name), decodeURIComponent(value)]),
-        actualFormAddresses: new FormData(form).getAll('selectedAddressId'),
-        addressDisabled: form.querySelector('#address-selector').disabled,
+    window.__SKY_SUBMIT_FORM__ = (form, submitter, preCaptured) => {
+      const href = new URL(submitter?.getAttribute?.('formaction') ?? form.getAttribute('action') ?? location.href, location.href).href;
+      const fd = preCaptured || new FormData(form);
+      window.__checkoutPayloads.push({
+        href, fields: [...fd.entries()].map(([name, value]) => [name, String(value)]),
+        actualFormAddresses: fd.getAll('selectedAddressId'), addressDisabled: form.querySelector('#address-selector').disabled,
       });
       return new Promise((resolve) => { window.__releaseCheckoutNavigation = resolve; });
-    } };
+    };
   });
   await context.route('**/*', async (route) => {
     const request = route.request(), url = new URL(request.url());
     if (url.origin !== origin || request.method() !== 'GET') {
-      unexpected.push(`${request.method()} ${request.url()}`); return route.abort();
+      unexpected.push(`${request.method()} ${request.url()}`);
+      return route.abort();
     }
-    if (url.pathname === `/shop/checkout/${contextId}`) return route.fulfill({ contentType: 'text/html', body: `<!doctype html><html><head><meta charset="utf-8"><link rel="icon" href="data:,"></head><body><div data-app-root="shop" data-shop-scene="checkout"><main class="shop-main"><shop-page-checkout contextid="${contextId}" csrftoken="${csrf}" authenticated="true" storefrontapi="true"></shop-page-checkout></main></div><script type="module" src="/fixture.js"></script></body></html>` });
-    if (url.pathname === '/fixture.js') return route.fulfill({ contentType: 'text/javascript', body: script });
-    if (url.pathname === `/shop/checkout/${contextId}/context`) return route.fulfill({ json: checkout });
-    if (url.pathname === `${api}/user-addresses`) return route.fulfill({ json: [...addresses, { ...addresses[0], id: 3902, isDefault: false, firstName: '第二地址' }] });
-    if (url.pathname === '/shop/coupons/mine' || url.pathname === '/apis/api.ecommerce.halo.run/v1alpha1/provinces') return route.fulfill({ json: [] });
-    if (url.pathname.startsWith('/fixture/images/')) return route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>' });
+    if (url.pathname === `/shop/checkout/${contextId}`)
+      return route.fulfill({ contentType: 'text/html', body: `<!doctype html><html><head><meta charset="utf-8"><link rel="icon" href="data:,"></head><body><div data-app-root="shop" data-shop-scene="checkout"><main class="shop-main"><shop-page-checkout contextid="${contextId}" csrftoken="${csrf}" authenticated="true" storefrontapi="true"></shop-page-checkout></main></div><script type="module" src="/fixture.js"></script></body></html>` });
+    if (url.pathname === '/fixture.js')
+      return route.fulfill({ contentType: 'text/javascript', body: script });
+    if (url.pathname === `/shop/checkout/${contextId}/context`)
+      return route.fulfill({ json: checkout });
+    if (url.pathname === `${api}/user-addresses`)
+      return route.fulfill({ json: [...addresses, { ...addresses[0], id: 3902, isDefault: false, firstName: '第二地址' }] });
+    if (url.pathname === '/shop/coupons/mine' || url.pathname === '/apis/api.ecommerce.halo.run/v1alpha1/provinces')
+      return route.fulfill({ json: [] });
+    if (url.pathname.startsWith('/fixture/images/'))
+      return route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>' });
     unexpected.push(`${request.method()} ${request.url()}`);
     return route.abort();
   });
@@ -305,14 +307,12 @@ test('COM-03 real Checkout and shop serializer retain the chosen address exactly
     })), { addresses: [''], saveAsNew: 'true' }, 'selecting a new address clears the single submitted address value');
     assert.deepEqual(errors, []);
     assert.deepEqual(unexpected, [], 'all traffic is fulfilled locally; no order or payment is sent');
-  } finally {
+  }
+  finally {
     await context.close();
     await browser.close();
   }
 });
-
-// Test-after coverage: the real mutation callback must retain its promise until
-// the authoritative context read settles; removing await is the isolated mutation.
 for (const name of ['applyDiscountMutation', 'removeDiscountMutation', 'applyCouponsMutation']) {
   test(`COM-03 ${name} keeps its success callback pending through authoritative readback`, async () => {
     const declaration = find(checkoutAst.instance.content, (item) => item.type === 'VariableDeclarator' && item.id?.name === name);
@@ -320,9 +320,11 @@ for (const name of ['applyDiscountMutation', 'removeDiscountMutation', 'applyCou
     const callbackSource = checkoutSource.slice(factory.start, factory.end);
     let releaseRead;
     const readback = new Promise((resolve) => { releaseRead = resolve; });
-    const scope = { lifecycle: { isActive: () => true }, contextId: 'ctx-a', selectedCouponIds: [], couponError: '', discountCodeInput: 'SAVE5',
-      queryClient: { setQueryData() {}, invalidateQueries: () => readback, getQueryState: () => ({ status: 'success' }) },
-      toast: { success() {}, warning() {} }, get: (value) => value, i18n: { t: (key) => key } };
+    const scope = {
+      lifecycle: { isActive: () => true }, contextId: 'ctx-a', selectedCouponIds: [], couponError: '', discountCodeInput: 'SAVE5',
+      queryClient: { setQueryData() { }, invalidateQueries: () => readback, getQueryState: () => ({ status: 'success' }) },
+      toast: { success() { }, warning() { } }, get: (value) => value, i18n: { t: (key) => key }
+    };
     functions(checkoutSource, checkoutAst, ['refreshCheckoutSummary'], scope);
     const options = vm.runInContext(`(${callbackSource})()`, scope);
     let settled = false;
@@ -333,7 +335,7 @@ for (const name of ['applyDiscountMutation', 'removeDiscountMutation', 'applyCou
     await pending;
     assert.equal(settled, true);
     const mutated = callbackSource.replace('await refreshCheckoutSummary()', 'refreshCheckoutSummary()');
-    scope.queryClient.invalidateQueries = () => new Promise(() => {});
+    scope.queryClient.invalidateQueries = () => new Promise(() => { });
     const mutatedOptions = vm.runInContext(`(${mutated})()`, scope);
     let mutantSettled = false;
     Promise.resolve(mutatedOptions.onSuccess({ calculateResult: { rejectedCoupons: [] } }, [9])).then(() => { mutantSettled = true; });
@@ -341,21 +343,18 @@ for (const name of ['applyDiscountMutation', 'removeDiscountMutation', 'applyCou
     assert.equal(mutantSettled, true, 'the controlled missing-await mutation must unlock too early');
   });
 }
-
-// Break caught: ?width after existing query/hash corrupts image parameters or leaks a foreign origin into local handling.
 test('COM-04 thumbnails preserve existing query and fragment while replacing width', async () => {
   const source = baseline.thumbnail ?? await read('src/apps/shop/commerce-ui/utils/thumbnail.js');
   const scope = { location: { origin: 'https://theme.test', href: 'https://theme.test/shop/cart' }, URL };
   vm.createContext(scope);
   vm.runInContext(source.replace('export function', 'function'), scope);
-  for (const [input, expected] of [
-    ['/upload/a.png?version=abc', '/upload/a.png?version=abc' + '&width=800'],
-    ['/upload/a.png#preview', '/upload/a.png?width=800#preview'],
-    ['/upload/a.png?width=99&version=abc#preview', '/upload/a.png?width=800&version=abc#preview'],
-    ['https://theme.test/upload/a.png?version=abc#preview', 'https://theme.test/upload/a.png?version=abc' + '&width=800#preview'],
-    ['https://theme.test.evil.test/a.png', '/apis/api.storage.halo.run/v1alpha1/thumbnails/-/via-uri?uri=https%3A%2F%2Ftheme.test.evil.test%2Fa.png&width=800'],
-    ['http://[broken', '/apis/api.storage.halo.run/v1alpha1/thumbnails/-/via-uri?uri=http%3A%2F%2F%5Bbroken&width=800'],
-  ]) assert.equal(scope.getThumbnailUrl(input, 'M'), expected);
+  for (const [input, expected] of [['/upload/a.png?version=abc', '/upload/a.png?version=abc' + '&width=800'],
+  ['/upload/a.png#preview', '/upload/a.png?width=800#preview'], ['/upload/a.png?width=99&version=abc#preview', '/upload/a.png?width=800&version=abc#preview'],
+  ['https://theme.test/upload/a.png?version=abc#preview', 'https://theme.test/upload/a.png?version=abc' + '&width=800#preview'],
+  ['https://theme.test.evil.test/a.png', '/apis/api.storage.halo.run/v1alpha1/thumbnails/-/via-uri?uri=https%3A%2F%2Ftheme.test.evil.test%2Fa.png&width=800'],
+  ['http://[broken', '/apis/api.storage.halo.run/v1alpha1/thumbnails/-/via-uri?uri=http%3A%2F%2F%5Bbroken&width=800'],
+  ])
+    assert.equal(scope.getThumbnailUrl(input, 'M'), expected);
   assert.equal(scope.getThumbnailUrl('/upload/a.png?version=abc#preview', 'UNKNOWN'), '/upload/a.png?version=abc#preview');
 });
 test('changed Svelte components compile directly from source without generated assets', () => {

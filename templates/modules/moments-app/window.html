@@ -5,22 +5,19 @@
       resizable=${windowResizable != null ? windowResizable : 'y'},
       maximizable='false',
       widthAttr='560',
-      extraClasses=${'moments-window md:min-w-[560px] md:min-h-[400px] moments-color-' + ((theme.config.moments?.style?.color_mode == 'theme') ? 'theme' : 'wechat')},
+      extraClasses=${'moments-window md:min-w-[560px] md:min-h-[400px] moments-color-' + (((theme.config.plugins?.moments?.style?.color_mode ?: theme.config.moments?.style?.color_mode) == 'theme') ? 'theme' : 'wechat')},
       inlineStyle='',
       bodyFragment=~{::frameBody(titleText=${titleText}, contentFragment=${contentFragment}, windowScene=${windowScene}, windowResizable=${windowResizable})}
     )}"></th:block>
 </th:block>
-
 <th:block th:fragment="frameBody (titleText, contentFragment, windowScene, windowResizable)">
     <th:block th:replace="~{modules/shell/window-frame :: resizeHandles(mode='vertical', enabled=${windowResizable == null or windowResizable != 'false'})}"></th:block>
-
     <!-- 微信风格标题栏 -->
     <th:block th:replace="~{modules/shell/window-titlebar :: shell(
         extraClasses='',
         inlineStyle='',
         contentFragment=~{::titlebarContent(titleText=${titleText}, windowScene=${windowScene})}
       )}"></th:block>
-        
     <div class="window-body moments-body w-full flex-1 overflow-y-auto relative select-text" data-window-scroll data-window-content-root>
         <th:block th:replace="~{modules/shell/window-frame :: loadingOverlay(contentFragment=~{::loadingSkeleton(windowScene=${windowScene})})}"></th:block>
         <div data-window-content-variant="moments">
@@ -28,7 +25,6 @@
         </div>
     </div>
 </th:block>
-
 <th:block th:fragment="titlebarContent (titleText, windowScene)">
             <div class="window-titlebar-leading moments-titlebar-leading flex items-center gap-2">
               <th:block th:replace="~{modules/shell/window-titlebar-leading :: momentsBack(windowScene=${windowScene})}"></th:block>
@@ -40,7 +36,6 @@
               <th:block th:replace="~{::titlebarTrailing}"></th:block>
             </div>
 </th:block>
-
 <th:block th:fragment="titlebarCenter (titleText)">
             <th:block th:replace="~{modules/shell/window-titlebar :: titleStack(
               titleText=${titleText} ?: '瞬间',
@@ -50,8 +45,8 @@
               subtitleClasses=''
             )}"></th:block>
 </th:block>
-
-<th:block th:fragment="titlebarTrailing">
+<th:block th:fragment="titlebarTrailing"
+          th:with="momentsPublish=${theme.config.plugins?.moments?.publish != null ? theme.config.plugins.moments.publish : theme.config.moments?.publish}">
             <div class="moments-notification"
                  data-moments-notification
                  data-user-endpoint="/apis/api.console.halo.run/v1alpha1/users/-"
@@ -92,7 +87,7 @@
                     class="moments-titlebar-icon-btn moments-publish-trigger"
                     data-moments-publish-open
                     hidden
-                    th:if="${theme.config.moments?.publish == null or theme.config.moments.publish.enabled == null or theme.config.moments.publish.enabled}"
+                    th:if="${momentsPublish == null or momentsPublish.enabled == null or momentsPublish.enabled}"
                     title="发布瞬间"
                     aria-label="发布瞬间">
               <span class="icon-[lucide--camera]" aria-hidden="true"></span>
@@ -100,10 +95,10 @@
             <dialog class="moments-publish-dialog"
                     data-moments-publish-dialog
                     aria-label="发布瞬间"
-                    th:if="${theme.config.moments?.publish == null or theme.config.moments.publish.enabled == null or theme.config.moments.publish.enabled}"
-                    th:data-image-enabled="${theme.config.moments?.publish == null or theme.config.moments.publish.image_upload == null or theme.config.moments.publish.image_upload}"
-                    th:data-video-enabled="${theme.config.moments?.publish != null and theme.config.moments.publish.video_upload != null ? theme.config.moments.publish.video_upload : true}"
-                    th:data-audio-enabled="${theme.config.moments?.publish != null and theme.config.moments.publish.audio_upload != null ? theme.config.moments.publish.audio_upload : true}"
+                    th:if="${momentsPublish == null or momentsPublish.enabled == null or momentsPublish.enabled}"
+                    th:data-image-enabled="${momentsPublish == null or momentsPublish.image_upload == null or momentsPublish.image_upload}"
+                    th:data-video-enabled="${momentsPublish != null and momentsPublish.video_upload != null ? momentsPublish.video_upload : true}"
+                    th:data-audio-enabled="${momentsPublish != null and momentsPublish.audio_upload != null ? momentsPublish.audio_upload : true}"
                     data-user-endpoint="/apis/api.console.halo.run/v1alpha1/users/-"
                     data-upload-endpoint="/apis/uc.api.storage.halo.run/v1alpha1/attachments/-/upload"
                     data-moment-endpoint="/apis/moment.halo.run/v1alpha1/moments">
@@ -125,13 +120,13 @@
                       </button>
                     </div>
                     <div class="moments-publish-media-tools">
-                      <button type="button" class="moments-publish-tool" data-moments-publish-media="image" th:if="${theme.config.moments?.publish == null or theme.config.moments.publish.image_upload == null or theme.config.moments.publish.image_upload}" title="图片 / GIF" aria-label="上传图片或 GIF 表情">
+                      <button type="button" class="moments-publish-tool" data-moments-publish-media="image" th:if="${momentsPublish == null or momentsPublish.image_upload == null or momentsPublish.image_upload}" title="图片 / GIF" aria-label="上传图片或 GIF 表情">
                         <span class="icon-[lucide--image]" aria-hidden="true"></span>
                       </button>
-                      <button type="button" class="moments-publish-tool" data-moments-publish-media="video" th:if="${theme.config.moments?.publish != null and theme.config.moments.publish.video_upload != null ? theme.config.moments.publish.video_upload : true}" title="视频" aria-label="上传视频">
+                      <button type="button" class="moments-publish-tool" data-moments-publish-media="video" th:if="${momentsPublish != null and momentsPublish.video_upload != null ? momentsPublish.video_upload : true}" title="视频" aria-label="上传视频">
                         <span class="icon-[lucide--video]" aria-hidden="true"></span>
                       </button>
-                      <button type="button" class="moments-publish-tool" data-moments-publish-media="audio" th:if="${theme.config.moments?.publish != null and theme.config.moments.publish.audio_upload != null ? theme.config.moments.publish.audio_upload : true}" title="音频" aria-label="上传音频">
+                      <button type="button" class="moments-publish-tool" data-moments-publish-media="audio" th:if="${momentsPublish != null and momentsPublish.audio_upload != null ? momentsPublish.audio_upload : true}" title="音频" aria-label="上传音频">
                         <span class="icon-[lucide--music]" aria-hidden="true"></span>
                       </button>
                     </div>
@@ -157,7 +152,6 @@
               </form>
             </dialog>
 </th:block>
-
 <th:block th:fragment="loadingFeedSkeleton">
       <div class="skeleton-moments-list skeleton-feed">
         <div class="skeleton-moments-card">
@@ -200,7 +194,6 @@
         </div>
       </div>
 </th:block>
-
 <th:block th:fragment="loadingSkeleton (windowScene)">
   <th:block th:if="${windowScene == null or windowScene == 'feed'}">
     <div class="skeleton-moments moments-app">
@@ -213,7 +206,6 @@
       <th:block th:replace="~{::loadingFeedSkeleton}"></th:block>
     </div>
   </th:block>
-
   <th:block th:if="${windowScene == 'detail'}">
     <div class="skeleton-moments-detail moments-app">
       <div class="skeleton-moments-detail-head">

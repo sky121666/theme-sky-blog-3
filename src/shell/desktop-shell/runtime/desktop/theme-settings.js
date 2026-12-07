@@ -10,7 +10,7 @@ import {
 } from './theme-settings-core.js';
 import { loadThemeConfigClient } from '../shared/lazy-theme-config-client.js';
 import { loadSettingsPreview } from './settings-model/lazy-preview.js';
-import { registerNavigationGuard, isCoveredNativeBeforeUnload } from './pjax/navigation-admission.js';
+import { registerLeaveGuard, isCoveredNativeBeforeUnload } from '../../../../core/navigation/client.js';
 import { registerThemeSettingsAssetPicker } from './settings-assets/picker.js';
 import { sanitizeIconSvg } from './settings-assets/icon-svg.js';
 import { createSettingsPanelMethods } from './settings-model/panels.js';
@@ -274,7 +274,9 @@ export function registerThemeSettings(Alpine, runtimePreview = null) {
       this.cancelOpenTasks();
       const generation = this.openGeneration;
       if (!runtimePreview) {
-        try { runtimePreview = await loadSettingsPreview(); }
+        try {
+          runtimePreview = await loadSettingsPreview();
+        }
         catch (error) {
           if (generation === this.openGeneration) this.setEntryFeedback(error.message);
           return false;
@@ -422,7 +424,7 @@ export function registerThemeSettings(Alpine, runtimePreview = null) {
 
     installNavigationGuard() {
       this.unregisterNavigationGuard?.();
-      this.unregisterNavigationGuard = registerNavigationGuard({
+      this.unregisterNavigationGuard = registerLeaveGuard({
         id: 'theme-settings',
         capture: () => this.captureNavigationGuardState(),
         allow: (snapshot) => {
@@ -618,7 +620,7 @@ export function registerThemeSettings(Alpine, runtimePreview = null) {
     applyRuntimePreview(changedPath = '') {
       if (!runtimePreview) return;
       this.cancelDesktopViewportRestore();
-      if (!changedPath || changedPath.startsWith('desktop.')) {
+      if (!changedPath || changedPath.startsWith('desktop.') || changedPath.startsWith('visual.')) {
         const wallpaperUrl = this.draft.desktop.background.mode === 'image'
           ? String(this.draft.desktop.background.image_url || '')
           : '';

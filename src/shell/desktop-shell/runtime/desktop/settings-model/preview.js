@@ -1,130 +1,72 @@
 import { themeSettingsValueAt } from '../theme-settings-core.js';
 import { sanitizeIconSvg } from '../settings-assets/icon-svg.js';
 import { applyMenubarForegroundFromBody } from './color-controls.js';
-
 const SCHEME_CLASS_PREFIX = 'scheme-';
 const WALLPAPER_CLASS_PREFIX = 'wallpaper-';
 const DOCK_RUNTIME_SYNC_EVENT = 'theme:dock-settings-change';
 const MENUBAR_RUNTIME_SYNC_EVENT = 'theme:menubar-settings-change';
 const WIDGET_RUNTIME_SYNC_EVENT = 'theme:widget-settings-change';
 const HEADER_ICON_SELECTORS = Object.freeze({
-  'header.logo.icon': '.menubar-brand-icon',
-  'header.icons.mobile_menu': '.menubar-mobile-trigger',
-  'header.icons.search': '.menubar-search-btn',
-  'header.icons.auth': '.menubar-auth-btn--icon',
-  'header.icons.theme_light': '.menubar-theme-icon-slot:first-child',
-  'header.icons.theme_dark': '.menubar-theme-icon-slot:last-child'
+  'header.logo.icon': '.menubar-brand-icon', 'header.icons.mobile_menu': '.menubar-mobile-trigger',
+  'header.icons.search': '.menubar-search-btn', 'header.icons.auth': '.menubar-auth-btn--icon', 'header.icons.theme_light': '.menubar-theme-icon-slot:first-child', 'header.icons.theme_dark': '.menubar-theme-icon-slot:last-child'
 });
-
-function captureHeaderIcons() {
-  return Object.fromEntries(Object.entries(HEADER_ICON_SELECTORS).map(([path, selector]) => [path, document.querySelector(selector)?.innerHTML]));
-}
-
+function captureHeaderIcons() { return Object.fromEntries(Object.entries(HEADER_ICON_SELECTORS).map(([path, selector]) => [path, document.querySelector(selector)?.innerHTML])); }
 export function restoreHeaderIcons(snapshot) {
-  if (!snapshot) return;
+  if (!snapshot)
+    return;
   for (const [path, selector] of Object.entries(HEADER_ICON_SELECTORS)) {
     const target = document.querySelector(selector);
-    if (target && typeof snapshot[path] === 'string') target.innerHTML = snapshot[path];
+    if (target && typeof snapshot[path] === 'string')
+      target.innerHTML = snapshot[path];
   }
 }
-
 export function applyHeaderIconPreview(draft) {
   for (const [path, selector] of Object.entries(HEADER_ICON_SELECTORS)) {
     const target = document.querySelector(selector);
-    if (!target) continue;
+    if (!target)
+      continue;
     const value = themeSettingsValueAt(draft, path);
     const svg = sanitizeIconSvg(value?.value || '');
     const fallback = document.getElementById('theme-header-icon-defaults')?.content?.querySelector(`[data-icon-path="${path}"]`)?.innerHTML;
-    if (svg) target.innerHTML = path === 'header.logo.icon' ? `<span class="menubar-brand-glyph">${svg}</span>` : svg;
-    else if (fallback !== undefined) target.innerHTML = fallback;
+    if (svg)
+      target.innerHTML = path === 'header.logo.icon' ? `<span class="menubar-brand-glyph">${svg}</span>` : svg;
+    else if (fallback !== undefined)
+      target.innerHTML = fallback;
   }
 }
-const APPEARANCE_PRESET_ACCENTS = Object.freeze({
-  blue: '#2e5fbd',
-  purple: '#6555b5',
-  pink: '#bd557c',
-  red: '#b0525b',
-  orange: '#ad7339',
-  yellow: '#948041',
-  green: '#427e59',
-  graphite: '#656c75'
-});
-
+const APPEARANCE_PRESET_ACCENTS = Object.freeze({ blue: '#2e5fbd', purple: '#6555b5', pink: '#bd557c', red: '#b0525b', orange: '#ad7339', yellow: '#948041', green: '#427e59', graphite: '#656c75' });
 const BODY_CUSTOM_PROPERTIES = [
-  '--mac-accent',
-  '--theme-accent-contrast',
-  '--mac-selection',
-  '--mac-folder1',
-  '--mac-folder2',
-  '--mac-folder3'
+  '--mac-accent', '--theme-accent-contrast', '--mac-selection', '--mac-folder1', '--mac-folder2', '--mac-folder3'
 ];
-
+const ROOT_GLASS_PROPERTIES = ['--sky-glass-clarity'];
 const MENUBAR_CUSTOM_PROPERTIES = [
-  '--mac-header-dropdown-light-bg',
-  '--mac-header-dropdown-dark-bg',
-  '--mac-header-dropdown-light-fg',
-  '--mac-header-dropdown-dark-fg',
-  '--mac-header-dropdown-light-outline',
-  '--mac-header-dropdown-dark-outline'
+  '--mac-header-dropdown-light-bg', '--mac-header-dropdown-dark-bg', '--mac-header-dropdown-light-fg', '--mac-header-dropdown-dark-fg', '--mac-header-dropdown-light-outline', '--mac-header-dropdown-dark-outline'
 ];
-
-const BODY_RUNTIME_CUSTOM_PROPERTIES = [
-  ...BODY_CUSTOM_PROPERTIES,
-  ...MENUBAR_CUSTOM_PROPERTIES
+const BODY_RUNTIME_CUSTOM_PROPERTIES = [...BODY_CUSTOM_PROPERTIES, ...MENUBAR_CUSTOM_PROPERTIES];
+const DOCK_DATASET_FIELDS = ['settingsEnabled', 'showLabels', 'magnification', 'dockIconSize', 'dockIconGap', 'dockPadding',
+  'dockMagScale', 'dockGlassBlur', 'dockGlassOpacity'];
+const DOCK_CUSTOM_PROPERTIES = ['--dock-icon-size', '--dock-gap', '--dock-padding', '--dock-glass-height', '--dock-bar-height', '--dock-blur', '--dock-opacity', '--dock-icon-radius'
 ];
-
-const DOCK_DATASET_FIELDS = [
-  'settingsEnabled',
-  'showLabels',
-  'magnification',
-  'dockIconSize',
-  'dockIconGap',
-  'dockPadding',
-  'dockMagScale',
-  'dockGlassBlur',
-  'dockGlassOpacity'
-];
-
-const DOCK_CUSTOM_PROPERTIES = [
-  '--dock-icon-size',
-  '--dock-gap',
-  '--dock-padding',
-  '--dock-glass-height',
-  '--dock-bar-height',
-  '--dock-blur',
-  '--dock-opacity',
-  '--dock-icon-radius'
-];
-
-
 function classNamesWithPrefix(element, prefix) {
-  if (!element) return [];
-  return Array.from(element.classList).filter((className) => className.startsWith(prefix));
+  if (!element)
+    return []; return Array.from(element.classList).filter((className) => className.startsWith(prefix));
 }
-
 function captureBodyRuntime() {
   const body = document.body;
-  if (!body) return null;
-
+  const rootEl = document.documentElement;
+  if (!body)
+    return null;
   return {
     schemeClasses: classNamesWithPrefix(body, SCHEME_CLASS_PREFIX),
-    wallpaperClasses: classNamesWithPrefix(body, WALLPAPER_CLASS_PREFIX),
-    background: body.style.background,
-    backgroundColor: body.style.backgroundColor,
-    backgroundImage: body.style.backgroundImage,
-    backgroundPosition: body.style.backgroundPosition,
-    backgroundSize: body.style.backgroundSize,
-    backgroundRepeat: body.style.backgroundRepeat,
-    customProperties: Object.fromEntries(
-      BODY_RUNTIME_CUSTOM_PROPERTIES.map((property) => [property, body.style.getPropertyValue(property)])
-    )
+    wallpaperClasses: classNamesWithPrefix(body, WALLPAPER_CLASS_PREFIX), background: body.style.background, backgroundColor: body.style.backgroundColor, backgroundImage: body.style.backgroundImage,
+    backgroundPosition: body.style.backgroundPosition, backgroundSize: body.style.backgroundSize, backgroundRepeat: body.style.backgroundRepeat, glassRefraction: rootEl?.dataset?.glassRefraction, rootProperties: Object.fromEntries(ROOT_GLASS_PROPERTIES.map((property) => [property, rootEl?.style?.getPropertyValue?.(property) || ''])), customProperties: Object.fromEntries(BODY_RUNTIME_CUSTOM_PROPERTIES.map((property) => [property, body.style.getPropertyValue(property)]))
   };
 }
-
 export function restoreBodyRuntime(snapshot) {
   const body = document.body;
-  if (!body || !snapshot) return;
-
+  const rootEl = document.documentElement;
+  if (!body || !snapshot)
+    return;
   classNamesWithPrefix(body, SCHEME_CLASS_PREFIX).forEach((className) => body.classList.remove(className));
   classNamesWithPrefix(body, WALLPAPER_CLASS_PREFIX).forEach((className) => body.classList.remove(className));
   snapshot.schemeClasses.forEach((className) => body.classList.add(className));
@@ -135,101 +77,108 @@ export function restoreBodyRuntime(snapshot) {
   body.style.backgroundPosition = snapshot.backgroundPosition;
   body.style.backgroundSize = snapshot.backgroundSize;
   body.style.backgroundRepeat = snapshot.backgroundRepeat;
-  BODY_RUNTIME_CUSTOM_PROPERTIES.forEach((property) => {
-    body.style.setProperty(property, snapshot.customProperties[property] || '');
-  });
+  if (rootEl?.dataset) {
+    if (snapshot.glassRefraction === undefined)
+      delete rootEl.dataset.glassRefraction;
+    else
+      rootEl.dataset.glassRefraction = snapshot.glassRefraction;
+  }
+  if (snapshot.rootProperties && rootEl?.style) {
+    ROOT_GLASS_PROPERTIES.forEach((property) => {
+      const val = snapshot.rootProperties[property] || '';
+      if (val)
+        rootEl.style.setProperty(property, val);
+      else
+        rootEl.style.removeProperty?.(property);
+    });
+  }
+  BODY_RUNTIME_CUSTOM_PROPERTIES.forEach((property) => { body.style.setProperty(property, snapshot.customProperties[property] || ''); });
 }
-
 function captureDockRuntime() {
   const dock = document.querySelector('.dock-container');
-  if (!dock) return null;
-
+  if (!dock)
+    return null;
   return {
     dataset: Object.fromEntries(DOCK_DATASET_FIELDS.map((field) => [field, dock.dataset[field]])),
-    customProperties: Object.fromEntries(
-      DOCK_CUSTOM_PROPERTIES.map((property) => [property, dock.style.getPropertyValue(property)])
-    )
+    customProperties: Object.fromEntries(DOCK_CUSTOM_PROPERTIES.map((property) => [property, dock.style.getPropertyValue(property)]))
   };
 }
-
 export function restoreDockRuntime(snapshot) {
   const dock = document.querySelector('.dock-container');
-  if (!dock || !snapshot) return;
-
+  if (!dock || !snapshot)
+    return;
   DOCK_DATASET_FIELDS.forEach((field) => {
     const value = snapshot.dataset[field];
     if (value === undefined) {
       delete dock.dataset[field];
-    } else {
+    }
+    else {
       dock.dataset[field] = value;
     }
   });
-  DOCK_CUSTOM_PROPERTIES.forEach((property) => {
-    dock.style.setProperty(property, snapshot.customProperties[property] || '');
-  });
+  DOCK_CUSTOM_PROPERTIES.forEach((property) => { dock.style.setProperty(property, snapshot.customProperties[property] || ''); });
   dock.dispatchEvent(new CustomEvent(DOCK_RUNTIME_SYNC_EVENT));
 }
-
 export function captureRuntimeSnapshot() {
   const viewport = document.querySelector('.desktop-surface .desktop-widgets-grid-shell');
   return {
-    body: captureBodyRuntime(),
-    dock: captureDockRuntime(),
-    icons: captureHeaderIcons(),
-    desktopViewport: viewport ? {
-      element: viewport,
-      scrollTop: viewport.scrollTop,
-      scrollLeft: viewport.scrollLeft
-    } : null,
-    storedTheme: localStorage.getItem('theme')
+    body: captureBodyRuntime(), dock: captureDockRuntime(), icons: captureHeaderIcons(),
+    desktopViewport: viewport ? { element: viewport, scrollTop: viewport.scrollTop, scrollLeft: viewport.scrollLeft } : null, storedTheme: localStorage.getItem('theme')
   };
 }
-
 export function restoreDesktopViewport(snapshot) {
-  if (!snapshot?.element) return null;
+  if (!snapshot?.element)
+    return null;
   let frame = window.requestAnimationFrame(() => {
-    // Dock geometry is queued first; restore after the new viewport has been laid out.
     frame = window.requestAnimationFrame(() => {
       frame = null;
       const viewport = snapshot.element;
       if (!viewport.isConnected
-        || document.querySelector('.desktop-surface .desktop-widgets-grid-shell') !== viewport) return;
+        || document.querySelector('.desktop-surface .desktop-widgets-grid-shell') !== viewport)
+        return;
       viewport.scrollTop = snapshot.scrollTop;
       viewport.scrollLeft = snapshot.scrollLeft;
     });
   });
   return () => {
-    if (frame !== null) window.cancelAnimationFrame(frame);
+    if (frame !== null)
+      window.cancelAnimationFrame(frame);
   };
 }
-
 export function restoreStoredTheme(snapshot, Alpine) {
-  if (!snapshot) return;
+  if (!snapshot)
+    return;
   if (snapshot.storedTheme === null) {
     localStorage.removeItem('theme');
-  } else {
+  }
+  else {
     localStorage.setItem('theme', snapshot.storedTheme);
   }
   Alpine.store('theme')?.refresh?.();
 }
-
 function readableTextOnColor(value) {
   const match = String(value || '').match(/^#([0-9a-f]{6})$/i);
-  if (!match) return '#ffffff';
+  if (!match)
+    return '#ffffff';
   const channels = [0, 2, 4].map((offset) => Number.parseInt(match[1].slice(offset, offset + 2), 16) / 255);
-  const luminance = channels
-    .map((channel) => (channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4))
-    .reduce((total, channel, index) => total + channel * [0.2126, 0.7152, 0.0722][index], 0);
+  const luminance = channels.map((channel) => (channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4)).reduce((total, channel, index) => total + channel * [0.2126, 0.7152, 0.0722][index], 0);
   return luminance > 0.18 ? '#17181a' : '#ffffff';
 }
-
 export function applyBodyPreview(draft, { remoteImageReady = true } = {}) {
   const body = document.body;
-  if (!body) return;
-
+  const rootEl = document.documentElement;
+  const rawClarity = Number(themeSettingsValueAt(draft, 'visual.glass_clarity', 50));
+  const clampedClarity = Math.min(100, Math.max(0, Number.isFinite(rawClarity) ? rawClarity : 50));
+  const clarityRatio = String(Number((clampedClarity / 100).toFixed(4)));
+  const edgeRefraction = Boolean(themeSettingsValueAt(draft, 'visual.glass_edge_refraction', true));
+  rootEl?.style?.setProperty?.('--sky-glass-clarity', clarityRatio);
+  if (rootEl?.dataset)
+    rootEl.dataset.glassRefraction = String(edgeRefraction);
+  if (!body)
+    return;
+  body.style.setProperty?.('--sky-glass-clarity', clarityRatio);
   const appearance = draft.desktop.appearance;
   const background = draft.desktop.background;
-
   classNamesWithPrefix(body, SCHEME_CLASS_PREFIX).forEach((className) => body.classList.remove(className));
   if (appearance.mode === 'custom') {
     body.classList.add('scheme-custom');
@@ -239,28 +188,26 @@ export function applyBodyPreview(draft, { remoteImageReady = true } = {}) {
     body.style.setProperty('--mac-folder1', appearance.folder_color1);
     body.style.setProperty('--mac-folder2', appearance.folder_color2);
     body.style.setProperty('--mac-folder3', appearance.folder_color3);
-  } else {
+  }
+  else {
     body.classList.add(`${SCHEME_CLASS_PREFIX}${appearance.preset}`);
     BODY_CUSTOM_PROPERTIES.forEach((property) => body.style.removeProperty(property));
-    body.style.setProperty(
-      '--theme-accent-contrast',
-      readableTextOnColor(APPEARANCE_PRESET_ACCENTS[appearance.preset] || APPEARANCE_PRESET_ACCENTS.blue)
-    );
+    body.style.setProperty('--theme-accent-contrast', readableTextOnColor(APPEARANCE_PRESET_ACCENTS[appearance.preset] || APPEARANCE_PRESET_ACCENTS.blue));
   }
-
   classNamesWithPrefix(body, WALLPAPER_CLASS_PREFIX).forEach((className) => body.classList.remove(className));
   body.style.background = '';
   body.style.backgroundImage = '';
   body.style.backgroundPosition = '';
   body.style.backgroundSize = '';
   body.style.backgroundRepeat = '';
-
   if (background.mode === 'preset') {
     body.style.backgroundColor = '';
     body.classList.add(`${WALLPAPER_CLASS_PREFIX}${background.preset}`);
-  } else if (background.mode === 'solid') {
+  }
+  else if (background.mode === 'solid') {
     body.style.backgroundColor = background.solid_color;
-  } else if (background.mode === 'image') {
+  }
+  else if (background.mode === 'image') {
     body.style.backgroundColor = '#0f172a';
     if (background.image_url && remoteImageReady) {
       const escapedUrl = String(background.image_url).replaceAll('"', '%22');
@@ -268,13 +215,11 @@ export function applyBodyPreview(draft, { remoteImageReady = true } = {}) {
     }
   }
 }
-
 export function applyDockPreview(draft) {
   const dock = document.querySelector('.dock-container');
-  if (!dock) return;
-
+  if (!dock)
+    return;
   const appearance = draft.dock.appearance;
-
   dock.dataset.settingsEnabled = String(appearance.settings_enabled);
   dock.dataset.showLabels = String(appearance.show_labels);
   dock.dataset.magnification = String(appearance.magnification);
@@ -284,25 +229,20 @@ export function applyDockPreview(draft) {
   dock.dataset.dockMagScale = String(appearance.magnification_scale);
   dock.dataset.dockGlassBlur = String(appearance.glass_blur);
   dock.dataset.dockGlassOpacity = String(appearance.glass_opacity);
-  // The mounted Dock owns appearance and geometry; this event applies both synchronously.
   dock.dispatchEvent(new CustomEvent(DOCK_RUNTIME_SYNC_EVENT));
 }
-
 export function applyMenubarPreview(draft) {
   const menubar = document.querySelector('.menubar');
   const body = document.body;
-  if (!menubar || !draft?.header || !draft?.sidebar?.notification_center) return;
-
-  const fallbackTitle = String(
-    menubar.dataset.siteFallbackTitle
+  if (!menubar || !draft?.header || !draft?.sidebar?.notification_center)
+    return;
+  const fallbackTitle = String(menubar.dataset.siteFallbackTitle
     || menubar.dataset.siteTitle
-    || ''
-  ).trim();
+    || '').trim();
   const configuredTitle = String(draft.header.logo?.title || '').trim();
   const loginLabel = String(draft.header.auth?.login_label || '').trim() || '登录';
   const notification = draft.sidebar.notification_center;
   const effectiveTitle = configuredTitle || fallbackTitle;
-
   menubar.dataset.siteTitle = effectiveTitle;
   menubar.dataset.themeSettingEnabled = String(draft.header.theme.enable_frontend_setting);
   menubar.dataset.searchEnabled = String(draft.header.actions.search_enabled);
@@ -316,48 +256,29 @@ export function applyMenubarPreview(draft) {
   menubar.dataset.notificationCenterTitle = String(notification.title);
   menubar.dataset.notificationCenterGuestTitle = String(notification.guest_title);
   menubar.dataset.notificationCenterDefaultOpen = String(notification.default_open);
-
   if (body) {
     body.style.setProperty('--mac-header-dropdown-light-bg', draft.header.dropdown.light_bg);
     body.style.setProperty('--mac-header-dropdown-dark-bg', draft.header.dropdown.dark_bg);
     applyMenubarForegroundFromBody(body);
   }
-
   window.dispatchEvent(new CustomEvent(MENUBAR_RUNTIME_SYNC_EVENT, {
     detail: {
-      appName: effectiveTitle,
-      themeSettingEnabled: draft.header.theme.enable_frontend_setting,
-      searchEnabled: draft.header.actions.search_enabled,
-      authEnabled: draft.header.actions.auth_enabled,
-      mobileMenuEnabled: draft.header.actions.mobile_menu_enabled,
-      timeEnabled: draft.header.time.enabled,
-      timeDesktopPreset: draft.header.time.desktop_preset,
-      timeMobilePreset: draft.header.time.mobile_preset,
-      timeHourCycle: draft.header.time.hour_cycle,
-      loginLabel,
-      notificationCenterTitle: notification.title,
-      notificationCenterGuestTitle: notification.guest_title,
+      appName: effectiveTitle, themeSettingEnabled: draft.header.theme.enable_frontend_setting, searchEnabled: draft.header.actions.search_enabled,
+      authEnabled: draft.header.actions.auth_enabled, mobileMenuEnabled: draft.header.actions.mobile_menu_enabled, timeEnabled: draft.header.time.enabled, timeDesktopPreset: draft.header.time.desktop_preset,
+      timeMobilePreset: draft.header.time.mobile_preset, timeHourCycle: draft.header.time.hour_cycle, loginLabel, notificationCenterTitle: notification.title, notificationCenterGuestTitle: notification.guest_title,
       notificationCenterDefaultOpen: notification.default_open
     }
   }));
 }
-
 export function applyWidgetPreview(draft, changedPath = '') {
   const behavior = draft?.widgets?.behavior;
   const weather = draft?.widgets?.modules?.weather;
-  if (!behavior || !weather) return;
-
+  if (!behavior || !weather)
+    return;
   window.dispatchEvent(new CustomEvent(WIDGET_RUNTIME_SYNC_EVENT, {
     detail: {
-      changedPath,
-      enabled: behavior.enabled,
-      hideOnMobile: behavior.hide_on_mobile,
-      editEnabled: behavior.edit_enabled,
-      fallbackCover: behavior.fallback_cover,
-      weather: {
-        cityName: weather.city_name,
-        refreshMinutes: weather.refresh_minutes
-      }
+      changedPath, enabled: behavior.enabled, hideOnMobile: behavior.hide_on_mobile, editEnabled: behavior.edit_enabled, fallbackCover: behavior.fallback_cover,
+      weather: { cityName: weather.city_name, refreshMinutes: weather.refresh_minutes }
     }
   }));
 }

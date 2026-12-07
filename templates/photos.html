@@ -46,7 +46,6 @@
           view=${photosViewValue},
           photoUrl=${photoUrl}
         )}"></th:block>
-
       <!-- =============== 主内容区 =============== -->
       <div class="photos-main">
         <!-- ── 视图A: 精选集 (Albums) ── -->
@@ -59,11 +58,15 @@
               </div>
               <div class="photos-album-grid"
                    :style="{ '--albums-col-count': effectiveColCountValue }">
-                <a class="photos-album-card pjax-link"
+                <a class="photos-album-card"
                    th:each="groupItem, groupIter : ${groups}"
                    th:with="
                      groupLeadPhoto=${groupItem.photos != null and !#lists.isEmpty(groupItem.photos) ? groupItem.photos[0] : null},
                      groupCoverPrimary=${groupLeadPhoto != null ? (!#strings.isEmpty(groupLeadPhoto.spec.cover) ? groupLeadPhoto.spec.cover : groupLeadPhoto.spec.url) : ''},
+                     groupCoverThumbSmall=${!#strings.isEmpty(groupCoverPrimary) ? thumbnail.gen(groupCoverPrimary, 's') : null},
+                     groupCoverThumbMedium=${!#strings.isEmpty(groupCoverPrimary) ? thumbnail.gen(groupCoverPrimary, 'm') : null},
+                     groupCoverThumbLarge=${!#strings.isEmpty(groupCoverPrimary) ? thumbnail.gen(groupCoverPrimary, 'l') : null},
+                     groupCoverSrcset=${groupCoverThumbSmall != groupCoverThumbMedium and groupCoverThumbMedium != groupCoverThumbLarge and groupCoverThumbSmall != groupCoverThumbLarge ? groupCoverThumbSmall + ' 400w, ' + groupCoverThumbMedium + ' 800w, ' + groupCoverThumbLarge + ' 1200w' : null},
                      groupPhotoCount=${groupItem.status?.photoCount ?: 0}
                    "
                    th:href="${photoUrl != null ? photoUrl.list(groupItem.metadata.name) : ('/photos?group=' + groupItem.metadata.name)}">
@@ -71,10 +74,8 @@
                     <div class="photos-album-cover photos-album-cover--front">
                       <img th:if="${!#strings.isEmpty(groupCoverPrimary)}"
                            class="photos-album-cover-image"
-                           th:src="${thumbnail.gen(groupCoverPrimary, 'm')}"
-                           th:srcset="|${thumbnail.gen(groupCoverPrimary, 's')} 400w,
-                                        ${thumbnail.gen(groupCoverPrimary, 'm')} 800w,
-                                        ${thumbnail.gen(groupCoverPrimary, 'l')} 1200w|"
+                           th:src="${groupCoverThumbMedium}"
+                           th:srcset="${groupCoverSrcset}"
                            sizes="(max-width: 600px) calc(50vw - 24px), 280px"
                            alt=""
                            decoding="async"
@@ -100,15 +101,14 @@
           <div class="photos-empty" th:if="${#lists.isEmpty(groups)}">
             <svg viewBox="0 0 64 64" fill="none" width="48" height="48"><rect x="8" y="16" width="48" height="36" rx="6" stroke="currentColor" stroke-width="2" stroke-opacity="0.3"/><circle cx="24" cy="32" r="7" stroke="currentColor" stroke-width="2" stroke-opacity="0.3"/><path d="M8 48L22 36L29 42.5L38 34L56 48" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-opacity="0.3"/></svg>
             <p>还没有相簿</p>
-            <a class="photos-empty-action pjax-link" data-pjax-app="photos" href="/photos">浏览全部照片</a>
+            <a class="photos-empty-action" href="/photos">浏览全部照片</a>
           </div>
         </div>
-
         <!-- ── 视图B: 照片时间线 / 单相册 ── -->
         <div class="photos-grid-view" th:if="${!isAlbumsView}">
           <div class="photos-grid-scroll">
             <div class="photos-grid" :class="{ 'photos-grid--square': layoutMode === 'square', 'photos-grid--masonry': layoutMode === 'aspect' }" :style="{ '--col-count': effectiveColCountValue }">
-              <a class="photo-card pjax-link"
+              <a class="photo-card"
                  th:each="photo, photoIter : ${photos.items}"
                  th:with="photoListImage=${!#strings.isEmpty(photo.spec.cover) ? photo.spec.cover : photo.spec.url},
                           thumbSmall=${!#strings.isEmpty(photoListImage) ? thumbnail.gen(photoListImage, 's') : null},
@@ -116,7 +116,6 @@
                           thumbLarge=${!#strings.isEmpty(photoListImage) ? thumbnail.gen(photoListImage, 'l') : null},
                           responsiveSet=${thumbSmall != thumbMedium and thumbMedium != thumbLarge and thumbSmall != thumbLarge ? thumbSmall + ' 400w, ' + thumbMedium + ' 800w, ' + thumbLarge + ' 1200w' : null}"
                  th:href="${photoUrl != null ? photoUrl.detail(photo) : ('/photos/' + photo.metadata.name)}"
-                 data-pjax-app="photos"
                  th:attr="data-photo-name=${photo.metadata.name}, aria-label=${photo.spec.displayName}, title=${photo.spec.displayName}">
                 <div class="photo-card-inner">
                   <img th:if="${isFirstPhotoPage and photoIter.first and !#strings.isEmpty(photoListImage)}"
@@ -145,13 +144,11 @@
                 </div>
               </a>
             </div>
-
             <div class="photos-empty" th:if="${photos == null or #lists.isEmpty(photos.items)}">
               <svg viewBox="0 0 64 64" fill="none" width="48" height="48"><rect x="8" y="16" width="48" height="36" rx="6" stroke="currentColor" stroke-width="2" stroke-opacity="0.3"/><circle cx="24" cy="32" r="7" stroke="currentColor" stroke-width="2" stroke-opacity="0.3"/><path d="M8 48L22 36L29 42.5L38 34L56 48" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-opacity="0.3"/></svg>
               <p>这里还没有照片</p>
-              <a th:if="${isGroupView}" class="photos-empty-action pjax-link" data-pjax-app="photos" href="/photos">返回图库</a>
+              <a th:if="${isGroupView}" class="photos-empty-action" href="/photos">返回图库</a>
             </div>
-
             <!-- 无限滚动:  sentinel -->
             <div class="photos-scroll-sentinel">
               <!-- 下一页链接，由 JS 读取并隐藏 -->

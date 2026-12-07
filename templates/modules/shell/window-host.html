@@ -1,0 +1,219 @@
+<th:block xmlns:th="https://www.thymeleaf.org"
+          th:fragment="host (ssrContent, windowVariant, windowScene, windowTitle, windowResizable, windowMaximizable, windowMetricsKey)">
+  <!-- ==================== 极简单主窗 (Swup 4 热切换) ==================== -->
+  <div class="window-layer fixed inset-x-0 bottom-0 top-[28px] md:top-0 z-10 pointer-events-none p-0 md:p-8 flex items-start md:items-center justify-center"
+       th:if="${!isErrorPage}"
+       th:with="readingEntry=${pageAppValue == 'reader' or pageAppValue == 'docsme'}"
+       th:data-reading-entry="${readingEntry ? 'true' : null}"
+       th:style="${readingEntry ? null : 'display: none;'}"
+       x-data
+       x-show="$store.windowManager.show"
+       @open-window.window="$store.windowManager.open(document.title)"
+       @close-window.window="$store.windowManager.hide()">
+    <div id="window-frame-root">
+      <th:block th:if="${windowVariant == 'moments'}">
+        <th:block th:replace="~{modules/moments-app/window :: frame(
+                    titleText=${windowTitle},
+                    contentFragment=${ssrContent},
+                    windowResizable=${windowResizable != null ? windowResizable : 'y'},
+                    windowScene=${windowScene != null ? windowScene : 'feed'},
+                    metricsKey=${windowMetricsKey != null ? windowMetricsKey : 'moments'}
+                  )}" />
+      </th:block>
+      <th:block th:if="${windowVariant == 'links'}">
+        <th:block th:replace="~{modules/links-app/window :: frame(
+                    titleText=${windowTitle},
+                    subtitleText='',
+                    contentFragment=${ssrContent},
+                    windowResizable=${windowResizable != null ? windowResizable : 'y'},
+                    windowMaximizable=${windowMaximizable != null ? windowMaximizable : 'true'},
+                    metricsKey=${windowMetricsKey != null ? windowMetricsKey : 'links'}
+                  )}" />
+      </th:block>
+      <th:block th:if="${windowVariant == 'bangumis'}">
+        <th:block th:replace="~{modules/bangumis-app/window :: frame(
+                    titleText=${windowTitle},
+                    subtitleText='',
+                    contentFragment=${ssrContent},
+                    windowResizable=${windowResizable != null ? windowResizable : 'y'},
+                    metricsKey=${windowMetricsKey != null ? windowMetricsKey : 'bangumis'}
+                  )}" />
+      </th:block>
+      <th:block th:if="${windowVariant == 'douban'}">
+        <th:block th:replace="~{modules/douban-app/window :: frame(
+                    titleText=${windowTitle},
+                    subtitleText='',
+                    contentFragment=${ssrContent},
+                    windowResizable=${windowResizable != null ? windowResizable : 'y'},
+                    metricsKey=${windowMetricsKey != null ? windowMetricsKey : 'douban'}
+                  )}" />
+      </th:block>
+      <th:block th:if="${windowVariant == 'steam'}">
+        <th:block th:replace="~{modules/steam-app/window :: frame(
+                    titleText=${windowTitle},
+                    subtitleText='',
+                    contentFragment=${ssrContent},
+                    windowResizable=${windowResizable != null ? windowResizable : 'y'},
+                    metricsKey=${windowMetricsKey != null ? windowMetricsKey : 'steam'}
+                  )}" />
+      </th:block>
+      <th:block th:if="${windowVariant == 'equipments'}">
+        <th:block th:replace="~{modules/equipments-app/window :: frame(
+                    titleText=${windowTitle},
+                    subtitleText='',
+                    contentFragment=${ssrContent},
+                    windowResizable=${windowResizable != null ? windowResizable : 'y'},
+                    metricsKey=${windowMetricsKey != null ? windowMetricsKey : 'equipments'}
+                  )}" />
+      </th:block>
+      <th:block th:if="${windowVariant == 'docsme'}">
+        <th:block th:replace="~{modules/docsme-app/window :: frame(
+                    titleText=${windowTitle},
+                    subtitleText='',
+                    contentFragment=${ssrContent},
+                    windowResizable=${windowResizable != null ? windowResizable : 'y'},
+                    metricsKey=${windowMetricsKey != null ? windowMetricsKey : 'docsme'}
+                  )}" />
+      </th:block>
+      <th:block th:if="${windowVariant == 'shop'}">
+        <th:block th:replace="~{modules/shop-app/window :: frame(
+                    titleText=${windowTitle},
+                    subtitleText='',
+                    contentFragment=${ssrContent},
+                    windowResizable=${windowResizable != null ? windowResizable : 'y'},
+                    metricsKey=${windowMetricsKey != null ? windowMetricsKey : 'shop'}
+                  )}" />
+      </th:block>
+      <th:block th:if="${windowVariant == 'browser'}">
+        <th:block th:replace="~{modules/shell/browser-window :: frame(
+                    titleText=${windowTitle},
+                    contentFragment=${ssrContent},
+                    resizable=${windowResizable != null ? windowResizable : 'true'},
+                    maximizable=${windowMaximizable != null ? windowMaximizable : 'true'},
+                    metricsKey=${windowMetricsKey != null ? windowMetricsKey : 'browser'}
+                  )}" />
+      </th:block>
+      <th:block th:if="${windowVariant == 'photos'}">
+        <th:block th:replace="~{modules/photos-app/window :: frame(
+                    titleText=${windowTitle},
+                    contentFragment=${ssrContent},
+                    resizable=${windowResizable != null ? windowResizable : 'true'},
+                    maximizable=${windowMaximizable != null ? windowMaximizable : 'true'},
+                    windowScene=${windowScene != null ? windowScene : 'feed'},
+                    metricsKey=${windowMetricsKey != null ? windowMetricsKey : 'photos'}
+                  )}" />
+      </th:block>
+      <th:block th:if="${windowVariant == 'none'}"></th:block>
+    </div>
+  </div>
+  <div class="error-desktop-layer" th:if="${isErrorPage}">
+    <div class="error-desktop-container">
+      <th:block th:replace="${ssrContent}" />
+    </div>
+  </div>
+  <!-- ==================== Dock ==================== -->
+  <div class="dock-container" data-dock-ready="false"
+       th:attr="data-settings-enabled=${dockSettingsEnabled},data-show-labels=${dockShowLabels},data-magnification=${dockMagnification},data-dock-icon-size=${dockIconSize},data-dock-icon-gap=${dockIconGap},data-dock-padding=${dockPadding},data-dock-mag-scale=${dockMagScale},data-dock-glass-blur=${dockGlassBlur},data-dock-glass-opacity=${dockGlassOpacity}"
+       th:style="${'--dock-icon-size:' + dockInitialSize + 'px;--dock-gap:' + dockInitialGap + 'px;--dock-padding:' + dockInitialPadding + 'px;--dock-glass-height:' + dockInitialGlassHeight + 'px;--dock-bar-height:' + dockInitialBarHeight + 'px;--dock-blur:' + dockInitialBlur + 'px;--dock-opacity:' + (dockInitialOpacity / 100.0) + ';--dock-icon-radius:' + dockInitialRadius + 'px;'}"
+       x-data="dock">
+    <div class="dock-glass surface-liquid-glass surface-liquid-glass--refract"></div>
+    <div class="dock-bar relative z-10" x-ref="dockBar">
+      <th:block th:if="${dockMenu != null}">
+        <th:block th:each="menuItem : ${dockMenu.menuItems}">
+          <th:block th:with="iconType = ${#annotations.getOrDefault(menuItem, 'icon_type', 'iconify')},
+              iconSvg = ${#annotations.getOrDefault(menuItem, 'icon', '')},
+              customSvg = ${#annotations.getOrDefault(menuItem, 'custom_svg', '')},
+              imageUrl = ${#annotations.getOrDefault(menuItem, 'image_url', '')},
+              dockImageUrl = ${#strings.trim(imageUrl)},
+              dockImageUrlLower = ${#strings.toLowerCase(dockImageUrl)},
+              dockImageAllowed = ${!#strings.isEmpty(dockImageUrl) and (#strings.startsWith(dockImageUrl, '/') or #strings.startsWith(dockImageUrlLower, 'https://') or #strings.startsWith(dockImageUrlLower, 'http://'))},
+              rawBgColor = ${#annotations.getOrDefault(menuItem, 'bg_color', '')},
+              bgColor = ${#strings.toString(rawBgColor).matches('^#[0-9a-fA-F]{3,8}$') ? rawBgColor : ''}">
+            <a class="dock-icon group"
+               th:href="${menuItem.status.href}"
+               th:target="${menuItem.spec.target?.name() == 'BLANK' ? '_blank' : '_self'}"
+               th:style="${iconType != 'image' and !#strings.isEmpty(bgColor) ? 'background-color:' + bgColor : ''}"
+               th:aria-label="${menuItem.status.displayName}"
+               th:data-dock-label="${menuItem.status.displayName}">
+              <div class="dock-tooltip" x-show="$el.closest('.dock-container').dataset.showLabels === 'true'" th:text="${menuItem.status.displayName}">Name</div>
+              <div class="dock-icon-face icon-macos27-layered">
+                <th:block th:if="${iconType == 'image' and dockImageAllowed}">
+                  <img class="dock-icon-img" th:src="${dockImageUrl}" alt="" aria-hidden="true" loading="eager" decoding="async" draggable="false" />
+                </th:block>
+                <th:block th:if="${iconType == 'image' and !dockImageAllowed}">
+                  <div class="dock-icon-svg dock-icon-svg--fallback" aria-hidden="true">
+                    <span class="dock-icon-initial" th:text="${#strings.isEmpty(menuItem.status.displayName) ? '·' : #strings.substring(menuItem.status.displayName, 0, 1)}">·</span>
+                  </div>
+                </th:block>
+                <th:block th:if="${iconType != 'image'}">
+                  <th:block th:with="svgContent = ${iconType == 'custom_svg' ? customSvg : iconSvg}">
+                    <th:block th:if="${!#strings.isEmpty(#strings.trim(svgContent))}">
+                      <div class="dock-icon-svg" th:utext="${svgContent}"></div>
+                    </th:block>
+                    <th:block th:if="${#strings.isEmpty(#strings.trim(svgContent))}">
+                      <div class="dock-icon-svg dock-icon-svg--fallback" aria-hidden="true">
+                        <span class="dock-icon-initial" th:text="${#strings.isEmpty(menuItem.status.displayName) ? '·' : #strings.substring(menuItem.status.displayName, 0, 1)}">·</span>
+                      </div>
+                    </th:block>
+                  </th:block>
+                </th:block>
+              </div>
+              <div class="dock-dot"
+                   x-show="$store.windowManager.show &amp;&amp; window.location.pathname.replace(/\/$/, '') === new URL($el.parentElement.href, window.location.origin).pathname.replace(/\/$/, '')"
+                   x-transition:enter="transition ease-out duration-150"
+                   x-transition:enter-start="opacity-0 scale-50"
+                   x-transition:enter-end="opacity-100 scale-100"
+                   style="display: none;"></div>
+            </a>
+          </th:block>
+        </th:block>
+      </th:block>
+      <a th:if="${dockShopEnabled and !dockMenuHasShop}"
+         class="dock-icon group" th:href="@{/shop/products}"
+         aria-label="商店" data-dock-label="商店">
+        <div class="dock-tooltip" x-show="$el.closest('.dock-container').dataset.showLabels === 'true'">商店</div>
+        <div class="dock-icon-face">
+          <img class="dock-icon-img" th:src="@{/assets/images/shop.svg}" alt="" aria-hidden="true" loading="eager" decoding="async" draggable="false" />
+        </div>
+        <div class="dock-dot"
+             x-show="$store.windowManager.show &amp;&amp; /^\/shop(?:\/|$)/.test(window.location.pathname)"
+             x-transition:enter="transition ease-out duration-150"
+             x-transition:enter-start="opacity-0 scale-50"
+             x-transition:enter-end="opacity-100 scale-100"
+             style="display: none;"></div>
+      </a>
+      <button type="button" class="dock-icon dock-settings-icon group"
+              aria-label="系统设置" data-dock-label="系统设置"
+              @click.stop="$store.themeSettings.requestOpen()">
+        <span class="dock-tooltip">系统设置</span>
+        <div class="dock-icon-face">
+          <img class="dock-icon-img" th:src="@{/assets/images/system-settings.png}" alt="" draggable="false" />
+        </div>
+        <span class="dock-dot" x-show="$store.themeSettings.visible" style="display: none;"></span>
+      </button>
+      <template x-if="$store.windowManager.minimized">
+        <div style="display: contents;">
+          <div class="dock-separator"></div>
+          <button id="minimized-dock-icon" type="button" class="dock-icon group cursor-pointer relative shrink-0"
+             :aria-label="'恢复：' + $store.windowManager.title"
+             @click.stop="$store.windowManager.open($store.windowManager.title)">
+            <div class="dock-tooltip" x-show="$el.closest('.dock-container').dataset.showLabels === 'true'" x-text="$store.windowManager.title"></div>
+            <div class="dock-icon-face"><div class="dock-minimized-thumb">
+              <svg viewBox="0 0 52 40" fill="none">
+                <rect class="dock-thumb-window" width="52" height="40" rx="4"/>
+                <path class="dock-thumb-titlebar" d="M0 4 C0 1.79 1.79 0 4 0 L48 0 C50.21 0 52 1.79 52 4 L52 10 L0 10 Z"/>
+                <rect class="dock-thumb-divider" x="0" y="10" width="52" height="0.5"/>
+                <circle cx="6" cy="5" r="1.5" fill="#ff5f56" stroke="#e0443e" stroke-width="0.3"/>
+                <circle cx="11" cy="5" r="1.5" fill="#ffbd2e" stroke="#dea123" stroke-width="0.3"/>
+                <circle cx="16" cy="5" r="1.5" fill="#27c93f" stroke="#1aab29" stroke-width="0.3"/>
+              </svg>
+            </div></div>
+            <div class="dock-dot"></div>
+          </button>
+        </div>
+      </template>
+    </div>
+  </div>
+  <th:block th:replace="~{assets/build-desktop-preview :: surface}" />
+  <halo:footer />
+</th:block>

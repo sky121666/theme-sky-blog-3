@@ -1,4 +1,4 @@
-import{n as h}from"../../../rolldown-runtime.js?v=0.9.60&r=a88f798626e6";import{r as v}from"../../../shell-runtime/runtime/desktop/surface/edit-mode.js?v=0.9.60&r=a88f798626e6";import{r as g}from"../../halo/author-card/render.js?v=0.9.60&r=a88f798626e6";function l(n,s){if(!n.mediaCount)return"";const e=n.media[0],a=typeof e?.type=="string"?e.type:e?.type?.name||"",o=n.mediaCount>1?`<b>+${n.mediaCount-1}</b>`:"";return a==="PHOTO"&&e.url?`
+import{n as h}from"../../../rolldown-runtime.js?v=1.0.0&r=bebde8de3d7f";import{a as v,r as g}from"../../halo/author-card/render.js?v=1.0.0&r=bebde8de3d7f";function l(n,s){if(!n.mediaCount)return"";const e=n.media[0],a=typeof e?.type=="string"?e.type:e?.type?.name||"",o=n.mediaCount>1?`<b>+${n.mediaCount-1}</b>`:"";return a==="PHOTO"&&e.url?`
       <span class="wg-moment-social-media">
         <img src="${s(e.url)}" alt="" loading="lazy" decoding="async" fetchpriority="low">
         ${o}
@@ -74,4 +74,4 @@ import{n as h}from"../../../rolldown-runtime.js?v=0.9.60&r=a88f798626e6";import{
           </span>
         `})}
     </div>
-  `}function z({sources:n,escapeHtml:s,normalizeMomentRecord:e,mode:a},o){if(!n.momentsAvailable)return'<div class="desktop-widget-empty">未安装 Moments 插件。</div>';const t=o?.size||"medium",i=n.recentMoments.slice(0,1),r=i.map(f=>e(f));if(!r.length)return M(a);const $=v(n),m=y(i[0],$);return t==="small"?N({moment:r[0],original:i[0],author:m,escapeHtml:s,mode:a}):t==="large"?A({moments:r,originals:i,author:m,escapeHtml:s,mode:a}):C({moment:r[0],original:i[0],author:m,escapeHtml:s,mode:a})}var D=h({renderWidget:()=>z});export{D as t};
+  `}function z({sources:n,escapeHtml:s,normalizeMomentRecord:e,mode:a},o){if(!n.momentsAvailable)return'<div class="desktop-widget-empty">未安装 Moments 插件。</div>';const t=o?.size||"medium",i=n.recentMoments.slice(0,1),r=i.map(f=>e(f));if(!r.length)return M(a);const $=v(n),m=y(i[0],$);return t==="small"?N({moment:r[0],original:i[0],author:m,escapeHtml:s,mode:a}):t==="large"?A({moments:r,originals:i,author:m,escapeHtml:s,mode:a}):C({moment:r[0],original:i[0],author:m,escapeHtml:s,mode:a})}var k=h({renderWidget:()=>z});export{k as t};

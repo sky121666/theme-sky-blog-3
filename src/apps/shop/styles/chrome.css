@@ -19,8 +19,8 @@
 .shop-titlebar[data-scrolled="true"] {
   border-bottom-color: var(--shop-border);
   background: color-mix(in srgb, var(--shop-bg) 84%, transparent);
-  -webkit-backdrop-filter: blur(24px) saturate(1.35);
-  backdrop-filter: blur(24px) saturate(1.35);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 .shop-titlebar-title {
@@ -78,7 +78,6 @@
     inset-inline-start: 0;
     height: 44px;
   }
-
   .shop-titlebar .shop-mobile-menu {
     position: absolute;
     inset: 4px auto auto 12px;
@@ -86,31 +85,26 @@
     background: transparent;
     pointer-events: auto;
   }
-
   .shop-titlebar .shop-back-link {
     inset-inline-start: 52px;
     max-width: 92px;
   }
-
   .shop-titlebar[data-has-return="true"] .shop-titlebar-title {
     width: calc(100% - 164px);
     max-width: none;
     justify-self: end;
     margin-inline-end: 12px;
   }
-
   .shop-app[data-app-root="shop"] .shop-main {
     padding-top: max(64px, env(safe-area-inset-top));
   }
-
   .shop-main-header:empty {
     display: none;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .shop-titlebar,
-  .shop-titlebar-title {
+  .shop-titlebar, .shop-titlebar-title {
     transition: none;
   }
 }

@@ -1,19 +1,16 @@
 @import "../shared/skeleton.css";
-
 [x-cloak] {
   display: none !important;
 }
 
-#pjax-container:has(> .tags-shell),
-#pjax-container:has(> .tag-shell) {
+[data-window-content-variant]:has(> .tags-shell), [data-window-content-variant]:has(> .tag-shell) {
   display: flex;
   height: 100%;
   min-height: 0;
   overflow: hidden;
 }
 
-.tags-shell,
-.tag-shell {
+.tags-shell, .tag-shell {
   --tags-surface: rgba(255, 255, 255, 0.74);
   --tags-surface-strong: rgba(250, 251, 252, 0.88);
   --tags-toolbar: rgba(236, 238, 241, 0.84);
@@ -58,8 +55,7 @@
   flex-direction: column;
 }
 
-.dark .tags-shell,
-.dark .tag-shell {
+.dark .tags-shell, .dark .tag-shell {
   --tags-surface: rgba(26, 31, 30, 0.78);
   --tags-surface-strong: rgba(30, 37, 36, 0.86);
   --tags-toolbar: rgba(43, 50, 48, 0.82);
@@ -99,8 +95,7 @@
   overflow: hidden;
 }
 
-.tags-sidebar,
-.tag-folder-pane {
+.tags-sidebar, .tag-folder-pane {
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -113,10 +108,7 @@
   isolation: isolate;
 }
 
-.tags-sidebar::before,
-.tags-sidebar::after,
-.tag-folder-pane::before,
-.tag-folder-pane::after {
+.tags-sidebar::before, .tags-sidebar::after, .tag-folder-pane::before, .tag-folder-pane::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -124,30 +116,22 @@
   z-index: 0;
 }
 
-.tags-sidebar::before,
-.tag-folder-pane::before {
-  background:
-    radial-gradient(140% 90% at 0% 0%, var(--tags-sidebar-edge-glow), transparent 52%),
-    linear-gradient(90deg, color-mix(in srgb, var(--tags-accent) 4%, transparent), transparent 24%);
+.tags-sidebar::before, .tag-folder-pane::before {
+  background: radial-gradient(140% 90% at 0% 0%, var(--tags-sidebar-edge-glow), transparent 52%), linear-gradient(90deg, color-mix(in srgb, var(--tags-accent) 4%, transparent), transparent 24%);
   opacity: 0.9;
 }
 
-.tags-sidebar::after,
-.tag-folder-pane::after {
-  background:
-    radial-gradient(110% 62% at 12% 100%, var(--tags-sidebar-bottom-glow), transparent 54%),
-    linear-gradient(180deg, transparent 0%, rgba(255, 255, 255, 0.015) 100%);
+.tags-sidebar::after, .tag-folder-pane::after {
+  background: radial-gradient(110% 62% at 12% 100%, var(--tags-sidebar-bottom-glow), transparent 54%), linear-gradient(180deg, transparent 0%, rgba(255, 255, 255, 0.015) 100%);
   opacity: 0.85;
 }
 
-.tags-sidebar > *,
-.tag-folder-pane > * {
+.tags-sidebar > *, .tag-folder-pane > * {
   position: relative;
   z-index: 1;
 }
 
-.tags-sidebar-title,
-.tag-folder-kicker {
+.tags-sidebar-title, .tag-folder-kicker {
   margin: 0 0 10px;
   padding: 0 10px;
   color: var(--tags-text-muted);
@@ -174,8 +158,7 @@
   transition: scrollbar-color 0.18s ease;
 }
 
-.tags-sidebar-item,
-.tag-folder-card {
+.tags-sidebar-item, .tag-folder-card {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -223,28 +206,20 @@
   line-height: 1.6;
 }
 
-.tags-sidebar-item:hover,
-.tag-folder-card:hover {
+.tags-sidebar-item:hover, .tag-folder-card:hover {
   color: var(--tags-text);
   background: color-mix(in srgb, var(--tags-accent) 4%, var(--tags-row-hover));
   border-color: color-mix(in srgb, var(--tags-accent) 6%, var(--tags-border-soft));
 }
 
-.tags-sidebar-item.is-active,
-.tag-folder-card.is-active {
+.tags-sidebar-item.is-active, .tag-folder-card.is-active {
   color: var(--tags-text);
   background: var(--tags-sidebar-active-bg);
   border-color: var(--tags-sidebar-active-border);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    inset 0 0 0 1px color-mix(in srgb, var(--tags-accent) 5%, transparent),
-    var(--tags-sidebar-active-shadow);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 0 0 1px color-mix(in srgb, var(--tags-accent) 5%, transparent), var(--tags-sidebar-active-shadow);
 }
 
-.tags-sidebar-label,
-.tag-folder-title,
-.tags-folder-title,
-.tag-post-row-title {
+.tags-sidebar-label, .tag-folder-title, .tags-folder-title, .tag-post-row-title {
   margin: 0;
   min-width: 0;
   color: var(--tags-text);
@@ -284,22 +259,14 @@
 }
 
 .tags-sidebar-item[data-tag-color]:not([data-tag-color=""]) .tags-folder-icon {
-  filter:
-    drop-shadow(0 0 0.45px rgba(15, 23, 42, 0.68))
-    drop-shadow(0 1px 0.75px rgba(15, 23, 42, 0.22));
+  filter: drop-shadow(0 0 0.45px rgba(15, 23, 42, 0.68)) drop-shadow(0 1px 0.75px rgba(15, 23, 42, 0.22));
 }
 
-html:not(.dark) :is(.tags-shell, .tag-shell) .tags-sidebar-item:is(
-  [data-tag-color="#fff" i],
-  [data-tag-color="#ffff" i],
-  [data-tag-color="#ffffff" i],
-  [data-tag-color="#ffffffff" i]
-) .tags-folder-icon {
+html:not(.dark) :is(.tags-shell, .tag-shell) .tags-sidebar-item:is( [data-tag-color="#fff" i], [data-tag-color="#ffff" i], [data-tag-color="#ffffff" i], [data-tag-color="#ffffffff" i] ) .tags-folder-icon {
   color: var(--tags-text);
 }
 
-.tags-folder-icon--card,
-.tags-folder-icon--detail {
+.tags-folder-icon--card, .tags-folder-icon--detail {
   width: 22px;
   height: 18px;
 }
@@ -309,14 +276,11 @@ html:not(.dark) :is(.tags-shell, .tag-shell) .tags-sidebar-item:is(
   height: 20px;
 }
 
-.tags-sidebar-item.is-active .tags-folder-icon,
-.tag-folder-card.is-active .tags-folder-icon,
-.tags-folder-card.is-active .tags-folder-icon {
+.tags-sidebar-item.is-active .tags-folder-icon, .tag-folder-card.is-active .tags-folder-icon, .tags-folder-card.is-active .tags-folder-icon {
   color: var(--tag-item-color, var(--tags-folder-icon-soft));
 }
 
-.tags-content,
-.tag-workspace {
+.tags-content, .tag-workspace {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(300px, 0.92fr);
   min-width: 0;
@@ -326,19 +290,14 @@ html:not(.dark) :is(.tags-shell, .tag-shell) .tags-sidebar-item:is(
 }
 
 .tag-workspace {
-  grid-template-columns:
-    var(--tags-sidebar-width)
-    minmax(var(--tags-posts-min), 1fr)
-    minmax(var(--tags-preview-min), var(--tags-preview-max));
+  grid-template-columns: var(--tags-sidebar-width) minmax(var(--tags-posts-min), 1fr) minmax(var(--tags-preview-min), var(--tags-preview-max));
   flex: 1;
   height: 100%;
   min-height: 0;
   overflow: hidden;
 }
 
-.tags-pane,
-.tag-posts-pane,
-.tag-preview-pane {
+.tags-pane, .tag-posts-pane, .tag-preview-pane {
   min-width: 0;
   min-height: 0;
   display: flex;
@@ -346,9 +305,7 @@ html:not(.dark) :is(.tags-shell, .tag-shell) .tags-sidebar-item:is(
   overflow: hidden;
 }
 
-.tags-pane + .tags-pane,
-.tag-posts-pane,
-.tag-preview-pane {
+.tags-pane + .tags-pane, .tag-posts-pane, .tag-preview-pane {
   border-left: 1px solid var(--tags-divider);
   box-shadow: -1px 0 0 color-mix(in srgb, var(--tags-divider-shadow) 70%, transparent);
 }
@@ -374,8 +331,7 @@ html:not(.dark) :is(.tags-shell, .tag-shell) .tags-sidebar-item:is(
   white-space: nowrap;
 }
 
-.tags-pane-path,
-.tag-folder-back {
+.tags-pane-path, .tag-folder-back {
   min-width: 0;
   flex: 1;
   color: var(--tags-text-muted);
@@ -406,22 +362,18 @@ html:not(.dark) :is(.tags-shell, .tag-shell) .tags-sidebar-item:is(
   flex-direction: column;
 }
 
-.tags-folder-copy,
-.tag-folder-copy {
+.tags-folder-copy, .tag-folder-copy {
   min-width: 0;
 }
 
-.tags-folder-meta,
-.tag-folder-meta {
+.tags-folder-meta, .tag-folder-meta {
   margin: 4px 0 0;
   color: var(--tags-text-muted);
   font-size: 11.5px;
   line-height: 1.5;
 }
 
-.tags-preview-scroll,
-.tag-posts-scroll,
-.tag-preview-scroll {
+.tags-preview-scroll, .tag-posts-scroll, .tag-preview-scroll {
   --floating-scrollbar-thumb: var(--tags-scrollbar-thumb);
   --floating-scrollbar-thumb-hover: var(--tags-scrollbar-thumb-hover);
   flex: 1;
@@ -433,8 +385,7 @@ html:not(.dark) :is(.tags-shell, .tag-shell) .tags-sidebar-item:is(
   transition: scrollbar-color 0.18s ease;
 }
 
-.tags-preview-scroll,
-.tag-preview-scroll {
+.tags-preview-scroll, .tag-preview-scroll {
   padding: 18px 20px 20px;
 }
 
@@ -442,25 +393,16 @@ html:not(.dark) :is(.tags-shell, .tag-shell) .tags-sidebar-item:is(
   scrollbar-color: var(--tags-scrollbar-thumb) transparent;
 }
 
-.tags-sidebar-nav::-webkit-scrollbar,
-.tags-preview-scroll::-webkit-scrollbar,
-.tag-posts-scroll::-webkit-scrollbar,
-.tag-preview-scroll::-webkit-scrollbar {
+.tags-sidebar-nav::-webkit-scrollbar, .tags-preview-scroll::-webkit-scrollbar, .tag-posts-scroll::-webkit-scrollbar, .tag-preview-scroll::-webkit-scrollbar {
   width: 10px;
   height: 10px;
 }
 
-.tags-sidebar-nav::-webkit-scrollbar-track,
-.tags-preview-scroll::-webkit-scrollbar-track,
-.tag-posts-scroll::-webkit-scrollbar-track,
-.tag-preview-scroll::-webkit-scrollbar-track {
+.tags-sidebar-nav::-webkit-scrollbar-track, .tags-preview-scroll::-webkit-scrollbar-track, .tag-posts-scroll::-webkit-scrollbar-track, .tag-preview-scroll::-webkit-scrollbar-track {
   background: transparent;
 }
 
-.tags-sidebar-nav::-webkit-scrollbar-thumb,
-.tags-preview-scroll::-webkit-scrollbar-thumb,
-.tag-posts-scroll::-webkit-scrollbar-thumb,
-.tag-preview-scroll::-webkit-scrollbar-thumb {
+.tags-sidebar-nav::-webkit-scrollbar-thumb, .tags-preview-scroll::-webkit-scrollbar-thumb, .tag-posts-scroll::-webkit-scrollbar-thumb, .tag-preview-scroll::-webkit-scrollbar-thumb {
   background: transparent;
   border: 3px solid transparent;
   border-radius: 999px;
@@ -478,8 +420,7 @@ html:not(.dark) :is(.tags-shell, .tag-shell) .tags-sidebar-item:is(
   background-clip: padding-box;
 }
 
-.tags-preview-panel,
-.tag-preview-panel {
+.tags-preview-panel, .tag-preview-panel {
   display: grid;
   align-content: start;
   gap: 18px;
@@ -494,17 +435,14 @@ html:not(.dark) :is(.tags-shell, .tag-shell) .tags-sidebar-item:is(
   border: 1px solid var(--tags-border-soft);
 }
 
-.tags-preview-header,
-.tag-preview-header {
+.tags-preview-header, .tag-preview-header {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: start;
   gap: 14px;
 }
 
-.tags-preview-icon,
-.tag-preview-icon,
-.tag-folder-icon-wrap {
+.tags-preview-icon, .tag-preview-icon, .tag-folder-icon-wrap {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -515,13 +453,11 @@ html:not(.dark) :is(.tags-shell, .tag-shell) .tags-sidebar-item:is(
   border: 1px solid var(--tags-border-soft);
 }
 
-.tags-preview-heading,
-.tag-preview-heading {
+.tags-preview-heading, .tag-preview-heading {
   min-width: 0;
 }
 
-.tags-preview-title,
-.tag-preview-title {
+.tags-preview-title, .tag-preview-title {
   margin: 0;
   color: var(--tags-text);
   font-size: 1.02rem;
@@ -530,17 +466,14 @@ html:not(.dark) :is(.tags-shell, .tag-shell) .tags-sidebar-item:is(
   letter-spacing: -0.03em;
 }
 
-.tags-preview-path,
-.tag-preview-path {
+.tags-preview-path, .tag-preview-path {
   margin: 6px 0 0;
   color: var(--tags-text-muted);
   font-size: 11.5px;
   line-height: 1.55;
 }
 
-.tags-preview-meta,
-.tag-folder-meta-list,
-.tag-preview-meta {
+.tags-preview-meta, .tag-folder-meta-list, .tag-preview-meta {
   margin: 0;
   display: grid;
   gap: 12px;
@@ -548,9 +481,7 @@ html:not(.dark) :is(.tags-shell, .tag-shell) .tags-sidebar-item:is(
   border-top: 1px solid var(--tags-divider);
 }
 
-.tags-preview-meta dt,
-.tag-folder-meta-list dt,
-.tag-preview-meta dt {
+.tags-preview-meta dt, .tag-folder-meta-list dt, .tag-preview-meta dt {
   color: var(--tags-text-muted);
   font-size: 10.5px;
   font-weight: 700;
@@ -558,9 +489,7 @@ html:not(.dark) :is(.tags-shell, .tag-shell) .tags-sidebar-item:is(
   text-transform: uppercase;
 }
 
-.tags-preview-meta dd,
-.tag-folder-meta-list dd,
-.tag-preview-meta dd {
+.tags-preview-meta dd, .tag-folder-meta-list dd, .tag-preview-meta dd {
   margin: 4px 0 0;
   color: var(--tags-text);
   font-size: 12.5px;
@@ -581,8 +510,7 @@ html:not(.dark) :is(.tags-shell, .tag-shell) .tags-sidebar-item:is(
   box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.06);
 }
 
-.tags-preview-action,
-.tag-preview-action {
+.tags-preview-action, .tag-preview-action {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -601,11 +529,7 @@ html:not(.dark) :is(.tags-shell, .tag-shell) .tags-sidebar-item:is(
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
-.tags-preview-empty,
-.tag-preview-empty,
-.tags-post-empty,
-.tags-empty,
-.tag-empty {
+.tags-preview-empty, .tag-preview-empty, .tags-post-empty, .tags-empty, .tag-empty {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -628,8 +552,7 @@ html:not(.dark) :is(.tags-shell, .tag-shell) .tags-sidebar-item:is(
   width: min(100%, 420px);
 }
 
-.tags-empty,
-.tag-empty {
+.tags-empty, .tag-empty {
   flex-direction: column;
   gap: 14px;
 }
@@ -716,9 +639,7 @@ html:not(.dark) :is(.tags-shell, .tag-shell) .tags-sidebar-item:is(
   height: 24px;
 }
 
-.tag-post-row.is-active .tag-post-file-icon,
-.tag-post-row.is-active .tag-post-row-title,
-.tag-post-row.is-active .tag-post-row-meta {
+.tag-post-row.is-active .tag-post-file-icon, .tag-post-row.is-active .tag-post-row-title, .tag-post-row.is-active .tag-post-row-meta {
   color: var(--tags-text);
 }
 
@@ -733,8 +654,7 @@ html:not(.dark) :is(.tags-shell, .tag-shell) .tags-sidebar-item:is(
   white-space: nowrap;
 }
 
-.tag-post-row-meta span + span::before,
-.tag-post-row-meta time + span::before {
+.tag-post-row-meta span + span::before, .tag-post-row-meta time + span::before {
   content: "•";
   margin-right: 10px;
   color: color-mix(in srgb, var(--tags-text-muted) 60%, transparent);
@@ -785,8 +705,7 @@ html:not(.dark) :is(.tags-shell, .tag-shell) .tags-sidebar-item:is(
   padding-bottom: 18px;
 }
 
-.tag-page-btn,
-.tag-page-indicator {
+.tag-page-btn, .tag-page-indicator {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -818,14 +737,7 @@ html:not(.dark) :is(.tags-shell, .tag-shell) .tags-sidebar-item:is(
   opacity: 0.42;
 }
 
-:is(.tags-shell, .tag-shell:not(.author-shell)) :is(
-  .tags-sidebar-item,
-  .tag-folder-back,
-  .tag-post-row,
-  .tag-preview-action,
-  .tags-post-viewmore,
-  .tag-page-btn
-):focus-visible {
+:is(.tags-shell, .tag-shell:not(.author-shell)) :is( .tags-sidebar-item, .tag-folder-back, .tag-post-row, .tag-preview-action, .tags-post-viewmore, .tag-page-btn ):focus-visible {
   position: relative;
   z-index: 2;
   outline: 2px solid color-mix(in srgb, var(--tags-accent) 72%, white 12%);
@@ -836,31 +748,24 @@ html:not(.dark) :is(.tags-shell, .tag-shell) .tags-sidebar-item:is(
   :is(.tags-shell, .tag-shell:not(.author-shell)) .tag-workspace {
     grid-template-columns: clamp(196px, 24cqw, 220px) minmax(0, 1fr);
   }
-
   :is(.tags-shell, .tag-shell:not(.author-shell)) .tag-preview-pane {
     display: none !important;
   }
 }
 
 @container windowframe (max-width: 640px) {
-  #pjax-container:has(> .tags-shell),
-  #pjax-container:has(> .tag-shell) {
+  [data-window-content-variant]:has(> .tags-shell), [data-window-content-variant]:has(> .tag-shell) {
     display: block;
     height: auto;
     min-height: 100%;
     overflow: visible;
   }
-
-  .tags-shell,
-  .tag-shell {
+  .tags-shell, .tag-shell {
     height: auto;
     min-height: 100%;
     overflow: visible;
   }
-
-  .tags-workspace,
-  .tags-content,
-  :is(.tags-shell, .tag-shell:not(.author-shell)) .tag-workspace {
+  .tags-workspace, .tags-content, :is(.tags-shell, .tag-shell:not(.author-shell)) .tag-workspace {
     grid-template-columns: 1fr;
     flex: none;
     height: auto;
@@ -868,95 +773,69 @@ html:not(.dark) :is(.tags-shell, .tag-shell) .tags-sidebar-item:is(
     overflow: visible;
     align-content: start;
   }
-
-  .tags-sidebar,
-  .tag-folder-pane {
+  .tags-sidebar, .tag-folder-pane {
     min-height: auto;
     border-right: 0;
     border-bottom: 1px solid var(--tags-divider);
     overflow: visible;
   }
-
   .tags-sidebar-nav {
     grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
   }
-
   .tags-sidebar-item {
     min-height: 44px;
   }
-
-  .tags-pane,
-  .tag-posts-pane {
+  .tags-pane, .tag-posts-pane {
     min-height: auto;
     overflow: visible;
   }
-
-  .tags-sidebar-nav,
-  .tags-preview-scroll,
-  .tag-posts-scroll,
-  .tag-preview-scroll {
+  .tags-sidebar-nav, .tags-preview-scroll, .tag-posts-scroll, .tag-preview-scroll {
     flex: none;
     overflow: visible;
     overscroll-behavior: auto;
     scrollbar-gutter: auto;
   }
-
-  .tags-pane + .tags-pane,
-  .tag-posts-pane,
-  .tag-preview-pane {
+  .tags-pane + .tags-pane, .tag-posts-pane, .tag-preview-pane {
     border-left: 0;
     border-top: 1px solid var(--tags-divider);
     box-shadow: 0 -1px 0 var(--tags-divider-shadow);
   }
-
   .tag-preview-pane {
     display: none !important;
   }
-
   .tags-folder-grid {
     grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
     gap: 8px;
     padding: 12px;
   }
-
   .tags-pane--preview {
     display: none;
   }
-
-  .tag-preview-action,
-  .tags-post-viewmore,
-  .tag-page-btn,
-  .tag-page-indicator {
+  .tag-preview-action, .tags-post-viewmore, .tag-page-btn, .tag-page-indicator {
     min-height: 44px;
   }
 }
 
 @media (min-width: 769px) and (max-height: 780px) {
-  body[data-page-app="explorer-tags"]:is(:has(#pjax-container > .tags-shell), :has(#pjax-container > .tag-shell:not(.author-shell))) .tag-pagination {
+  body[data-page-app="explorer-tags"]:is(:has([data-window-content-variant] > .tags-shell), :has([data-window-content-variant] > .tag-shell:not(.author-shell))) .tag-pagination {
     margin-top: 12px;
     padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px));
   }
 }
 
 @media (max-width: 768px) {
-  body[data-page-app="explorer-tags"]:is(:has(#pjax-container > .tags-shell), :has(#pjax-container > .tag-shell:not(.author-shell))) .menubar,
-  body[data-page-app="explorer-tags"]:is(:has(#pjax-container > .tags-shell), :has(#pjax-container > .tag-shell:not(.author-shell))) .dock-container,
-  body[data-page-app="explorer-tags"]:is(:has(#pjax-container > .tags-shell), :has(#pjax-container > .tag-shell:not(.author-shell))) .traffic-lights,
-  body[data-page-app="explorer-tags"]:is(:has(#pjax-container > .tags-shell), :has(#pjax-container > .tag-shell:not(.author-shell))) .window-resize-handle {
+  body[data-page-app="explorer-tags"]:is(:has([data-window-content-variant] > .tags-shell), :has([data-window-content-variant] > .tag-shell:not(.author-shell))) .menubar, body[data-page-app="explorer-tags"]:is(:has([data-window-content-variant] > .tags-shell), :has([data-window-content-variant] > .tag-shell:not(.author-shell))) .dock-container, body[data-page-app="explorer-tags"]:is(:has([data-window-content-variant] > .tags-shell), :has([data-window-content-variant] > .tag-shell:not(.author-shell))) .traffic-lights, body[data-page-app="explorer-tags"]:is(:has([data-window-content-variant] > .tags-shell), :has([data-window-content-variant] > .tag-shell:not(.author-shell))) .window-resize-handle {
     display: none !important;
   }
-
-  body[data-page-app="explorer-tags"]:is(:has(#pjax-container > .tags-shell), :has(#pjax-container > .tag-shell:not(.author-shell))) .window-layer {
+  body[data-page-app="explorer-tags"]:is(:has([data-window-content-variant] > .tags-shell), :has([data-window-content-variant] > .tag-shell:not(.author-shell))) .window-layer {
     top: 0 !important;
   }
-
-  body[data-page-app="explorer-tags"]:is(:has(#pjax-container > .tags-shell), :has(#pjax-container > .tag-shell:not(.author-shell))) #window-frame-root {
+  body[data-page-app="explorer-tags"]:is(:has([data-window-content-variant] > .tags-shell), :has([data-window-content-variant] > .tag-shell:not(.author-shell))) #window-frame-root {
     width: 100% !important;
     height: 100dvh !important;
     min-height: 100svh !important;
   }
-
-  body[data-page-app="explorer-tags"]:is(:has(#pjax-container > .tags-shell), :has(#pjax-container > .tag-shell:not(.author-shell))) .macos-window {
+  body[data-page-app="explorer-tags"]:is(:has([data-window-content-variant] > .tags-shell), :has([data-window-content-variant] > .tag-shell:not(.author-shell))) .macos-window {
     position: relative !important;
     top: auto !important;
     left: auto !important;
@@ -970,8 +849,7 @@ html:not(.dark) :is(.tags-shell, .tag-shell) .tags-sidebar-item:is(
     transform: none !important;
     border-radius: 0 !important;
   }
-
-  body[data-page-app="explorer-tags"]:is(:has(#pjax-container > .tags-shell), :has(#pjax-container > .tag-shell:not(.author-shell))) .window-body {
+  body[data-page-app="explorer-tags"]:is(:has([data-window-content-variant] > .tags-shell), :has([data-window-content-variant] > .tag-shell:not(.author-shell))) .window-body {
     flex: 1 !important;
     min-height: 0 !important;
     overflow-x: hidden !important;
@@ -979,77 +857,58 @@ html:not(.dark) :is(.tags-shell, .tag-shell) .tags-sidebar-item:is(
     -webkit-overflow-scrolling: touch;
     padding-bottom: max(env(safe-area-inset-bottom, 0px), 12px) !important;
   }
-
-  body[data-page-app="explorer-tags"]:is(:has(#pjax-container > .tags-shell), :has(#pjax-container > .tag-shell:not(.author-shell))) .tags-sidebar,
-  body[data-page-app="explorer-tags"]:is(:has(#pjax-container > .tags-shell), :has(#pjax-container > .tag-shell:not(.author-shell))) .tag-folder-pane {
+  body[data-page-app="explorer-tags"]:is(:has([data-window-content-variant] > .tags-shell), :has([data-window-content-variant] > .tag-shell:not(.author-shell))) .tags-sidebar, body[data-page-app="explorer-tags"]:is(:has([data-window-content-variant] > .tags-shell), :has([data-window-content-variant] > .tag-shell:not(.author-shell))) .tag-folder-pane {
     padding: 12px 10px 12px 12px;
   }
-
-  body[data-page-app="explorer-tags"]:is(:has(#pjax-container > .tags-shell), :has(#pjax-container > .tag-shell:not(.author-shell))) .tags-sidebar-nav {
+  body[data-page-app="explorer-tags"]:is(:has([data-window-content-variant] > .tags-shell), :has([data-window-content-variant] > .tag-shell:not(.author-shell))) .tags-sidebar-nav {
     grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
   }
-
-  body[data-page-app="explorer-tags"]:is(:has(#pjax-container > .tags-shell), :has(#pjax-container > .tag-shell:not(.author-shell))) .tags-pane-header {
+  body[data-page-app="explorer-tags"]:is(:has([data-window-content-variant] > .tags-shell), :has([data-window-content-variant] > .tag-shell:not(.author-shell))) .tags-pane-header {
     min-height: 44px;
     padding: 0 10px;
   }
-
-  body[data-page-app="explorer-tags"]:is(:has(#pjax-container > .tags-shell), :has(#pjax-container > .tag-shell:not(.author-shell))) .tags-pane-title {
+  body[data-page-app="explorer-tags"]:is(:has([data-window-content-variant] > .tags-shell), :has([data-window-content-variant] > .tag-shell:not(.author-shell))) .tags-pane-title {
     font-size: 11px;
   }
-
-  body[data-page-app="explorer-tags"]:is(:has(#pjax-container > .tags-shell), :has(#pjax-container > .tag-shell:not(.author-shell))) .tags-pane-path,
-  body[data-page-app="explorer-tags"]:is(:has(#pjax-container > .tags-shell), :has(#pjax-container > .tag-shell:not(.author-shell))) .tag-folder-back {
+  body[data-page-app="explorer-tags"]:is(:has([data-window-content-variant] > .tags-shell), :has([data-window-content-variant] > .tag-shell:not(.author-shell))) .tags-pane-path, body[data-page-app="explorer-tags"]:is(:has([data-window-content-variant] > .tags-shell), :has([data-window-content-variant] > .tag-shell:not(.author-shell))) .tag-folder-back {
     font-size: 10px;
   }
-
-  body[data-page-app="explorer-tags"]:is(:has(#pjax-container > .tags-shell), :has(#pjax-container > .tag-shell:not(.author-shell))) .tags-folder-grid {
+  body[data-page-app="explorer-tags"]:is(:has([data-window-content-variant] > .tags-shell), :has([data-window-content-variant] > .tag-shell:not(.author-shell))) .tags-folder-grid {
     grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
     gap: 8px;
     padding: 10px;
   }
-
-  body[data-page-app="explorer-tags"]:is(:has(#pjax-container > .tags-shell), :has(#pjax-container > .tag-shell:not(.author-shell))) .tags-folder-card,
-  body[data-page-app="explorer-tags"]:is(:has(#pjax-container > .tags-shell), :has(#pjax-container > .tag-shell:not(.author-shell))) .tag-folder-card {
+  body[data-page-app="explorer-tags"]:is(:has([data-window-content-variant] > .tags-shell), :has([data-window-content-variant] > .tag-shell:not(.author-shell))) .tags-folder-card, body[data-page-app="explorer-tags"]:is(:has([data-window-content-variant] > .tags-shell), :has([data-window-content-variant] > .tag-shell:not(.author-shell))) .tag-folder-card {
     min-height: 84px;
     padding: 12px;
   }
-
-  body[data-page-app="explorer-tags"]:is(:has(#pjax-container > .tags-shell), :has(#pjax-container > .tag-shell:not(.author-shell))) .tag-posts-scroll,
-  body[data-page-app="explorer-tags"]:is(:has(#pjax-container > .tags-shell), :has(#pjax-container > .tag-shell:not(.author-shell))) .tags-preview-scroll,
-  body[data-page-app="explorer-tags"]:is(:has(#pjax-container > .tags-shell), :has(#pjax-container > .tag-shell:not(.author-shell))) .tag-preview-scroll {
+  body[data-page-app="explorer-tags"]:is(:has([data-window-content-variant] > .tags-shell), :has([data-window-content-variant] > .tag-shell:not(.author-shell))) .tag-posts-scroll, body[data-page-app="explorer-tags"]:is(:has([data-window-content-variant] > .tags-shell), :has([data-window-content-variant] > .tag-shell:not(.author-shell))) .tags-preview-scroll, body[data-page-app="explorer-tags"]:is(:has([data-window-content-variant] > .tags-shell), :has([data-window-content-variant] > .tag-shell:not(.author-shell))) .tag-preview-scroll {
     padding: 4px 4px 10px;
   }
-
-  body[data-page-app="explorer-tags"]:is(:has(#pjax-container > .tags-shell), :has(#pjax-container > .tag-shell:not(.author-shell))) .tag-post-row {
+  body[data-page-app="explorer-tags"]:is(:has([data-window-content-variant] > .tags-shell), :has([data-window-content-variant] > .tag-shell:not(.author-shell))) .tag-post-row {
     flex-wrap: wrap;
     align-items: flex-start;
     gap: 6px 10px;
     min-height: 44px;
     padding: 8px 9px;
   }
-
-  body[data-page-app="explorer-tags"]:is(:has(#pjax-container > .tags-shell), :has(#pjax-container > .tag-shell:not(.author-shell))) .tag-post-row-main {
+  body[data-page-app="explorer-tags"]:is(:has([data-window-content-variant] > .tags-shell), :has([data-window-content-variant] > .tag-shell:not(.author-shell))) .tag-post-row-main {
     flex: 1 1 100%;
   }
-
-  body[data-page-app="explorer-tags"]:is(:has(#pjax-container > .tags-shell), :has(#pjax-container > .tag-shell:not(.author-shell))) .tag-post-row-meta {
+  body[data-page-app="explorer-tags"]:is(:has([data-window-content-variant] > .tags-shell), :has([data-window-content-variant] > .tag-shell:not(.author-shell))) .tag-post-row-meta {
     flex: 1 1 100%;
     width: 100%;
     padding-left: 24px;
     font-size: 11px;
     justify-content: flex-start;
   }
-
-  body[data-page-app="explorer-tags"]:is(:has(#pjax-container > .tags-shell), :has(#pjax-container > .tag-shell:not(.author-shell))) .tag-pagination {
+  body[data-page-app="explorer-tags"]:is(:has([data-window-content-variant] > .tags-shell), :has([data-window-content-variant] > .tag-shell:not(.author-shell))) .tag-pagination {
     gap: 8px;
     margin-top: 14px;
     padding: 0 10px 14px;
     flex-wrap: wrap;
   }
-
-  body[data-page-app="explorer-tags"]:is(:has(#pjax-container > .tags-shell), :has(#pjax-container > .tag-shell:not(.author-shell))) .tag-page-btn,
-  body[data-page-app="explorer-tags"]:is(:has(#pjax-container > .tags-shell), :has(#pjax-container > .tag-shell:not(.author-shell))) .tag-page-indicator {
+  body[data-page-app="explorer-tags"]:is(:has([data-window-content-variant] > .tags-shell), :has([data-window-content-variant] > .tag-shell:not(.author-shell))) .tag-page-btn, body[data-page-app="explorer-tags"]:is(:has([data-window-content-variant] > .tags-shell), :has([data-window-content-variant] > .tag-shell:not(.author-shell))) .tag-page-indicator {
     min-height: 44px;
     padding: 0 10px;
     font-size: 11.5px;
@@ -1066,7 +925,6 @@ html:not(.dark) :is(.tags-shell, .tag-shell) .tags-sidebar-item:is(
     overscroll-behavior-x: contain;
     scroll-snap-type: x proximity;
   }
-
   .tag-workspace[data-tag-scope="tag"] .tags-sidebar-item {
     flex: 0 0 auto;
     width: auto;
@@ -1074,19 +932,16 @@ html:not(.dark) :is(.tags-shell, .tag-shell) .tags-sidebar-item:is(
     padding-inline: 14px;
     scroll-snap-align: start;
   }
-
   .tag-workspace[data-tag-scope="tag"] .tags-sidebar-item--all {
     margin-bottom: 0;
   }
-
   .tag-workspace[data-tag-scope="tag"] .tags-sidebar-item--all::after {
     display: none;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tags-shell *,
-  .tag-shell:not(.author-shell) * {
+  .tags-shell *, .tag-shell:not(.author-shell) * {
     scroll-behavior: auto !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;

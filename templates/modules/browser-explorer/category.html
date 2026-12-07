@@ -24,8 +24,7 @@
   <th:block th:fragment="categorySidebar(categories, depth, currentCategoryName)">
     <th:block th:with="currentDepth=${depth != null ? depth : 0}">
       <th:block th:each="item : ${categories}">
-        <a class="categories-sidebar-item pjax-link"
-           data-pjax-app="explorer-categories"
+        <a class="categories-sidebar-item"
            data-category-link
            th:with="categoryIcon=${#annotations.getOrDefault(item, 'icon', '')},
                     categoryColorRaw=${#strings.trim(#annotations.getOrDefault(item, 'color', ''))},
@@ -47,18 +46,15 @@
           <span class="categories-sidebar-label" th:text="${item.spec.displayName}">分类</span>
           <span class="categories-sidebar-count" th:text="${item.postCount}">0</span>
         </a>
-
         <th:block th:if="${not #lists.isEmpty(item.children)}"
                   th:replace="~{::categorySidebar(categories=${item.children}, depth=${currentDepth + 1}, currentCategoryName=${currentCategoryName})}"></th:block>
       </th:block>
     </th:block>
   </th:block>
-
   <th:block th:fragment="postRows(posts, parentName)">
     <nav th:if="${posts != null and !#lists.isEmpty(posts.items)}"
          th:attr="aria-label=${parentName == '全部文档' ? '全部文档列表' : parentName + '文档列表'}">
-      <a class="category-post-row pjax-link"
-         data-pjax-app="reader"
+      <a class="category-post-row"
          th:each="post : ${posts.items}"
          th:href="${post.status.permalink}"
          data-category-post-option
@@ -85,14 +81,12 @@
       </a>
     </nav>
   </th:block>
-
   <th:block th:fragment="previewPane">
     <aside class="category-preview-pane" aria-label="文档预览">
       <header class="categories-pane-header">
         <span class="categories-pane-title">预览</span>
         <span class="categories-pane-path" x-text="activePostTitle || '未选择文档'"></span>
       </header>
-
       <div class="category-preview-scroll">
         <article class="category-preview-panel" x-show="activePostKey" x-cloak>
           <header class="category-preview-header">
@@ -104,7 +98,6 @@
               <p class="category-preview-path" x-text="(activePostParentName || '') + ' / ' + activePostDate">分类 / 时间</p>
             </div>
           </header>
-
           <dl class="category-preview-meta">
             <div>
               <dt>发布日期</dt>
@@ -119,26 +112,21 @@
               <dd x-text="activePostAuthor || ''">作者</dd>
             </div>
           </dl>
-
           <p class="category-preview-excerpt" x-show="activePostExcerpt" x-text="activePostExcerpt"></p>
-
-          <a class="category-preview-action pjax-link" data-pjax-app="reader" :href="activePostHref">打开文档</a>
+          <a class="category-preview-action" :href="activePostHref">打开文档</a>
         </article>
-
         <section class="category-preview-empty" x-show="!activePostKey" x-cloak>
           <p>选择一篇文档后，在这里查看摘要与元信息。</p>
         </section>
       </div>
     </aside>
   </th:block>
-
   <th:block th:fragment="content"
             th:with="categoriesRootUri=${!#strings.isEmpty(site.routes?.categoriesUri) ? site.routes.categoriesUri : '/categories'},
                      categoryTree=${categoryFinder.listAsTree()}">
     <div class="category-shell" data-app-root="explorer-categories">
       <h1 class="sr-only" th:text="${category.spec.displayName}">分类</h1>
       <script type="application/json" data-app-props="explorer-categories">{"version":1,"appId":"explorer-categories","data":{"view":"detail"}}</script>
-
       <div class="category-workspace"
            x-data="categoryPostsExplorer"
            data-category-scope="category"
@@ -150,8 +138,7 @@
         <aside class="category-folder-pane">
           <p class="categories-sidebar-title">分类</p>
           <nav class="categories-sidebar-nav" aria-label="分类导航">
-            <a class="categories-sidebar-item categories-sidebar-item--all pjax-link"
-               data-pjax-app="explorer-categories"
+            <a class="categories-sidebar-item categories-sidebar-item--all"
                data-category-all-link
                th:href="${categoriesRootUri}">
               <span class="categories-folder-icon categories-folder-icon--sidebar icon-[lucide--folders]" aria-hidden="true"></span>
@@ -161,17 +148,14 @@
                       th:replace="~{::categorySidebar(categories=${categoryTree}, depth=${0}, currentCategoryName=${category.metadata.name})}"></th:block>
           </nav>
         </aside>
-
         <section class="category-posts-pane">
           <header class="categories-pane-header">
             <span class="categories-pane-title">文档</span>
             <span class="categories-pane-path"
                   th:text="${category.spec.displayName + ' · ' + (posts != null ? posts.total : 0) + ' 篇'}">分类 · 0 篇</span>
           </header>
-
           <div class="category-posts-scroll">
             <th:block th:replace="~{::postRows(posts=${posts}, parentName=${category.spec.displayName})}"></th:block>
-
             <section class="categories-post-empty"
                      data-category-empty
                      aria-live="polite"
@@ -182,25 +166,20 @@
                     th:text="'第 ' + ${posts.page} + ' 页不存在'">当前页不存在</h2>
                 <h2 class="categories-empty-title"
                     th:if="${posts == null or posts.page <= 1}">当前分类暂无文档</h2>
-
                 <p class="categories-empty-text"
                    th:if="${posts != null and posts.page > 1}"
                    th:text="${posts.totalPages > 0 ? '该分类共 ' + posts.totalPages + ' 页，请返回有效页码。' : '当前分类没有可浏览的分页内容。'}">请返回有效页码。</p>
                 <p class="categories-empty-text"
                    th:if="${posts == null or posts.page <= 1}">内容发布后会显示在这里，你也可以先浏览其他分类。</p>
-
                 <nav class="categories-post-overflow" aria-label="分类文档恢复导航">
-                  <a class="categories-post-viewmore pjax-link"
-                     data-pjax-app="explorer-categories"
+                  <a class="categories-post-viewmore"
                      data-category-return-root
                      th:href="${categoriesRootUri}">返回全部分类</a>
-                  <a class="categories-post-viewmore pjax-link"
-                     data-pjax-app="explorer-categories"
+                  <a class="categories-post-viewmore"
                      data-category-return-first
                      th:if="${posts != null and posts.page > 1}"
                      th:href="${category.status.permalink}">返回第一页</a>
-                  <a class="categories-post-viewmore pjax-link"
-                     data-pjax-app="explorer-categories"
+                  <a class="categories-post-viewmore"
                      data-category-return-last
                      th:if="${posts != null and posts.page > 1 and posts.totalPages > 1}"
                      th:href="${category.status.permalink + '/page/' + posts.totalPages}">返回最后一页</a>
@@ -208,26 +187,21 @@
               </div>
             </section>
           </div>
-
           <nav class="category-pagination"
                data-category-pagination
                data-category-pagination-scope="category"
                th:if="${posts != null and !#lists.isEmpty(posts.items) and (posts.hasPrevious() or posts.hasNext())}"
                th:attr="aria-label=${category.spec.displayName + '文档分页'}">
-            <a class="category-page-btn pjax-link"
-               data-pjax-app="explorer-categories"
+            <a class="category-page-btn"
                data-category-prev
                rel="prev"
                th:if="${posts.hasPrevious()}"
                th:href="@{${posts.prevUrl}}">上一页</a>
             <span class="category-page-btn is-disabled" aria-disabled="true" th:unless="${posts.hasPrevious()}">上一页</span>
-
             <span class="category-page-indicator"
                   aria-current="page"
                   th:text="${posts.page} + ' / ' + ${posts.totalPages}">1 / 1</span>
-
-            <a class="category-page-btn pjax-link"
-               data-pjax-app="explorer-categories"
+            <a class="category-page-btn"
                data-category-next
                rel="next"
                th:if="${posts.hasNext()}"
@@ -235,7 +209,6 @@
             <span class="category-page-btn is-disabled" aria-disabled="true" th:unless="${posts.hasNext()}">下一页</span>
           </nav>
         </section>
-
         <th:block th:replace="~{::previewPane}"></th:block>
       </div>
     </div>

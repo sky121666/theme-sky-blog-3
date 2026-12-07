@@ -27,7 +27,27 @@
         <span class="theme-settings-switch" aria-hidden="true"></span>
       </label>
     </div>
-
+  </section>
+  <section class="theme-settings-section">
+    <h3 class="theme-settings-section-title">macOS 27 液态玻璃</h3>
+    <div class="theme-settings-group">
+      <label class="theme-settings-group-row theme-settings-slider-row" data-setting-path="visual.glass_clarity">
+        <div class="theme-settings-row-heading">
+          <strong>液态玻璃透明度</strong>
+          <span class="theme-settings-current-value" x-text="$store.themeSettings.value('visual.glass_clarity') + '%'">50%</span>
+        </div>
+        <input type="range" min="0" max="100" step="1" class="theme-settings-range"
+               aria-label="液态玻璃透明度"
+               :value="$store.themeSettings.value('visual.glass_clarity')"
+               @input="$store.themeSettings.update('visual.glass_clarity', Number($event.target.value))" />
+      </label>
+      <label class="theme-settings-group-row" data-setting-path="visual.glass_edge_refraction">
+        <span class="theme-settings-copy"><strong>大容器边缘光学微折射</strong></span>
+        <input type="checkbox" class="theme-settings-switch-input" :checked="$store.themeSettings.value('visual.glass_edge_refraction')"
+               @change="$store.themeSettings.update('visual.glass_edge_refraction', $event.target.checked)" />
+        <span class="theme-settings-switch" aria-hidden="true"></span>
+      </label>
+    </div>
   </section>
   <section class="theme-settings-section">
     <h3 class="theme-settings-section-title">主题</h3>
@@ -76,6 +96,5 @@
         <label data-setting-path="desktop.appearance.folder_color3"><span>亮部层</span><input type="color" :value="$store.themeSettings.value('desktop.appearance.folder_color3')" @input="$store.themeSettings.update('desktop.appearance.folder_color3', $event.target.value)" /></label>
       </div>
     </div>
-
   </section>
 </section>

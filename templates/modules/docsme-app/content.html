@@ -25,7 +25,7 @@
           </button>
           <th:block th:if="${projects != null and !#lists.isEmpty(projects)}">
             <span class="docsme-source-label">项目</span>
-            <a class="docsme-sidebar-link docsme-source-project pjax-link" data-pjax-app="docsme"
+            <a class="docsme-sidebar-link docsme-source-project"
                th:each="projectItem : ${projects}" th:href="${projectItem.status.permalink}">
               <span class="icon-[lucide--book-marked]" aria-hidden="true"></span>
               <span th:text="${projectItem.spec != null and !#strings.isEmpty(projectItem.spec.displayName) ? projectItem.spec.displayName : projectItem.metadata.name}">文档项目</span>
@@ -56,8 +56,7 @@
         </header>
         <section class="docsme-content docsme-content--projects">
           <div class="docsme-project-grid" th:if="${projects != null and !#lists.isEmpty(projects)}">
-            <a class="docsme-project-card pjax-link"
-               data-pjax-app="docsme"
+            <a class="docsme-project-card"
                th:each="projectItem : ${projects}"
                th:href="${projectItem.status.permalink}">
               <span class="docsme-cover-stage" aria-hidden="true">
@@ -92,13 +91,11 @@
               <span class="docsme-project-card__arrow icon-[lucide--chevron-right]" aria-hidden="true"></span>
             </a>
           </div>
-
           <div class="docsme-empty docsme-filter-empty" data-docsme-filter-empty role="status" hidden>
             <span class="icon-[lucide--search]" aria-hidden="true"></span>
             <h3>没有匹配的项目</h3>
             <p>试试其他名称，或清除搜索框里的筛选条件。</p>
           </div>
-
           <div class="docsme-empty" th:unless="${projects != null and !#lists.isEmpty(projects)}">
             <span class="icon-[lucide--folder-open]" aria-hidden="true"></span>
             <h3>暂无文档项目</h3>
@@ -111,7 +108,6 @@
     </div>
   </div>
 </th:block>
-
 <th:block th:fragment="document">
   <th:block th:replace="~{modules/docsme-app/content :: pluginResources}" />
   <div class="docsme-app docsme-app--document"
@@ -120,14 +116,12 @@
        x-data="docsmeApp"
        th:attr="data-docsme-site-title=${site.title},data-docsme-chrome-title=${project != null and project.spec != null and !#strings.isEmpty(project.spec.displayName) ? project.spec.displayName : 'Docsme'},data-docsme-chrome-subtitle=${docTree != null and docTree.spec != null and !#strings.isEmpty(docTree.spec.title) ? docTree.spec.title : '文档'},data-docsme-search-enabled=${pluginFinder.available('PluginSearchWidget')},data-docsme-project=${project != null ? project.metadata.name : ''},data-docsme-version=${currentVersion != null ? currentVersion.metadata.name : ''},data-docsme-language=${currentLanguage != null ? currentLanguage.language : ''},data-docsme-template-id=${_templateId}">
     <script type="application/json" data-app-props="docsme">{"version":1,"appId":"docsme","data":{"scene":"document"}}</script>
-
     <div class="docsme-shell docsme-shell--reading">
       <aside class="docsme-sidebar docsme-sidebar--tree">
         <th:block th:replace="~{modules/docsme-app/content :: sidebarChrome}" />
         <th:block th:replace="~{modules/docsme-app/content :: sidebarHeader}" />
         <th:block th:replace="~{modules/docsme-app/content :: treeNav}" />
       </aside>
-
       <main class="docsme-main" data-reading-scroll>
         <th:block th:replace="~{modules/docsme-app/content :: docToolbar(hasToc=true)}" />
         <section class="docsme-content docsme-content--document">
@@ -139,15 +133,12 @@
             </header>
             <article class="docsme-article" id="content" data-toc-content th:utext="${docInfo.content.content}"></article>
           </div>
-
           <div th:if="${haloCommentEnabled}" id="comment" class="docsme-comment">
             <halo:comment group="doc.halo.run" kind="DocTree" th:attr="name=${docTree.metadata.name}" />
           </div>
-
           <th:block th:replace="~{modules/docsme-app/content :: linkNavigation}" />
         </section>
       </main>
-
       <aside class="docsme-toc" data-docsme-toc>
         <div class="docsme-toc__head">
           <span>
@@ -181,7 +172,6 @@
     </div>
   </div>
 </th:block>
-
 <th:block th:fragment="catalog">
   <th:block th:replace="~{modules/docsme-app/content :: pluginResources}" />
   <div class="docsme-app docsme-app--catalog"
@@ -190,14 +180,12 @@
        x-data="docsmeApp"
        th:attr="data-docsme-site-title=${site.title},data-docsme-chrome-title=${project != null and project.spec != null and !#strings.isEmpty(project.spec.displayName) ? project.spec.displayName : 'Docsme'},data-docsme-chrome-subtitle=${docTree != null and docTree.spec != null and !#strings.isEmpty(docTree.spec.title) ? docTree.spec.title : '目录'},data-docsme-search-enabled=${pluginFinder.available('PluginSearchWidget')},data-docsme-project=${project != null ? project.metadata.name : ''},data-docsme-version=${currentVersion != null ? currentVersion.metadata.name : ''},data-docsme-language=${currentLanguage != null ? currentLanguage.language : ''},data-docsme-template-id=${_templateId}">
     <script type="application/json" data-app-props="docsme">{"version":1,"appId":"docsme","data":{"scene":"catalog"}}</script>
-
     <div class="docsme-shell docsme-shell--catalog">
       <aside class="docsme-sidebar docsme-sidebar--tree">
         <th:block th:replace="~{modules/docsme-app/content :: sidebarChrome}" />
         <th:block th:replace="~{modules/docsme-app/content :: sidebarHeader}" />
         <th:block th:replace="~{modules/docsme-app/content :: treeNav}" />
       </aside>
-
       <main class="docsme-main">
         <th:block th:replace="~{modules/docsme-app/content :: docToolbar(hasToc=false)}" />
         <section class="docsme-content docsme-content--catalog">
@@ -207,10 +195,8 @@
             <p th:if="${docTree != null and docTree.spec != null and !#strings.isEmpty(docTree.spec.description)}"
                th:text="${docTree.spec.description}">目录描述</p>
           </div>
-
           <div class="docsme-catalog-grid" th:if="${sonNodes != null and !#lists.isEmpty(sonNodes)}">
-            <a class="docsme-catalog-card pjax-link"
-               data-pjax-app="docsme"
+            <a class="docsme-catalog-card"
                th:each="node : ${sonNodes}"
                th:href="${node.status.permalink}">
               <span class="docsme-catalog-card__icon"
@@ -226,20 +212,17 @@
               <span class="docsme-catalog-card__arrow icon-[lucide--chevron-right]" aria-hidden="true"></span>
             </a>
           </div>
-
           <div class="docsme-empty" th:unless="${sonNodes != null and !#lists.isEmpty(sonNodes)}">
             <span class="icon-[lucide--folder-open]" aria-hidden="true"></span>
             <h3>目录为空</h3>
             <p>当前目录下没有子文档。</p>
           </div>
-
           <th:block th:replace="~{modules/docsme-app/content :: linkNavigation}" />
         </section>
       </main>
     </div>
   </div>
 </th:block>
-
 <th:block th:fragment="sidebarChrome">
   <div class="docsme-window-dragbar"
        @pointerdown="$dispatch('theme-window-drag-start', { surface: $el.closest('[data-window-surface]'), sourceEvent: $event })">
@@ -249,17 +232,15 @@
     <span class="icon-[lucide--panel-left-close]" aria-hidden="true"></span>
   </button>
 </th:block>
-
 <span th:fragment="projectEmblem(item)" class="docsme-project-icon" aria-hidden="true">
   <span class="docsme-project-icon__fallback icon-[lucide--book-marked]"></span>
   <img th:if="${item != null and item.spec != null and !#strings.isEmpty(item.spec.icon)}"
        th:src="${item.spec.icon}" alt="" decoding="async" hidden
        x-init="$el.hidden = !$el.naturalWidth" @load="$el.hidden = false" @error="$el.hidden = true" />
 </span>
-
 <th:block th:fragment="sidebarHeader">
   <div class="docsme-sidebar-head docsme-sidebar-head--project">
-    <a class="docsme-back-link pjax-link" data-pjax-app="docsme" th:href="@{/docs}">
+    <a class="docsme-back-link" th:href="@{/docs}">
       <span class="icon-[lucide--chevron-left]" aria-hidden="true"></span>
       <span>文档资料库</span>
     </a>
@@ -267,7 +248,6 @@
     <h2 th:text="${project != null and project.spec != null and !#strings.isEmpty(project.spec.displayName) ? project.spec.displayName : 'Docsme'}">Docsme</h2>
     <p th:text="${project != null and project.spec != null and !#strings.isEmpty(project.spec.description) ? project.spec.description : '文档项目'}">文档项目</p>
   </div>
-
   <div class="docsme-switchers">
     <label class="docsme-switcher" th:if="${versions != null and #lists.size(versions) gt 1}">
       <span>版本</span>
@@ -292,15 +272,14 @@
     <p class="docsme-switch-status" data-docsme-switch-status role="status" hidden></p>
   </div>
 </th:block>
-
 <th:block th:fragment="docToolbar(hasToc)">
   <header class="docsme-toolbar docsme-toolbar--doc"
           @pointerdown="$dispatch('theme-window-drag-start', { surface: $el.closest('[data-window-surface]'), sourceEvent: $event })">
     <nav class="docsme-breadcrumb" aria-label="面包屑">
-      <a class="pjax-link" data-pjax-app="docsme" th:href="${project.status.permalink}">首页</a>
+      <a th:href="${project.status.permalink}">首页</a>
       <span class="icon-[lucide--chevron-right]" aria-hidden="true"></span>
       <th:block th:each="crumb : ${crumbs}" th:if="${docTree == null or crumb.metadata.name != docTree.metadata.name}">
-        <a class="pjax-link" data-pjax-app="docsme" th:href="${crumb.status.permalink}" th:text="${crumb.spec.title}">节点</a>
+        <a th:href="${crumb.status.permalink}" th:text="${crumb.spec.title}">节点</a>
         <span class="icon-[lucide--chevron-right]" aria-hidden="true"></span>
       </th:block>
       <strong aria-current="page" th:text="${docTree != null and docTree.spec != null and !#strings.isEmpty(docTree.spec.title) ? docTree.spec.title : '文档'}">文档</strong>
@@ -325,7 +304,6 @@
     </div>
   </header>
 </th:block>
-
 <th:block th:fragment="treeNav">
   <div class="docsme-tree-head">
     <span>文档目录</span>
@@ -340,7 +318,6 @@
     <th:block th:replace="~{modules/docsme-app/content :: treeItems(nodes=${docTrees})}" />
   </nav>
 </th:block>
-
 <th:block th:fragment="treeItems (nodes)">
   <th:block th:if="${nodes != null}">
     <th:block th:each="node : ${nodes}">
@@ -356,8 +333,7 @@
                   th:title="|折叠/展开 ${node.spec.title}|">
             <span class="docsme-tree-chevron icon-[lucide--chevron-right]" aria-hidden="true"></span>
           </button>
-          <a class="docsme-tree-link pjax-link"
-             data-pjax-app="docsme"
+          <a class="docsme-tree-link"
              th:href="${node.status.permalink}"
              th:attr="aria-current=${docTree != null and node.metadata.name == docTree.metadata.name ? 'page' : null}"
              th:classappend="${docTree != null and node.metadata.name == docTree.metadata.name ? 'is-active' : ''}">
@@ -369,8 +345,7 @@
           <th:block th:replace="~{modules/docsme-app/content :: treeItems(nodes=${node.children})}" />
         </div>
       </div>
-      <a class="docsme-tree-link docsme-tree-link--doc pjax-link"
-         data-pjax-app="docsme"
+      <a class="docsme-tree-link docsme-tree-link--doc"
          th:if="${node.spec.type == 'DOC'}"
          th:href="${node.status.permalink}"
          th:title="${node.spec.title}"
@@ -383,12 +358,10 @@
     </th:block>
   </th:block>
 </th:block>
-
 <th:block th:fragment="linkNavigation">
   <nav th:if="${linkNavigation}" class="docsme-doc-nav" aria-label="文档翻页">
     <a th:if="${linkNavigation.hasPrevious}"
-       class="docsme-doc-nav__item docsme-doc-nav__item--prev pjax-link"
-       data-pjax-app="docsme"
+       class="docsme-doc-nav__item docsme-doc-nav__item--prev"
        th:href="${linkNavigation.previous.link}">
       <span class="icon-[lucide--arrow-left]" aria-hidden="true"></span>
       <span>
@@ -397,8 +370,7 @@
       </span>
     </a>
     <a th:if="${linkNavigation.hasNext}"
-       class="docsme-doc-nav__item docsme-doc-nav__item--next pjax-link"
-       data-pjax-app="docsme"
+       class="docsme-doc-nav__item docsme-doc-nav__item--next"
        th:href="${linkNavigation.next.link}">
       <span>
         <em>下一篇</em>
@@ -408,7 +380,6 @@
     </a>
   </nav>
 </th:block>
-
 <!-- Docsme 1.10.0 plugin-scripts equivalent: preserve KaTeX CSS and scoped search
      metadata; the app lifecycle owns both runtimes after the window is measurable. -->
 <th:block th:fragment="pluginResources">

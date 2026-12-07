@@ -1,6 +1,6 @@
 <th:block th:fragment="content"
           th:with="
-            rawDescriptionFlag=${theme.config.shop?.display?.show_description},
+            rawDescriptionFlag=${theme.config.plugins?.shop?.display?.show_description != null ? theme.config.plugins.shop.display.show_description : theme.config.shop?.display?.show_description},
             showDescription=${rawDescriptionFlag == null or #strings.toLowerCase(#strings.toString(rawDescriptionFlag)) != 'false'},
             hasImages=${product.images != null and !#lists.isEmpty(product.images)},
             productKind=${#strings.toString(product.productType)},
@@ -17,7 +17,7 @@
       <th:block th:replace="~{modules/shop-app/chrome :: titlebar}"></th:block>
       <main class="shop-main" aria-labelledby="shop-product-title">
         <div class="shop-main-header">
-          <a href="/shop/products" class="shop-back-link pjax-link" data-shop-return><span aria-hidden="true">‹</span> 返回商店</a>
+          <a href="/shop/products" class="shop-back-link" data-shop-return><span aria-hidden="true">‹</span> 返回商店</a>
         </div>
         <div class="shop-product-layout">
           <div th:if="${isVirtual}" class="shop-product-identity" aria-label="商品身份图片">

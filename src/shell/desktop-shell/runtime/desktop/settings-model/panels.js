@@ -1,57 +1,55 @@
 import { SETTINGS_FIELDS, SETTINGS_PANES } from './schema.js';
 import { CATEGORY_ICON_OPTIONS } from './category-appearances.js';
-
 const CONTENT_FIELDS = { categories: 'categories', tags: 'tags', posts: 'posts', singlepages: 'single_pages' };
 const normalize = (value) => String(value || '').trim().toLocaleLowerCase('zh-CN');
 const selectionName = (value) => typeof value === 'string' ? value : value?.name ?? value?.metadata?.name ?? value?.value;
 const APP_LABELS = Object.freeze({ moments: '瞬间', douban: '豆瓣', links: '友链', steam: 'Steam', equipments: '装备', shop: '商店' });
 const APP_ALIASES = Object.freeze({ moments: '瞬间', douban: '豆瓣 书影音', links: '友链', steam: 'Steam', equipments: '装备', shop: '商店 商城' });
-
-// Resource requests live outside Alpine proxies; switching panes never owns config persistence.
 export function createSettingsPanelMethods(Alpine) {
   const requests = new Map();
   let paneGeneration = 0;
   return {
-    navItems: SETTINGS_PANES, paneHistory: [], paneScroll: {}, resources: {}, focusedSettingPath: '', layoutOpening: false,
-    activeApp: null,
+    navItems: SETTINGS_PANES, paneHistory: [], paneScroll: {}, resources: {}, focusedSettingPath: '', layoutOpening: false, activeApp: null,
     paneScrollKey(pane = this.activePane, app = this.activeApp) { return pane === 'apps' && app ? `apps:${app}` : pane; },
     paneLabel(pane = this.activePane) {
-      if (arguments.length === 0 && pane === 'apps' && this.activeApp) return APP_LABELS[this.activeApp];
+      if (arguments.length === 0 && pane === 'apps' && this.activeApp)
+        return APP_LABELS[this.activeApp];
       return SETTINGS_PANES.find((item) => item.id === pane)?.label || '设置';
-    },
-    paneDirtyCount(pane) { return this.dirtyPaths.filter((path) => SETTINGS_FIELDS.some((field) => field.path === path && field.pane === pane)).length; },
-    searchResults() {
+    }, paneDirtyCount(pane) { return this.dirtyPaths.filter((path) => SETTINGS_FIELDS.some((field) => field.path === path && field.pane === pane)).length; }, searchResults() {
       const words = normalize(this.query).split(/\s+/).filter(Boolean);
-      if (!words.length) return [];
+      if (!words.length)
+        return [];
       return SETTINGS_FIELDS.filter((field) => {
+        if (field.consoleOnly)
+          return false;
         const pane = SETTINGS_PANES.find((item) => item.id === field.pane);
         const text = field.app
           ? normalize(`${field.label} ${field.path} 应用 ${APP_ALIASES[field.app] || ''}`)
           : normalize(`${field.label} ${field.path} ${pane?.label} ${pane?.keywords?.join(' ')}`);
         return words.every((word) => text.includes(word));
       }).map((field) => ({ ...field, paneLabel: field.app ? APP_LABELS[field.app] : this.paneLabel(field.pane) }));
-    },
-    filteredNavItems() {
-      if (!normalize(this.query)) return this.navItems;
+    }, filteredNavItems() {
+      if (!normalize(this.query))
+        return this.navItems;
       const matching = new Set(this.searchResults().map((field) => field.pane));
       return this.navItems.filter((item) => matching.has(item.id));
     },
-    navItemVisible(item) { return this.filteredNavItems().some((visible) => visible.id === item.id); },
-    canGoBack() { return this.paneHistory.length > 0; },
-    backPane() {
-      if (!this.canGoBack()) return;
+    navItemVisible(item) { return this.filteredNavItems().some((visible) => visible.id === item.id); }, canGoBack() { return this.paneHistory.length > 0; }, backPane() {
+      if (!this.canGoBack())
+        return;
       const previous = this.paneHistory.at(-1);
       this.paneHistory = this.paneHistory.slice(0, -1);
-      if (typeof previous === 'string') this.switchPane(previous, false);
-      else this.navigatePane(previous.pane, previous.app, false);
+      if (typeof previous === 'string')
+        this.switchPane(previous, false);
+      else
+        this.navigatePane(previous.pane, previous.app, false);
+    }, openApp(id) {
+      if (!Object.hasOwn(APP_LABELS, id))
+        return; this.navigatePane('apps', id);
     },
-    openApp(id) {
-      if (!Object.hasOwn(APP_LABELS, id)) return;
-      this.navigatePane('apps', id);
-    },
-    switchPane(pane, recordHistory = true) { this.navigatePane(pane, null, recordHistory); },
-    navigatePane(pane, app = null, recordHistory = true) {
-      if (!SETTINGS_PANES.some((item) => item.id === pane)) return;
+    switchPane(pane, recordHistory = true) { this.navigatePane(pane, null, recordHistory); }, navigatePane(pane, app = null, recordHistory = true) {
+      if (!SETTINGS_PANES.some((item) => item.id === pane))
+        return;
       const content = document.querySelector('[data-theme-settings-content]');
       const nextApp = pane === 'apps' && Object.hasOwn(APP_LABELS, app) ? app : null;
       const changed = pane !== this.activePane || nextApp !== this.activeApp;
@@ -61,7 +59,8 @@ export function createSettingsPanelMethods(Alpine) {
           this.focusTimer = null;
         }
         this.paneScroll[this.paneScrollKey()] = content?.scrollTop || 0;
-        if (recordHistory) this.paneHistory = [...this.paneHistory, this.activeApp ? { pane: this.activePane, app: this.activeApp } : this.activePane].slice(-30);
+        if (recordHistory)
+          this.paneHistory = [...this.paneHistory, this.activeApp ? { pane: this.activePane, app: this.activeApp } : this.activePane].slice(-30);
         this.activePane = pane;
         this.activeApp = nextApp;
       }
@@ -70,32 +69,45 @@ export function createSettingsPanelMethods(Alpine) {
       const generation = ++paneGeneration;
       const afterRender = Alpine.nextTick || ((callback) => window.requestAnimationFrame(callback));
       afterRender(() => window.requestAnimationFrame(() => {
-        if (generation !== paneGeneration || this.activePane !== pane || this.activeApp !== nextApp) return;
-        if (changed) content?.scrollTo?.({ top: this.paneScroll[this.paneScrollKey()] || 0, left: 0, behavior: 'auto' });
+        if (generation !== paneGeneration || this.activePane !== pane || this.activeApp !== nextApp)
+          return;
+        if (changed)
+          content?.scrollTo?.({ top: this.paneScroll[this.paneScrollKey()] || 0, left: 0, behavior: 'auto' });
         this.syncRadioGroupTabStops();
-        if (restoreFocus) document.querySelector('[data-theme-settings-sidebar-toggle]')?.focus?.({ preventScroll: true });
+        if (restoreFocus)
+          document.querySelector('[data-theme-settings-sidebar-toggle]')?.focus?.({ preventScroll: true });
       }));
-      if ((pane === 'navigation' || pane === 'desktop-dock') && !this.resourceState('menus').loaded) void this.loadResources('menus');
-      if (nextApp === 'shop' && !this.resourceState('shopCategories').loaded) void this.loadResources('shopCategories');
+      if ((pane === 'navigation' || pane === 'desktop-dock') && !this.resourceState('menus').loaded)
+        void this.loadResources('menus');
+      if (nextApp === 'shop' && !this.resourceState('shopCategories').loaded)
+        void this.loadResources('shopCategories');
       if (pane === 'widgets') {
         Object.keys(CONTENT_FIELDS).forEach((kind) => {
-          if (!this.resourceState(kind).loaded) void this.loadResources(kind);
+          if (!this.resourceState(kind).loaded)
+            void this.loadResources(kind);
         });
       }
-    },
-    focusSetting(path) {
+    }, focusSetting(path) {
       const field = SETTINGS_FIELDS.find((item) => item.path === path);
-      if (!field) return;
+      if (!field)
+        return;
       this.query = '';
       this.focusedSettingPath = path;
-      if (field.app) this.navigatePane('apps', field.app);
-      else this.switchPane(field.pane);
+      if (field.app)
+        this.navigatePane('apps', field.app);
+      else
+        this.switchPane(field.pane);
       const focusAfterRender = Alpine.nextTick || ((callback) => window.requestAnimationFrame(callback));
       focusAfterRender(() => window.requestAnimationFrame(() => window.requestAnimationFrame(() => {
-        if (this.activePane !== field.pane || (field.app && this.activeApp !== field.app)) return;
+        if (this.activePane !== field.pane || (field.app && this.activeApp !== field.app))
+          return;
         const row = document.querySelector(`[data-theme-settings-window] [data-setting-path="${path}"]`);
         let parent = row;
-        while (parent) { if (parent.tagName === 'DETAILS') parent.open = true; parent = parent.parentElement; }
+        while (parent) {
+          if (parent.tagName === 'DETAILS')
+            parent.open = true;
+          parent = parent.parentElement;
+        }
         document.querySelectorAll('.theme-settings-pane .is-search-match').forEach((item) => item.classList.remove('is-search-match'));
         row?.classList.add('is-search-match');
         row?.scrollIntoView({ block: 'center', behavior: 'auto' });
@@ -104,26 +116,25 @@ export function createSettingsPanelMethods(Alpine) {
       })));
     },
     appAvailable(id) { return document.querySelector('[data-theme-settings-protocol]')?.dataset?.[`app${id[0].toUpperCase()}${id.slice(1)}`] === 'true'; },
-    resourceState(kind) { return this.resources[kind] || { items: [], busy: false, error: '', loaded: false, hasNext: false, page: 0, query: '' }; },
-    searchResources(kind, query) {
+    resourceState(kind) { return this.resources[kind] || { items: [], busy: false, error: '', loaded: false, hasNext: false, page: 0, query: '' }; }, searchResources(kind, query) {
       this.resources = { ...this.resources, [kind]: { ...this.resourceState(kind), query: String(query || '') } };
-    },
-    resourceOptions(kind, filter = true) {
+    }, resourceOptions(kind, filter = true) {
       const state = this.resourceState(kind);
       const items = [...state.items];
       const selected = kind === 'menus'
         ? [this.value('navigation.header.menu_name'), this.value('navigation.dock.menu_name')]
         : kind === 'shopCategories' ? [...this.value('shop.navigation.sidebar_categories', []), ...this.value('shop.navigation.category_appearances', []).map((item) => item.category_id)]
-        : kind === 'shopProducts' ? SETTINGS_FIELDS.filter((field) => field.source === kind).flatMap((field) => this.value(field.path, field.default))
-        : this.value(`desktop.icons.${CONTENT_FIELDS[kind]}`, []);
+          : kind === 'shopProducts' ? SETTINGS_FIELDS.filter((field) => field.source === kind).flatMap((field) => this.value(field.path, field.default))
+            : this.value(`desktop.icons.${CONTENT_FIELDS[kind]}`, []);
       for (const name of selected.map(selectionName)) {
-        if (name && !items.some((item) => item.name === name)) items.push({ name, label: `${name}（未加载或已不可用）`, disabled: true });
+        if (name && !items.some((item) => item.name === name))
+          items.push({ name, label: `${name}（未加载或已不可用）`, disabled: true });
       }
       const query = filter ? normalize(state.query) : '';
       return items.filter((item) => !query || normalize(`${item.name} ${item.label}`).includes(query));
-    },
-    async loadResources(kind, more = false) {
-      if (this.resourceState(kind).busy) return;
+    }, async loadResources(kind, more = false) {
+      if (this.resourceState(kind).busy)
+        return;
       requests.get(kind)?.abort();
       const controller = new AbortController();
       requests.set(kind, controller);
@@ -131,91 +142,91 @@ export function createSettingsPanelMethods(Alpine) {
       this.resources = { ...this.resources, [kind]: { ...previous, busy: true, error: '' } };
       try {
         const { listSettingResources } = await import('./resource-client.js');
-        if (requests.get(kind) !== controller || controller.signal.aborted) return;
+        if (requests.get(kind) !== controller || controller.signal.aborted)
+          return;
         const result = await listSettingResources(kind, { page: more ? previous.page + 1 : 1, signal: controller.signal });
-        if (requests.get(kind) !== controller || controller.signal.aborted) return;
+        if (requests.get(kind) !== controller || controller.signal.aborted)
+          return;
         const merged = new Map((more ? previous.items : []).map((item) => [item.name, item]));
         result.items.forEach((item) => merged.set(item.name, item));
         this.resources = { ...this.resources, [kind]: { ...this.resourceState(kind), ...result, items: [...merged.values()], loaded: true, error: '', busy: false } };
-      } catch (error) {
-        if (requests.get(kind) === controller && !controller.signal.aborted) this.resources = { ...this.resources, [kind]: { ...this.resourceState(kind), busy: false, error: error.message || '资源加载失败，请重试。' } };
       }
-    },
-    cancelResourceRequests() {
-      requests.forEach((request) => request.abort());
-      requests.clear();
-      this.resources = {};
-    },
-    resourceSelected(path, name) { return (this.value(path, []) || []).some((item) => selectionName(item) === name); },
-    selectResource(path, name) {
+      catch (error) {
+        if (requests.get(kind) === controller && !controller.signal.aborted)
+          this.resources = { ...this.resources, [kind]: { ...this.resourceState(kind), busy: false, error: error.message || '资源加载失败，请重试。' } };
+      }
+    }, cancelResourceRequests() { requests.forEach((request) => request.abort()); requests.clear(); this.resources = {}; },
+    resourceSelected(path, name) { return (this.value(path, []) || []).some((item) => selectionName(item) === name); }, selectResource(path, name) {
       const field = SETTINGS_FIELDS.find((item) => item.path === path && item.type === 'text' && item.source);
-      if (!field || typeof name !== 'string') return;
+      if (!field || typeof name !== 'string')
+        return;
       const resource = this.resourceState(field.source).items.find((item) => item.name === name);
-      if (name && (!resource || resource.disabled)) return;
+      if (name && (!resource || resource.disabled))
+        return;
       this.update(path, name);
-    },
-    toggleResource(path, name) {
+    }, toggleResource(path, name) {
       const field = SETTINGS_FIELDS.find((item) => item.path === path && item.type === 'content-list');
-      if (!field) return;
+      if (!field)
+        return;
       const current = this.value(path, []);
       const resource = this.resourceState(field.source).items.find((item) => item.name === name);
       const selected = current.some((item) => selectionName(item) === name);
-      if (!selected && (!resource || resource.disabled)) return;
-      if (!selected && field.maxCount && current.length >= field.maxCount) return;
+      if (!selected && (!resource || resource.disabled))
+        return;
+      if (!selected && field.maxCount && current.length >= field.maxCount)
+        return;
       this.update(path, selected ? current.filter((value) => selectionName(value) !== name) : [...current, name]);
-    },
-    moveResource(path, name, direction) {
+    }, moveResource(path, name, direction) {
       const field = SETTINGS_FIELDS.find((item) => item.path === path && item.type === 'content-list');
-      if (!field || ![-1, 1].includes(direction)) return;
+      if (!field || ![-1, 1].includes(direction))
+        return;
       const current = [...this.value(path, [])];
       const index = current.findIndex((item) => selectionName(item) === name);
       const next = index + direction;
-      if (index < 0 || next < 0 || next >= current.length) return;
+      if (index < 0 || next < 0 || next >= current.length)
+        return;
       [current[index], current[next]] = [current[next], current[index]];
       this.update(path, current);
-    },
-    customIconNameLocked(index) {
+    }, customIconNameLocked(index) {
       const name = this.value('desktop.icons.custom_icons', [])[index]?.name;
       return (this.baseline.desktop.icons.custom_icons || []).some((item) => item.name === name);
-    },
-    addCustomIcon() {
+    }, addCustomIcon() {
       const items = this.value('desktop.icons.custom_icons', []);
       let number = 1;
-      while (items.some((item) => item.name === `新图标 ${number}`)) number++;
+      while (items.some((item) => item.name === `新图标 ${number}`))
+        number++;
       this.update('desktop.icons.custom_icons', [...items, { name: `新图标 ${number}`, href: '/', type: 'folder', external: false }]);
-    },
-    updateCustomIcon(index, field, value) {
+    }, updateCustomIcon(index, field, value) {
       const items = this.value('desktop.icons.custom_icons', []);
-      if (!items[index] || !['name', 'href', 'type', 'external'].includes(field)) return;
-      if (field === 'name' && this.customIconNameLocked(index)) return;
+      if (!items[index] || !['name', 'href', 'type', 'external'].includes(field))
+        return;
+      if (field === 'name' && this.customIconNameLocked(index))
+        return;
       if (field === 'name' && (!String(value).trim() || items.some((item, i) => i !== index && item.name === value))) {
         this.validationErrors = { ...this.validationErrors, 'desktop.icons.custom_icons': '图标名称不能为空或重复，请使用独立名称。' };
         return;
       }
       this.update('desktop.icons.custom_icons', items.map((item, i) => i === index ? { ...item, [field]: value } : item));
     },
-    removeCustomIcon(index) { this.update('desktop.icons.custom_icons', this.value('desktop.icons.custom_icons', []).filter((_item, i) => i !== index)); },
-    categoryIconOptions: CATEGORY_ICON_OPTIONS,
-    addCategoryAppearance() {
-      const path = 'shop.navigation.category_appearances';
-      this.update(path, [...this.value(path, []), { category_id: '', icon: 'folder', color: '' }]);
-    },
+    removeCustomIcon(index) { this.update('desktop.icons.custom_icons', this.value('desktop.icons.custom_icons', []).filter((_item, i) => i !== index)); }, categoryIconOptions: CATEGORY_ICON_OPTIONS,
+    addCategoryAppearance() { const path = 'shop.navigation.category_appearances'; this.update(path, [...this.value(path, []), { category_id: '', icon: 'folder', color: '' }]); },
     updateCategoryAppearance(index, field, value) {
       const path = 'shop.navigation.category_appearances';
       const items = this.value(path, []);
-      if (!items[index] || !['category_id', 'icon', 'color'].includes(field)) return;
+      if (!items[index] || !['category_id', 'icon', 'color'].includes(field))
+        return;
       if (field === 'category_id' && value) {
         const resource = this.resourceState('shopCategories').items.find((item) => item.name === value);
-        if (!resource || resource.disabled || items.some((item, i) => i !== index && item.category_id === value)) return;
+        if (!resource || resource.disabled || items.some((item, i) => i !== index && item.category_id === value))
+          return;
       }
       this.update(path, items.map((item, i) => i === index ? { ...item, [field]: value } : item));
-    },
-    removeCategoryAppearance(index) {
+    }, removeCategoryAppearance(index) {
       const path = 'shop.navigation.category_appearances';
       this.update(path, this.value(path, []).filter((_item, i) => i !== index));
-    },
-    async openLayoutEditor() {
-      if (this.layoutOpening) return false;
+    }, async openLayoutEditor() {
+      if (this.layoutOpening)
+        return false;
       if (this.desktopLayoutReloadRequired) {
         this.statusTone = 'warning';
         this.statusMessage = '桌面图标已保存，请先刷新页面，再编辑新布局。';
@@ -229,24 +240,37 @@ export function createSettingsPanelMethods(Alpine) {
       const surface = document.querySelector('.desktop-surface');
       const desktop = surface ? Alpine.$data(surface) : null;
       if (!desktop?.openWidgetEditorFromDesktopMenu) {
-        this.statusTone = 'error'; this.statusMessage = '桌面布局编辑器尚未就绪，请稍后重试。'; return false;
+        this.statusTone = 'error';
+        this.statusMessage = '桌面布局编辑器尚未就绪，请稍后重试。';
+        return false;
       }
       if (desktop.hasUnsavedDesktopChanges?.()) {
-        this.statusTone = 'warning'; this.statusMessage = '桌面已有未保存布局，请先在桌面编辑器中处理。'; return false;
+        this.statusTone = 'warning';
+        this.statusMessage = '桌面已有未保存布局，请先在桌面编辑器中处理。';
+        return false;
       }
       this.layoutOpening = true;
       try {
         await desktop.openWidgetEditorFromDesktopMenu();
         if (this.hasDirtyChanges() || this.saving) {
-          if (desktop.isEditing) await desktop.exitEditMode?.({ force: true });
-          this.statusTone = 'warning'; this.statusMessage = '设置已发生变化，草稿已保留。请先处理修改，再打开布局编辑器。';
+          if (desktop.isEditing)
+            await desktop.exitEditMode?.({ force: true });
+          this.statusTone = 'warning';
+          this.statusMessage = '设置已发生变化，草稿已保留。请先处理修改，再打开布局编辑器。';
           return false;
         }
-        if (desktop.isEditing) { this.close(true); return true; }
-        this.statusTone = 'warning'; this.statusMessage = '当前账号或站点设置未允许编辑默认布局。';
-      } catch (_error) {
-        this.statusTone = 'error'; this.statusMessage = '桌面编辑器加载失败，请重试。';
-      } finally {
+        if (desktop.isEditing) {
+          this.close(true);
+          return true;
+        }
+        this.statusTone = 'warning';
+        this.statusMessage = '当前账号或站点设置未允许编辑默认布局。';
+      }
+      catch (_error) {
+        this.statusTone = 'error';
+        this.statusMessage = '桌面编辑器加载失败，请重试。';
+      }
+      finally {
         this.layoutOpening = false;
       }
       return false;

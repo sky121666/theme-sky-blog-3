@@ -1,0 +1,89 @@
+.sky-settings-errors {
+  margin-block: 8px 16px;
+  max-width: 36rem;
+  padding: 10px 14px;
+  border: 1px solid #f1d28b;
+  border-radius: 8px;
+  background: #fff9eb;
+  color: #652b00;
+  font-size: 13px;
+}
+
+.sky-settings-errors-heading {
+  margin: 0;
+  font-weight: 600;
+}
+
+.sky-settings-errors ul {
+  margin: 6px 0 0;
+  padding-left: 16px;
+}
+
+.sky-settings-errors li + li {
+  margin-top: 4px;
+}
+
+.sky-settings-errors button {
+  min-height: 26px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.sky-settings-errors-notice {
+  margin: 6px 0 0;
+  font-weight: 500;
+}
+
+:is( .sky-settings-errors button, [data-sky-settings-array-edit], [data-sky-settings-array-add], [data-sky-settings-array-remove], [data-sky-settings-choices] [data-sky-settings-order-item] ):focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.sky-settings-card-swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-left: 6px;
+  border-radius: 9999px;
+  border: 1px solid rgb(15 23 42 / 0.18);
+  vertical-align: middle;
+}
+
+[data-sky-settings-array-edit] {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+[data-sky-settings-array-edit] > span:not(:first-child):not(.sky-settings-card-swatch) {
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 12px;
+}
+
+.sky-settings-order-help {
+  margin-block-start: 6px;
+  color: #4b5563;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+:is([data-sky-settings-choices], [data-sky-settings-array]):not(:has([data-sky-settings-order-item]:focus-visible)) > .sky-settings-order-help {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

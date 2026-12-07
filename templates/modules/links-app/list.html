@@ -15,13 +15,13 @@
             feedGroupsData=${feedGroups},
             feedPublicSources=${feedGroupsData != null and !#lists.isEmpty(feedGroupsData)},
             feedPageData=${feedPublicSources ? initialFeedPage : null},
-            allLinksTitle=${!#strings.isEmpty(theme.config.links?.profile?.display_name) ? theme.config.links.profile.display_name : (!#strings.isEmpty(linksTitle) ? linksTitle : '全部友链')}">
+            linksConf=${theme.config.plugins?.links != null ? theme.config.plugins.links : theme.config.links},
+            allLinksTitle=${!#strings.isEmpty(linksConf?.profile?.display_name) ? linksConf.profile.display_name : (!#strings.isEmpty(linksTitle) ? linksTitle : '全部友链')}">
   <div class="links-app" data-app-root="links">
     <h1 class="sr-only"
         th:text="${currentView == 'friends' ? '朋友圈' : (currentView == 'apply' ? '添加友链' : (currentView == 'board' ? '留言板' : allLinksTitle))}">友链</h1>
     <script type="application/json"
       data-app-props="links">{"version":3,"appId":"links","data":{"scene":"wechat-list-detail"}}</script>
-
     <div class="links-app-shell" x-data="linksExplorer" x-cloak
       :class="{ 'is-expanded': detailOpen(), 'is-mobile-detail': mobileDetailOpen }"
       :data-view="activeView"
@@ -39,18 +39,15 @@
                data-feed-has-next=${feedPageData != null and feedPageData.hasNext},
                data-feed-next-published-at=${feedPageData != null ? feedPageData.nextBeforePublishedAt : ''},
                data-feed-next-id=${feedPageData != null ? feedPageData.nextBeforeId : ''}">
-
       <aside class="links-rail" aria-label="链接应用功能">
         <div class="links-rail-drag"
           @pointerdown="$dispatch('theme-window-drag-start', { surface: $el.closest('[data-window-surface]'), sourceEvent: $event })">
           <th:block th:replace="~{modules/shell/window-controls :: trafficLights(maximizable=false)}"></th:block>
         </div>
-
         <div class="links-rail-avatar" aria-hidden="true">
           <img th:if="${!#strings.isEmpty(site.logo)}" th:src="${site.logo}" alt="" />
           <span th:if="${#strings.isEmpty(site.logo)}" class="icon-[lucide--link-2]"></span>
         </div>
-
         <nav class="links-rail-nav" aria-label="主要视图">
           <button type="button" class="links-rail-button"
             :class="{ 'is-active': activeView === 'links' }"
@@ -83,9 +80,7 @@
             <span class="links-rail-label">留言</span>
           </button>
         </nav>
-
       </aside>
-
       <section class="links-list-pane" aria-label="链接与动态列表">
         <header class="links-list-header">
           <div class="links-search-wrap">
@@ -101,7 +96,6 @@
             <span class="icon-[lucide--plus]" aria-hidden="true"></span>
           </button>
         </header>
-
         <div class="links-list-toolbar" x-show="activeView !== 'friends'">
           <strong x-text="allLinksTitle">全部友链</strong>
           <label class="links-group-filter">
@@ -118,12 +112,10 @@
             </select>
           </label>
         </div>
-
         <div class="links-list-toolbar" x-show="activeView === 'friends'">
           <strong>朋友圈</strong>
           <span x-text="feedSources.length + ' 个来源'">0 个来源</span>
         </div>
-
         <div class="links-list-scroll">
           <div class="links-chat-list" x-show="activeView !== 'friends'">
             <th:block th:each="group : ${groupsData}"
@@ -161,7 +153,6 @@
                 </span>
               </button>
             </th:block>
-
             <section class="links-list-empty" th:if="${groupsData == null or #lists.isEmpty(groupsData)}">
               <span class="icon-[lucide--link-2-off]" aria-hidden="true"></span>
               <strong>还没有友情链接</strong>
@@ -174,7 +165,6 @@
               <button type="button" class="links-secondary-action" x-show="searchQuery" @click="clearSearch()">清空搜索</button>
             </section>
           </div>
-
           <div class="links-chat-list" x-show="activeView === 'friends'">
             <span class="links-list-section">动态</span>
             <button type="button" class="links-chat-row links-feed-all-row"
@@ -191,7 +181,6 @@
                 <span class="links-row-preview">按时间查看所有公开 RSS 更新</span>
               </span>
             </button>
-
             <button type="button" class="links-chat-row links-feed-unread-row" x-show="canReadFeed"
               :class="{ 'is-active': feedScope === 'unread' && !feedGroupName && !feedLinkName }"
               @click="showUnreadFeed()">
@@ -206,7 +195,6 @@
                 <span class="links-row-preview">查看尚未打开的 RSS 更新</span>
               </span>
             </button>
-
             <button type="button" class="links-chat-row links-feed-favorite-row" x-show="canReadFeed"
               :class="{ 'is-active': feedScope === 'favorite' && !feedGroupName && !feedLinkName }"
               @click="showSavedFeed('favorite')">
@@ -222,7 +210,6 @@
                 <span class="links-row-preview">收藏的 RSS 动态</span>
               </span>
             </button>
-
             <button type="button" class="links-chat-row links-feed-later-row" x-show="canReadFeed"
               :class="{ 'is-active': feedScope === 'later' && !feedGroupName && !feedLinkName }"
               @click="showSavedFeed('later')">
@@ -238,7 +225,6 @@
                 <span class="links-row-preview">准备稍后继续阅读的动态</span>
               </span>
             </button>
-
             <th:block th:each="feedGroup : ${feedGroupsData}"
               th:with="feedGroupLabel=${!#strings.isEmpty(feedGroup.spec.displayName) ? feedGroup.spec.displayName : (feedGroup.metadata.name == 'ungrouped' ? '未分组' : feedGroup.metadata.name)}">
               <span class="links-list-section" data-feed-group
@@ -268,23 +254,19 @@
                 </span>
               </button>
             </th:block>
-
             <section class="links-list-empty" x-show="searchQuery && feedSources.length > 0 && visibleFeedSourceCount() === 0" aria-live="polite">
               <span class="icon-[lucide--search-x]" aria-hidden="true"></span>
               <strong>没有匹配的来源</strong>
               <button type="button" class="links-secondary-action" @click="clearSearch()">清空搜索</button>
             </section>
-
             <section class="links-list-empty" th:if="${feedGroupsData == null or #lists.isEmpty(feedGroupsData)}">
               <span class="icon-[lucide--rss]" aria-hidden="true"></span>
               <strong>还没有公开的 RSS 来源</strong>
               <p>在 PluginLinks 中开启 RSS 与公开动态后会显示在这里。</p>
             </section>
           </div>
-
         </div>
       </section>
-
       <section class="links-detail-pane"
         :inert="!detailOpen()"
         :aria-hidden="(!detailOpen()).toString()">
@@ -318,7 +300,6 @@
             <span class="icon-[lucide--panel-right-close]" aria-hidden="true"></span>
           </button>
         </header>
-
         <div class="links-detail-scroll">
           <div id="view-links" class="links-link-detail" x-show="activeView === 'links' && selectedLink">
             <div class="links-profile-card">
@@ -343,7 +324,6 @@
               <span class="icon-[lucide--arrow-up-right]" aria-hidden="true"></span>
             </a>
           </div>
-
           <div id="view-friends" class="links-feed-view"
             :class="{ 'is-source-context': !selectedFeedItem && feedLinkName && activeFeedSource() }"
             x-show="activeView === 'friends' && detailOpen()">
@@ -397,7 +377,6 @@
                 </a>
               </div>
             </article>
-
             <div class="links-feed-list" data-feed-list x-show="!selectedFeedItem"
               :aria-busy="feedLoading.toString()"
               :class="{ 'is-updating': feedLoading && feedReplacing }">
@@ -444,10 +423,8 @@
                 </div>
               </article>
             </div>
-
             <div class="links-feed-action-message" x-show="feedActionMessage" role="status"
               aria-live="polite" x-text="feedActionMessage"></div>
-
             <section class="links-detail-empty" x-show="!selectedFeedItem && (feedStatus !== 'ready' || feedItemCount === 0)"
               :data-state="feedStatus" aria-live="polite">
               <span :class="feedStatusIcon()" aria-hidden="true"></span>
@@ -456,7 +433,6 @@
               <button type="button" class="links-secondary-action"
                 x-show="feedStatus === 'error'" @click="refreshFeed()">重试</button>
             </section>
-
             <div class="links-feed-pagination" x-show="!selectedFeedItem && (feedHasNext || feedLoading) && !(feedLoading && feedReplacing && feedItemCount === 0)"
               x-intersect.margin.240px="loadNextFeed({ automatic: true })">
               <button type="button" class="links-secondary-action links-feed-more"
@@ -466,7 +442,6 @@
               </button>
             </div>
           </div>
-
           <section id="view-apply" class="links-submit-panel" x-data="linkSubmitForm"
             x-show="activeView === 'apply'" aria-labelledby="links-apply-title"
             th:attr="data-link-application-enabled=${linkApplicationEnabled == true}">
@@ -477,7 +452,6 @@
                 <p th:text="${linkApplicationEnabled == true ? '访客可提交官方审核申请；管理员仍可直接添加链接。' : '访客仅生成留言草稿，不会提交审核；管理员仍可直接添加链接。'}">访客仅生成留言草稿，不会提交审核；管理员仍可直接添加链接。</p>
               </div>
             </div>
-
             <div class="links-submit-mode" :data-state="capabilityStatus">
               <span class="links-submit-mode-icon" :class="capabilityIcon()" aria-hidden="true"></span>
               <div>
@@ -485,7 +459,6 @@
                 <p x-text="capabilityDescription()">只在登录后检查官方后台权限。</p>
               </div>
             </div>
-
             <form class="links-extract-form" @submit.prevent="autofillFromUrl">
               <label for="links-apply-site-url">网站地址</label>
               <div class="links-extract-row">
@@ -499,7 +472,6 @@
               </div>
               <p th:text="${linkApplicationEnabled == true ? '识别失败时可以手动填写；正式申请会进入管理员审核队列。' : '识别失败时可以手动填写；访客仅生成留言草稿，不会提交审核。'}">识别失败时可以手动填写；访客仅生成留言草稿，不会提交审核。</p>
             </form>
-
             <div class="links-preview" x-show="previewVisible">
               <span class="links-preview-logo">
                 <template x-if="detail.logo"><img :src="detail.logo" alt="" /></template>
@@ -511,7 +483,6 @@
                 <span class="links-preview-platform" x-show="detail.platform" x-text="detail.platform"></span>
               </div>
             </div>
-
             <div class="links-submit-fields">
               <label><span>申请类型</span>
                 <select class="links-input" x-model="form.type" @change="onTypeChange()">
@@ -552,7 +523,6 @@
                   placeholder="name@example.com" />
               </label>
             </div>
-
             <div class="links-application-captcha" x-show="isApplicationMode()">
               <div class="links-application-captcha-image">
                 <img x-bind:src="captchaImage || null" alt="友链申请验证码" width="160" height="48" x-show="captchaImage" />
@@ -566,7 +536,6 @@
               </label>
               <small>验证码五分钟有效；提交失败后会自动刷新。</small>
             </div>
-
             <textarea id="markdownOutput" class="links-markdown-output" x-show="isMessageMode()" readonly
               :value="buildMarkdown(form.url)" placeholder="申请草稿会显示在这里"></textarea>
             <div class="links-submit-result" x-show="result.show"
@@ -588,7 +557,6 @@
               </button>
             </div>
           </section>
-
           <div id="view-board" class="links-board-view" x-show="activeView === 'board'">
             <section class="links-board-compose">
               <span class="links-panel-intro-icon icon-[lucide--message-circle]" aria-hidden="true"></span>

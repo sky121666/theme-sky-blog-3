@@ -1,0 +1,17 @@
+diff --git a/index.js b/index.js
+--- a/index.js
++++ b/index.js
+@@ -5 +5 @@ import path from "path";
+-import archiver from "archiver";
++import { ZipArchive } from "archiver";
+@@ -14,2 +14,7 @@ const packageJson = JSON.parse(fs.readFileSync(new URL("./package.json", import.
+ const ignorePatterns = [
++  "templates/assets/images/shop-demo/**",
++  "docs/**",
++  "scripts/**",
++  "src/**",
++  "ui-plugin/vite.config.ts",
+   "dist/**",
+@@ -81 +86 @@ async function main() {
+-    const archive = archiver("zip", {
++    const archive = new ZipArchive({

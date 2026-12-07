@@ -19,7 +19,6 @@
             <circle class="icon-badge-ring" cx="40.4" cy="41.6" r="3.6"/>
             <path class="icon-badge-handle" d="M43.2 44.4 46.6 47.8"/>
           </svg>
-
           <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" th:if="${variant == 'client'}">
             <rect class="icon-tile" x="8" y="8" width="48" height="48" rx="14"/>
             <rect class="icon-window" x="18" y="18.5" width="28" height="22" rx="4.4"/>
@@ -32,7 +31,6 @@
             <path class="icon-badge-lock-body" d="M39.6 41.1h8a1.6 1.6 0 0 1 1.6 1.6v4.5a1.6 1.6 0 0 1-1.6 1.6h-8a1.6 1.6 0 0 1-1.6-1.6v-4.5a1.6 1.6 0 0 1 1.6-1.6Z"/>
             <path class="icon-badge-lock-shackle" d="M41.2 41v-1.4a2.4 2.4 0 0 1 4.8 0V41"/>
           </svg>
-
           <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" th:if="${variant == 'server'}">
             <rect class="icon-tile" x="8" y="8" width="48" height="48" rx="14"/>
             <rect class="icon-window" x="18" y="18.5" width="28" height="22" rx="4.4"/>
@@ -45,7 +43,6 @@
             <path class="icon-badge-alert-mark" d="M43.6 38.8v4.8"/>
             <circle class="icon-badge-alert-dot" cx="43.6" cy="46.1" r="1.15"/>
           </svg>
-
           <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" th:if="${variant == 'generic'}">
             <rect class="icon-tile" x="8" y="8" width="48" height="48" rx="14"/>
             <rect class="icon-window" x="18" y="18.5" width="28" height="22" rx="4.4"/>
@@ -59,7 +56,6 @@
             <circle class="icon-badge-info-dot" cx="43.6" cy="46.4" r="1.12"/>
           </svg>
         </div>
-
         <div class="error-modal-copy">
           <h1 id="error-dialog-title" class="error-modal-title" th:text="${titleText}">页面暂时不可用</h1>
           <p class="error-modal-text" th:text="${bodyText}">当前请求没有成功完成。</p>
@@ -70,15 +66,14 @@
           </p>
         </div>
       </div>
-
       <div class="error-modal-actions">
         <a
           href="/"
-          class="error-modal-action error-modal-action--secondary pjax-link"
+          class="error-modal-action error-modal-action--secondary"
           onclick="if (window.history.length > 1) { event.preventDefault(); window.history.back(); }"
         >返回</a>
         <a href="/"
-           class="error-modal-action pjax-link"
+           class="error-modal-action"
            th:classappend="${variant == 'server'} ? ' error-modal-action--secondary' : ' error-modal-action--primary'">返回首页</a>
         <button th:if="${variant == 'server'}"
                 type="button"

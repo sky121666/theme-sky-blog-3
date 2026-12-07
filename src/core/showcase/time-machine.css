@@ -1,0 +1,4 @@
+[data-time-machine-active='true'] [data-time-machine-layer] {
+  transition: transform 340ms var(--ease-out-strong), opacity 260ms var(--ease-out);
+  transform-origin: center top;
+}

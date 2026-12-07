@@ -1,28 +1,21 @@
-/* ---------- MacOS Safari 窗口框架 ---------- */
-
 .macos-window {
-  background: transparent;
+  background: var(--content-body-bg);
   box-shadow: var(--content-window-shadow), var(--content-window-highlight);
-  backdrop-filter: blur(40px) saturate(170%);
-  -webkit-backdrop-filter: blur(40px) saturate(170%);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   border: 0.5px solid var(--content-chrome-border);
   overflow: hidden;
+  container: windowframe / inline-size;
 }
 
-/* Safari 顶栏 — 实色背景 */
 .window-titlebar {
   background: var(--content-chrome-bg) !important;
   border-bottom-color: var(--content-chrome-border) !important;
   color: var(--content-chrome-text);
   box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.18);
-  transition:
-    background-color 0.18s ease,
-    border-color 0.18s ease,
-    color 0.18s ease,
-    box-shadow 0.18s ease;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
 }
 
-/* Safari 内容区 — 实色背景 */
 .window-body {
   --window-scrollbar-thumb: color-mix(in srgb, var(--content-chrome-muted) 44%, transparent);
   --window-scrollbar-thumb-hover: color-mix(in srgb, var(--content-chrome-text) 34%, transparent);
@@ -31,8 +24,7 @@
   background: var(--content-body-bg);
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-y: contain;
-  container-type: inline-size;
-  container-name: windowframe;
+  container: windowframe / inline-size;
   scrollbar-gutter: auto;
   scrollbar-width: thin;
   scrollbar-color: transparent transparent;
@@ -133,9 +125,7 @@
   background: var(--floating-scrollbar-thumb, var(--window-scrollbar-thumb, rgba(128, 128, 128, 0.42)));
   pointer-events: auto;
   cursor: grab;
-  box-shadow:
-    inset 0 0 0 0.5px rgba(255, 255, 255, 0.14),
-    0 1px 4px rgba(15, 23, 42, 0.18);
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.14), 0 1px 4px rgba(15, 23, 42, 0.18);
   transition: background-color 0.18s ease, opacity 0.18s ease, box-shadow 0.18s ease;
 }
 
@@ -150,9 +140,7 @@
 
 :root.platform-windows .floating-scrollbar-host > .window-scrollbar-overlay > .window-scrollbar-thumb:active {
   cursor: grabbing;
-  box-shadow:
-    inset 0 0 0 0.5px rgba(255, 255, 255, 0.18),
-    0 2px 6px rgba(15, 23, 42, 0.22);
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.18), 0 2px 6px rgba(15, 23, 42, 0.22);
 }
 
 :root.platform-windows .floating-scrollbar-host:is(:hover, :active, :focus-within, [data-scrollbar-active="true"]) > .window-scrollbar-overlay > .window-scrollbar-thumb:hover {
@@ -164,15 +152,10 @@
     overscroll-behavior-y: auto;
     padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 88px);
   }
-
-  /* Neutralize Tailwind md: classes that fire at min-width:768px
-     while our JS runtime is already in mobile mode (> 768) */
   .window-titlebar .window-nav-btn[title="前往下一页"] {
     display: none !important;
   }
-
-  .window-titlebar-leading,
-  .window-titlebar-trailing {
+  .window-titlebar-leading, .window-titlebar-trailing {
     width: auto;
   }
 }
@@ -183,7 +166,6 @@
   letter-spacing: -0.08px;
 }
 
-/* ---------- 窗口缩放手柄 ---------- */
 .window-resize-handle {
   display: none;
   position: absolute;
@@ -195,8 +177,7 @@
   display: block;
 }
 
-.window-resize-handle--n,
-.window-resize-handle--s {
+.window-resize-handle--n, .window-resize-handle--s {
   left: 14px;
   right: 14px;
   height: 8px;
@@ -211,8 +192,7 @@
   bottom: 0;
 }
 
-.window-resize-handle--e,
-.window-resize-handle--w {
+.window-resize-handle--e, .window-resize-handle--w {
   top: 14px;
   bottom: 14px;
   width: 8px;
@@ -227,10 +207,7 @@
   left: 0;
 }
 
-.window-resize-handle--ne,
-.window-resize-handle--nw,
-.window-resize-handle--se,
-.window-resize-handle--sw {
+.window-resize-handle--ne, .window-resize-handle--nw, .window-resize-handle--se, .window-resize-handle--sw {
   width: 14px;
   height: 14px;
 }
@@ -265,15 +242,12 @@
   }
 }
 
-/* ---------- 工具栏按钮 ---------- */
-.window-nav-btn,
-.window-toolbar-btn {
+.window-nav-btn, .window-toolbar-btn {
   color: var(--content-chrome-muted);
   transition: background 0.16s ease, color 0.16s ease;
 }
 
-.menubar :is(.menubar-item, .menubar-icon-btn, .menubar-auth-btn, .menubar-time, .menubar-mobile-item):focus-visible,
-:is(.window-nav-btn, .window-toolbar-btn, .share-panel button):focus-visible {
+.menubar :is(.menubar-item, .menubar-icon-btn, .menubar-auth-btn, .menubar-time, .menubar-mobile-item):focus-visible, :is(.window-nav-btn, .window-toolbar-btn, .share-panel button):focus-visible {
   outline: 2px solid var(--theme-accent);
   outline-offset: 2px;
 }
@@ -298,7 +272,6 @@
   }
 }
 
-/* ---------- 分享面板 ---------- */
 .window-share {
   position: relative;
 }
@@ -313,20 +286,14 @@
   border-radius: 16px;
   background: color-mix(in srgb, var(--content-body-bg) 82%, transparent);
   border: 1px solid color-mix(in srgb, var(--content-window-border) 85%, transparent);
-  box-shadow:
-    0 22px 44px rgba(15, 23, 42, 0.18),
-    0 6px 18px rgba(15, 23, 42, 0.1),
-    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  box-shadow: 0 22px 44px rgba(15, 23, 42, 0.18), 0 6px 18px rgba(15, 23, 42, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.28);
   backdrop-filter: blur(26px) saturate(140%);
   -webkit-backdrop-filter: blur(26px) saturate(140%);
   z-index: 80;
 }
 
 .dark .share-panel {
-  box-shadow:
-    0 26px 54px rgba(0, 0, 0, 0.42),
-    0 10px 24px rgba(0, 0, 0, 0.28),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  box-shadow: 0 26px 54px rgba(0, 0, 0, 0.42), 0 10px 24px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 .share-panel-preview {
@@ -392,12 +359,8 @@
 }
 
 .dark .share-panel-qr-shell {
-  background:
-    linear-gradient(180deg, rgba(39, 39, 42, 0.82) 0%, rgba(56, 56, 61, 0.92) 62%, rgba(92, 92, 99, 0.9) 100%);
-  box-shadow:
-    inset 0 -24px 36px rgba(255, 255, 255, 0.12),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.14),
-    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  background: linear-gradient(180deg, rgba(39, 39, 42, 0.82) 0%, rgba(56, 56, 61, 0.92) 62%, rgba(92, 92, 99, 0.9) 100%);
+  box-shadow: inset 0 -24px 36px rgba(255, 255, 255, 0.12), inset 0 -1px 0 rgba(255, 255, 255, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
 .share-panel-qr {
@@ -450,11 +413,7 @@
   background: color-mix(in srgb, var(--content-body-bg) 90%, transparent);
   color: var(--content-chrome-text);
   text-align: left;
-  transition:
-    background 0.16s ease,
-    border-color 0.16s ease,
-    transform 0.16s ease,
-    box-shadow 0.16s ease;
+  transition: background 0.16s ease, border-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
 }
 
 .share-panel-action:hover {
@@ -486,11 +445,9 @@
     max-height: calc(100vh - 92px);
     overflow-y: auto;
   }
-
   .share-panel-actions {
     grid-template-columns: 1fr;
   }
-
   .share-panel-qr-image {
     width: min(228px, calc(100vw - 96px));
     height: min(228px, calc(100vw - 96px));
@@ -523,7 +480,6 @@
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
-/* ---------- 交通灯 ---------- */
 .traffic-lights {
   gap: 0;
 }
@@ -553,8 +509,7 @@
   box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.12), inset 0 0.5px 0 rgba(255, 255, 255, 0.2);
 }
 
-.traffic-btn svg,
-.traffic-btn span {
+.traffic-btn svg, .traffic-btn span {
   opacity: 0;
   width: 7px;
   height: 7px;
@@ -564,31 +519,50 @@
   z-index: 1;
 }
 
-.traffic-lights:hover .traffic-btn svg,
-.traffic-lights:hover .traffic-btn span {
+.traffic-lights:hover .traffic-btn svg, .traffic-lights:hover .traffic-btn span {
   opacity: 1;
 }
 
-.traffic-btn.close::before { background-color: #ff5f56; }
-.traffic-btn.minimize::before { background-color: #ffbd2e; }
-.traffic-btn.maximize::before { background-color: #27c93f; }
+.traffic-btn.close::before {
+  background-color: #ff5f56;
+}
 
-.dark .traffic-btn.close::before { background-color: #ff5f57; }
-.dark .traffic-btn.minimize::before { background-color: #febc2e; }
-.dark .traffic-btn.maximize::before { background-color: #28c840; }
+.traffic-btn.minimize::before {
+  background-color: #ffbd2e;
+}
 
-.traffic-btn.close span { color: #4d0000; }
-.traffic-btn.minimize span { color: #995700; }
-.traffic-btn.maximize span { color: #004d09; }
+.traffic-btn.maximize::before {
+  background-color: #27c93f;
+}
 
-[data-window-titlebar],
-.window-resize-handle,
-.links-rail-drag,
-.docsme-window-dragbar {
+.dark .traffic-btn.close::before {
+  background-color: #ff5f57;
+}
+
+.dark .traffic-btn.minimize::before {
+  background-color: #febc2e;
+}
+
+.dark .traffic-btn.maximize::before {
+  background-color: #28c840;
+}
+
+.traffic-btn.close span {
+  color: #4d0000;
+}
+
+.traffic-btn.minimize span {
+  color: #995700;
+}
+
+.traffic-btn.maximize span {
+  color: #004d09;
+}
+
+[data-window-titlebar], .window-resize-handle, .links-rail-drag, .docsme-window-dragbar {
   touch-action: none;
 }
 
-/* ---------- Loading Overlay & Skeleton ---------- */
 :root {
   --theme-skeleton-duration: 1.6s;
   --theme-skeleton-easing: ease-in-out;
@@ -625,23 +599,16 @@
 }
 
 @keyframes skeleton-shimmer {
-  0% { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
 }
 
-.skeleton-bar,
-.skeleton-line,
-.skeleton-block,
-.skeleton-cover,
-.skeleton-chip,
-.skeleton-avatar,
-.skeleton-panel {
-  background: linear-gradient(
-    90deg,
-    var(--window-skeleton-base) 25%,
-    var(--window-skeleton-mid) 50%,
-    var(--window-skeleton-base) 75%
-  );
+.skeleton-bar, .skeleton-line, .skeleton-block, .skeleton-cover, .skeleton-chip, .skeleton-avatar, .skeleton-panel {
+  background: linear-gradient( 90deg, var(--window-skeleton-base) 25%, var(--window-skeleton-mid) 50%, var(--window-skeleton-base) 75% );
   background-size: 200% 100%;
   animation: skeleton-shimmer var(--theme-skeleton-duration) var(--theme-skeleton-easing) infinite;
 }
@@ -657,13 +624,11 @@
   border-radius: 4px;
 }
 
-.skeleton-bar.short,
-.skeleton-line.short {
+.skeleton-bar.short, .skeleton-line.short {
   width: 60%;
 }
 
-.skeleton-bar.medium,
-.skeleton-line.medium {
+.skeleton-bar.medium, .skeleton-line.medium {
   width: 78%;
 }
 
@@ -690,7 +655,6 @@
   border-radius: 14px;
 }
 
-/* Browser variant: Finder 三栏骨架 */
 .skeleton-finder {
   display: flex;
   gap: 1px;
@@ -715,7 +679,6 @@
   padding: 12px;
 }
 
-/* Moments variant: 封面 + feed 骨架 */
 .skeleton-moments {
   padding: 0;
 }
@@ -731,28 +694,17 @@
 }
 
 @media (max-width: 768px) {
-  .skeleton-finder .skeleton-sidebar,
-  .skeleton-finder .skeleton-preview {
+  .skeleton-finder .skeleton-sidebar, .skeleton-finder .skeleton-preview {
     display: none;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .menubar-dropdown,
-  .menubar-mobile-dropdown,
-  .share-panel {
+  .menubar-dropdown, .menubar-mobile-dropdown, .share-panel {
     transition-duration: 0.01ms !important;
     transform: none !important;
   }
-
-  .window-loading-overlay,
-  .skeleton-bar,
-  .skeleton-line,
-  .skeleton-block,
-  .skeleton-cover,
-  .skeleton-chip,
-  .skeleton-avatar,
-  .skeleton-panel {
+  .window-loading-overlay, .skeleton-bar, .skeleton-line, .skeleton-block, .skeleton-cover, .skeleton-chip, .skeleton-avatar, .skeleton-panel {
     transition: none !important;
     animation: none !important;
   }

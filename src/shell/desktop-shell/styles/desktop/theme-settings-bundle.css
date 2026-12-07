@@ -1,0 +1,10 @@
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@plugin "@iconify/tailwind4";
+@source "../../../../../templates/modules/shell/theme-settings.html";
+@source "../../../../../templates/modules/shell/theme-asset-picker.html";
+@source "../../../../../templates/modules/shell/settings/**/*.html";
+@source "../../runtime/desktop/theme-settings.js";
+@source "../../runtime/desktop/theme-settings-core.js";
+@source "../../runtime/desktop/settings-model/**/*.js";
+@source "../../runtime/desktop/settings-assets/**/*.js";
+@import "./theme-settings.css";

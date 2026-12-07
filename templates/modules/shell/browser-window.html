@@ -10,17 +10,14 @@
       bodyFragment=~{::frameBody(titleText=${titleText}, contentFragment=${contentFragment}, resizable=${resizable}, maximizable=${maximizable})}
     )}"></th:block>
 </th:block>
-
 <th:block th:fragment="frameBody (titleText, contentFragment, resizable, maximizable)">
         <th:block th:replace="~{modules/shell/window-frame :: resizeHandles(mode='full', enabled=${resizable == true or resizable == 'true'})}"></th:block>
-
         <!-- macOS 拟真统一窗口标题栏 (双端继承 macOS 美学) -->
         <th:block th:replace="~{modules/shell/window-titlebar :: shell(
             extraClasses='border-b',
             inlineStyle='-webkit-backdrop-filter: blur(30px) saturate(150%); backdrop-filter: blur(30px) saturate(150%);',
             contentFragment=~{::titlebarContent(titleText=${titleText}, maximizable=${maximizable})}
           )}"></th:block>
-            
         <div class="post-outline-mobile-backdrop" data-post-outline-mobile-backdrop hidden></div>
         <div class="post-outline-mobile-sheet" data-post-outline-mobile-sheet role="dialog" aria-modal="true" aria-label="文章目录" tabindex="-1" hidden>
             <button type="button"
@@ -33,15 +30,13 @@
             </div>
             <nav class="post-outline-mobile-list" data-post-outline-mobile-list></nav>
         </div>
-
         <div class="window-body w-full flex-1 overflow-y-auto relative select-text" data-window-scroll data-window-content-root>
             <th:block th:replace="~{modules/shell/window-frame :: loadingOverlay(contentFragment=~{::loadingSkeleton})}"></th:block>
-            <div id="pjax-container" data-window-content-variant="browser" class="w-full min-h-full">
+            <div data-window-content-variant="browser" class="w-full min-h-full">
                 <th:block th:replace="${contentFragment}" />
             </div>
         </div>
 </th:block>
-
 <th:block th:fragment="titlebarContent (titleText, maximizable)">
             <div class="window-titlebar-leading flex items-center gap-3 md:gap-4 w-[120px] md:w-[240px]">
               <th:block th:replace="~{modules/shell/window-titlebar-leading :: browserHistory(maximizable=${maximizable})}"></th:block>
@@ -53,7 +48,6 @@
               <th:block th:replace="~{::titlebarTrailing}"></th:block>
             </div>
 </th:block>
-
 <th:block th:fragment="titlebarCenter (titleText)">
             <th:block th:replace="~{modules/shell/window-titlebar :: titleStack(
               titleText=${titleText},
@@ -63,7 +57,6 @@
               subtitleClasses=''
             )}"></th:block>
 </th:block>
-
 <th:block th:fragment="titlebarTrailing">
             <th:block th:replace="~{modules/shell/window-titlebar-actions :: themeToggle(
               wrapperClasses='relative hidden md:flex items-center',
@@ -82,7 +75,6 @@
               iconClasses='w-4 h-4'
             )}"></th:block>
 </th:block>
-
 <th:block th:fragment="loadingSkeleton">
   <div class="skeleton-finder">
     <div class="skeleton-sidebar"><div class="skeleton-bar"></div><div class="skeleton-bar short"></div><div class="skeleton-bar"></div><div class="skeleton-bar short"></div></div>

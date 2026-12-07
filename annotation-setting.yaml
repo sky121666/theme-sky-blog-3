@@ -94,6 +94,14 @@ spec:
       value-only: true
       help: 选择一个图标，用于标签 Finder 列表和随机标签小组件。
 
+    - $formkit: color
+      id: tag_color
+      key: tag_color
+      name: color
+      label: 标签点缀颜色
+      value: ""
+      help: 设置 macOS 27 侧边栏彩色语义圆点与标签小组件点缀色。
+
 ---
 apiVersion: v1alpha1
 kind: AnnotationSetting
@@ -138,7 +146,15 @@ spec:
       label: 相册图标 (SVG)
       format: svg
       value-only: true
-      help: 选择一个图标用于图库小组件角标显示。
+      help: 选择一个图标用于图库侧边栏与小组件角标显示。
+
+    - $formkit: color
+      id: photogroup_color
+      key: photogroup_color
+      name: color
+      label: 相册点缀颜色
+      value: ""
+      help: 设置图库侧边栏相册图标的 macOS 27 彩色语义点缀色。
 
     - $formkit: text
       id: photogroup_description
@@ -167,6 +183,14 @@ spec:
       value-only: true
       help: 选择一个图标用于友链 App 的分组侧边栏和分组标题。
 
+    - $formkit: color
+      id: linkgroup_color
+      key: linkgroup_color
+      name: color
+      label: 友链分组点缀色
+      value: ""
+      help: 设置友链 App 侧边栏分组图标的点缀色。
+
 ---
 apiVersion: v1alpha1
 kind: AnnotationSetting
@@ -185,3 +209,190 @@ spec:
       format: svg
       value-only: true
       help: 选择一个图标用于装备 App 的分组导航。
+
+    - $formkit: color
+      id: equipmentgroup_color
+      key: equipmentgroup_color
+      name: color
+      label: 装备分组点缀色
+      value: ""
+      help: 设置装备 App 侧边栏分组图标的点缀色。
+
+---
+apiVersion: v1alpha1
+kind: AnnotationSetting
+metadata:
+  name: theme-sky-blog-3-equipment-card-setting
+spec:
+  targetRef:
+    group: equipment.kunkunyu.com
+    kind: Equipment
+  formSchema:
+    - $formkit: select
+      id: equipment_card_finish
+      name: card_finish
+      label: 3D 卡面光学材质
+      value: "inherit"
+      help: 选择单件装备 3D 倾斜翻转卡片的光学涂层；“跟随装备页默认”将继承主题设置中的装备默认材质。
+      options:
+        - label: 跟随装备页默认
+          value: "inherit"
+          description: 继承主题“应用窗口与插件 → 装备”中的默认卡面材质
+          icon: "lucide:sliders-horizontal"
+        - label: 棱镜 × 虹彩（旗舰全息）
+          value: "holo-iridescent"
+          description: 双层光谱衍射 + 斜向动态高光，适合旗舰主力装备
+          icon: "lucide:sparkles"
+        - label: 棱镜折射
+          value: "holo"
+          description: 清晰高对比几何全息光栅
+          icon: "lucide:diamond"
+        - label: 柔光虹彩
+          value: "iridescent"
+          description: 细腻丝绸光谱渐层流转
+          icon: "lucide:rainbow"
+        - label: 珠光陶瓷
+          value: "pearl"
+          description: 温润漫反射陶瓷白釉光泽
+          icon: "lucide:circle-dot"
+        - label: 星闪微粒
+          value: "sparkle"
+          description: 深邃金属底漆搭配细密微晶闪点
+          icon: "lucide:wand-sparkles"
+        - label: 阳极镜铬
+          value: "chrome"
+          description: Apple 工业阳极氧化铝镜面金属反光
+          icon: "lucide:shield"
+        - label: 精密蚀刻
+          value: "etched"
+          description: 微米级哑光激光雕刻金属纹路
+          icon: "lucide:layers"
+
+    - $formkit: color
+      id: equipment_accent_glow
+      name: accent_glow
+      label: 卡面专属柔光点缀色
+      value: ""
+      help: 留空时自动跟随卡面材质主色调或系统强调色；设置后用于卡片镀边、3D 悬停背光与翻面压印。
+
+    - $formkit: textarea
+      id: equipment_card_back_specs
+      name: card_back_specs
+      label: 卡背核心规格参数
+      value: ""
+      rows: 4
+      placeholder: "芯片：Apple M4 Max\n内存：64 GB 统一内存\n屏幕：16.2 英寸 Liquid Retina XDR\n购入年份：2025"
+      help: 每行填写一项「参数名：数值」，点击装备卡片 3D 翻面后将在卡背以精密铭牌样式呈现。
+
+    - $formkit: text
+      id: equipment_featured_spec
+      name: featured_spec
+      label: 卡面主推规格角标
+      value: ""
+      placeholder: "M4 Max · 64GB"
+      help: 可选。显示在正面卡角的一句话核心配置徽章。
+
+    - $formkit: text
+      id: equipment_focal_point
+      name: focal_point
+      label: 装备图片视觉焦点（X%,Y%）
+      value: ""
+      placeholder: "50,50"
+      help: 可选。填写 0–100 的横向与纵向百分比（如 50,42），确保裁切构图居中对齐主体。
+
+---
+apiVersion: v1alpha1
+kind: AnnotationSetting
+metadata:
+  name: theme-sky-blog-3-post-copyright-setting
+spec:
+  targetRef:
+    group: content.halo.run
+    kind: Post
+  formSchema:
+    - $formkit: toggle
+      id: post_copyright_mode
+      name: copyright_mode
+      label: 本文版权与创作声明
+      value: "inherit"
+      options:
+        - label: 跟随全站默认
+          value: "inherit"
+        - label: 自定义声明
+          value: "custom"
+        - label: 隐藏声明卡
+          value: "hide"
+
+    - $formkit: select
+      id: post_creation_type
+      name: creation_type
+      label: 创作类型
+      value: "original"
+      if: "$get(post_copyright_mode).value === 'custom'"
+      options:
+        - label: 原创作品
+          value: "original"
+          description: 由作者独立撰写与校对
+          icon: "lucide:pen-tool"
+        - label: 授权转载 / 翻译
+          value: "repost"
+          description: 经原作者授权转载或翻译，展示原文出处链接
+          icon: "lucide:share-2"
+        - label: AI 辅助创作
+          value: "ai-assisted"
+          description: 人类主导构思与审校，披露 AI 参与环节
+          icon: "lucide:bot"
+        - label: 二创 / 演绎改编
+          value: "derivative"
+          description: 基于既有作品扩展或重构，注明原作信息
+          icon: "lucide:git-branch"
+
+    - $formkit: text
+      id: post_source_author
+      name: source_author
+      label: 原作者 / 来源站点
+      value: ""
+      placeholder: "原作者或来源名称"
+      if: "$get(post_copyright_mode).value === 'custom' && ($get(post_creation_type).value === 'repost' || $get(post_creation_type).value === 'derivative')"
+
+    - $formkit: url
+      id: post_source_url
+      name: source_url
+      label: 原文链接
+      value: ""
+      placeholder: "https://..."
+      validation: "url"
+      if: "$get(post_copyright_mode).value === 'custom' && ($get(post_creation_type).value === 'repost' || $get(post_creation_type).value === 'derivative')"
+
+    - $formkit: text
+      id: post_ai_disclosure_note
+      name: ai_disclosure_note
+      label: AI 参与说明
+      value: ""
+      placeholder: "如：Claude / Gemini 辅助代码片段生成与文字润色，全文经作者人工核验"
+      if: "$get(post_copyright_mode).value === 'custom' && $get(post_creation_type).value === 'ai-assisted'"
+
+    - $formkit: select
+      id: post_license_type
+      name: license_type
+      label: 许可协议
+      value: "CC BY-NC-SA 4.0"
+      if: "$get(post_copyright_mode).value === 'custom'"
+      options:
+        - label: CC BY-NC-SA 4.0（署名-非商业性使用-相同方式共享）
+          value: "CC BY-NC-SA 4.0"
+        - label: CC BY 4.0（署名）
+          value: "CC BY 4.0"
+        - label: CC BY-SA 4.0（署名-相同方式共享）
+          value: "CC BY-SA 4.0"
+        - label: 保留所有权利（All Rights Reserved）
+          value: "All Rights Reserved"
+
+    - $formkit: url
+      id: post_license_url
+      name: license_url
+      label: 自定义协议链接（可选）
+      value: ""
+      placeholder: "https://creativecommons.org/licenses/by-nc-sa/4.0/"
+      validation: "url"
+      if: "$get(post_copyright_mode).value === 'custom'"

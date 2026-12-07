@@ -1,5 +1,4 @@
 @import "../tags/styles.css";
-
 .author-workspace.tag-workspace {
   grid-template-columns: 272px 188px minmax(420px, 1.06fr) minmax(360px, 0.9fr);
 }
@@ -53,16 +52,12 @@
   border-radius: 24px;
   object-fit: cover;
   border: 1px solid color-mix(in srgb, var(--tags-border-soft) 90%, transparent);
-  box-shadow:
-    0 12px 24px rgba(15, 23, 42, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  box-shadow: 0 12px 24px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.16);
   background: linear-gradient(180deg, color-mix(in srgb, var(--tags-surface-strong) 90%, transparent), color-mix(in srgb, var(--tags-toolbar) 92%, transparent));
 }
 
 .dark .author-profile-avatar {
-  box-shadow:
-    0 14px 28px rgba(0, 0, 0, 0.22),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  box-shadow: 0 14px 28px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
 .author-profile-avatar--fallback {
@@ -72,8 +67,7 @@
   color: var(--tags-text);
 }
 
-.author-profile-avatar--fallback svg,
-.author-profile-avatar--fallback span {
+.author-profile-avatar--fallback svg, .author-profile-avatar--fallback span {
   width: 34px;
   height: 34px;
 }
@@ -292,8 +286,7 @@
   background: color-mix(in srgb, var(--tags-row-hover) 75%, transparent);
 }
 
-.author-moment-row-icon svg,
-.author-moment-row-icon span {
+.author-moment-row-icon svg, .author-moment-row-icon span {
   width: 16px;
   height: 16px;
 }
@@ -337,17 +330,12 @@
   white-space: nowrap;
 }
 
-.author-moment-row-date,
-.author-moment-row-badge {
+.author-moment-row-date, .author-moment-row-badge {
   font-size: 10.8px;
   line-height: 1.4;
 }
 
-.author-moment-row.is-active .author-moment-row-icon,
-.author-moment-row.is-active .author-moment-row-title,
-.author-moment-row.is-active .author-moment-row-summary,
-.author-moment-row.is-active .author-moment-row-date,
-.author-moment-row.is-active .author-moment-row-badge {
+.author-moment-row.is-active .author-moment-row-icon, .author-moment-row.is-active .author-moment-row-title, .author-moment-row.is-active .author-moment-row-summary, .author-moment-row.is-active .author-moment-row-date, .author-moment-row.is-active .author-moment-row-badge {
   color: var(--tags-text);
 }
 
@@ -396,8 +384,7 @@
   min-height: 140px;
 }
 
-.author-moment-preview-tile img,
-.author-moment-preview-tile video {
+.author-moment-preview-tile img, .author-moment-preview-tile video {
   width: 100%;
   height: 100%;
   min-height: 140px;
@@ -434,12 +421,8 @@
 
 @container (width <= 1240px) and (width > 860px) {
   .author-workspace.tag-workspace {
-    grid-template-columns:
-      clamp(210px, 22cqw, 260px)
-      clamp(160px, 17cqw, 188px)
-      minmax(0, 1fr);
+    grid-template-columns: clamp(210px, 22cqw, 260px) clamp(160px, 17cqw, 188px) minmax(0, 1fr);
   }
-
   .author-preview-pane.tag-preview-pane {
     display: none !important;
   }
@@ -450,42 +433,36 @@
     grid-template-columns: clamp(190px, 30cqw, 224px) minmax(0, 1fr);
     grid-template-rows: minmax(170px, 0.72fr) minmax(0, 1.28fr);
   }
-
   .author-profile-pane.tag-folder-pane {
     grid-column: 1;
     grid-row: 1;
   }
-
   .author-source-pane.tags-sidebar {
     grid-column: 1;
     grid-row: 2;
     border-top: 1px solid var(--tags-divider);
   }
-
   .author-posts-pane.tag-posts-pane {
     grid-column: 2;
     grid-row: 1 / span 2;
   }
-
   .author-preview-pane.tag-preview-pane {
     display: none !important;
   }
 }
 
 @container (width <= 640px) {
-  #pjax-container:has(> .author-shell.tag-shell) {
+  [data-window-content-variant]:has(> .author-shell.tag-shell) {
     display: block;
     height: auto;
     min-height: 100%;
     overflow: visible;
   }
-
   .author-shell.tag-shell {
     height: auto;
     min-height: 100%;
     overflow: visible;
   }
-
   .author-workspace.tag-workspace {
     grid-template-columns: 1fr;
     flex: none;
@@ -494,30 +471,23 @@
     overflow: visible;
     align-content: start;
   }
-
-  .author-profile-pane.tag-folder-pane,
-  .author-source-pane.tags-sidebar {
+  .author-profile-pane.tag-folder-pane, .author-source-pane.tags-sidebar {
     min-height: auto;
     border-right: 0;
     border-bottom: 1px solid var(--tags-divider);
   }
-
   .author-posts-pane.tag-posts-pane {
     min-height: auto;
     border-left: 0;
     box-shadow: none;
     overflow: visible;
   }
-
-  .author-source-pane .tags-sidebar-nav,
-  .author-posts-scroll.tag-posts-scroll,
-  .author-preview-scroll.tag-preview-scroll {
+  .author-source-pane .tags-sidebar-nav, .author-posts-scroll.tag-posts-scroll, .author-preview-scroll.tag-preview-scroll {
     flex: none;
     overflow: visible;
     overscroll-behavior: auto;
     scrollbar-gutter: auto;
   }
-
   .author-preview-pane.tag-preview-pane {
     display: none !important;
     min-height: auto;
@@ -526,65 +496,50 @@
     box-shadow: 0 -1px 0 var(--tags-divider-shadow);
     overflow: visible;
   }
-
   .author-profile-card.tag-folder-card {
     padding: 16px 14px 14px;
   }
-
   .author-source-item.tags-sidebar-item {
     min-height: 46px;
     padding: 7px 8px;
   }
-
   .author-moment-row {
     align-items: center;
     flex-direction: row;
     gap: 10px;
     padding: 9px 10px;
   }
-
   .author-moment-row-main {
     flex: 1;
   }
-
   .author-moment-row-meta {
     justify-items: end;
     align-self: center;
   }
-
   .author-moment-preview-media {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-/* ─── previewless 模式选中态弱化（任何宽度） ─── */
-.author-workspace--previewless .author-post-row.tag-post-row.is-active,
-.author-workspace--previewless .author-moment-row.is-active {
+.author-workspace--previewless .author-post-row.tag-post-row.is-active, .author-workspace--previewless .author-moment-row.is-active {
   background: color-mix(in srgb, var(--tags-accent) 2%, var(--tags-row-hover));
   border-color: color-mix(in srgb, var(--tags-accent) 4%, var(--tags-border-soft));
   box-shadow: none;
 }
 
 @media (max-width: 768px) {
-  /* ── 1. 壳层沉浸化 ── */
-  body[data-page-app="explorer-author"]:has(#pjax-container > .author-shell.tag-shell) .menubar,
-  body[data-page-app="explorer-author"]:has(#pjax-container > .author-shell.tag-shell) .dock-container,
-  body[data-page-app="explorer-author"]:has(#pjax-container > .author-shell.tag-shell) .traffic-lights,
-  body[data-page-app="explorer-author"]:has(#pjax-container > .author-shell.tag-shell) .window-resize-handle {
+  body[data-page-app="explorer-author"]:has([data-window-content-variant] > .author-shell.tag-shell) .menubar, body[data-page-app="explorer-author"]:has([data-window-content-variant] > .author-shell.tag-shell) .dock-container, body[data-page-app="explorer-author"]:has([data-window-content-variant] > .author-shell.tag-shell) .traffic-lights, body[data-page-app="explorer-author"]:has([data-window-content-variant] > .author-shell.tag-shell) .window-resize-handle {
     display: none !important;
   }
-
-  body[data-page-app="explorer-author"]:has(#pjax-container > .author-shell.tag-shell) .window-layer {
+  body[data-page-app="explorer-author"]:has([data-window-content-variant] > .author-shell.tag-shell) .window-layer {
     top: 0 !important;
   }
-
-  body[data-page-app="explorer-author"]:has(#pjax-container > .author-shell.tag-shell) #window-frame-root {
+  body[data-page-app="explorer-author"]:has([data-window-content-variant] > .author-shell.tag-shell) #window-frame-root {
     width: 100% !important;
     height: 100dvh !important;
     min-height: 100svh !important;
   }
-
-  body[data-page-app="explorer-author"]:has(#pjax-container > .author-shell.tag-shell) .macos-window {
+  body[data-page-app="explorer-author"]:has([data-window-content-variant] > .author-shell.tag-shell) .macos-window {
     position: relative !important;
     top: auto !important;
     left: auto !important;
@@ -598,8 +553,7 @@
     transform: none !important;
     border-radius: 0 !important;
   }
-
-  body[data-page-app="explorer-author"]:has(#pjax-container > .author-shell.tag-shell) .window-body {
+  body[data-page-app="explorer-author"]:has([data-window-content-variant] > .author-shell.tag-shell) .window-body {
     flex: 1 !important;
     min-height: 0 !important;
     overflow-x: hidden !important;
@@ -607,117 +561,88 @@
     -webkit-overflow-scrolling: touch;
     padding-bottom: max(env(safe-area-inset-bottom, 0px), 12px) !important;
   }
-
-  /* ── 2. 标题栏微调 ── */
-  body[data-page-app="explorer-author"]:has(#pjax-container > .author-shell.tag-shell) .window-titlebar {
+  body[data-page-app="explorer-author"]:has([data-window-content-variant] > .author-shell.tag-shell) .window-titlebar {
     padding-inline: 8px;
   }
-
-  body[data-page-app="explorer-author"]:has(#pjax-container > .author-shell.tag-shell) .window-titlebar-leading {
+  body[data-page-app="explorer-author"]:has([data-window-content-variant] > .author-shell.tag-shell) .window-titlebar-leading {
     width: auto;
     min-width: 40px;
   }
-
-  body[data-page-app="explorer-author"]:has(#pjax-container > .author-shell.tag-shell) .window-titlebar-trailing {
+  body[data-page-app="explorer-author"]:has([data-window-content-variant] > .author-shell.tag-shell) .window-titlebar-trailing {
     width: auto;
     min-width: 40px;
   }
-
-  body[data-page-app="explorer-author"]:has(#pjax-container > .author-shell.tag-shell) .window-toolbar-feedback {
+  body[data-page-app="explorer-author"]:has([data-window-content-variant] > .author-shell.tag-shell) .window-toolbar-feedback {
     display: none;
   }
-
-  /* ── 3. 资料卡压缩 ── */
   .author-profile-pane.tag-folder-pane {
     padding: 12px 14px;
   }
-
   .author-profile-card.tag-folder-card {
     padding: 14px 12px 12px;
     gap: 10px;
   }
-
   .author-profile-avatar {
     width: 56px;
     height: 56px;
     border-radius: 18px;
   }
-
-  .author-profile-avatar--fallback svg,
-  .author-profile-avatar--fallback span {
+  .author-profile-avatar--fallback svg, .author-profile-avatar--fallback span {
     width: 26px;
     height: 26px;
   }
-
   .author-profile-badge {
     min-height: 20px;
     padding: 0 8px;
     margin-bottom: 8px;
     font-size: 9.5px;
   }
-
   .author-profile-name {
     font-size: 1.1rem;
   }
-
   .author-profile-summary {
     font-size: 11.5px;
   }
-
   .author-profile-bio {
     font-size: 12px;
   }
-
   .author-profile-meta-list.tag-folder-meta-list {
     grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
     gap: 10px;
   }
-
-  /* ── 4. Source 切换区 ── */
   .author-sources-title.tags-sidebar-title {
     display: none;
   }
-
   .author-source-pane.tags-sidebar {
     padding: 8px 12px;
   }
-
   .author-source-pane .tags-sidebar-nav {
     grid-template-columns: repeat(2, 1fr);
     gap: 6px;
   }
-
   .author-source-item.tags-sidebar-item {
     min-height: 38px;
     padding: 5px 8px;
   }
-
   .author-source-item .tags-sidebar-label {
     font-size: 11.5px;
   }
-
   .author-source-meta {
     font-size: 9.5px;
   }
-
   .author-source-count {
     font-size: 10px;
   }
-
-  /* ── 5. Posts 列表 ── */
   .author-items-pane .tags-pane-header {
     min-height: 34px;
     padding: 0 10px;
   }
-
   .author-items-pane .tags-pane-title {
     font-size: 11px;
   }
-
   .author-items-pane .tags-pane-path {
     font-size: 10px;
   }
-
   .author-post-row.tag-post-row {
     flex-wrap: wrap;
     align-items: flex-start;
@@ -725,11 +650,9 @@
     min-height: auto;
     padding: 8px 9px;
   }
-
   .author-post-row-main.tag-post-row-main {
     flex: 1 1 100%;
   }
-
   .author-post-row-meta.tag-post-row-meta {
     flex: 1 1 100%;
     width: 100%;
@@ -737,47 +660,41 @@
     font-size: 11px;
     justify-content: flex-start;
   }
-
-  /* ── 6. Moments 列表 ── */
   .author-moment-row {
     gap: 8px;
     min-height: auto;
     padding: 8px 9px;
   }
-
   .author-moment-row-icon {
     width: 22px;
     height: 22px;
   }
-
-  .author-moment-row-icon svg,
-  .author-moment-row-icon span {
+  .author-moment-row-icon svg, .author-moment-row-icon span {
     width: 14px;
     height: 14px;
   }
-
   .author-moment-row-summary {
     -webkit-line-clamp: 2;
     font-size: 11px;
   }
-
-  .author-moment-row-date,
-  .author-moment-row-badge {
+  .author-moment-row-date, .author-moment-row-badge {
     font-size: 10px;
   }
-
-  /* ── 7. 分页 ── */
   .author-pagination.tag-pagination {
     gap: 8px;
     margin-top: 14px;
     padding: 0 10px calc(14px + env(safe-area-inset-bottom, 0px));
     flex-wrap: wrap;
   }
-
-  .author-page-btn.tag-page-btn,
-  .author-page-indicator.tag-page-indicator {
+  .author-page-btn.tag-page-btn, .author-page-indicator.tag-page-indicator {
     min-height: 32px;
     padding: 0 10px;
     font-size: 11.5px;
+  }
+}
+
+@container windowframe (max-width: 719px) {
+  .author-profile-grid, .author-posts-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

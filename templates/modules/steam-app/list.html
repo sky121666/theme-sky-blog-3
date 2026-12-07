@@ -26,7 +26,7 @@
             hasFinderFailure=${profile == null or stats == null or badges == null or recentGames == null or games == null},
             hasAnyData=${hasProfile or hasGames or hasRecent or hasBadges},
             hasPartialData=${hasFinderFailure and hasAnyData},
-            steamCoverImage=${theme.config.steam?.cover?.image_url},
+            steamCoverImage=${(theme.config.plugins?.steam != null ? theme.config.plugins.steam : theme.config.steam)?.cover?.image_url},
             pageNumber=${games != null and games.page != null ? games.page : 1},
             pageCount=${games != null and games.totalPages != null ? games.totalPages : 1},
             pageTitleText=${!#strings.isEmpty(title) ? title : 'Steam 游戏库'}">
@@ -39,7 +39,6 @@
                 data-steam-recent-state=${recentGames != null ? (hasRecent ? 'ready' : 'empty') : 'unavailable'}"
        x-data="steamExplorer">
     <script type="application/json" data-app-props="steam">{"version":1,"appId":"steam","data":{"scene":"profile"}}</script>
-
     <div class="steam-app-shell"
          th:attr="data-steam-site-title=${site.title},data-steam-chrome-title=${pageTitleText},data-steam-chrome-subtitle=${'共 ' + totalGames + ' 款游戏'}">
       <header class="steam-client-header"
@@ -61,7 +60,6 @@
             </a>
           </div>
         </div>
-
         <div class="steam-client-nav">
           <div class="steam-brand">
             <span class="steam-brand-mark icon-[lucide--disc-3]" aria-hidden="true"></span>
@@ -86,21 +84,18 @@
           </nav>
         </div>
       </header>
-
       <main class="steam-main">
         <div class="steam-main-scroll">
           <aside class="steam-data-notice" th:if="${hasPartialData}" role="status">
             <span class="icon-[lucide--cloud-alert]" aria-hidden="true"></span>
             <span>部分 Steam 数据暂不可用，当前仍展示可读取的数据；可稍后刷新。</span>
           </aside>
-
           <section class="steam-empty"
                    th:if="${!hasAnyData}">
             <span class="steam-empty-icon icon-[lucide--key-round]" aria-hidden="true"></span>
             <h2 class="steam-empty-title">Steam 数据暂不可用</h2>
             <p class="steam-empty-text">插件接口或缓存可能尚未就绪。请稍后刷新；若持续出现，再检查 Steam API Key、Steam ID 与隐私设置。</p>
           </section>
-
           <section class="steam-profile-view"
                    x-show="isView('profile')"
                    x-cloak>
@@ -131,7 +126,6 @@
                 </div>
               </div>
             </div>
-
             <div class="steam-profile-content">
               <div class="steam-profile-primary">
                 <section class="steam-section">
@@ -179,7 +173,6 @@
                     <p th:text="${recentGames == null ? '最近游玩数据暂不可用，请稍后刷新。' : '暂无最近游玩记录，或 Steam 游戏详情未公开。'}">暂无最近游玩记录，或 Steam 游戏详情未公开。</p>
                   </div>
                 </section>
-
                 <section class="steam-section" th:if="${showHeatmap}">
                   <div class="steam-section-head">
                     <h2>游玩活跃度</h2>
@@ -212,13 +205,11 @@
                   </div>
                 </section>
               </div>
-
               <aside class="steam-profile-aside">
                 <section class="steam-side-card">
                   <h2 th:text="${statusText}">当前在线</h2>
                   <p>正在同步 Steam 公开资料。</p>
                 </section>
-
                 <section class="steam-side-stats">
                   <button type="button" class="steam-side-link" @click="switchView('library')">
                     <span>游戏</span>
@@ -233,7 +224,6 @@
                     <strong th:text="${recentPlaytime}">暂无统计</strong>
                   </div>
                 </section>
-
                 <section class="steam-side-badges">
                   <button type="button" class="steam-side-link" @click="switchView('badges')">
                     <span>徽章</span>
@@ -263,7 +253,6 @@
               </aside>
             </div>
           </section>
-
           <section class="steam-library-view"
                    x-show="isView('library')"
                    x-cloak>
@@ -284,12 +273,10 @@
                 </label>
               </div>
             </div>
-
             <div class="steam-library-feedback" th:if="${hasGames}" x-show="searchQuery.trim()" x-cloak>
               <span role="status" aria-live="polite" x-text="'已载入游戏中匹配 ' + visibleCount() + ' 款'"></span>
               <button type="button" @click="clearSearch()">清除搜索</button>
             </div>
-
             <div class="steam-library-grid" th:if="${hasGames}">
               <a class="steam-game-card"
                  th:each="game, iter : ${games.items}"
@@ -335,9 +322,7 @@
                   <p th:if="${!#strings.isEmpty(game.lastPlayedFormatted)}" th:text="${'上次游玩 ' + game.lastPlayedFormatted}">上次游玩</p>
                 </div>
               </a>
-
             </div>
-
             <section class="steam-inline-empty steam-inline-empty--library"
                      th:if="${hasGames}"
                      x-show="visibleCount() === 0"
@@ -345,13 +330,11 @@
               <span class="icon-[lucide--search-x]" aria-hidden="true"></span>
               <p>没有匹配的游戏。</p>
             </section>
-
             <section class="steam-empty steam-empty--compact" th:if="${!hasGames}">
               <span class="steam-empty-icon icon-[lucide--library]" aria-hidden="true"></span>
               <h2 class="steam-empty-title" th:text="${games == null ? '游戏库暂不可用' : '暂无游戏库数据'}">暂无游戏库数据</h2>
               <p class="steam-empty-text" th:text="${games == null ? '插件接口或缓存暂时无法读取，请稍后刷新。' : '请检查 Steam 隐私设置，或者确认插件已成功同步游戏库。'}">请检查 Steam 隐私设置，或者确认插件已成功同步游戏库。</p>
             </section>
-
             <div class="steam-loadmore"
                  th:if="${hasGames}"
                  data-steam-loadmore
@@ -380,7 +363,6 @@
               </div>
             </div>
           </section>
-
           <section class="steam-badges-view"
                    x-show="isView('badges')"
                    x-cloak>
@@ -388,7 +370,6 @@
               <h2>徽章</h2>
               <span class="steam-toolbar-note" th:text="${'等级 ' + playerLevel + ' · ' + badgeCount + ' 枚徽章'}">等级 0 · 0 枚徽章</span>
             </div>
-
             <div class="steam-badge-grid" th:if="${hasBadges}">
               <article class="steam-badge-card" th:each="badge : ${badges.badges}">
                 <span class="steam-badge-large">
@@ -404,7 +385,6 @@
                 <p th:if="${badge.xp != null}" th:text="${badge.xp + ' XP'}">0 XP</p>
               </article>
             </div>
-
             <section class="steam-empty steam-empty--compact" th:if="${!hasBadges}">
               <span class="steam-empty-icon icon-[lucide--badge]" aria-hidden="true"></span>
               <h2 class="steam-empty-title">暂无徽章数据</h2>

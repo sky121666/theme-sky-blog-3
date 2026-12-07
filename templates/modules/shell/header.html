@@ -1,7 +1,7 @@
 <!-- plugin-contract: PluginSearchWidget; surface: search-entry; contract-version: 1.7.1; status: confirmed; source: docs/插件适配契约.md#pc-search -->
 <th:block xmlns:th="https://www.thymeleaf.org">
   <div th:fragment="bar (siteTitle, siteFallbackTitle, logoIcon, headerMenu, enableThemeSetting, searchWidgetAvailable, searchEnabled, authEnabled, mobileMenuEnabled, loginLabel, timeEnabled, timeDesktopPreset, timeMobilePreset, timeHourCycle, notificationCenterTitle, notificationCenterGuestTitle, notificationCenterDefaultOpen, notificationCenterAuthenticated, iconMobileMenu, iconSearch, iconAuth, iconThemeLight, iconThemeDark)"
-       class="menubar"
+       class="menubar surface-liquid-glass"
        x-data="menuBar"
        th:data-site-title="${siteTitle}"
        th:data-site-fallback-title="${siteFallbackTitle}"
@@ -29,7 +29,7 @@
       <span data-icon-path="header.icons.theme_dark"><th:block th:replace="~{modules/shell/icons :: header_theme_dark}" /></span>
     </template>
     <div class="menubar-left">
-      <a th:href="@{/}" class="menubar-icon-btn menubar-brand-icon pjax-link" title="返回桌面" aria-label="返回桌面">
+      <a th:href="@{/}" class="menubar-icon-btn menubar-brand-icon" title="返回桌面" aria-label="返回桌面">
         <th:block th:if="${#strings.isEmpty(logoIcon)}">
           &#63743;
         </th:block>
@@ -37,13 +37,11 @@
           <span class="menubar-brand-glyph" th:utext="${logoIcon}"></span>
         </th:block>
       </a>
-
       <span class="menubar-app-name"
             th:style="${#strings.isEmpty(siteTitle) ? 'display:none' : null}"
             x-show="appName"
             x-text="appName"
             th:text="${siteTitle}"></span>
-
       <nav class="menubar-nav" th:if="${headerMenu != null}">
         <div th:each="menuItem, menuItemStat : ${headerMenu.menuItems}"
              th:with="
@@ -61,9 +59,7 @@
              th:href="${menuItem.status.href}"
              th:target="${menuItem.spec.target?.name() == 'BLANK' ? '_blank' : '_self'}"
              class="menubar-item menubar-item--desktop"
-             th:classappend="${#lists.isEmpty(menuItem.children) and menuItem.spec.target?.name() != 'BLANK' ? 'pjax-link' : ''}"
              th:text="${menuItem.status.displayName}"></a>
-
           <button th:unless="${#lists.isEmpty(menuItem.children)}"
                   type="button"
                   x-ref="trigger"
@@ -74,12 +70,10 @@
                   aria-haspopup="menu"
                   @click="toggleMenu($event)"
                   th:text="${menuItem.status.displayName}"></button>
-
           <th:block th:replace="~{modules/shell/header :: submenu(menuItem=${menuItem}, dropdownId=${menuDropdownId})}"></th:block>
         </div>
       </nav>
     </div>
-
     <div class="menubar-right">
       <button type="button"
               class="menubar-icon-btn menubar-mobile-trigger"
@@ -96,7 +90,6 @@
           <th:block th:replace="~{modules/shell/icons :: header_mobile_menu}" />
         </th:block>
       </button>
-
       <button type="button"
               class="menubar-icon-btn menubar-search-btn"
               th:if="${searchWidgetAvailable}"
@@ -109,7 +102,6 @@
           <th:block th:replace="~{modules/shell/icons :: header_search}" />
         </th:block>
       </button>
-
       <a href="/login"
          class="menubar-auth-btn menubar-auth-btn--icon"
          x-cloak
@@ -123,7 +115,6 @@
           <th:block th:replace="~{modules/shell/icons :: header_auth}" />
         </th:block>
       </a>
-
       <button @click="$store.theme.setMode($store.theme.isDark ? 'light' : 'dark')"
               class="menubar-icon-btn menubar-theme-btn"
               x-cloak
@@ -142,7 +133,6 @@
           </th:block>
         </span>
       </button>
-
       <button type="button"
               class="menubar-icon-btn menubar-control-center-btn"
               :class="{ 'is-available': $store.themeSettings.canOpen }"
@@ -158,7 +148,6 @@
             x-show="$store.themeSettings.entryStatusMessage"
             x-text="$store.themeSettings.entryStatusMessage"
             role="status"></span>
-
       <button type="button"
               th:with="
              headerNow=${#dates.createNow()},
@@ -187,7 +176,6 @@
               :title="notificationCenterTitle"
               x-text="timeStr"
               th:text="${initialTimeText}"></button>
-
       <button type="button"
               class="menubar-icon-btn menubar-notification-trigger"
               x-cloak
@@ -201,7 +189,6 @@
         <span class="icon-[lucide--bell]" aria-hidden="true"></span>
       </button>
     </div>
-
     <th:block th:replace="~{modules/shell/header :: mobile_dropdown(
       headerMenu=${headerMenu},
       searchWidgetAvailable=${searchWidgetAvailable},
@@ -209,7 +196,6 @@
       authEnabled=${authEnabled},
       mobileMenuEnabled=${mobileMenuEnabled}
     )}"></th:block>
-
     <div class="notification-center-backdrop"
          aria-hidden="true"
          x-show="notificationCenterVisible"
@@ -219,7 +205,6 @@
            'is-closing': notificationCenterMotionPhase === 'closing'
          }"
          style="display: none;"></div>
-
     <aside id="notification-center-panel"
            class="notification-center"
            data-notification-widget-drop-target
@@ -275,7 +260,6 @@
           </button>
         </div>
       </header>
-
       <div class="notification-panel-scroll"
            x-ref="notificationCenterScroll"
            :class="{ 'is-hydrating': notificationOpenScrollPending }"
@@ -295,14 +279,12 @@
               <span x-text="notificationStatusText"></span>
             </div>
           </template>
-
           <div class="notification-center-action-message"
                x-show="notificationActionMessage"
                x-text="notificationActionMessage"
                role="alert"
                aria-live="assertive"
                style="display: none;"></div>
-
           <template x-if="notificationVisibleGroups().length > 0">
             <div class="notification-center-groups">
               <template x-for="group in notificationVisibleGroups()" :key="group.key">
@@ -376,7 +358,6 @@
                       </div>
                     </div>
                   </div>
-
                   <div class="notification-center-stack-preview"
                        x-show="!isNotificationGroupExpanded(group) && notificationGroupItems(group).length > 0"
                        @click="openNotificationGroup(group)"
@@ -393,7 +374,6 @@
                         <div class="notification-center-stack-layer notification-center-stack-layer--1"
                              x-show="notificationGroupItems(group).length > 1"
                              aria-hidden="true"></div>
-
                         <article class="notification-center-card"
                                  :class="{ 'is-unread': notificationGroupItems(group)[0].unread }"
                                  :data-notification-type="notificationGroupItems(group)[0].typeKey"
@@ -413,7 +393,6 @@
                                     :title="notificationGroupItems(group)[0].timeTitle"
                                     x-text="notificationGroupItems(group)[0].time"></time>
                             </div>
-
                             <div class="notification-center-card-content">
                               <strong class="notification-center-card-title" x-text="notificationGroupItems(group)[0].title"></strong>
                               <div class="notification-center-card-body"
@@ -425,7 +404,6 @@
                       </div>
                     </template>
                   </div>
-
                   <div class="notification-center-list"
                        x-show="isNotificationGroupExpanded(group)">
                     <template x-for="item in notificationExpandedItems(group)" :key="item.key">
@@ -438,7 +416,6 @@
                                :data-notification-item-key="item.key">
                         <a class="notification-center-card-main"
                            :href="notificationItemHref(item) || null"
-                           :class="{ 'pjax-link': isNotificationItemPjax(item) }"
                            @click="openNotificationItem(item, $event)">
                           <!-- macOS 1:1 Top Row: Icon, App Name, Separator, and Time -->
                           <div class="notification-center-card-header">
@@ -454,7 +431,6 @@
                                   :title="item.timeTitle"
                                   x-text="item.time"></time>
                           </div>
-
                           <!-- macOS 1:1 Content Section: Title & Body stacked with 24px indent -->
                           <div class="notification-center-card-content">
                             <strong class="notification-center-card-title" x-text="item.title"></strong>
@@ -463,7 +439,6 @@
                                  x-text="item.body"></div>
                           </div>
                         </a>
-
                         <!-- Separate sibling control: avoids nested interactive semantics. -->
                         <button type="button"
                                 class="notification-center-card-read"
@@ -487,7 +462,6 @@
               </template>
             </div>
           </template>
-
           <div class="notification-center-pagination"
                x-show="notificationHasMore || notificationLoadMoreError">
             <button type="button"
@@ -501,7 +475,6 @@
                   x-show="notificationLoadMoreError"
                   x-text="notificationLoadMoreError"></span>
           </div>
-
           <template x-if="notificationEmptyText()">
             <div class="notification-center-empty">
               <span class="icon-[lucide--bell-off]" aria-hidden="true"></span>
@@ -510,7 +483,6 @@
             </div>
           </template>
         </section>
-
         <section class="notification-center-section notification-center-widgets"
                  aria-label="小组件"
                  x-effect="enhanceNotificationWidgets(notificationWidgetRenderTick)">
@@ -551,7 +523,6 @@
           </template>
         </section>
       </div>
-
       <footer class="notification-center-widget-toolbar"
               x-show="notificationCenterAuthenticated"
               aria-label="小组件操作">
@@ -570,7 +541,6 @@
       </footer>
     </aside>
   </div>
-
   <div th:fragment="submenu (menuItem, dropdownId)"
        th:if="${!#lists.isEmpty(menuItem.children)}"
        th:id="${dropdownId}"
@@ -593,12 +563,10 @@
                 childSvgContent = ${childIconType == 'custom_svg' ? childCustomSvg : childIconSvg}">
       <div th:if="${childStat.index > 0 and (childSeparatorBefore == 'true' or childSeparatorBefore == true) and !(prevChildSeparatorBefore == 'true' or prevChildSeparatorBefore == true)}"
            class="menubar-dropdown-separator"></div>
-
       <a th:href="${child.status.href}"
          th:target="${child.spec.target?.name() == 'BLANK' ? '_blank' : '_self'}"
          class="menubar-dropdown-item"
          role="menuitem"
-         th:classappend="${child.spec.target?.name() == 'BLANK' ? '' : 'pjax-link'}"
          @click="closeMenu(); $dispatch('theme-menubar-close')">
         <span class="menubar-dropdown-leading">
           <img th:if="${childIconType == 'image' and childImageAllowed}"
@@ -625,7 +593,6 @@
       </a>
     </th:block>
   </div>
-
   <div th:fragment="mobile_dropdown (headerMenu, searchWidgetAvailable, searchEnabled, authEnabled, mobileMenuEnabled)"
        th:if="${headerMenu != null and !#lists.isEmpty(headerMenu.menuItems)}"
        x-show="mobileMenuOpen && mobileMenuEnabled"
@@ -646,13 +613,10 @@
              th:href="${menuItem.status.href}"
              th:target="${menuItem.spec.target?.name() == 'BLANK' ? '_blank' : '_self'}"
              class="menubar-mobile-item"
-             th:classappend="${menuItem.spec.target?.name() == 'BLANK' ? '' : 'pjax-link'}"
              @click="closeMobileMenu()"
              th:text="${menuItem.status.displayName}"></a>
-
           <section th:if="${!#lists.isEmpty(menuItem.children)}" class="menubar-mobile-section">
             <h3 class="menubar-mobile-section-label" th:text="${menuItem.status.displayName}"></h3>
-
             <th:block th:each="child, childStat : ${menuItem.children}"
                       th:with="
                         childIconType = ${#annotations.getOrDefault(child, 'icon_type', 'iconify')},
@@ -667,11 +631,9 @@
                         childSvgContent = ${childIconType == 'custom_svg' ? childCustomSvg : childIconSvg}">
               <div th:if="${childStat.index > 0 and (childSeparatorBefore == 'true' or childSeparatorBefore == true) and !(prevChildSeparatorBefore == 'true' or prevChildSeparatorBefore == true)}"
                    class="menubar-mobile-dropdown-separator"></div>
-
               <a th:href="${child.status.href}"
                  th:target="${child.spec.target?.name() == 'BLANK' ? '_blank' : '_self'}"
                  class="menubar-mobile-item menubar-mobile-item--child"
-                 th:classappend="${child.spec.target?.name() == 'BLANK' ? '' : 'pjax-link'}"
                  @click="closeMobileMenu()"
                  th:attr="aria-label=${child.status.displayName}">
                 <span class="menubar-mobile-item-icon" th:if="${childIconType == 'image' and childImageAllowed}">
@@ -687,7 +649,6 @@
           </section>
         </th:block>
       </th:block>
-
     </div>
   </div>
 </th:block>

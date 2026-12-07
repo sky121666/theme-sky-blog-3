@@ -10,20 +10,17 @@
       bodyFragment=~{::frameBody(contentFragment=${contentFragment}, windowResizable=${windowResizable})}
     )}"></th:block>
 </th:block>
-
 <th:block th:fragment="frameBody (contentFragment, windowResizable)">
   <th:block th:replace="~{modules/shell/window-frame :: resizeHandles(mode='full', enabled=${windowResizable == null or windowResizable != 'false'})}"></th:block>
-
   <div class="bangumis-window-content"
        data-window-scroll
        data-window-content-root>
     <th:block th:replace="~{modules/shell/window-frame :: loadingOverlay(contentFragment=~{::loadingSkeleton})}"></th:block>
-    <div id="pjax-container" data-window-content-variant="bangumis" class="bangumis-window-content-inner">
+    <div data-window-content-variant="bangumis" class="bangumis-window-content-inner">
       <th:block th:replace="${contentFragment}" />
     </div>
   </div>
 </th:block>
-
 <th:block th:fragment="loadingSkeleton">
   <div class="bangumis-window-skeleton" aria-hidden="true">
     <div class="bangumis-skeleton-sidebar">

@@ -4,12 +4,12 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { build } from 'esbuild';
-
 const runtimePath = fileURLToPath(new URL('../src/apps/docsme/runtime.js', import.meta.url));
 const runtimeSource = await readFile(runtimePath, 'utf8');
 const template = await readFile(new URL('../templates/modules/docsme-app/content.html', import.meta.url), 'utf8');
 const tocMarkup = template.match(/<aside class="docsme-toc"[\s\S]*?<\/aside>/)?.[0];
-const layout = await readFile(new URL('../templates/modules/shell/layout.html', import.meta.url), 'utf8');
+import { readModularShellSource } from './lib/shell-template-source.mjs';
+const layout = readModularShellSource();
 const preferenceScript = layout.match(/<script data-docsme-layout-preference>([\s\S]*?)<\/script>/)?.[1] || '';
 const styles = (await readFile(new URL('../src/apps/docsme/styles/index.css', import.meta.url), 'utf8')).replace(/^@import.*;$/gm, '');
 const runtimeBundle = await build({
@@ -18,24 +18,15 @@ const runtimeBundle = await build({
       window.__verifyDocsmeToc = renderToc;
       window.__bindDocsmeToc = root => { bindMobileSidebar(root); bindTocToggles(root); renderToc(root); };
       window.__disposeDocsmeToc = disposeDocsmeEnhancements;`,
-    resolveDir: path.dirname(runtimePath),
-    sourcefile: 'docsme-toc-fixture.js',
-    loader: 'js'
-  },
-  bundle: true,
-  format: 'iife',
-  platform: 'browser',
-  write: false,
-  logLevel: 'silent'
+    resolveDir: path.dirname(runtimePath), sourcefile: 'docsme-toc-fixture.js', loader: 'js'
+  }, bundle: true, format: 'iife', platform: 'browser', write: false, logLevel: 'silent'
 });
 const browser = await chromium.launch();
-
 try {
   const page = await browser.newPage();
   await page.setContent('<!doctype html><html><body></body></html>');
   await page.addScriptTag({ content: runtimeBundle.outputFiles[0].text });
   await page.waitForFunction(() => typeof window.__verifyDocsmeToc === 'function');
-
   async function verifyCase(label, markup, expectedIds, outsideMarkup = '') {
     const result = await page.evaluate(({ markup, outsideMarkup }) => {
       document.body.innerHTML = `${outsideMarkup}
@@ -46,10 +37,8 @@ try {
       const app = document.querySelector('.docsme-app');
       const snapshot = () => ({
         headingIds: Array.from(app.querySelectorAll('[data-toc-content] h2, [data-toc-content] h3'), (heading) => heading.id),
-        links: Array.from(app.querySelectorAll('[data-docsme-toc-list] a'), (link) => link.getAttribute('href')),
-        pageIds: Array.from(document.querySelectorAll('[id]'), (node) => node.id)
+        links: Array.from(app.querySelectorAll('[data-docsme-toc-list] a'), (link) => link.getAttribute('href')), pageIds: Array.from(document.querySelectorAll('[id]'), (node) => node.id)
       });
-
       window.__verifyDocsmeToc(app);
       const first = snapshot();
       window.__verifyDocsmeToc(app);
@@ -57,32 +46,14 @@ try {
       app._docsmeTocObserver?.disconnect();
       return { first, repeated };
     }, { markup, outsideMarkup });
-
     assert.deepEqual(result.first.headingIds, expectedIds, `${label}: heading IDs`);
     assert.deepEqual(result.first.links, expectedIds.map((id) => `#${id}`), `${label}: TOC links`);
     assert.equal(new Set(result.first.pageIds).size, result.first.pageIds.length, `${label}: page IDs must be unique`);
     assert.deepEqual(result.repeated, result.first, `${label}: repeated rendering must preserve IDs`);
   }
-
-  await verifyCase(
-    'overlapping generated slugs',
-    '<h2>Intro</h2><h2>Intro</h2><h3>Intro 2</h3>',
-    ['intro', 'intro-2', 'intro-2-2']
-  );
-  await verifyCase(
-    'later explicit IDs take priority',
-    '<h2>Intro</h2><h2 id="intro">Pinned</h2><h3 id="intro-2">Also pinned</h3>',
-    ['intro-3', 'intro', 'intro-2']
-  );
-  await verifyCase(
-    'existing page ID and duplicate explicit heading ID',
-    '<h2 id="chapter">First</h2><h3 id="chapter">Second</h3><h2>Intro</h2>',
-    ['chapter', 'second', 'intro-2'],
-    '<div id="intro"></div>'
-  );
-
-  // A real scrolling container catches headings hidden under the sticky toolbar,
-  // including a toolbar that changes height after the TOC has been initialized.
+  await verifyCase('overlapping generated slugs', '<h2>Intro</h2><h2>Intro</h2><h3>Intro 2</h3>', ['intro', 'intro-2', 'intro-2-2']);
+  await verifyCase('later explicit IDs take priority', '<h2>Intro</h2><h2 id="intro">Pinned</h2><h3 id="intro-2">Also pinned</h3>', ['intro-3', 'intro', 'intro-2']);
+  await verifyCase('existing page ID and duplicate explicit heading ID', '<h2 id="chapter">First</h2><h3 id="chapter">Second</h3><h2>Intro</h2>', ['chapter', 'second', 'intro-2'], '<div id="intro"></div>');
   for (const width of [390, 1440]) {
     for (const reducedMotion of ['reduce', 'no-preference']) {
       const context = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion });
@@ -130,9 +101,7 @@ try {
           const toolbar = document.querySelector('.docsme-toolbar').getBoundingClientRect();
           const main = document.querySelector('.docsme-main').getBoundingClientRect();
           return {
-            targetTop: target.top, targetBottom: target.bottom, toolbarBottom: toolbar.bottom,
-            mainBottom: main.bottom, outerScroll: window.scrollY, hash: location.hash,
-            history: history.state, length: history.length,
+            targetTop: target.top, targetBottom: target.bottom, toolbarBottom: toolbar.bottom, mainBottom: main.bottom, outerScroll: window.scrollY, hash: location.hash, history: history.state, length: history.length,
             tocInert: document.querySelector('[data-docsme-toc]').inert
           };
         });
@@ -144,12 +113,12 @@ try {
         assert.deepEqual(after.history, before.history);
         assert.equal(after.length, before.length);
         assert.equal(after.tocInert, width <= 1080);
-      } finally {
+      }
+      finally {
         await context.close();
       }
     }
   }
-
   const nativeGesture = await page.evaluate(() => {
     document.body.innerHTML = '<main class="docsme-app"><aside data-docsme-toc><nav data-docsme-toc-list></nav></aside><div class="docsme-main"><article data-toc-content><h2 id="intro">Intro</h2></article></div></main>';
     const app = document.querySelector('.docsme-app');
@@ -164,9 +133,6 @@ try {
     return outcomes;
   });
   assert.ok(nativeGesture.every(row => !row.prevented), 'TOC modifier clicks must retain native browser navigation');
-
-  // Use the real panel markup and stylesheet: the reported control used to
-  // share the close action, so a runtime-only pin stub would miss the defect.
   assert.ok(tocMarkup?.includes('data-docsme-pin-toc'), 'The TOC header must expose a pin action separate from close');
   const pinContext = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
   try {
@@ -178,7 +144,8 @@ try {
     await pinPage.addScriptTag({ content: runtimeBundle.outputFiles[0].text });
     const mount = async (width = 1080, headings = true, initialize = true) => pinPage.evaluate(({ width, headings, initialize, tocMarkup, styles }) => {
       const previous = document.querySelector('.docsme-app');
-      if (previous) window.__disposeDocsmeToc(previous);
+      if (previous)
+        window.__disposeDocsmeToc(previous);
       document.body.innerHTML = `<style>${styles}
         * { box-sizing: border-box; } body { margin: 0; }
         .docsme-window { width: ${width}px; height: 600px; min-width: 0; min-height: 0; }
@@ -195,7 +162,8 @@ try {
           </main>${tocMarkup}
         </div></div>
       </div></div><button id="outside-control">桌面</button>`;
-      if (initialize) window.__bindDocsmeToc(document.querySelector('.docsme-app'));
+      if (initialize)
+        window.__bindDocsmeToc(document.querySelector('.docsme-app'));
     }, { width, headings, initialize, tocMarkup, styles });
     const pin = pinPage.locator('[data-docsme-pin-toc]');
     const toc = pinPage.locator('[data-docsme-toc]');
@@ -203,13 +171,12 @@ try {
     const snapshot = () => pinPage.evaluate(() => {
       const app = document.querySelector('.docsme-app'), toc = app.querySelector('[data-docsme-toc]');
       const rect = node => { const r = node.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width }; };
-      return { pinned: app.classList.contains('is-toc-pinned'), hidden: toc.inert,
-        main: rect(app.querySelector('.docsme-main')), toc: rect(toc),
-        heading: rect(toc.querySelector('.docsme-toc__head')), article: rect(app.querySelector('article')),
-        overflow: app.scrollWidth > app.clientWidth, scrollTop: app.querySelector('.docsme-main').scrollTop };
+      return {
+        pinned: app.classList.contains('is-toc-pinned'), hidden: toc.inert,
+        main: rect(app.querySelector('.docsme-main')), toc: rect(toc), heading: rect(toc.querySelector('.docsme-toc__head')), article: rect(app.querySelector('article')),
+        overflow: app.scrollWidth > app.clientWidth, scrollTop: app.querySelector('.docsme-main').scrollTop
+      };
     });
-
-    // A saved preference must never squeeze the article in a medium window.
     await pinPage.evaluate(() => sessionStorage.setItem('docsme-toc-pinned', 'true'));
     for (const width of [958, 1024, 1079]) {
       await mount(width);
@@ -219,7 +186,6 @@ try {
       assert.equal(await pin.isVisible(), false);
       await pinPage.keyboard.press('Escape');
     }
-
     await mount();
     const pinned = await snapshot();
     assert.equal(pinned.pinned, true, 'A 1080px window can reserve a fixed column');
@@ -307,7 +273,6 @@ try {
     assert.equal(await trigger.isVisible(), false, 'Documents without headings do not leave an empty TOC control');
     assert.equal((await snapshot()).hidden, true);
     await pinPage.evaluate(() => window.__disposeDocsmeToc(document.querySelector('.docsme-app')));
-
     assert.ok(preferenceScript, 'Restore the pin preference in head before the first layout');
     for (const preference of ['true', 'false']) {
       await pinPage.evaluate(value => sessionStorage.setItem('docsme-toc-pinned', value), preference);
@@ -327,10 +292,12 @@ try {
       window.__outsideInertAfterDispose = outside.inert;
     });
     assert.equal(await pinPage.evaluate(() => window.__outsideInertAfterDispose), false, 'Unmounting an open modal releases the desktop');
-  } finally {
+  }
+  finally {
     await pinContext.close();
   }
   console.log('Docsme TOC IDs, native gestures, sticky-toolbar scrolling and pin/close/resize/remount scenarios passed');
-} finally {
+}
+finally {
   await browser.close();
 }

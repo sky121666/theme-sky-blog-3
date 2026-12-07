@@ -1,0 +1,1220 @@
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["js/chunks/preview.js?v=1.0.0&r=bebde8de3d7f","js/shell-core/index.js","js/chunks/rolldown-runtime.js?v=1.0.0&r=bebde8de3d7f","js/chunks/shared/core-shared.js?v=1.0.0&r=bebde8de3d7f","css/shell-core/index.css","js/chunks/save.js?v=1.0.0&r=bebde8de3d7f"])))=>i.map(i=>d[i]);
+import{n as ce}from"../rolldown-runtime.js?v=1.0.0&r=bebde8de3d7f";import{F as A,V as pe,W as he}from"../shared/core-shared.js?v=1.0.0&r=bebde8de3d7f";import{l as de,n as G,t as ue}from"../../shell-core/index.js?v=1.0.0&r=bebde8de3d7f";import{t as me}from"../sanitize.js?v=1.0.0&r=bebde8de3d7f";var O="http://www.w3.org/2000/svg",ge=1e5,be=/^[a-z0-9]+(?:-[a-z0-9]+)*:[a-z0-9]+(?:-[a-z0-9]+)*$/,ve=/^[A-Za-z_][A-Za-z0-9_.-]{0,127}$/,W=/^[\d\s.,+eE%-]+$/,H=new Set(["svg","g","path","rect","circle","ellipse","line","polyline","polygon","defs","linearGradient","radialGradient","stop","clipPath","mask","use"]),Se=new Set(["x","y","x1","x2","y1","y2","cx","cy","r","rx","ry","fx","fy","fr","stroke-width","stroke-miterlimit","stroke-dasharray","stroke-dashoffset","opacity","fill-opacity","stroke-opacity","stop-opacity","offset","pathLength"]),fe={"fill-rule":["nonzero","evenodd"],"clip-rule":["nonzero","evenodd"],"stroke-linecap":["butt","round","square"],"stroke-linejoin":["miter","round","bevel"],gradientUnits:["userSpaceOnUse","objectBoundingBox"],clipPathUnits:["userSpaceOnUse","objectBoundingBox"],maskUnits:["userSpaceOnUse","objectBoundingBox"],maskContentUnits:["userSpaceOnUse","objectBoundingBox"],spreadMethod:["pad","reflect","repeat"],"vector-effect":["none","non-scaling-stroke"]};function K(t){return/^(?:#[\da-f]{3,8}|[a-z]+|(?:rgb|rgba|hsl|hsla)\([\d\s.,%+/-]+\))$/i.test(t)}function ye(t,a,n){if(t==="id")return n.has(a)?a:"";if(["href","fill","stroke","clip-path","mask"].includes(t)){const e=t==="href"?/^#(.+)$/.exec(a):/^url\(#([^\s)]+)\)$/.exec(a);return e?n.has(e[1])?a:"":t==="href"||t==="clip-path"||t==="mask"?"":K(a)?a:""}if(t==="color"||t==="stop-color")return K(a)?a:"";if(Se.has(t))return W.test(a)?a:"";if(t==="width"||t==="height")return/^(?:\d+(?:\.\d+)?)(?:px|em|%)?$/.test(a)?a:"";if(t==="viewBox"){const e=a.trim().split(/[\s,]+/).map(Number);return e.length===4&&e.every(Number.isFinite)&&e[2]>0&&e[3]>0?e.join(" "):""}return t==="d"?/^[MmZzLlHhVvCcSsQqTtAa\d\s.,+eE-]+$/.test(a)?a:"":t==="points"?W.test(a)?a:"":t==="transform"||t==="gradientTransform"?/^(?:(?:matrix|translate|scale|rotate|skewX|skewY)\([\d\s.,+eE-]+\)[\s,]*)+$/.test(a)?a:"":t==="preserveAspectRatio"?/^(?:none|x(?:Min|Mid|Max)Y(?:Min|Mid|Max)(?: (?:meet|slice))?)$/.test(a)?a:"":fe[t]?.includes(a)?a:""}function ke(t,a){const n=new Map;for(const r of t.querySelectorAll("[id]")){const i=r.getAttribute("id");n.has(i)||n.set(i,`theme-icon-id${n.size}`),r.setAttribute("id",n.get(i))}const e=[];for(const r of[t,...t.querySelectorAll("*")])for(const i of[...r.attributes]){const h=/^(?:url\(#([^\s)]+)\)|#(.+))$/.exec(i.value),c=h?.[1]||h?.[2];if(!c||!n.has(c)||!["href","fill","stroke","clip-path","mask"].includes(i.name))continue;const d=n.get(c);r.setAttribute(i.name,i.name==="href"?`#${d}`:`url(#${d})`),e.push([r,i.name,d])}let s=2166136261;for(const r of a.serializeToString(t))s=Math.imul(s^r.charCodeAt(0),16777619)>>>0;const o=`theme-icon-${s.toString(16)}-`;for(const r of t.querySelectorAll("[id]"))r.setAttribute("id",r.getAttribute("id").replace("theme-icon-",o));for(const[r,i,h]of e){const c=h.replace("theme-icon-",o);r.setAttribute(i,i==="href"?`#${c}`:`url(#${c})`)}}function Z(t){if(typeof t!="string"||!t.trim()||t.length>ge||/<!DOCTYPE|<!ENTITY/i.test(t)||typeof DOMParser>"u"||typeof XMLSerializer>"u")return"";try{const a=new DOMParser().parseFromString(t,"image/svg+xml"),n=a.documentElement;if(!n||n.localName!=="svg"||n.prefix||n.namespaceURI&&n.namespaceURI!==O||a.querySelector("parsererror"))return"";const e=[n,...n.querySelectorAll("*")];if(e.length>512)return"";const s=new Set(e.filter(d=>H.has(d.localName)&&!d.prefix&&(!d.namespaceURI||d.namespaceURI===O)).map(d=>d.getAttribute("id")).filter(d=>d&&ve.test(d))),o=a.implementation.createDocument(O,"svg",null),r=(d,g=0)=>{if(g>32||!H.has(d.localName)||d.prefix||d.namespaceURI&&d.namespaceURI!==O)return null;const k=o.createElementNS(O,d.localName);for(const v of[...d.attributes]){const y=v.name==="xlink:href"?"href":v.name;if(v.namespaceURI&&v.namespaceURI!=="http://www.w3.org/1999/xlink")continue;const p=ye(y,v.value.trim(),s);p&&k.setAttribute(y,p)}for(const v of d.children){const y=r(v,g+1);y&&k.appendChild(y)}return k},i=r(n);if(!i||!i.querySelector("path, rect, circle, ellipse, line, polyline, polygon"))return"";i.removeAttribute("id");const h=new Set([...i.querySelectorAll("[id]")].map(d=>d.getAttribute("id")));for(const d of[i,...i.querySelectorAll("*")])for(const g of[...d.attributes]){if(!["href","fill","stroke","clip-path","mask"].includes(g.name))continue;const k=g.name==="href"?/^#(.+)$/.exec(g.value):/^url\(#(.+)\)$/.exec(g.value);k&&!h.has(k[1])&&d.removeAttribute(g.name)}const c=new XMLSerializer;return ke(i,c),c.serializeToString(i)}catch{return""}}function it(t,{color:a="",width:n=24}={}){const e=Z(t?.svg);if(!e)return"";const s=Number(n),o=String(Number.isFinite(s)?Math.max(16,Math.min(64,Math.round(s))):24),r=typeof a=="string"&&/^(?:#[\da-f]{3}|#[\da-f]{6})$/i.test(a.trim())?a.trim().toUpperCase():"",i=new DOMParser().parseFromString(e,"image/svg+xml");return i.documentElement.setAttribute("width",o),i.documentElement.setAttribute("height",o),r?i.documentElement.setAttribute("color",r):i.documentElement.removeAttribute("color"),{value:new XMLSerializer().serializeToString(i.documentElement),name:typeof t.name=="string"&&be.test(t.name)?t.name:"",width:o,color:r}}var q=Object.freeze(["image/png","image/jpeg","image/webp"]),$e=Object.freeze(["image/png","image/jpeg","image/webp","image/gif","image/svg+xml"]),we="rgba(88, 92, 100, 0.66)",_e="rgba(70, 74, 82, 0.72)",xe=Object.freeze([{id:"moments",label:"瞬间",icon:"lucide:aperture"},{id:"photos",label:"图库",icon:"lucide:images"},{id:"links",label:"友链",icon:"lucide:link-2"},{id:"docsme",label:"文档",icon:"lucide:book-open-text"},{id:"douban",label:"豆瓣",icon:"lucide:clapperboard"},{id:"bangumis",label:"追番",icon:"lucide:tv"},{id:"steam",label:"Steam",icon:"lucide:gamepad-2"},{id:"equipments",label:"装备",icon:"lucide:cpu"},{id:"shop",label:"商城",icon:"lucide:shopping-bag"}]),rt=xe.map(t=>t.id),Y=Object.freeze([{value:"time-only",label:"仅时间",description:"例如 14:30",icon:"lucide:clock"},{value:"time-seconds",label:"时间含秒",description:"例如 14:30:05",icon:"lucide:timer"},{value:"date-time",label:"日期 + 时间",description:"例如 12月7日 14:30",icon:"lucide:calendar-clock"},{value:"weekday-date-time",label:"星期 + 日期 + 时间",description:"例如 周一 12月7日 14:30",icon:"lucide:calendar-days"},{value:"month-day-weekday-time",label:"月日 + 星期 + 时间",description:"macOS 标准顶栏时间样式",icon:"lucide:apple"}]),w=t=>Object.freeze(t.map(([a,n])=>Object.freeze({value:a,label:n}))),l=(t,a,n,e,s,o,r={})=>Object.freeze({v1Path:t,...a?{legacyPath:a}:{},pane:n,label:e,type:s,default:o,writable:r.writable??!0,consoleOnly:r.consoleOnly??(!a&&t!=="visual.glass_clarity"&&t!=="visual.glass_edge_refraction"),...r}),Ae=Object.freeze([l("general.logo.icon","header.logo.icon","menu-control","应用图标","icon",""),l("general.logo.title","header.logo.title","menu-control","应用名称","text",""),l("general.navigation.header_menu_name","navigation.header.menu_name","navigation","菜单栏导航","menu","",{source:"menus"}),l("general.navigation.dock_menu_name","navigation.dock.menu_name","desktop-dock","Dock 快捷入口","menu","",{source:"menus"}),l("general.startup.mode","desktop.startup.mode","startup","启动方式","select","direct",{options:[{value:"direct",label:"普通显示",description:"零延迟直接呈现桌面与窗口"},{value:"boot",label:"开机启动",description:"在完整首次访问时播放短暂 macOS 启动过渡"}]}),l("general.startup.frequency","desktop.startup.frequency","startup","播放频率","select","tab_once",{options:[{value:"tab_once",label:"每个标签页首次",description:"同一浏览器标签页仅播放一次",icon:"lucide:app-window"},{value:"every_reload",label:"首次及每次主动刷新",description:"每次浏览器完整刷新时重播",icon:"lucide:rotate-cw"}]}),l("general.startup.logo_mode","desktop.startup.logo_mode","startup","启动标识","select","apple",{options:[{value:"apple",label:"苹果标识",description:"经典 macOS 启动标志",icon:"lucide:apple"},{value:"site",label:"站点标识",description:"自动读取站点 Logo",icon:"lucide:globe"},{value:"custom",label:"自定义图片",description:"使用单独上传的启动徽标",icon:"lucide:image"}]}),l("general.startup.logo_url","desktop.startup.logo_url","startup","自定义启动图片","image","",{accepts:q}),l("general.developer.debug_mode","developer.debug_mode","advanced","调试模式","boolean",!1)]),Pe=Object.freeze([l("visual.color_scheme","header.theme.default_mode","appearance","默认外观模式","select","system",{options:w([["system","跟随系统"],["light","浅色"],["dark","深色"]])}),l("visual.enable_frontend_setting","header.theme.enable_frontend_setting","appearance","允许访客切换深浅色","boolean",!0),l("visual.glass_clarity",void 0,"appearance","液态玻璃透明度（Clarity）","number",50,{min:0,max:100,step:1}),l("visual.glass_edge_refraction",void 0,"appearance","大容器边缘光学微折射","boolean",!0),l("visual.palette.mode","desktop.appearance.mode","appearance","配色模式","select","preset",{options:w([["preset","内置"],["custom","自定义"]])}),l("visual.palette.preset","desktop.appearance.preset","appearance","内置配色","select","blue",{options:w([["blue","海蓝"],["purple","紫藤"],["pink","玫粉"],["red","樱红"],["orange","琥珀"],["yellow","麦黄"],["green","森绿"],["graphite","石墨"]])}),l("visual.palette.accent_color","desktop.appearance.accent_color","appearance","全局强调色","color","#2E5FBD"),l("visual.palette.selection_color","desktop.appearance.selection_color","appearance","选中态颜色","color","#244D9B"),l("visual.palette.folder_color1","desktop.appearance.folder_color1","appearance","文件夹主色调","color","#4A90E2"),l("visual.palette.folder_color2","desktop.appearance.folder_color2","appearance","文件夹阴影层","color","#64B5F6"),l("visual.palette.folder_color3","desktop.appearance.folder_color3","appearance","文件夹亮部层","color","#90CAF9"),l("visual.background.mode","desktop.background.mode","wallpaper","背景模式","select","preset",{options:w([["preset","内置"],["solid","纯色"],["image","上传"]])}),l("visual.background.preset","desktop.background.preset","wallpaper","内置背景","select","tahoe-dawn",{options:w([["tahoe-dawn","晨雾"],["tahoe-blue","湖蓝"],["sequoia-mist","松雾"],["graphite-night","石墨夜"],["sonoma-sunset","霞粉"],["aurora-mint","薄荷"],["alpine-lilac","淡紫"],["coral-haze","珊瑚"],["arctic-pearl","银霜"],["midnight-indigo","靛夜"],["golden-amber","金砂"],["deep-sea","深海"]])}),l("visual.background.image_url","desktop.background.image_url","wallpaper","桌面背景图","image","",{accepts:$e}),l("visual.background.solid_color","desktop.background.solid_color","wallpaper","桌面纯色","color","#0f172a"),l("visual.typography.cjk_autospace",void 0,"appearance","中西文自动间距与标点挤压","boolean",!0),l("visual.typography.tabular_nums",void 0,"appearance","动态数字等宽防抖（tabular-nums）","boolean",!0)]),Ce=Object.freeze([l("desktop.menubar.search_enabled","header.actions.search_enabled","menu-control","搜索入口与 Cmd/Ctrl+K","boolean",!0),l("desktop.menubar.auth_enabled","header.actions.auth_enabled","menu-control","登录入口","boolean",!0),l("desktop.menubar.mobile_menu_enabled","header.actions.mobile_menu_enabled","menu-control","启用手机端菜单","boolean",!0),l("desktop.menubar.login_label","header.auth.login_label","menu-control","登录文案","text","登录"),l("desktop.menubar.time_enabled","header.time.enabled","menu-control","显示顶栏时间","boolean",!0),l("desktop.menubar.time_desktop_preset","header.time.desktop_preset","menu-control","桌面端时间格式","select","month-day-weekday-time",{options:Y}),l("desktop.menubar.time_mobile_preset","header.time.mobile_preset","menu-control","手机端时间格式","select","time-only",{options:Y}),l("desktop.menubar.time_hour_cycle","header.time.hour_cycle","menu-control","小时制","select",12,{options:w([[12,"12 小时"],[24,"24 小时"]])}),l("desktop.menubar.icons.mobile_menu","header.icons.mobile_menu","menu-control","菜单按钮图标","icon",""),l("desktop.menubar.icons.search","header.icons.search","menu-control","搜索按钮图标","icon",""),l("desktop.menubar.icons.auth","header.icons.auth","menu-control","登录按钮图标","icon",""),l("desktop.menubar.icons.theme_light","header.icons.theme_light","menu-control","浅色模式图标","icon",""),l("desktop.menubar.icons.theme_dark","header.icons.theme_dark","menu-control","深色模式图标","icon",""),l("desktop.menubar.dropdown_light_bg","header.dropdown.light_bg","menu-control","二级菜单浅色背景","css-color",we),l("desktop.menubar.dropdown_dark_bg","header.dropdown.dark_bg","menu-control","二级菜单深色背景","css-color",_e),l("desktop.dock.settings_enabled","dock.appearance.settings_enabled","desktop-dock","显示系统设置入口","boolean",!0),l("desktop.dock.show_labels","dock.appearance.show_labels","desktop-dock","显示名称标签","boolean",!0),l("desktop.dock.magnification","dock.appearance.magnification","desktop-dock","启用放大效果","boolean",!0),l("desktop.dock.icon_size","dock.appearance.icon_size","desktop-dock","图标大小","number",48,{min:36,max:64,step:2}),l("desktop.dock.icon_gap","dock.appearance.icon_gap","desktop-dock","图标间距","number",4,{min:2,max:12,step:1}),l("desktop.dock.dock_padding","dock.appearance.dock_padding","desktop-dock","内边距","number",6,{min:4,max:16,step:1}),l("desktop.dock.magnification_scale","dock.appearance.magnification_scale","desktop-dock","放大倍率","number",1.4,{min:1,max:2,step:.1}),l("desktop.dock.glass_blur","dock.appearance.glass_blur","desktop-dock","背景模糊","number",60,{min:20,max:100,step:5}),l("desktop.dock.glass_opacity","dock.appearance.glass_opacity","desktop-dock","背景透明度","number",28,{min:10,max:80,step:2}),l("desktop.notification_center.title","sidebar.notification_center.title","notifications","通知中心名称","text","通知中心"),l("desktop.notification_center.guest_title","sidebar.notification_center.guest_title","notifications","未登录名称","text","小组件"),l("desktop.notification_center.default_open","sidebar.notification_center.default_open","notifications","默认展开","boolean",!1)]),Ee=Object.freeze([l("widgets.behavior.enabled","widgets.behavior.enabled","widgets","启用桌面小组件","boolean",!0),l("widgets.behavior.hide_on_mobile","widgets.behavior.hide_on_mobile","widgets","手机端隐藏桌面小组件","boolean",!1),l("widgets.behavior.edit_enabled","widgets.behavior.edit_enabled","widgets","允许编辑桌面布局","boolean",!0),l("widgets.behavior.fallback_cover","widgets.behavior.fallback_cover","widgets","组件回退封面","image","",{accepts:q}),l("widgets.weather.city_name","widgets.modules.weather.city_name","widgets","默认城市","text","北京"),l("widgets.weather.refresh_minutes","widgets.modules.weather.refresh_minutes","widgets","天气刷新间隔（分钟）","number",30,{min:10,max:180,step:1}),l("widgets.icons.custom_icons","desktop.icons.custom_icons","widgets","自定义桌面图标","custom-icons",[]),l("widgets.icons.categories","desktop.icons.categories","widgets","桌面分类文件夹","content-list",[],{source:"categories"}),l("widgets.icons.tags","desktop.icons.tags","widgets","桌面标签文件夹","content-list",[],{source:"tags"}),l("widgets.icons.posts","desktop.icons.posts","widgets","桌面文章文稿","content-list",[],{source:"posts"}),l("widgets.icons.single_pages","desktop.icons.single_pages","widgets","桌面独立单页","content-list",[],{source:"singlepages"}),l("widgets.layout_json","default_layout.layout_json","widgets","已发布默认桌面布局","external-editor","",{writable:!1,editor:"desktop-layout"})]),Te=Object.freeze([l("pages.reader.show_toc",void 0,"apps","显示文章大纲目录","boolean",!0),l("pages.reader.show_copyright",void 0,"apps","默认显示文章版权声明卡","boolean",!0),l("pages.reader.default_license",void 0,"apps","默认知识共享协议名称","text","CC BY-NC-SA 4.0"),l("pages.reader.default_license_url",void 0,"apps","默认知识共享协议链接","url","https://creativecommons.org/licenses/by-nc-sa/4.0/"),l("pages.reader.show_ai_disclosure",void 0,"apps","展示文章 AI 参与声明横幅","boolean",!0),l("pages.archives.default_view",void 0,"apps","归档默认视图","select","split",{options:[{value:"split",label:"Finder 分栏列表视图",description:"高密度年份导航与列表检索",icon:"lucide:columns-2"},{value:"time-machine",label:"Time Machine 时光机景深栈",description:"macOS 经典年份叠卡穿梭视图",icon:"lucide:history"}]}),l("pages.archives.enable_time_machine",void 0,"apps","启用归档时光机视图切换","boolean",!0),l("pages.auth.lockscreen_clock",void 0,"apps","锁屏登录页显示大号景深时钟","boolean",!0),l("pages.auth.lockscreen_glass_card",void 0,"apps","锁屏登录主卡采用 macOS 27 L1 液态玻璃","boolean",!0)]),Re=Object.freeze([l("plugins.moments.cover.image_url","moments.cover.image_url","apps","瞬间封面图片","image","",{app:"moments",accepts:q}),l("plugins.moments.profile.display_name","moments.profile.display_name","apps","瞬间封面名称","text","",{app:"moments"}),l("plugins.moments.profile.subtitle","moments.profile.subtitle","apps","瞬间封面副标题","text","",{app:"moments"}),l("plugins.moments.style.color_mode","moments.style.color_mode","apps","瞬间配色模式","select","wechat",{app:"moments",options:w([["wechat","微信风格"],["theme","跟随主题"]])}),l("plugins.moments.publish.enabled","moments.publish.enabled","apps","启用瞬间前端发布","boolean",!0,{app:"moments"}),l("plugins.moments.publish.image_upload","moments.publish.image_upload","apps","瞬间图片上传","boolean",!0,{app:"moments"}),l("plugins.moments.publish.video_upload","moments.publish.video_upload","apps","瞬间视频上传","boolean",!0,{app:"moments"}),l("plugins.moments.publish.audio_upload","moments.publish.audio_upload","apps","瞬间音频上传","boolean",!0,{app:"moments"}),l("plugins.photos.enable_coverflow",void 0,"apps","启用图库精选相册 CoverFlow 展廊","boolean",!0,{app:"photos"}),l("plugins.photos.default_layout",void 0,"apps","图库默认网格布局","select","masonry",{app:"photos",options:w([["masonry","自适应瀑布流"],["grid","等比规整网格"]])}),l("plugins.links.profile.display_name","links.profile.display_name","apps","全部友链标题","text","",{app:"links"}),l("plugins.docsme.enable_3d_bookshelf",void 0,"apps","启用文档书架 3D 悬停微翻页封面","boolean",!0,{app:"docsme"}),l("plugins.douban.profile.icon","douban.profile.icon","apps","书影音图标","icon","",{app:"douban"}),l("plugins.douban.profile.display_name","douban.profile.display_name","apps","书影音标题","text","",{app:"douban"}),l("plugins.douban.profile.subtitle","douban.profile.subtitle","apps","书影音说明","textarea","",{app:"douban"}),l("plugins.douban.style.color_mode","douban.style.color_mode","apps","书影音配色模式","select","douban",{app:"douban",options:w([["douban","豆瓣绿"],["theme","跟随主题"]])}),l("plugins.douban.enable_3d_books",void 0,"apps","读书分类启用 3D 立体书脊悬停微翻页","boolean",!0,{app:"douban"}),l("plugins.bangumis.default_tab",void 0,"apps","追番默认筛选标签","select","watching",{app:"bangumis",options:w([["watching","在看"],["wish","想看"],["done","已看"]])}),l("plugins.steam.cover.image_url","steam.cover.image_url","apps","Steam 背景图片","image","",{app:"steam",accepts:q}),l("plugins.equipments.profile.display_name","equipments.profile.display_name","apps","全部装备标题","text","",{app:"equipments"}),l("plugins.equipments.profile.subtitle","equipments.profile.subtitle","apps","全部装备描述","textarea","",{app:"equipments"}),l("plugins.equipments.default_card_finish",void 0,"apps","装备页默认 3D 卡面光学材质","select","holo-iridescent",{app:"equipments",options:w([["holo-iridescent","棱镜 × 虹彩（旗舰全息）"],["holo","棱镜折射"],["iridescent","柔光虹彩"],["pearl","珠光陶瓷"],["sparkle","星闪微粒"],["chrome","阳极镜铬"],["etched","精密蚀刻"]])}),l("plugins.shop.display.show_description","shop.display.show_description","apps","显示商品简介","boolean",!0,{app:"shop"}),l("plugins.shop.display.dock_entry_enabled","shop.display.dock_entry_enabled","apps","显示商店Dock入口","boolean",!1,{app:"shop"}),l("plugins.shop.navigation.sidebar_categories","shop.navigation.sidebar_categories","apps","侧栏精选分类","content-list",[],{app:"shop",source:"shopCategories"}),l("plugins.shop.navigation.category_appearances","shop.navigation.category_appearances","apps","分类图标与颜色","category-appearances",[],{app:"shop"}),l("plugins.shop.home.hero_product","shop.home.hero_product","apps","首页主推商品","text","",{app:"shop",source:"shopProducts"}),l("plugins.shop.home.hero_image","shop.home.hero_image","apps","主推宣传图","image","",{app:"shop",accepts:q}),l("plugins.shop.home.hero_title","shop.home.hero_title","apps","主推标题","text","",{app:"shop"}),l("plugins.shop.home.hero_description","shop.home.hero_description","apps","主推简介","textarea","",{app:"shop"}),l("plugins.shop.home.featured_products","shop.home.featured_products","apps","首页双推荐","content-list",[],{app:"shop",source:"shopProducts",maxCount:2}),l("plugins.shop.home.compact_products","shop.home.compact_products","apps","首页商品行","content-list",[],{app:"shop",source:"shopProducts"}),l("plugins.shop.home.preview_products","shop.home.preview_products","apps","首页预览图集","content-list",[],{app:"shop",source:"shopProducts"}),l("plugins.shop.enable_coverflow",void 0,"apps","启用商城探索页精选专题 CoverFlow 展廊","boolean",!0,{app:"shop"})]),Ie=Object.freeze([...Ae,...Pe,...Ce,...Ee,...Te,...Re]),N=Object.freeze([{id:"appearance",label:"外观",detail:"选择外观模式、液态玻璃透明度与桌面配色",keywords:["主题","深色","浅色","强调色","文件夹","玻璃","透明度","折射"],icon:"icon-[lucide--palette]",color:"purple",group:"personalization"},{id:"wallpaper",label:"墙纸",detail:"设置桌面的背景图片或颜色",keywords:["壁纸","背景","图片","纯色"],icon:"icon-[lucide--image]",color:"blue",group:"personalization"},{id:"desktop-dock",label:"Dock",detail:"管理 Dock 快捷入口与外观",keywords:["程序坞","图标","快捷入口","系统设置","放大"],icon:"icon-[lucide--panel-bottom]",color:"blue",group:"personalization"},{id:"menu-control",label:"菜单栏",detail:"设置品牌标识、工具按钮与时间",keywords:["顶栏","品牌","搜索","登录","时间","控制中心"],icon:"icon-[lucide--panel-top]",color:"gray",group:"desktop"},{id:"navigation",label:"导航菜单",detail:"选择菜单栏使用的后台菜单",keywords:["导航","菜单来源"],icon:"icon-[lucide--navigation]",color:"blue",group:"desktop"},{id:"widgets",label:"小组件",detail:"管理桌面小组件、图标与布局",keywords:["组件","天气","城市","封面","桌面","分类","标签","文章","单页","布局"],icon:"icon-[lucide--layout-grid]",color:"green",group:"desktop"},{id:"notifications",label:"通知中心",detail:"设置通知中心名称与展开方式",keywords:["侧边栏","通知","访客"],icon:"icon-[lucide--bell]",color:"red",group:"desktop"},{id:"startup",label:"首屏加载",detail:"选择首屏显示方式与开机效果",keywords:["首屏","加载","开机","动画","启动"],icon:"icon-[lucide--power]",color:"gray",group:"system"},{id:"apps",label:"应用",detail:"自定义阅读、归档时光机、瞬间、书影音、友链、装备和商店页面",keywords:["阅读","归档","时光机","瞬间","豆瓣","书影音","友链","Steam","装备","商城","商店"],icon:"icon-[lucide--app-window]",color:"orange",group:"system"},{id:"advanced",label:"高级",detail:"管理调试选项",keywords:["调试","日志"],icon:"icon-[lucide--settings-2]",color:"gray",group:"system"}].map(Object.freeze)),$=Object.freeze(Ie.map(t=>Object.freeze({...t,path:t.legacyPath||t.v1Path,v1Path:t.v1Path,legacyPath:t.legacyPath}))),ee=Object.freeze([["folder","文件夹"],["sparkles","灵感"],["code","代码"],["palette","设计"],["book-open","阅读"],["music","音乐"],["gamepad-2","游戏"],["camera","摄影"],["package","商品"],["wrench","工具"]].map(([t,a])=>Object.freeze({value:t,label:a}))),te=new Set(ee.map(({value:t})=>t)),j=t=>t!==null&&typeof t=="object"&&!Array.isArray(t),se=t=>{const a=j(t)?t.id??t.name??t.value:t;return typeof a=="string"||typeof a=="number"?String(a).trim():""},ne=t=>typeof t=="string"&&/^#[0-9a-f]{6}$/i.test(t.trim())?t.trim().toUpperCase():"";function Oe(t){const a=new Set;return(Array.isArray(t)?t:[]).filter(j).flatMap(n=>{const e=se(n.category_id);return e&&a.has(e)?[]:(e&&a.add(e),[{category_id:e,icon:te.has(n.icon)?n.icon:"folder",color:ne(n.color)}])})}function Me(t){if(!Array.isArray(t))throw new Error("分类外观必须是列表");const a=new Set;for(const n of t){if(!j(n)||typeof n.category_id!="string"&&typeof n.category_id!="number"||!te.has(n.icon)||n.color!==""&&!ne(n.color))throw new Error("请选择有效分类、预设图标和六位十六进制颜色");const e=se(n.category_id);if(e&&a.has(e))throw new Error("同一分类只能配置一次外观");e&&a.add(e)}}var T=new Map;for(const t of $)T.set(t.path,t),t.v1Path&&t.v1Path!==t.path&&T.set(t.v1Path,t);var qe=Object.freeze({"visual.color_scheme":["appearance.color_scheme","header.theme.default_mode"],"visual.enable_frontend_setting":["appearance.enable_frontend_setting","header.theme.enable_frontend_setting"],"general.startup.mode":["desktop.startup.mode","startup.mode"],"general.startup.frequency":["desktop.startup.frequency","startup.frequency"],"general.startup.logo_mode":["desktop.startup.logo_mode","startup.logo_mode"],"general.startup.logo_url":["desktop.startup.logo_url","startup.logo_url"],"desktop.notification_center.title":["sidebar.notification_center.title","notification_center.title"],"desktop.notification_center.guest_title":["sidebar.notification_center.guest_title","notification_center.guest_title"],"desktop.notification_center.default_open":["sidebar.notification_center.default_open","notification_center.default_open"],"widgets.icons.custom_icons":["desktop.icons.custom_icons","desktop_content.custom_icons"],"widgets.icons.categories":["desktop.icons.categories","desktop_content.categories"],"widgets.icons.tags":["desktop.icons.tags","desktop_content.tags"],"widgets.icons.posts":["desktop.icons.posts","desktop_content.posts"],"widgets.icons.single_pages":["desktop.icons.single_pages","desktop_content.single_pages"],"plugins.shop.home.hero_product":["shop.home.hero_product","shop.hero.product"],"plugins.shop.home.hero_image":["shop.home.hero_image","shop.hero.image"],"plugins.shop.home.hero_title":["shop.home.hero_title","shop.hero.title"],"plugins.shop.home.hero_description":["shop.home.hero_description","shop.hero.description"]}),ae=new Set(["__proto__","constructor","prototype"]),R={};$.forEach(t=>x(R,t.path,f(t.default)));var lt=Object.freeze($.filter(t=>t.writable&&!t.consoleOnly).map(t=>t.path)),V=Object.freeze($.filter(t=>t.type==="icon")),oe=Object.freeze($.filter(t=>t.type==="image")),D=new Set;for(const t of $)t.writable&&(D.add(t.path),t.v1Path&&D.add(t.v1Path));function f(t){if(typeof structuredClone=="function")try{return structuredClone(t)}catch{}return JSON.parse(JSON.stringify(t))}function ie(t){return t?.spec?.value&&typeof t.spec.value=="object"&&!Array.isArray(t.spec.value)?t.spec.value:t?.data&&typeof t.data=="object"&&!Array.isArray(t.data)?t.data:t&&typeof t=="object"&&!Array.isArray(t)?t:{}}function _(t,a,n=void 0){if(!t||typeof t!="object")return n;let e=t;for(const s of String(a||"").split(".").filter(Boolean)){if(ae.has(s)||!e||typeof e!="object"||!Object.hasOwn(e,s))return n;e=e[s]}return e??n}function x(t,a,n){const e=String(a||"").split(".").filter(Boolean);if(e.length===0||e.some(o=>ae.has(o)))return;let s=t;e.slice(0,-1).forEach(o=>{(!Object.hasOwn(s,o)||!s[o]||typeof s[o]!="object"||Array.isArray(s[o]))&&(s[o]={}),s=s[o]}),s[e.at(-1)]=n}function Le(t,a){if(typeof t=="boolean")return t;if(typeof t=="string"){if(t.toLowerCase()==="true")return!0;if(t.toLowerCase()==="false")return!1}return a}function J(t,a,n,e,s=null){if(t===""||t===null||t===void 0||typeof t=="boolean")return a;const o=Number(t);if(!Number.isFinite(o))return a;const r=Math.min(e,Math.max(n,o));if(!Number.isFinite(s)||s<=0)return r===0?0:r;const i=Math.round(r/s)*s,h=Number(i.toFixed(s<1?2:0));return h===0?0:h}function De(t,a){const n=String(t||"").trim();return/^#[0-9a-f]{6}$/i.test(n)?typeof a=="string"&&a===a.toLowerCase()&&n.toLowerCase()===a?a:n.toUpperCase():a}function re(t,a){if(typeof t!="string")return a;const n=t.trim();if(!n||/[;{}<>'"\\]/.test(n))return a;if(/^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(n))return n.toUpperCase();const e=n.match(/^(rgba?)\(([^()]+)\)$/i);if(!e)return a;const s=e[2].split(",").map(c=>c.trim()),o=e[1].toLowerCase()==="rgba";if(s.length!==(o?4:3))return a;const r=c=>/^\d{1,3}%$/.test(c)&&Number(c.slice(0,-1))<=100,i=c=>/^\d{1,3}$/.test(c)&&Number(c)<=255,h=s.slice(0,3);if(!(h.every(r)||h.every(i)))return a;if(o){const c=s[3];if(!(/^\d{1,3}%$/.test(c)?Number(c.slice(0,-1))<=100:/^(?:0(?:\.\d+)?|\.\d+|1(?:\.0+)?)$/.test(c)))return a}return`${e[1].toLowerCase()}(${s.join(", ")})`}function Ne(t){return re(t,null)!==null}function L(t){if(typeof t!="string"||t.length>2048||/[\u0000-\u0020\u007f<>'"\\]/.test(t)||!/^https?:\/\//i.test(t)&&!/^\/(?!\/)/.test(t))return!1;try{const a=new URL(t,"https://theme.invalid");return["http:","https:"].includes(a.protocol)&&!a.username&&!a.password}catch{return!1}}function E(t){return t!==null&&typeof t=="object"&&!Array.isArray(t)}function le(t,a){if(t.type==="category-appearances"&&Me(a),(t.type==="image"||t.type==="url")&&a&&(typeof a!="string"||!L(a.trim())))throw new Error("请输入有效的图片地址（HTTP、HTTPS 或站内路径）");if(t.type==="icon"){if(a!==""&&(!E(a)||typeof a.value!="string"))throw new Error("请选择有效的图标");if(a?.value?.length>1e5)throw new Error("图标数据过大，请选择更简洁的图标")}if(t.type==="custom-icons"||t.type==="content-list"){if(!Array.isArray(a))throw new Error("桌面图标配置必须是数组");if(!a.every(n=>t.type==="content-list"?typeof n=="string"||E(n)&&typeof(n.name??n.metadata?.name??n.value)=="string":E(n)&&typeof n.name=="string"&&typeof n.href=="string"&&(n.type===void 0||["folder","document","link"].includes(n.type))&&(n.external===void 0||typeof n.external=="boolean")))throw new Error("桌面图标配置包含无效的项目")}}function F(t,a,n=void 0){const e=T.get(t);if(!e)return a;const s=n===void 0?e.default:n;switch(e.type){case"category-appearances":return Oe(a);case"icon":return!E(a)||typeof a.value!="string"?"":{...f(a),value:a.value,name:String(a.name??""),width:String(J(a.width,24,16,64,1)),color:String(a.color??"")};case"image":case"url":{const o=typeof a=="string"?a.trim():"";return!o||L(o)?o:""}case"boolean":return Le(a,s);case"select":{const o=(e.options||[]).find(r=>String(r.value)===String(a??"").trim());return o?o.value:s}case"number":return J(a,s,e.min,e.max,e.step);case"color":return De(a,s);case"css-color":return re(a,s);case"custom-icons":case"content-list":return f(Array.isArray(a)?a:s);case"text":case"textarea":case"external-editor":return String(a??s);case"menu":return String(a??s).trim();default:return a}}function z(t){const a=ie(t),n=f(R);return $.forEach(e=>{let s=_(a,e.v1Path);if(s===void 0){const r=qe[e.v1Path]||(e.path!==e.v1Path?[e.path]:[]);for(const i of r){const h=_(a,i);if(h!==void 0){s=h;break}}}if(s===void 0)return;const o=["text","textarea","menu","external-editor","url"].includes(e.type)&&typeof s=="string";x(n,e.path,o?s:F(e.path,s,e.default))}),n}function U(t,a,n){if(!D.has(a))throw new Error(`Theme settings path is not writable: ${a}`);const e=T.get(a);le(e,n);const s=f(t||R),o=_(s,e.path,_(R,e.path));return x(s,e.path,F(e.path,n,o)),s}function ze(t,a,n=[]){const e=f(t||R),s=f(a||e),o=Array.from(new Set(n)).filter(i=>D.has(i)).filter(i=>JSON.stringify(P(s,i))!==JSON.stringify(P(e,i)));let r=f(e);return o.forEach(i=>{r=U(r,i,P(s,i))}),{draft:r,dirtyPaths:o}}function ct(t,a,n=[]){const e=f(t||{}),s=ie(e);Array.from(new Set(n)).filter(r=>D.has(r)).forEach(r=>{const i=T.get(r),h=_(R,i.path),c=P(a,i.path,h);le(i,c);const d=F(i.path,c,h);if(!i.v1Path||i.v1Path===i.path){x(s,i.path,d);return}const g=i.v1Path.split(".")[0],k=i.path.split(".")[0],v=_(s,i.v1Path)!==void 0,y=_(s,i.path)!==void 0;r===i.v1Path||v||!y&&s[k]===void 0&&s[g]!==void 0?(x(s,i.v1Path,d),y&&x(s,i.path,d)):x(s,i.path,d)});const o=_(s,"widgets.layout_json")??_(s,"default_layout.layout_json");return typeof o=="string"&&E(s.widgets)&&E(s.widgets.active_sources)&&(s.widgets.active_sources=me(o)),e}function P(t,a,n=void 0){const e=_(t,a);if(e!==void 0)return e;const s=T.get(a);return s&&s.path!==a?_(t,s.path,n):n}var Be=`<div class="theme-settings-layer" x-data x-cloak x-show="$store.themeSettings.visible"
+       :class="{ 'is-open': $store.themeSettings.open }" :data-active-pane="$store.themeSettings.activePane">
+    <div class="theme-settings-backdrop" aria-hidden="true"></div>
+    <section class="theme-settings-window" data-theme-settings-window tabindex="-1" role="dialog" aria-modal="false" aria-labelledby="theme-settings-title">
+      <header class="theme-settings-titlebar">
+        <div class="theme-settings-window-controls">
+          <div class="theme-settings-traffic" aria-label="窗口控制">
+            <button type="button" class="theme-settings-traffic-button is-close" title="关闭" aria-label="关闭系统设置" @click="$store.themeSettings.close()"><span class="icon-[lucide--x]" aria-hidden="true"></span></button>
+            <span class="theme-settings-traffic-button is-minimize" aria-hidden="true"></span><span class="theme-settings-traffic-button is-zoom" aria-hidden="true"></span>
+          </div>
+        </div>
+        <div class="theme-settings-toolbar">
+          <button type="button" class="theme-settings-sidebar-toggle" data-theme-settings-sidebar-toggle :aria-expanded="$store.themeSettings.mobileSidebarOpen.toString()" aria-controls="theme-settings-sidebar" aria-label="展开设置分类" @click="$store.themeSettings.toggleMobileSidebar()"><span class="icon-[lucide--panel-left]" aria-hidden="true"></span></button>
+          <button type="button" class="theme-settings-back-button" :disabled="!$store.themeSettings.canGoBack()" aria-label="返回上一设置分类" @click="$store.themeSettings.backPane()"><span class="icon-[lucide--chevron-left]" aria-hidden="true"></span></button>
+          <h2 id="theme-settings-title" class="theme-settings-title" x-text="$store.themeSettings.paneLabel()">外观</h2>
+          <button type="button" class="theme-settings-mobile-close" aria-label="关闭系统设置" @click="$store.themeSettings.close()"><span class="icon-[lucide--x]" aria-hidden="true"></span></button>
+        </div>
+      </header>
+      <div class="theme-settings-shell">
+        <button type="button" class="theme-settings-sidebar-backdrop" :class="{ 'is-open': $store.themeSettings.mobileSidebarOpen }" tabindex="-1" aria-hidden="true" aria-label="收起设置分类" @click="$store.themeSettings.closeMobileSidebar()"></button>
+        <aside id="theme-settings-sidebar" class="theme-settings-sidebar" :class="{ 'is-open': $store.themeSettings.mobileSidebarOpen }"
+               :inert="$store.themeSettings.isMobileViewport && !$store.themeSettings.mobileSidebarOpen" :aria-hidden="($store.themeSettings.isMobileViewport && !$store.themeSettings.mobileSidebarOpen).toString()"
+               @keydown.tab="$store.themeSettings.handleMobileSidebarFocusTrap($event)" aria-label="设置分类">
+          <label class="theme-settings-search"><span class="icon-[lucide--search]" aria-hidden="true"></span><input type="search" x-model.debounce.150ms="$store.themeSettings.query" placeholder="搜索设置" aria-label="搜索设置" /></label>
+          <div class="theme-settings-sidebar-scroll">
+            <nav class="theme-settings-navigation" aria-label="主题设置分类">
+              <template x-for="(item, index) in $store.themeSettings.filteredNavItems()" :key="item.id">
+                <button type="button" :class="{ 'is-active': $store.themeSettings.activePane === item.id, 'is-group-start': index > 0 && item.group !== $store.themeSettings.filteredNavItems()[index - 1]?.group }"
+                        :aria-current="$store.themeSettings.activePane === item.id ? 'page' : null" @click="$store.themeSettings.switchPane(item.id)">
+                  <span class="theme-settings-navigation-icon" :data-pane-icon="item.id" :data-icon-color="item.color"><span :class="item.icon" aria-hidden="true"></span></span>
+                  <strong x-text="item.label"></strong><span class="theme-settings-dirty-dot" x-show="$store.themeSettings.paneDirtyCount(item.id) > 0" :aria-label="$store.themeSettings.paneDirtyCount(item.id) + ' 项未应用修改'"></span>
+                </button>
+              </template>
+            </nav>
+            <div class="theme-settings-search-results" x-show="$store.themeSettings.query.trim()">
+              <p class="theme-settings-search-caption" x-show="$store.themeSettings.searchResults().length">匹配的设置</p>
+              <template x-for="result in $store.themeSettings.searchResults()" :key="result.path"><button type="button" @click="$store.themeSettings.focusSetting(result.path)"><strong x-text="result.label"></strong><small x-text="result.paneLabel"></small></button></template>
+              <p class="theme-settings-search-empty" x-show="!$store.themeSettings.searchResults().length && !$store.themeSettings.filteredNavItems().length">没有找到相关设置</p>
+            </div>
+          </div>
+        </aside>
+        <div class="theme-settings-main" :inert="$store.themeSettings.mobileSidebarOpen" :aria-hidden="$store.themeSettings.mobileSidebarOpen.toString()">
+          <main class="theme-settings-content" data-theme-settings-content>
+            <section
+         class="theme-settings-pane theme-settings-pane-appearance" data-settings-pane="appearance"
+         x-show="$store.themeSettings.activePane === 'appearance'" aria-labelledby="theme-settings-title">
+  <section class="theme-settings-section">
+    <div class="theme-settings-group">
+      <div class="theme-settings-group-row theme-settings-appearance-row" data-setting-path="header.theme.default_mode">
+        <span class="theme-settings-copy"><strong>外观</strong></span>
+        <div class="theme-settings-appearance-choices" role="radiogroup" aria-label="外观">
+          <button type="button" role="radio" class="is-light" :class="{ 'is-selected': $store.themeSettings.value('header.theme.default_mode') === 'light' }"
+                  :aria-checked="($store.themeSettings.value('header.theme.default_mode') === 'light').toString()" @click="$store.themeSettings.setThemeMode('light')">
+            <span class="theme-settings-appearance-preview" aria-hidden="true"><img src="/themes/theme-sky-blog-3/assets/images/wallpaper-presets/tahoe-blue.svg?v=1.0.0&r=bebde8de3d7f" alt="" /><span></span></span><span>浅色</span>
+          </button>
+          <button type="button" role="radio" class="is-dark" :class="{ 'is-selected': $store.themeSettings.value('header.theme.default_mode') === 'dark' }"
+                  :aria-checked="($store.themeSettings.value('header.theme.default_mode') === 'dark').toString()" @click="$store.themeSettings.setThemeMode('dark')">
+            <span class="theme-settings-appearance-preview" aria-hidden="true"><img src="/themes/theme-sky-blog-3/assets/images/wallpaper-presets/tahoe-blue.svg?v=1.0.0&r=bebde8de3d7f" alt="" /><span></span></span><span>深色</span>
+          </button>
+          <button type="button" role="radio" class="is-system" :class="{ 'is-selected': $store.themeSettings.value('header.theme.default_mode') === 'system' }"
+                  :aria-checked="($store.themeSettings.value('header.theme.default_mode') === 'system').toString()" @click="$store.themeSettings.setThemeMode('system')">
+            <span class="theme-settings-appearance-preview" aria-hidden="true"><img src="/themes/theme-sky-blog-3/assets/images/wallpaper-presets/tahoe-blue.svg?v=1.0.0&r=bebde8de3d7f" alt="" /><span></span></span><span>自动</span>
+          </button>
+        </div>
+      </div>
+      <label class="theme-settings-group-row" data-setting-path="header.theme.enable_frontend_setting">
+        <span class="theme-settings-copy"><strong>允许访客切换外观</strong></span>
+        <input type="checkbox" class="theme-settings-switch-input" :checked="$store.themeSettings.value('header.theme.enable_frontend_setting')"
+               @change="$store.themeSettings.update('header.theme.enable_frontend_setting', $event.target.checked)" />
+        <span class="theme-settings-switch" aria-hidden="true"></span>
+      </label>
+    </div>
+  </section>
+  <section class="theme-settings-section">
+    <h3 class="theme-settings-section-title">macOS 27 液态玻璃</h3>
+    <div class="theme-settings-group">
+      <label class="theme-settings-group-row theme-settings-slider-row" data-setting-path="visual.glass_clarity">
+        <div class="theme-settings-row-heading">
+          <strong>液态玻璃透明度</strong>
+          <span class="theme-settings-current-value" x-text="$store.themeSettings.value('visual.glass_clarity') + '%'">50%</span>
+        </div>
+        <input type="range" min="0" max="100" step="1" class="theme-settings-range"
+               aria-label="液态玻璃透明度"
+               :value="$store.themeSettings.value('visual.glass_clarity')"
+               @input="$store.themeSettings.update('visual.glass_clarity', Number($event.target.value))" />
+      </label>
+      <label class="theme-settings-group-row" data-setting-path="visual.glass_edge_refraction">
+        <span class="theme-settings-copy"><strong>大容器边缘光学微折射</strong></span>
+        <input type="checkbox" class="theme-settings-switch-input" :checked="$store.themeSettings.value('visual.glass_edge_refraction')"
+               @change="$store.themeSettings.update('visual.glass_edge_refraction', $event.target.checked)" />
+        <span class="theme-settings-switch" aria-hidden="true"></span>
+      </label>
+    </div>
+  </section>
+  <section class="theme-settings-section">
+    <h3 class="theme-settings-section-title">主题</h3>
+    <div class="theme-settings-group">
+      <div class="theme-settings-group-row theme-settings-accent-row" data-setting-path="desktop.appearance.preset">
+        <div class="theme-settings-row-heading"><strong>主题配色</strong><span class="theme-settings-current-value" x-text="$store.themeSettings.value('desktop.appearance.mode') === 'custom' ? '自定义' : '内置配色'"></span></div>
+        <div class="theme-settings-swatches" role="radiogroup" aria-label="主题配色">
+          <button type="button" class="is-blue" role="radio" aria-label="海蓝" title="海蓝"
+                  :class="{ 'is-selected': $store.themeSettings.value('desktop.appearance.mode') === 'preset' && $store.themeSettings.value('desktop.appearance.preset') === 'blue' }" :aria-checked="($store.themeSettings.value('desktop.appearance.mode') === 'preset' && $store.themeSettings.value('desktop.appearance.preset') === 'blue').toString()"
+                  @click="$store.themeSettings.setAppearancePreset('blue')"><span></span></button>
+          <button type="button" class="is-purple" role="radio" aria-label="紫藤" title="紫藤"
+                  :class="{ 'is-selected': $store.themeSettings.value('desktop.appearance.mode') === 'preset' && $store.themeSettings.value('desktop.appearance.preset') === 'purple' }" :aria-checked="($store.themeSettings.value('desktop.appearance.mode') === 'preset' && $store.themeSettings.value('desktop.appearance.preset') === 'purple').toString()"
+                  @click="$store.themeSettings.setAppearancePreset('purple')"><span></span></button>
+          <button type="button" class="is-pink" role="radio" aria-label="玫粉" title="玫粉"
+                  :class="{ 'is-selected': $store.themeSettings.value('desktop.appearance.mode') === 'preset' && $store.themeSettings.value('desktop.appearance.preset') === 'pink' }" :aria-checked="($store.themeSettings.value('desktop.appearance.mode') === 'preset' && $store.themeSettings.value('desktop.appearance.preset') === 'pink').toString()"
+                  @click="$store.themeSettings.setAppearancePreset('pink')"><span></span></button>
+          <button type="button" class="is-red" role="radio" aria-label="樱红" title="樱红"
+                  :class="{ 'is-selected': $store.themeSettings.value('desktop.appearance.mode') === 'preset' && $store.themeSettings.value('desktop.appearance.preset') === 'red' }" :aria-checked="($store.themeSettings.value('desktop.appearance.mode') === 'preset' && $store.themeSettings.value('desktop.appearance.preset') === 'red').toString()"
+                  @click="$store.themeSettings.setAppearancePreset('red')"><span></span></button>
+          <button type="button" class="is-orange" role="radio" aria-label="琥珀" title="琥珀"
+                  :class="{ 'is-selected': $store.themeSettings.value('desktop.appearance.mode') === 'preset' && $store.themeSettings.value('desktop.appearance.preset') === 'orange' }" :aria-checked="($store.themeSettings.value('desktop.appearance.mode') === 'preset' && $store.themeSettings.value('desktop.appearance.preset') === 'orange').toString()"
+                  @click="$store.themeSettings.setAppearancePreset('orange')"><span></span></button>
+          <button type="button" class="is-yellow" role="radio" aria-label="麦黄" title="麦黄"
+                  :class="{ 'is-selected': $store.themeSettings.value('desktop.appearance.mode') === 'preset' && $store.themeSettings.value('desktop.appearance.preset') === 'yellow' }" :aria-checked="($store.themeSettings.value('desktop.appearance.mode') === 'preset' && $store.themeSettings.value('desktop.appearance.preset') === 'yellow').toString()"
+                  @click="$store.themeSettings.setAppearancePreset('yellow')"><span></span></button>
+          <button type="button" class="is-green" role="radio" aria-label="森绿" title="森绿"
+                  :class="{ 'is-selected': $store.themeSettings.value('desktop.appearance.mode') === 'preset' && $store.themeSettings.value('desktop.appearance.preset') === 'green' }" :aria-checked="($store.themeSettings.value('desktop.appearance.mode') === 'preset' && $store.themeSettings.value('desktop.appearance.preset') === 'green').toString()"
+                  @click="$store.themeSettings.setAppearancePreset('green')"><span></span></button>
+          <button type="button" class="is-graphite" role="radio" aria-label="石墨" title="石墨"
+                  :class="{ 'is-selected': $store.themeSettings.value('desktop.appearance.mode') === 'preset' && $store.themeSettings.value('desktop.appearance.preset') === 'graphite' }" :aria-checked="($store.themeSettings.value('desktop.appearance.mode') === 'preset' && $store.themeSettings.value('desktop.appearance.preset') === 'graphite').toString()"
+                  @click="$store.themeSettings.setAppearancePreset('graphite')"><span></span></button>
+        </div>
+      </div>
+      <button type="button" class="theme-settings-group-row theme-settings-disclosure-row" data-setting-path="desktop.appearance.mode"
+              :aria-expanded="($store.themeSettings.value('desktop.appearance.mode') === 'custom' || ['desktop.appearance.accent_color', 'desktop.appearance.selection_color', 'desktop.appearance.folder_color1', 'desktop.appearance.folder_color2', 'desktop.appearance.folder_color3'].includes($store.themeSettings.focusedSettingPath)).toString()" aria-controls="theme-settings-custom-colors"
+              @click="$store.themeSettings.useCustomAppearance()">
+        <span class="theme-settings-copy"><strong>自定义颜色</strong></span>
+        <span class="theme-settings-disclosure-value"><span x-text="$store.themeSettings.value('desktop.appearance.mode') === 'custom' ? '已启用' : '设置'"></span><span class="icon-[lucide--chevron-right]" aria-hidden="true"></span></span>
+      </button>
+      <p class="theme-settings-section-note theme-settings-custom-color-note" x-show="$store.themeSettings.value('desktop.appearance.mode') !== 'custom' &amp;&amp; ['desktop.appearance.accent_color', 'desktop.appearance.selection_color', 'desktop.appearance.folder_color1', 'desktop.appearance.folder_color2', 'desktop.appearance.folder_color3'].includes($store.themeSettings.focusedSettingPath)">启用上方「自定义颜色」后，这些颜色才会显示在桌面上。</p>
+      <div id="theme-settings-custom-colors" class="theme-settings-custom-colors" x-show="$store.themeSettings.value('desktop.appearance.mode') === 'custom' || ['desktop.appearance.accent_color', 'desktop.appearance.selection_color', 'desktop.appearance.folder_color1', 'desktop.appearance.folder_color2', 'desktop.appearance.folder_color3'].includes($store.themeSettings.focusedSettingPath)">
+        <label data-setting-path="desktop.appearance.accent_color"><span>强调色</span><input type="color" :value="$store.themeSettings.value('desktop.appearance.accent_color')" @input="$store.themeSettings.update('desktop.appearance.accent_color', $event.target.value)" /></label>
+        <label data-setting-path="desktop.appearance.selection_color"><span>选中态</span><input type="color" :value="$store.themeSettings.value('desktop.appearance.selection_color')" @input="$store.themeSettings.update('desktop.appearance.selection_color', $event.target.value)" /></label>
+        <label data-setting-path="desktop.appearance.folder_color1"><span>文件夹主色</span><input type="color" :value="$store.themeSettings.value('desktop.appearance.folder_color1')" @input="$store.themeSettings.update('desktop.appearance.folder_color1', $event.target.value)" /></label>
+        <label data-setting-path="desktop.appearance.folder_color2"><span>阴影层</span><input type="color" :value="$store.themeSettings.value('desktop.appearance.folder_color2')" @input="$store.themeSettings.update('desktop.appearance.folder_color2', $event.target.value)" /></label>
+        <label data-setting-path="desktop.appearance.folder_color3"><span>亮部层</span><input type="color" :value="$store.themeSettings.value('desktop.appearance.folder_color3')" @input="$store.themeSettings.update('desktop.appearance.folder_color3', $event.target.value)" /></label>
+      </div>
+    </div>
+  </section>
+</section>
+            <section
+         class="theme-settings-pane theme-settings-pane-wallpaper" data-settings-pane="wallpaper" x-data="{ wallpapersExpanded: false }" x-effect="if ($store.themeSettings.focusedSettingPath === 'desktop.background.preset') wallpapersExpanded = true; $store.themeSettings.isMobileViewport; $nextTick(() => $store.themeSettings.syncRadioGroupTabStops())"
+         x-show="$store.themeSettings.activePane === 'wallpaper'" aria-labelledby="theme-settings-title">
+  <section class="theme-settings-wallpaper-summary" data-setting-path="desktop.background.mode" aria-label="当前墙纸">
+    <div class="theme-settings-wallpaper-current" :style="{ backgroundColor: $store.themeSettings.value('desktop.background.mode') === 'solid' ? $store.themeSettings.value('desktop.background.solid_color') : '' }">
+      <img x-show="$store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'tahoe-dawn'" src="/themes/theme-sky-blog-3/assets/images/wallpaper-presets/tahoe-dawn.svg?v=1.0.0&r=bebde8de3d7f" alt="晨雾" />
+      <img x-show="$store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'tahoe-blue'" src="/themes/theme-sky-blog-3/assets/images/wallpaper-presets/tahoe-blue.svg?v=1.0.0&r=bebde8de3d7f" alt="湖蓝" />
+      <img x-show="$store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'sequoia-mist'" src="/themes/theme-sky-blog-3/assets/images/wallpaper-presets/sequoia-mist.svg?v=1.0.0&r=bebde8de3d7f" alt="松雾" />
+      <img x-show="$store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'graphite-night'" src="/themes/theme-sky-blog-3/assets/images/wallpaper-presets/graphite-night.svg?v=1.0.0&r=bebde8de3d7f" alt="石墨夜" />
+      <img x-show="$store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'sonoma-sunset'" src="/themes/theme-sky-blog-3/assets/images/wallpaper-presets/sonoma-sunset.svg?v=1.0.0&r=bebde8de3d7f" alt="霞粉" />
+      <img x-show="$store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'aurora-mint'" src="/themes/theme-sky-blog-3/assets/images/wallpaper-presets/aurora-mint.svg?v=1.0.0&r=bebde8de3d7f" alt="薄荷" />
+      <img x-show="$store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'alpine-lilac'" src="/themes/theme-sky-blog-3/assets/images/wallpaper-presets/alpine-lilac.svg?v=1.0.0&r=bebde8de3d7f" alt="淡紫" />
+      <img x-show="$store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'coral-haze'" src="/themes/theme-sky-blog-3/assets/images/wallpaper-presets/coral-haze.svg?v=1.0.0&r=bebde8de3d7f" alt="珊瑚" />
+      <img x-show="$store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'arctic-pearl'" src="/themes/theme-sky-blog-3/assets/images/wallpaper-presets/arctic-pearl.svg?v=1.0.0&r=bebde8de3d7f" alt="银霜" />
+      <img x-show="$store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'midnight-indigo'" src="/themes/theme-sky-blog-3/assets/images/wallpaper-presets/midnight-indigo.svg?v=1.0.0&r=bebde8de3d7f" alt="靛夜" />
+      <img x-show="$store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'golden-amber'" src="/themes/theme-sky-blog-3/assets/images/wallpaper-presets/golden-amber.svg?v=1.0.0&r=bebde8de3d7f" alt="金砂" />
+      <img x-show="$store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'deep-sea'" src="/themes/theme-sky-blog-3/assets/images/wallpaper-presets/deep-sea.svg?v=1.0.0&r=bebde8de3d7f" alt="深海" />
+      <img x-show="$store.themeSettings.value('desktop.background.mode') === 'image' && $store.themeSettings.value('desktop.background.image_url')" :src="$store.themeSettings.value('desktop.background.image_url') || null" alt="当前图片墙纸" referrerpolicy="no-referrer" />
+    </div>
+    <div class="theme-settings-wallpaper-summary-copy">
+      <div class="theme-settings-group">
+        <div class="theme-settings-group-row theme-settings-wallpaper-name">
+          <strong x-text="({preset: '内置墙纸', solid: '纯色背景', image: '图片墙纸'})[$store.themeSettings.value('desktop.background.mode')]">当前墙纸</strong>
+          <span>当前预览</span>
+        </div>
+        <label class="theme-settings-group-row theme-settings-input-row">
+          <span class="theme-settings-copy"><strong>背景来源</strong></span>
+          <select aria-label="背景来源" :value="$store.themeSettings.value('desktop.background.mode')" @change="$store.themeSettings.setBackgroundMode($event.target.value)">
+            <option value="preset">内置墙纸</option><option value="solid">颜色</option><option value="image" :disabled="!$store.themeSettings.value('desktop.background.image_url')">你的图片</option>
+          </select>
+        </label>
+      </div>
+    </div>
+  </section>
+  <section class="theme-settings-section theme-settings-wallpaper-library" data-setting-path="desktop.background.preset">
+    <div class="theme-settings-section-heading"><h3 class="theme-settings-section-title">内置墙纸</h3><button type="button" class="theme-settings-text-button theme-settings-gallery-toggle" aria-controls="theme-wallpaper-presets" :aria-expanded="wallpapersExpanded.toString()" @click="if (wallpapersExpanded &amp;&amp; $store.themeSettings.focusedSettingPath === 'desktop.background.preset') $store.themeSettings.focusedSettingPath = ''; wallpapersExpanded = !wallpapersExpanded; $nextTick(() => $store.themeSettings.syncRadioGroupTabStops())" x-text="wallpapersExpanded ? '收起' : '全部显示（12）'">全部显示（12）</button></div>
+    <div id="theme-wallpaper-presets" class="theme-settings-wallpapers" :class="{ 'is-expanded': wallpapersExpanded }" role="radiogroup" aria-label="内置墙纸">
+      <button type="button" role="radio" :class="{ 'is-selected': $store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'tahoe-dawn' }" :aria-checked="($store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'tahoe-dawn').toString()"
+              @click="$store.themeSettings.selectWallpaperPreset('tahoe-dawn')">
+        <img src="/themes/theme-sky-blog-3/assets/images/wallpaper-presets/tahoe-dawn.svg?v=1.0.0&r=bebde8de3d7f" alt="" loading="lazy" /><span>晨雾</span>
+      </button>
+      <button type="button" role="radio" :class="{ 'is-selected': $store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'tahoe-blue' }" :aria-checked="($store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'tahoe-blue').toString()"
+              @click="$store.themeSettings.selectWallpaperPreset('tahoe-blue')">
+        <img src="/themes/theme-sky-blog-3/assets/images/wallpaper-presets/tahoe-blue.svg?v=1.0.0&r=bebde8de3d7f" alt="" loading="lazy" /><span>湖蓝</span>
+      </button>
+      <button type="button" role="radio" :class="{ 'is-selected': $store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'sequoia-mist' }" :aria-checked="($store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'sequoia-mist').toString()"
+              @click="$store.themeSettings.selectWallpaperPreset('sequoia-mist')">
+        <img src="/themes/theme-sky-blog-3/assets/images/wallpaper-presets/sequoia-mist.svg?v=1.0.0&r=bebde8de3d7f" alt="" loading="lazy" /><span>松雾</span>
+      </button>
+      <button type="button" role="radio" :hidden="!wallpapersExpanded &amp;&amp; $store.themeSettings.isMobileViewport" :class="{ 'is-selected': $store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'graphite-night' }" :aria-checked="($store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'graphite-night').toString()"
+              @click="$store.themeSettings.selectWallpaperPreset('graphite-night')">
+        <img src="/themes/theme-sky-blog-3/assets/images/wallpaper-presets/graphite-night.svg?v=1.0.0&r=bebde8de3d7f" alt="" loading="lazy" /><span>石墨夜</span>
+      </button>
+      <button type="button" role="radio" :hidden="!wallpapersExpanded" :class="{ 'is-selected': $store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'sonoma-sunset' }" :aria-checked="($store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'sonoma-sunset').toString()"
+              @click="$store.themeSettings.selectWallpaperPreset('sonoma-sunset')">
+        <img src="/themes/theme-sky-blog-3/assets/images/wallpaper-presets/sonoma-sunset.svg?v=1.0.0&r=bebde8de3d7f" alt="" loading="lazy" /><span>霞粉</span>
+      </button>
+      <button type="button" role="radio" :hidden="!wallpapersExpanded" :class="{ 'is-selected': $store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'aurora-mint' }" :aria-checked="($store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'aurora-mint').toString()"
+              @click="$store.themeSettings.selectWallpaperPreset('aurora-mint')">
+        <img src="/themes/theme-sky-blog-3/assets/images/wallpaper-presets/aurora-mint.svg?v=1.0.0&r=bebde8de3d7f" alt="" loading="lazy" /><span>薄荷</span>
+      </button>
+      <button type="button" role="radio" :hidden="!wallpapersExpanded" :class="{ 'is-selected': $store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'alpine-lilac' }" :aria-checked="($store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'alpine-lilac').toString()"
+              @click="$store.themeSettings.selectWallpaperPreset('alpine-lilac')">
+        <img src="/themes/theme-sky-blog-3/assets/images/wallpaper-presets/alpine-lilac.svg?v=1.0.0&r=bebde8de3d7f" alt="" loading="lazy" /><span>淡紫</span>
+      </button>
+      <button type="button" role="radio" :hidden="!wallpapersExpanded" :class="{ 'is-selected': $store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'coral-haze' }" :aria-checked="($store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'coral-haze').toString()"
+              @click="$store.themeSettings.selectWallpaperPreset('coral-haze')">
+        <img src="/themes/theme-sky-blog-3/assets/images/wallpaper-presets/coral-haze.svg?v=1.0.0&r=bebde8de3d7f" alt="" loading="lazy" /><span>珊瑚</span>
+      </button>
+      <button type="button" role="radio" :hidden="!wallpapersExpanded" :class="{ 'is-selected': $store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'arctic-pearl' }" :aria-checked="($store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'arctic-pearl').toString()"
+              @click="$store.themeSettings.selectWallpaperPreset('arctic-pearl')">
+        <img src="/themes/theme-sky-blog-3/assets/images/wallpaper-presets/arctic-pearl.svg?v=1.0.0&r=bebde8de3d7f" alt="" loading="lazy" /><span>银霜</span>
+      </button>
+      <button type="button" role="radio" :hidden="!wallpapersExpanded" :class="{ 'is-selected': $store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'midnight-indigo' }" :aria-checked="($store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'midnight-indigo').toString()"
+              @click="$store.themeSettings.selectWallpaperPreset('midnight-indigo')">
+        <img src="/themes/theme-sky-blog-3/assets/images/wallpaper-presets/midnight-indigo.svg?v=1.0.0&r=bebde8de3d7f" alt="" loading="lazy" /><span>靛夜</span>
+      </button>
+      <button type="button" role="radio" :hidden="!wallpapersExpanded" :class="{ 'is-selected': $store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'golden-amber' }" :aria-checked="($store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'golden-amber').toString()"
+              @click="$store.themeSettings.selectWallpaperPreset('golden-amber')">
+        <img src="/themes/theme-sky-blog-3/assets/images/wallpaper-presets/golden-amber.svg?v=1.0.0&r=bebde8de3d7f" alt="" loading="lazy" /><span>金砂</span>
+      </button>
+      <button type="button" role="radio" :hidden="!wallpapersExpanded" :class="{ 'is-selected': $store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'deep-sea' }" :aria-checked="($store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'deep-sea').toString()"
+              @click="$store.themeSettings.selectWallpaperPreset('deep-sea')">
+        <img src="/themes/theme-sky-blog-3/assets/images/wallpaper-presets/deep-sea.svg?v=1.0.0&r=bebde8de3d7f" alt="" loading="lazy" /><span>深海</span>
+      </button>
+    </div>
+  </section>
+  <section class="theme-settings-section theme-settings-color-library" data-setting-path="desktop.background.solid_color">
+    <h3 class="theme-settings-section-title">颜色</h3>
+    <div class="theme-settings-solid-colors" aria-label="纯色背景">
+      <label class="theme-settings-custom-wallpaper-color" title="自定义颜色">
+        <span class="icon-[lucide--plus]" aria-hidden="true"></span>
+        <input type="color" aria-label="自定义墙纸颜色" :value="$store.themeSettings.value('desktop.background.solid_color')" @input="$store.themeSettings.setBackgroundMode('solid'); $store.themeSettings.update('desktop.background.solid_color', $event.target.value)" />
+      </label>
+        <button type="button" class="theme-settings-solid-swatch" :aria-pressed="$store.themeSettings.value('desktop.background.mode') === 'solid' && $store.themeSettings.value('desktop.background.solid_color').toLowerCase() === '#0f172a'" title="深海蓝" aria-label="深海蓝"
+                :class="{ 'is-selected': $store.themeSettings.value('desktop.background.mode') === 'solid' && $store.themeSettings.value('desktop.background.solid_color').toLowerCase() === '#0f172a' }"
+                style="--wallpaper-color: #0f172a" @click="$store.themeSettings.setBackgroundMode('solid'); $store.themeSettings.update('desktop.background.solid_color', '#0f172a')"></button>
+        <button type="button" class="theme-settings-solid-swatch" :aria-pressed="$store.themeSettings.value('desktop.background.mode') === 'solid' && $store.themeSettings.value('desktop.background.solid_color').toLowerCase() === '#1c1c1e'" title="石墨黑" aria-label="石墨黑"
+                :class="{ 'is-selected': $store.themeSettings.value('desktop.background.mode') === 'solid' && $store.themeSettings.value('desktop.background.solid_color').toLowerCase() === '#1c1c1e' }"
+                style="--wallpaper-color: #1c1c1e" @click="$store.themeSettings.setBackgroundMode('solid'); $store.themeSettings.update('desktop.background.solid_color', '#1c1c1e')"></button>
+        <button type="button" class="theme-settings-solid-swatch" :aria-pressed="$store.themeSettings.value('desktop.background.mode') === 'solid' && $store.themeSettings.value('desktop.background.solid_color').toLowerCase() === '#596b5b'" title="松绿色" aria-label="松绿色"
+                :class="{ 'is-selected': $store.themeSettings.value('desktop.background.mode') === 'solid' && $store.themeSettings.value('desktop.background.solid_color').toLowerCase() === '#596b5b' }"
+                style="--wallpaper-color: #596b5b" @click="$store.themeSettings.setBackgroundMode('solid'); $store.themeSettings.update('desktop.background.solid_color', '#596b5b')"></button>
+        <button type="button" class="theme-settings-solid-swatch" :aria-pressed="$store.themeSettings.value('desktop.background.mode') === 'solid' && $store.themeSettings.value('desktop.background.solid_color').toLowerCase() === '#748a9b'" title="雾蓝色" aria-label="雾蓝色"
+                :class="{ 'is-selected': $store.themeSettings.value('desktop.background.mode') === 'solid' && $store.themeSettings.value('desktop.background.solid_color').toLowerCase() === '#748a9b' }"
+                style="--wallpaper-color: #748a9b" @click="$store.themeSettings.setBackgroundMode('solid'); $store.themeSettings.update('desktop.background.solid_color', '#748a9b')"></button>
+        <button type="button" class="theme-settings-solid-swatch" :aria-pressed="$store.themeSettings.value('desktop.background.mode') === 'solid' && $store.themeSettings.value('desktop.background.solid_color').toLowerCase() === '#a48b95'" title="藕粉色" aria-label="藕粉色"
+                :class="{ 'is-selected': $store.themeSettings.value('desktop.background.mode') === 'solid' && $store.themeSettings.value('desktop.background.solid_color').toLowerCase() === '#a48b95' }"
+                style="--wallpaper-color: #a48b95" @click="$store.themeSettings.setBackgroundMode('solid'); $store.themeSettings.update('desktop.background.solid_color', '#a48b95')"></button>
+        <button type="button" class="theme-settings-solid-swatch" :aria-pressed="$store.themeSettings.value('desktop.background.mode') === 'solid' && $store.themeSettings.value('desktop.background.solid_color').toLowerCase() === '#c3b59d'" title="浅沙色" aria-label="浅沙色"
+                :class="{ 'is-selected': $store.themeSettings.value('desktop.background.mode') === 'solid' && $store.themeSettings.value('desktop.background.solid_color').toLowerCase() === '#c3b59d' }"
+                style="--wallpaper-color: #c3b59d" @click="$store.themeSettings.setBackgroundMode('solid'); $store.themeSettings.update('desktop.background.solid_color', '#c3b59d')"></button>
+        <button type="button" class="theme-settings-solid-swatch" :aria-pressed="$store.themeSettings.value('desktop.background.mode') === 'solid' && $store.themeSettings.value('desktop.background.solid_color').toLowerCase() === '#e6e5e0'" title="暖灰色" aria-label="暖灰色"
+                :class="{ 'is-selected': $store.themeSettings.value('desktop.background.mode') === 'solid' && $store.themeSettings.value('desktop.background.solid_color').toLowerCase() === '#e6e5e0' }"
+                style="--wallpaper-color: #e6e5e0" @click="$store.themeSettings.setBackgroundMode('solid'); $store.themeSettings.update('desktop.background.solid_color', '#e6e5e0')"></button>
+    </div>
+  </section>
+  <section class="theme-settings-section" data-setting-path="desktop.background.image_url">
+    <h3 class="theme-settings-section-title">你的图片</h3>
+    <div class="theme-settings-photo-library">
+      <button type="button" class="theme-settings-add-photo" @click="$store.themeAssets.openImage('desktop.background.image_url')">
+        <span class="icon-[lucide--image-plus]" aria-hidden="true"></span><span>添加图片…</span>
+      </button>
+      <div class="theme-settings-photo-card" x-show="$store.themeSettings.value('desktop.background.image_url')">
+        <button type="button" class="theme-settings-photo-choice" :class="{ 'is-selected': $store.themeSettings.value('desktop.background.mode') === 'image' }"
+                :aria-pressed="($store.themeSettings.value('desktop.background.mode') === 'image').toString()" @click="$store.themeSettings.setBackgroundMode('image')">
+          <img :src="$store.themeSettings.value('desktop.background.image_url') || null" alt="已选择的背景图片" referrerpolicy="no-referrer" />
+          <span x-text="$store.themeSettings.value('desktop.background.mode') === 'image' ? '正在使用' : '使用图片'"></span>
+        </button>
+        <button type="button" class="theme-settings-text-button" @click="$store.themeSettings.clearImage('desktop.background.image_url')">移除图片</button>
+      </div>
+    </div>
+    <p class="theme-settings-section-note">从附件库选择或上传图片。移除图片仅解除墙纸引用，原附件仍保留。</p>
+  </section>
+</section>
+            <section
+         class="theme-settings-pane theme-settings-pane-desktop-dock" data-settings-pane="desktop-dock"
+         x-show="$store.themeSettings.activePane === 'desktop-dock'" aria-labelledby="theme-settings-title">
+  <section class="theme-settings-section">
+    <h3 class="theme-settings-section-title">快捷入口</h3>
+    <div class="theme-settings-group">
+      <label class="theme-settings-input-row" data-setting-path="navigation.dock.menu_name">
+        <span class="theme-settings-copy"><strong>Dock 菜单</strong></span>
+        <select :value="$store.themeSettings.value('navigation.dock.menu_name')"  @change="$store.themeSettings.update('navigation.dock.menu_name', $event.target.value)">
+          <option value="">沿用默认菜单</option>
+          <template x-if="$store.themeSettings.value('navigation.dock.menu_name') && !$store.themeSettings.resourceOptions('menus').some(option => option.name === $store.themeSettings.value('navigation.dock.menu_name'))"><option :value="$store.themeSettings.value('navigation.dock.menu_name')" selected x-text="'已选菜单：' + $store.themeSettings.value('navigation.dock.menu_name')"></option></template>
+          <template x-for="option in $store.themeSettings.resourceOptions('menus')" :key="option.name"><option :value="option.name" :disabled="option.disabled" :selected="$store.themeSettings.value('navigation.dock.menu_name') === option.name" x-text="option.label"></option></template>
+        </select>
+      </label>
+      <label class="theme-settings-group-row" data-setting-path="dock.appearance.settings_enabled">
+        <span class="theme-settings-copy"><strong>显示系统设置</strong></span>
+        <input type="checkbox" class="theme-settings-switch-input" :checked="$store.themeSettings.value('dock.appearance.settings_enabled')"
+               @change="$store.themeSettings.update('dock.appearance.settings_enabled', $event.target.checked)" />
+        <span class="theme-settings-switch" aria-hidden="true"></span>
+      </label>
+    </div>
+    <p class="theme-settings-section-note">Dock 显示后台菜单的一级入口，名称和图标在后台菜单中管理。</p>
+    <div class="theme-settings-resource-error" x-show="$store.themeSettings.resourceState('menus').error" role="alert"><span x-text="$store.themeSettings.resourceState('menus').error"></span><button type="button" class="theme-settings-text-button" @click="$store.themeSettings.loadResources('menus')">重试</button></div>
+    <div class="theme-settings-resource-toolbar"><span class="theme-settings-section-note" x-show="$store.themeSettings.resourceState('menus').busy" role="status">正在加载菜单…</span><button type="button" class="theme-settings-secondary-button" :disabled="$store.themeSettings.resourceState('menus').busy" @click="$store.themeSettings.loadResources('menus')">刷新菜单列表</button><button type="button" class="theme-settings-text-button" x-show="$store.themeSettings.resourceState('menus').hasNext" :disabled="$store.themeSettings.resourceState('menus').busy" @click="$store.themeSettings.loadResources('menus', true)">加载更多</button></div>
+  </section>
+  <section class="theme-settings-section">
+    <h3 class="theme-settings-section-title">Dock</h3>
+    <div class="theme-settings-group">
+      <label class="theme-settings-group-row" data-setting-path="dock.appearance.show_labels">
+        <span class="theme-settings-copy"><strong>显示名称标签</strong></span>
+        <input type="checkbox" class="theme-settings-switch-input" :checked="$store.themeSettings.value('dock.appearance.show_labels')"
+               @change="$store.themeSettings.update('dock.appearance.show_labels', $event.target.checked)" />
+        <span class="theme-settings-switch" aria-hidden="true"></span>
+      </label>
+      <label class="theme-settings-group-row" data-setting-path="dock.appearance.magnification">
+        <span class="theme-settings-copy"><strong>图标放大</strong></span>
+        <input type="checkbox" class="theme-settings-switch-input" :checked="$store.themeSettings.value('dock.appearance.magnification')"
+               @change="$store.themeSettings.update('dock.appearance.magnification', $event.target.checked)" />
+        <span class="theme-settings-switch" aria-hidden="true"></span>
+      </label>
+    </div>
+
+  </section>
+  <section class="theme-settings-section">
+    <h3 class="theme-settings-section-title">Dock 尺寸与背景</h3>
+    <div class="theme-settings-group">
+      <label class="theme-settings-range-row" data-setting-path="dock.appearance.icon_size">
+        <span class="theme-settings-copy"><strong>图标大小</strong></span>
+        <input type="range" min="36" max="64" step="2"
+               :value="$store.themeSettings.value('dock.appearance.icon_size')" @input="$store.themeSettings.update('dock.appearance.icon_size', $event.target.value)" />
+        <output x-text="$store.themeSettings.value('dock.appearance.icon_size') + ' px'"></output>
+      </label>
+      <label class="theme-settings-range-row" data-setting-path="dock.appearance.icon_gap">
+        <span class="theme-settings-copy"><strong>图标间距</strong></span>
+        <input type="range" min="2" max="12" step="1"
+               :value="$store.themeSettings.value('dock.appearance.icon_gap')" @input="$store.themeSettings.update('dock.appearance.icon_gap', $event.target.value)" />
+        <output x-text="$store.themeSettings.value('dock.appearance.icon_gap') + ' px'"></output>
+      </label>
+      <label class="theme-settings-range-row" data-setting-path="dock.appearance.dock_padding">
+        <span class="theme-settings-copy"><strong>面板内边距</strong></span>
+        <input type="range" min="4" max="16" step="1"
+               :value="$store.themeSettings.value('dock.appearance.dock_padding')" @input="$store.themeSettings.update('dock.appearance.dock_padding', $event.target.value)" />
+        <output x-text="$store.themeSettings.value('dock.appearance.dock_padding') + ' px'"></output>
+      </label>
+      <label class="theme-settings-range-row" data-setting-path="dock.appearance.magnification_scale">
+        <span class="theme-settings-copy"><strong>放大倍率</strong></span>
+        <input type="range" min="1" max="2" step="0.1" :disabled="!$store.themeSettings.value('dock.appearance.magnification')"
+               :value="$store.themeSettings.value('dock.appearance.magnification_scale')" @input="$store.themeSettings.update('dock.appearance.magnification_scale', $event.target.value)" />
+        <output x-text="$store.themeSettings.value('dock.appearance.magnification_scale') + ' 倍'"></output>
+      </label>
+      <label class="theme-settings-range-row" data-setting-path="dock.appearance.glass_blur">
+        <span class="theme-settings-copy"><strong>背景模糊</strong></span>
+        <input type="range" min="20" max="100" step="5"
+               :value="$store.themeSettings.value('dock.appearance.glass_blur')" @input="$store.themeSettings.update('dock.appearance.glass_blur', $event.target.value)" />
+        <output x-text="$store.themeSettings.value('dock.appearance.glass_blur') + ' px'"></output>
+      </label>
+      <label class="theme-settings-range-row" data-setting-path="dock.appearance.glass_opacity">
+        <span class="theme-settings-copy"><strong>背景不透明度</strong></span>
+        <input type="range" min="10" max="80" step="2"
+               :value="$store.themeSettings.value('dock.appearance.glass_opacity')" @input="$store.themeSettings.update('dock.appearance.glass_opacity', $event.target.value)" />
+        <output x-text="$store.themeSettings.value('dock.appearance.glass_opacity') + '%'"></output>
+      </label>
+    </div>
+  </section>
+
+</section>
+            <section
+         class="theme-settings-pane theme-settings-pane-menu-control" data-settings-pane="menu-control"
+         x-show="$store.themeSettings.activePane === 'menu-control'" aria-labelledby="theme-settings-title">
+  <section class="theme-settings-section">
+    <h3 class="theme-settings-section-title">品牌</h3>
+    <div class="theme-settings-group">
+      <label class="theme-settings-input-row" data-setting-path="header.logo.title">
+        <span class="theme-settings-copy"><strong>应用名称</strong></span>
+        <input type="text" placeholder="使用站点标题" :value="$store.themeSettings.value('header.logo.title')"
+               @input="$store.themeSettings.update('header.logo.title', $event.target.value)" />
+      </label>
+    </div>
+
+  </section>
+  <section class="theme-settings-section">
+    <h3 class="theme-settings-section-title">菜单栏图标</h3>
+    <div class="theme-settings-group">
+      <template x-for="field in $store.themeSettings.iconFields.filter(field => field.path.startsWith('header.'))" :key="field.path">
+        <div class="theme-settings-group-row" :data-setting-path="field.path">
+          <span class="theme-settings-copy"><strong x-text="field.label"></strong></span>
+          <button type="button" class="theme-settings-icon-trigger" :aria-label="'选择图标：' + field.label" title="更换图标" aria-haspopup="dialog" aria-controls="theme-asset-picker" @click="$store.themeAssets.openIcon(field.path)"><span class="theme-settings-icon-sample" aria-hidden="true" x-html="$store.themeSettings.iconPreview(field.path)"></span><span class="icon-[lucide--chevrons-up-down] theme-settings-icon-disclosure" aria-hidden="true"></span></button>
+        </div>
+      </template>
+    </div>
+
+  </section>
+  <section class="theme-settings-section">
+    <h3 class="theme-settings-section-title">显示项目</h3>
+    <div class="theme-settings-group">
+      <label class="theme-settings-group-row" data-setting-path="header.actions.search_enabled">
+        <span class="theme-settings-copy"><strong>启用搜索</strong></span>
+        <input type="checkbox" class="theme-settings-switch-input" :checked="$store.themeSettings.value('header.actions.search_enabled')"
+               @change="$store.themeSettings.update('header.actions.search_enabled', $event.target.checked)" />
+        <span class="theme-settings-switch" aria-hidden="true"></span>
+      </label>
+      <label class="theme-settings-group-row" data-setting-path="header.actions.auth_enabled">
+        <span class="theme-settings-copy"><strong>登录入口</strong></span>
+        <input type="checkbox" class="theme-settings-switch-input" :checked="$store.themeSettings.value('header.actions.auth_enabled')"
+               @change="$store.themeSettings.update('header.actions.auth_enabled', $event.target.checked)" />
+        <span class="theme-settings-switch" aria-hidden="true"></span>
+      </label>
+      <label class="theme-settings-input-row" data-setting-path="header.auth.login_label">
+        <span class="theme-settings-copy"><strong>登录文案</strong></span>
+        <input type="text" :disabled="!$store.themeSettings.value('header.actions.auth_enabled')" :value="$store.themeSettings.value('header.auth.login_label')"
+               @input="$store.themeSettings.update('header.auth.login_label', $event.target.value)" />
+      </label>
+      <label class="theme-settings-group-row" data-setting-path="header.actions.mobile_menu_enabled">
+        <span class="theme-settings-copy"><strong>手机端菜单</strong></span>
+        <input type="checkbox" class="theme-settings-switch-input" :checked="$store.themeSettings.value('header.actions.mobile_menu_enabled')"
+               @change="$store.themeSettings.update('header.actions.mobile_menu_enabled', $event.target.checked)" />
+        <span class="theme-settings-switch" aria-hidden="true"></span>
+      </label>
+    </div>
+
+  </section>
+  <section class="theme-settings-section">
+    <h3 class="theme-settings-section-title">日期与时间</h3>
+    <div class="theme-settings-group">
+      <label class="theme-settings-group-row" data-setting-path="header.time.enabled">
+        <span class="theme-settings-copy"><strong>显示日期与时间</strong></span>
+        <input type="checkbox" class="theme-settings-switch-input" :checked="$store.themeSettings.value('header.time.enabled')"
+               @change="$store.themeSettings.update('header.time.enabled', $event.target.checked)" />
+        <span class="theme-settings-switch" aria-hidden="true"></span>
+      </label>
+      <label class="theme-settings-input-row" data-setting-path="header.time.desktop_preset">
+        <span class="theme-settings-copy"><strong>桌面端格式</strong></span>
+        <select :value="$store.themeSettings.value('header.time.desktop_preset')" :disabled="!$store.themeSettings.value('header.time.enabled')" @change="$store.themeSettings.update('header.time.desktop_preset', $event.target.value)">
+          <option value="time-only">仅时间</option>
+          <option value="time-seconds">时间含秒</option>
+          <option value="date-time">日期 + 时间</option>
+          <option value="weekday-date-time">星期 + 日期 + 时间</option>
+          <option value="month-day-weekday-time">月日 + 星期 + 时间</option>
+        </select>
+      </label>
+      <label class="theme-settings-input-row" data-setting-path="header.time.mobile_preset">
+        <span class="theme-settings-copy"><strong>手机端格式</strong></span>
+        <select :value="$store.themeSettings.value('header.time.mobile_preset')" :disabled="!$store.themeSettings.value('header.time.enabled')" @change="$store.themeSettings.update('header.time.mobile_preset', $event.target.value)">
+          <option value="time-only">仅时间</option>
+          <option value="time-seconds">时间含秒</option>
+          <option value="date-time">日期 + 时间</option>
+          <option value="weekday-date-time">星期 + 日期 + 时间</option>
+          <option value="month-day-weekday-time">月日 + 星期 + 时间</option>
+        </select>
+      </label>
+      <div class="theme-settings-group-row" data-setting-path="header.time.hour_cycle">
+        <span class="theme-settings-copy"><strong>小时制</strong></span>
+        <div class="theme-settings-segmented" role="radiogroup" aria-label="小时制">
+          <button type="button" role="radio" :class="{ 'is-selected': $store.themeSettings.value('header.time.hour_cycle') === 12 }"
+                  :aria-checked="($store.themeSettings.value('header.time.hour_cycle') === 12).toString()" @click="$store.themeSettings.update('header.time.hour_cycle', 12)">12 小时</button>
+          <button type="button" role="radio" :class="{ 'is-selected': $store.themeSettings.value('header.time.hour_cycle') === 24 }"
+                  :aria-checked="($store.themeSettings.value('header.time.hour_cycle') === 24).toString()" @click="$store.themeSettings.update('header.time.hour_cycle', 24)">24 小时</button>
+        </div>
+      </div>
+    </div>
+
+  </section>
+  <section class="theme-settings-section">
+    <h3 class="theme-settings-section-title">二级菜单背景</h3>
+    <div class="theme-settings-group">
+      <div class="theme-settings-input-row theme-settings-color-input-row" data-setting-path="header.dropdown.light_bg"
+           x-data="{ colorText: $store.themeSettings.value('header.dropdown.light_bg') }"
+           x-effect="if (!$store.themeSettings.validationError('header.dropdown.light_bg') && document.activeElement !== $refs.colorText) colorText = $store.themeSettings.value('header.dropdown.light_bg')"
+           :class="{ 'is-invalid': $store.themeSettings.validationError('header.dropdown.light_bg') }">
+        <label class="theme-settings-copy" for="header-dropdown-light-color"><strong>浅色模式</strong></label>
+        <div class="theme-settings-color-value-control">
+          <input id="header-dropdown-light-color" type="color" aria-label="浅色模式二级菜单背景颜色" :value="$store.themeSettings.colorParts('header.dropdown.light_bg')?.hex || '#000000'" :disabled="Boolean($store.themeSettings.validationError('header.dropdown.light_bg'))" @input="$store.themeSettings.updateColorHex('header.dropdown.light_bg', $event.target.value)" />
+          <input x-ref="colorText" type="text" aria-label="浅色模式颜色值，支持 HEX 或 rgb/rgba" x-model="colorText" :aria-invalid="Boolean($store.themeSettings.validationError('header.dropdown.light_bg')).toString()" aria-describedby="header-dropdown-light_bg-error" @input="$store.themeSettings.updateCssColor('header.dropdown.light_bg', $event.target.value)" @blur="if (!$store.themeSettings.validationError('header.dropdown.light_bg')) colorText = $store.themeSettings.value('header.dropdown.light_bg')" />
+        </div>
+        <label class="theme-settings-opacity-label" for="header-dropdown-light-opacity">不透明度</label>
+        <div class="theme-settings-opacity-control">
+          <input id="header-dropdown-light-opacity" type="range" min="0" max="100" step="1" :value="$store.themeSettings.colorParts('header.dropdown.light_bg')?.opacity ?? 100" :disabled="Boolean($store.themeSettings.validationError('header.dropdown.light_bg'))" @input="$store.themeSettings.updateColorOpacity('header.dropdown.light_bg', $event.target.value)" />
+          <input type="number" min="0" max="100" step="1" aria-label="浅色模式二级菜单不透明度百分比" :value="$store.themeSettings.colorParts('header.dropdown.light_bg')?.opacity ?? 100" :disabled="Boolean($store.themeSettings.validationError('header.dropdown.light_bg'))" @change="$store.themeSettings.updateColorOpacity('header.dropdown.light_bg', $event.target.value)" /><span aria-hidden="true">%</span>
+        </div>
+        <small id="header-dropdown-light_bg-error" class="theme-settings-field-error" x-show="$store.themeSettings.validationError('header.dropdown.light_bg')" x-text="$store.themeSettings.validationError('header.dropdown.light_bg')" role="alert"></small>
+      </div>
+      <div class="theme-settings-input-row theme-settings-color-input-row" data-setting-path="header.dropdown.dark_bg"
+           x-data="{ colorText: $store.themeSettings.value('header.dropdown.dark_bg') }"
+           x-effect="if (!$store.themeSettings.validationError('header.dropdown.dark_bg') && document.activeElement !== $refs.colorText) colorText = $store.themeSettings.value('header.dropdown.dark_bg')"
+           :class="{ 'is-invalid': $store.themeSettings.validationError('header.dropdown.dark_bg') }">
+        <label class="theme-settings-copy" for="header-dropdown-dark-color"><strong>深色模式</strong></label>
+        <div class="theme-settings-color-value-control">
+          <input id="header-dropdown-dark-color" type="color" aria-label="深色模式二级菜单背景颜色" :value="$store.themeSettings.colorParts('header.dropdown.dark_bg')?.hex || '#000000'" :disabled="Boolean($store.themeSettings.validationError('header.dropdown.dark_bg'))" @input="$store.themeSettings.updateColorHex('header.dropdown.dark_bg', $event.target.value)" />
+          <input x-ref="colorText" type="text" aria-label="深色模式颜色值，支持 HEX 或 rgb/rgba" x-model="colorText" :aria-invalid="Boolean($store.themeSettings.validationError('header.dropdown.dark_bg')).toString()" aria-describedby="header-dropdown-dark_bg-error" @input="$store.themeSettings.updateCssColor('header.dropdown.dark_bg', $event.target.value)" @blur="if (!$store.themeSettings.validationError('header.dropdown.dark_bg')) colorText = $store.themeSettings.value('header.dropdown.dark_bg')" />
+        </div>
+        <label class="theme-settings-opacity-label" for="header-dropdown-dark-opacity">不透明度</label>
+        <div class="theme-settings-opacity-control">
+          <input id="header-dropdown-dark-opacity" type="range" min="0" max="100" step="1" :value="$store.themeSettings.colorParts('header.dropdown.dark_bg')?.opacity ?? 100" :disabled="Boolean($store.themeSettings.validationError('header.dropdown.dark_bg'))" @input="$store.themeSettings.updateColorOpacity('header.dropdown.dark_bg', $event.target.value)" />
+          <input type="number" min="0" max="100" step="1" aria-label="深色模式二级菜单不透明度百分比" :value="$store.themeSettings.colorParts('header.dropdown.dark_bg')?.opacity ?? 100" :disabled="Boolean($store.themeSettings.validationError('header.dropdown.dark_bg'))" @change="$store.themeSettings.updateColorOpacity('header.dropdown.dark_bg', $event.target.value)" /><span aria-hidden="true">%</span>
+        </div>
+        <small id="header-dropdown-dark_bg-error" class="theme-settings-field-error" x-show="$store.themeSettings.validationError('header.dropdown.dark_bg')" x-text="$store.themeSettings.validationError('header.dropdown.dark_bg')" role="alert"></small>
+      </div>
+    </div>
+    <p class="theme-settings-section-note">支持 CSS 颜色，例如 #ffffff 或 rgba(88, 92, 100, 0.66)。</p>
+  </section>
+
+</section>
+            <section
+         class="theme-settings-pane theme-settings-pane-navigation" data-settings-pane="navigation"
+         x-show="$store.themeSettings.activePane === 'navigation'" aria-labelledby="theme-settings-title">
+  <section class="theme-settings-section">
+    <h3 class="theme-settings-section-title">菜单来源</h3>
+    <div class="theme-settings-group">
+      <label class="theme-settings-input-row" data-setting-path="navigation.header.menu_name">
+        <span class="theme-settings-copy"><strong>菜单栏菜单</strong></span>
+        <select :value="$store.themeSettings.value('navigation.header.menu_name')"  @change="$store.themeSettings.update('navigation.header.menu_name', $event.target.value)">
+          <option value="">沿用默认菜单</option>
+          <template x-if="$store.themeSettings.value('navigation.header.menu_name') && !$store.themeSettings.resourceOptions('menus').some(option => option.name === $store.themeSettings.value('navigation.header.menu_name'))"><option :value="$store.themeSettings.value('navigation.header.menu_name')" selected x-text="'已选菜单：' + $store.themeSettings.value('navigation.header.menu_name')"></option></template>
+          <template x-for="option in $store.themeSettings.resourceOptions('menus')" :key="option.name"><option :value="option.name" :disabled="option.disabled" :selected="$store.themeSettings.value('navigation.header.menu_name') === option.name" x-text="option.label"></option></template>
+        </select>
+      </label>
+    </div>
+    <p class="theme-settings-section-note">手机端沿用菜单栏菜单。菜单内容、排序和链接由 Halo 后台管理。</p>
+  </section>
+  <div class="theme-settings-resource-error" x-show="$store.themeSettings.resourceState('menus').error" role="alert"><span x-text="$store.themeSettings.resourceState('menus').error"></span><button type="button" class="theme-settings-text-button" @click="$store.themeSettings.loadResources('menus')">重试</button></div>
+  <div class="theme-settings-resource-toolbar"><span class="theme-settings-section-note" x-show="$store.themeSettings.resourceState('menus').busy" role="status">正在加载菜单…</span><button type="button" class="theme-settings-secondary-button" :disabled="$store.themeSettings.resourceState('menus').busy" @click="$store.themeSettings.loadResources('menus')">刷新菜单列表</button><button type="button" class="theme-settings-text-button" x-show="$store.themeSettings.resourceState('menus').hasNext" :disabled="$store.themeSettings.resourceState('menus').busy" @click="$store.themeSettings.loadResources('menus', true)">加载更多</button></div>
+</section>
+            <section
+         class="theme-settings-pane theme-settings-pane-widgets" data-settings-pane="widgets"
+         x-show="$store.themeSettings.activePane === 'widgets'" aria-labelledby="theme-settings-title">
+  <section class="theme-settings-section">
+    <h3 class="theme-settings-section-title">显示与编辑</h3>
+    <div class="theme-settings-group">
+      <label class="theme-settings-group-row" data-setting-path="widgets.behavior.enabled">
+        <span class="theme-settings-copy"><strong>启用桌面小组件</strong></span>
+        <input type="checkbox" class="theme-settings-switch-input" :checked="$store.themeSettings.value('widgets.behavior.enabled')"
+               @change="$store.themeSettings.update('widgets.behavior.enabled', $event.target.checked)" />
+        <span class="theme-settings-switch" aria-hidden="true"></span>
+      </label>
+      <label class="theme-settings-group-row" data-setting-path="widgets.behavior.edit_enabled" :class="{ 'is-disabled': !$store.themeSettings.value('widgets.behavior.enabled') }">
+        <span class="theme-settings-copy"><strong>允许管理员编辑布局</strong></span>
+        <input type="checkbox" class="theme-settings-switch-input" :checked="$store.themeSettings.value('widgets.behavior.edit_enabled')" :disabled="!$store.themeSettings.value('widgets.behavior.enabled')"
+               @change="$store.themeSettings.update('widgets.behavior.edit_enabled', $event.target.checked)" />
+        <span class="theme-settings-switch" aria-hidden="true"></span>
+      </label>
+      <label class="theme-settings-group-row" data-setting-path="widgets.behavior.hide_on_mobile" :class="{ 'is-disabled': !$store.themeSettings.value('widgets.behavior.enabled') }">
+        <span class="theme-settings-copy"><strong title="屏幕宽度不大于 640px 时隐藏">在手机上隐藏小组件</strong></span>
+        <input type="checkbox" class="theme-settings-switch-input" :checked="$store.themeSettings.value('widgets.behavior.hide_on_mobile')" :disabled="!$store.themeSettings.value('widgets.behavior.enabled')"
+               @change="$store.themeSettings.update('widgets.behavior.hide_on_mobile', $event.target.checked)" />
+        <span class="theme-settings-switch" aria-hidden="true"></span>
+      </label>
+    </div>
+
+  </section>
+  <section class="theme-settings-section">
+    <h3 class="theme-settings-section-title">天气</h3>
+    <div class="theme-settings-group">
+      <label class="theme-settings-input-row" data-setting-path="widgets.modules.weather.city_name">
+        <span class="theme-settings-copy"><strong>默认城市</strong></span>
+        <input type="text" title="用于没有单独指定城市的天气组件" :value="$store.themeSettings.value('widgets.modules.weather.city_name')"
+               @input.debounce.350ms="$store.themeSettings.previewWeatherCity($event.target.value)" @input="$store.themeSettings.update('widgets.modules.weather.city_name', $event.target.value, false)" />
+      </label>
+      <label class="theme-settings-range-row" data-setting-path="widgets.modules.weather.refresh_minutes">
+        <span class="theme-settings-copy"><strong>刷新间隔</strong></span>
+        <input type="range" min="10" max="180" step="1"
+               :value="$store.themeSettings.value('widgets.modules.weather.refresh_minutes')" @input="$store.themeSettings.update('widgets.modules.weather.refresh_minutes', $event.target.value)" />
+        <output x-text="$store.themeSettings.value('widgets.modules.weather.refresh_minutes') + ' 分钟'"></output>
+      </label>
+    </div>
+
+  </section>
+  <section class="theme-settings-section">
+    <h3 class="theme-settings-section-title">默认封面</h3>
+    <div class="theme-settings-group">
+      <div class="theme-settings-group-row theme-settings-image-row" data-setting-path="widgets.behavior.fallback_cover">
+        <img class="theme-settings-image-thumbnail" x-show="$store.themeSettings.value('widgets.behavior.fallback_cover')" :src="$store.themeSettings.value('widgets.behavior.fallback_cover') || null" alt="回退封面" loading="lazy" referrerpolicy="no-referrer" />
+        <span class="theme-settings-copy"><strong>回退封面</strong><small>文章没有封面时使用；留空时显示纯色。</small></span>
+        <div class="theme-settings-inline-actions">
+          <button type="button" class="theme-settings-secondary-button" @click="$store.themeAssets.openImage('widgets.behavior.fallback_cover')">选择图片…</button>
+          <button type="button" class="theme-settings-text-button" x-show="$store.themeSettings.value('widgets.behavior.fallback_cover')" @click="$store.themeSettings.clearImage('widgets.behavior.fallback_cover')">移除</button>
+        </div>
+      </div>
+    </div>
+
+  </section>
+  <section class="theme-settings-section">
+    <h3 class="theme-settings-section-title">桌面管理</h3>
+    <div class="theme-settings-group">
+      <div class="theme-settings-group-row" data-setting-path="default_layout.layout_json">
+        <span class="theme-settings-copy"><strong>编辑桌面布局</strong></span>
+        <button type="button" class="theme-settings-secondary-button" @click="$store.themeSettings.openLayoutEditor()">打开布局编辑器…</button>
+      </div>
+    </div>
+    <p class="theme-settings-section-note">在桌面编辑器中摆放小组件，并单独保存为全站默认布局。</p>
+  </section>
+
+  <section class="theme-settings-section">
+    <h3 class="theme-settings-section-title">桌面内容</h3>
+    <div class="theme-settings-group">
+      <details class="theme-settings-resource-picker" data-setting-path="desktop.icons.categories" @toggle="if ($event.target.open) $store.themeSettings.loadResources('categories')">
+        <summary><span class="theme-settings-copy"><strong>文章分类</strong></span><span class="theme-settings-resource-count" x-text="($store.themeSettings.value('desktop.icons.categories') || []).length + ' 项已选择'"></span><span class="icon-[lucide--chevron-right]" aria-hidden="true"></span></summary>
+        <div class="theme-settings-resource-body">
+          <label class="theme-settings-resource-search"><span class="icon-[lucide--search]" aria-hidden="true"></span><input type="search" placeholder="筛选已加载分类" aria-label="筛选已加载分类" :value="$store.themeSettings.resourceState('categories').query || ''" @input.debounce.300ms="$store.themeSettings.searchResources('categories', $event.target.value)" /></label>
+          <p class="theme-settings-resource-message" x-show="$store.themeSettings.resourceState('categories').busy" role="status">正在加载…</p>
+          <div class="theme-settings-resource-error" x-show="$store.themeSettings.resourceState('categories').error" role="alert"><span x-text="$store.themeSettings.resourceState('categories').error"></span><button type="button" class="theme-settings-text-button" @click="$store.themeSettings.loadResources('categories')">重试</button></div>
+          <div class="theme-settings-resource-options">
+            <template x-for="option in $store.themeSettings.resourceOptions('categories')" :key="option.name">
+              <label class="theme-settings-resource-option"><input type="checkbox" :checked="$store.themeSettings.resourceSelected('desktop.icons.categories', option.name)" :disabled="option.disabled &amp;&amp; !$store.themeSettings.resourceSelected('desktop.icons.categories', option.name)" @change="$store.themeSettings.toggleResource('desktop.icons.categories', option.name)" /><span x-text="option.label"></span></label>
+            </template>
+          </div>
+          <p class="theme-settings-resource-message" x-show="$store.themeSettings.resourceState('categories').loaded && !$store.themeSettings.resourceState('categories').busy && !$store.themeSettings.resourceState('categories').error && !$store.themeSettings.resourceOptions('categories').length">暂无匹配内容</p>
+          <button type="button" class="theme-settings-text-button" x-show="$store.themeSettings.resourceState('categories').hasNext" :disabled="$store.themeSettings.resourceState('categories').busy" @click="$store.themeSettings.loadResources('categories', true)">加载更多</button>
+        </div>
+      </details>
+      <details class="theme-settings-resource-picker" data-setting-path="desktop.icons.tags" @toggle="if ($event.target.open) $store.themeSettings.loadResources('tags')">
+        <summary><span class="theme-settings-copy"><strong>文章标签</strong></span><span class="theme-settings-resource-count" x-text="($store.themeSettings.value('desktop.icons.tags') || []).length + ' 项已选择'"></span><span class="icon-[lucide--chevron-right]" aria-hidden="true"></span></summary>
+        <div class="theme-settings-resource-body">
+          <label class="theme-settings-resource-search"><span class="icon-[lucide--search]" aria-hidden="true"></span><input type="search" placeholder="筛选已加载标签" aria-label="筛选已加载标签" :value="$store.themeSettings.resourceState('tags').query || ''" @input.debounce.300ms="$store.themeSettings.searchResources('tags', $event.target.value)" /></label>
+          <p class="theme-settings-resource-message" x-show="$store.themeSettings.resourceState('tags').busy" role="status">正在加载…</p>
+          <div class="theme-settings-resource-error" x-show="$store.themeSettings.resourceState('tags').error" role="alert"><span x-text="$store.themeSettings.resourceState('tags').error"></span><button type="button" class="theme-settings-text-button" @click="$store.themeSettings.loadResources('tags')">重试</button></div>
+          <div class="theme-settings-resource-options">
+            <template x-for="option in $store.themeSettings.resourceOptions('tags')" :key="option.name">
+              <label class="theme-settings-resource-option"><input type="checkbox" :checked="$store.themeSettings.resourceSelected('desktop.icons.tags', option.name)" :disabled="option.disabled &amp;&amp; !$store.themeSettings.resourceSelected('desktop.icons.tags', option.name)" @change="$store.themeSettings.toggleResource('desktop.icons.tags', option.name)" /><span x-text="option.label"></span></label>
+            </template>
+          </div>
+          <p class="theme-settings-resource-message" x-show="$store.themeSettings.resourceState('tags').loaded && !$store.themeSettings.resourceState('tags').busy && !$store.themeSettings.resourceState('tags').error && !$store.themeSettings.resourceOptions('tags').length">暂无匹配内容</p>
+          <button type="button" class="theme-settings-text-button" x-show="$store.themeSettings.resourceState('tags').hasNext" :disabled="$store.themeSettings.resourceState('tags').busy" @click="$store.themeSettings.loadResources('tags', true)">加载更多</button>
+        </div>
+      </details>
+      <details class="theme-settings-resource-picker" data-setting-path="desktop.icons.posts" @toggle="if ($event.target.open) $store.themeSettings.loadResources('posts')">
+        <summary><span class="theme-settings-copy"><strong>文章</strong></span><span class="theme-settings-resource-count" x-text="($store.themeSettings.value('desktop.icons.posts') || []).length + ' 项已选择'"></span><span class="icon-[lucide--chevron-right]" aria-hidden="true"></span></summary>
+        <div class="theme-settings-resource-body">
+          <label class="theme-settings-resource-search"><span class="icon-[lucide--search]" aria-hidden="true"></span><input type="search" placeholder="筛选已加载文章" aria-label="筛选已加载文章" :value="$store.themeSettings.resourceState('posts').query || ''" @input.debounce.300ms="$store.themeSettings.searchResources('posts', $event.target.value)" /></label>
+          <p class="theme-settings-resource-message" x-show="$store.themeSettings.resourceState('posts').busy" role="status">正在加载…</p>
+          <div class="theme-settings-resource-error" x-show="$store.themeSettings.resourceState('posts').error" role="alert"><span x-text="$store.themeSettings.resourceState('posts').error"></span><button type="button" class="theme-settings-text-button" @click="$store.themeSettings.loadResources('posts')">重试</button></div>
+          <div class="theme-settings-resource-options">
+            <template x-for="option in $store.themeSettings.resourceOptions('posts')" :key="option.name">
+              <label class="theme-settings-resource-option"><input type="checkbox" :checked="$store.themeSettings.resourceSelected('desktop.icons.posts', option.name)" :disabled="option.disabled &amp;&amp; !$store.themeSettings.resourceSelected('desktop.icons.posts', option.name)" @change="$store.themeSettings.toggleResource('desktop.icons.posts', option.name)" /><span x-text="option.label"></span></label>
+            </template>
+          </div>
+          <p class="theme-settings-resource-message" x-show="$store.themeSettings.resourceState('posts').loaded && !$store.themeSettings.resourceState('posts').busy && !$store.themeSettings.resourceState('posts').error && !$store.themeSettings.resourceOptions('posts').length">暂无匹配内容</p>
+          <button type="button" class="theme-settings-text-button" x-show="$store.themeSettings.resourceState('posts').hasNext" :disabled="$store.themeSettings.resourceState('posts').busy" @click="$store.themeSettings.loadResources('posts', true)">加载更多</button>
+        </div>
+      </details>
+      <details class="theme-settings-resource-picker" data-setting-path="desktop.icons.single_pages" @toggle="if ($event.target.open) $store.themeSettings.loadResources('singlepages')">
+        <summary><span class="theme-settings-copy"><strong>独立页面</strong></span><span class="theme-settings-resource-count" x-text="($store.themeSettings.value('desktop.icons.single_pages') || []).length + ' 项已选择'"></span><span class="icon-[lucide--chevron-right]" aria-hidden="true"></span></summary>
+        <div class="theme-settings-resource-body">
+          <label class="theme-settings-resource-search"><span class="icon-[lucide--search]" aria-hidden="true"></span><input type="search" placeholder="筛选已加载页面" aria-label="筛选已加载页面" :value="$store.themeSettings.resourceState('singlepages').query || ''" @input.debounce.300ms="$store.themeSettings.searchResources('singlepages', $event.target.value)" /></label>
+          <p class="theme-settings-resource-message" x-show="$store.themeSettings.resourceState('singlepages').busy" role="status">正在加载…</p>
+          <div class="theme-settings-resource-error" x-show="$store.themeSettings.resourceState('singlepages').error" role="alert"><span x-text="$store.themeSettings.resourceState('singlepages').error"></span><button type="button" class="theme-settings-text-button" @click="$store.themeSettings.loadResources('singlepages')">重试</button></div>
+          <div class="theme-settings-resource-options">
+            <template x-for="option in $store.themeSettings.resourceOptions('singlepages')" :key="option.name">
+              <label class="theme-settings-resource-option"><input type="checkbox" :checked="$store.themeSettings.resourceSelected('desktop.icons.single_pages', option.name)" :disabled="option.disabled &amp;&amp; !$store.themeSettings.resourceSelected('desktop.icons.single_pages', option.name)" @change="$store.themeSettings.toggleResource('desktop.icons.single_pages', option.name)" /><span x-text="option.label"></span></label>
+            </template>
+          </div>
+          <p class="theme-settings-resource-message" x-show="$store.themeSettings.resourceState('singlepages').loaded && !$store.themeSettings.resourceState('singlepages').busy && !$store.themeSettings.resourceState('singlepages').error && !$store.themeSettings.resourceOptions('singlepages').length">暂无匹配内容</p>
+          <button type="button" class="theme-settings-text-button" x-show="$store.themeSettings.resourceState('singlepages').hasNext" :disabled="$store.themeSettings.resourceState('singlepages').busy" @click="$store.themeSettings.loadResources('singlepages', true)">加载更多</button>
+        </div>
+      </details>
+    </div>
+    <p class="theme-settings-section-note">勾选要显示在桌面上的内容；取消勾选只会移除桌面入口。</p>
+  </section>
+  <section class="theme-settings-section">
+    <h3 class="theme-settings-section-title">自定义图标</h3>
+    <p class="theme-settings-section-note theme-settings-app-unavailable">已有图标名称用于保留桌面位置。显示标题可在桌面编辑器中调整。</p>
+    <div class="theme-settings-group">
+      <div class="theme-settings-custom-icon-list" data-setting-path="desktop.icons.custom_icons">
+        <template x-for="(item, index) in ($store.themeSettings.value('desktop.icons.custom_icons') || [])" :key="index">
+          <div class="theme-settings-custom-icon-editor">
+            <div class="theme-settings-row-heading"><strong x-text="item.name || '新图标'"></strong><button type="button" class="theme-settings-text-button is-danger" @click="$store.themeSettings.removeCustomIcon(index)">移除图标</button></div>
+            <label class="theme-settings-input-row"><span>名称</span><input type="text" :value="item.name" :readonly="$store.themeSettings.customIconNameLocked(index)" @input="$store.themeSettings.updateCustomIcon(index, 'name', $event.target.value)" /></label>
+            <label class="theme-settings-input-row"><span>链接</span><input type="text" placeholder="/about 或 https://…" :value="item.href" @input="$store.themeSettings.updateCustomIcon(index, 'href', $event.target.value)" /></label>
+            <label class="theme-settings-input-row"><span>图标样式</span><select :value="item.type" @change="$store.themeSettings.updateCustomIcon(index, 'type', $event.target.value)"><option value="folder">文件夹</option><option value="document">文稿</option><option value="link">链接</option></select></label>
+            <label class="theme-settings-group-row"><span>在新窗口打开</span><input type="checkbox" class="theme-settings-switch-input" :checked="item.external" @change="$store.themeSettings.updateCustomIcon(index, 'external', $event.target.checked)" /><span class="theme-settings-switch" aria-hidden="true"></span></label>
+          </div>
+        </template>
+        <div class="theme-settings-group-row"><span class="theme-settings-copy"><small x-show="!($store.themeSettings.value('desktop.icons.custom_icons') || []).length">为常用链接添加桌面入口。</small></span><button type="button" class="theme-settings-secondary-button" @click="$store.themeSettings.addCustomIcon()"><span class="icon-[lucide--plus]" aria-hidden="true"></span>添加图标</button></div>
+        <p class="theme-settings-field-error" x-show="$store.themeSettings.validationError('desktop.icons.custom_icons')" x-text="$store.themeSettings.validationError('desktop.icons.custom_icons')" role="alert"></p>
+      </div>
+    </div>
+
+  </section>
+</section>
+            <section
+         class="theme-settings-pane theme-settings-pane-notifications" data-settings-pane="notifications"
+         x-show="$store.themeSettings.activePane === 'notifications'" aria-labelledby="theme-settings-title">
+  <section class="theme-settings-section">
+    <h3 class="theme-settings-section-title">通知中心</h3>
+    <div class="theme-settings-group">
+      <label class="theme-settings-input-row" data-setting-path="sidebar.notification_center.title">
+        <span class="theme-settings-copy"><strong>登录后名称</strong></span>
+        <input type="text" :value="$store.themeSettings.value('sidebar.notification_center.title')"
+               @input="$store.themeSettings.update('sidebar.notification_center.title', $event.target.value)" />
+      </label>
+      <label class="theme-settings-input-row" data-setting-path="sidebar.notification_center.guest_title">
+        <span class="theme-settings-copy"><strong>访客名称</strong></span>
+        <input type="text" :value="$store.themeSettings.value('sidebar.notification_center.guest_title')"
+               @input="$store.themeSettings.update('sidebar.notification_center.guest_title', $event.target.value)" />
+      </label>
+      <label class="theme-settings-group-row" data-setting-path="sidebar.notification_center.default_open">
+        <span class="theme-settings-copy"><strong>首次进入桌面时展开</strong></span>
+        <input type="checkbox" class="theme-settings-switch-input" :checked="$store.themeSettings.value('sidebar.notification_center.default_open')"
+               @change="$store.themeSettings.update('sidebar.notification_center.default_open', $event.target.checked)" />
+        <span class="theme-settings-switch" aria-hidden="true"></span>
+      </label>
+    </div>
+
+  </section>
+  <section class="theme-settings-section">
+    <h3 class="theme-settings-section-title">通知权限</h3>
+    <div class="theme-settings-group">
+      <div class="theme-settings-group-row"><span class="theme-settings-copy"><strong>读取、已读与删除</strong></span><span class="theme-settings-readonly-value">由 Halo 管理</span></div>
+    </div>
+    <p class="theme-settings-section-note">通知操作遵循当前用户在 Halo 中的权限。</p>
+  </section>
+
+</section>
+            <section
+         class="theme-settings-pane theme-settings-pane-apps" data-settings-pane="apps"
+         x-show="$store.themeSettings.activePane === 'apps'" aria-labelledby="theme-settings-title">
+  <section class="theme-settings-section theme-settings-app-list" data-settings-app-list x-show="$store.themeSettings.activeApp === null" aria-label="应用设置入口">
+    <p class="theme-settings-section-note">选择应用查看设置。未启用的应用也可预先配置。</p>
+    <div class="theme-settings-group">
+      <button type="button" class="theme-settings-link-row theme-settings-app-entry" data-settings-app-entry="moments" @click="$store.themeSettings.openApp('moments')"><span class="theme-settings-navigation-icon" data-icon-color="purple" aria-hidden="true"><span class="icon-[lucide--message-circle]"></span></span><span class="theme-settings-copy"><strong>瞬间</strong></span><span class="theme-settings-app-status" :class="{ 'is-available': $store.themeSettings.appAvailable('moments') }" x-text="$store.themeSettings.appAvailable('moments') ? '已启用' : '未启用'"></span><span class="icon-[lucide--chevron-right]" aria-hidden="true"></span></button>
+      <button type="button" class="theme-settings-link-row theme-settings-app-entry" data-settings-app-entry="douban" @click="$store.themeSettings.openApp('douban')"><span class="theme-settings-navigation-icon" data-icon-color="green" aria-hidden="true"><span class="icon-[lucide--book-open]"></span></span><span class="theme-settings-copy"><strong>豆瓣</strong></span><span class="theme-settings-app-status" :class="{ 'is-available': $store.themeSettings.appAvailable('douban') }" x-text="$store.themeSettings.appAvailable('douban') ? '已启用' : '未启用'"></span><span class="icon-[lucide--chevron-right]" aria-hidden="true"></span></button>
+      <button type="button" class="theme-settings-link-row theme-settings-app-entry" data-settings-app-entry="links" @click="$store.themeSettings.openApp('links')"><span class="theme-settings-navigation-icon" data-icon-color="blue" aria-hidden="true"><span class="icon-[lucide--link]"></span></span><span class="theme-settings-copy"><strong>友链</strong></span><span class="theme-settings-app-status" :class="{ 'is-available': $store.themeSettings.appAvailable('links') }" x-text="$store.themeSettings.appAvailable('links') ? '已启用' : '未启用'"></span><span class="icon-[lucide--chevron-right]" aria-hidden="true"></span></button>
+      <button type="button" class="theme-settings-link-row theme-settings-app-entry" data-settings-app-entry="steam" @click="$store.themeSettings.openApp('steam')"><span class="theme-settings-navigation-icon" data-icon-color="orange" aria-hidden="true"><span class="icon-[lucide--gamepad-2]"></span></span><span class="theme-settings-copy"><strong>Steam</strong></span><span class="theme-settings-app-status" :class="{ 'is-available': $store.themeSettings.appAvailable('steam') }" x-text="$store.themeSettings.appAvailable('steam') ? '已启用' : '未启用'"></span><span class="icon-[lucide--chevron-right]" aria-hidden="true"></span></button>
+      <button type="button" class="theme-settings-link-row theme-settings-app-entry" data-settings-app-entry="equipments" @click="$store.themeSettings.openApp('equipments')"><span class="theme-settings-navigation-icon" data-icon-color="gray" aria-hidden="true"><span class="icon-[lucide--headphones]"></span></span><span class="theme-settings-copy"><strong>装备</strong></span><span class="theme-settings-app-status" :class="{ 'is-available': $store.themeSettings.appAvailable('equipments') }" x-text="$store.themeSettings.appAvailable('equipments') ? '已启用' : '未启用'"></span><span class="icon-[lucide--chevron-right]" aria-hidden="true"></span></button>
+      <button type="button" class="theme-settings-link-row theme-settings-app-entry" data-settings-app-entry="shop" @click="$store.themeSettings.openApp('shop')"><span class="theme-settings-navigation-icon" data-icon-color="blue" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 7h14l1 14H4L5 7Z"></path><path d="M9 8V6a3 3 0 0 1 6 0v2"></path></svg></span><span class="theme-settings-copy"><strong>商店</strong></span><span class="theme-settings-app-status" :class="{ 'is-available': $store.themeSettings.appAvailable('shop') }" x-text="$store.themeSettings.appAvailable('shop') ? '入口已开启' : '入口未开启'"></span><span class="icon-[lucide--chevron-right]" aria-hidden="true"></span></button>
+    </div>
+  </section>
+  <section class="theme-settings-section theme-settings-app-section" data-settings-app="moments" x-show="$store.themeSettings.activeApp === 'moments'">
+    <div class="theme-settings-section-heading"><h3 class="theme-settings-section-title"><span class="icon-[lucide--message-circle]" aria-hidden="true"></span>瞬间</h3><span class="theme-settings-app-status" :class="{ 'is-available': $store.themeSettings.appAvailable('moments') }" x-text="$store.themeSettings.appAvailable('moments') ? '已启用' : '未启用'"></span></div>
+    <p class="theme-settings-section-note theme-settings-app-unavailable" x-show="!$store.themeSettings.appAvailable('moments')">启用对应插件后，以下设置将显示在应用页面中。</p>
+    <div class="theme-settings-group">
+      <div class="theme-settings-group-row theme-settings-image-row" data-setting-path="moments.cover.image_url">
+        <img class="theme-settings-image-thumbnail" x-show="$store.themeSettings.value('moments.cover.image_url')" :src="$store.themeSettings.value('moments.cover.image_url') || null" alt="封面图片" loading="lazy" referrerpolicy="no-referrer" />
+        <span class="theme-settings-copy"><strong title="推荐横向图片；留空时不显示封面">封面图片</strong></span>
+        <div class="theme-settings-inline-actions">
+          <button type="button" class="theme-settings-secondary-button" @click="$store.themeAssets.openImage('moments.cover.image_url')">选择图片…</button>
+          <button type="button" class="theme-settings-text-button" x-show="$store.themeSettings.value('moments.cover.image_url')" @click="$store.themeSettings.clearImage('moments.cover.image_url')">移除</button>
+        </div>
+      </div>
+      <label class="theme-settings-input-row" data-setting-path="moments.profile.display_name">
+        <span class="theme-settings-copy"><strong>封面名称</strong></span>
+        <input type="text" placeholder="使用站点标题" :value="$store.themeSettings.value('moments.profile.display_name')"
+               @input="$store.themeSettings.update('moments.profile.display_name', $event.target.value)" />
+      </label>
+      <label class="theme-settings-input-row" data-setting-path="moments.profile.subtitle">
+        <span class="theme-settings-copy"><strong>封面副标题</strong></span>
+        <input type="text" placeholder="使用站点副标题" :value="$store.themeSettings.value('moments.profile.subtitle')"
+               @input="$store.themeSettings.update('moments.profile.subtitle', $event.target.value)" />
+      </label>
+      <label class="theme-settings-input-row" data-setting-path="moments.style.color_mode">
+        <span class="theme-settings-copy"><strong>配色模式</strong></span>
+        <select :value="$store.themeSettings.value('moments.style.color_mode')" @change="$store.themeSettings.update('moments.style.color_mode', $event.target.value)">
+          <option value="wechat">微信风格</option>
+          <option value="theme">跟随主题</option>
+        </select>
+      </label>
+      <label class="theme-settings-group-row" data-setting-path="moments.publish.enabled">
+        <span class="theme-settings-copy"><strong>允许登录用户在前端发布</strong></span>
+        <input type="checkbox" class="theme-settings-switch-input" :checked="$store.themeSettings.value('moments.publish.enabled')"
+               @change="$store.themeSettings.update('moments.publish.enabled', $event.target.checked)" />
+        <span class="theme-settings-switch" aria-hidden="true"></span>
+      </label>
+      <label class="theme-settings-group-row" data-setting-path="moments.publish.image_upload" :class="{ 'is-disabled': !$store.themeSettings.value('moments.publish.enabled') }">
+        <span class="theme-settings-copy"><strong>图片上传</strong></span>
+        <input type="checkbox" class="theme-settings-switch-input" :checked="$store.themeSettings.value('moments.publish.image_upload')" :disabled="!$store.themeSettings.value('moments.publish.enabled')"
+               @change="$store.themeSettings.update('moments.publish.image_upload', $event.target.checked)" />
+        <span class="theme-settings-switch" aria-hidden="true"></span>
+      </label>
+      <label class="theme-settings-group-row" data-setting-path="moments.publish.video_upload" :class="{ 'is-disabled': !$store.themeSettings.value('moments.publish.enabled') }">
+        <span class="theme-settings-copy"><strong>视频上传</strong></span>
+        <input type="checkbox" class="theme-settings-switch-input" :checked="$store.themeSettings.value('moments.publish.video_upload')" :disabled="!$store.themeSettings.value('moments.publish.enabled')"
+               @change="$store.themeSettings.update('moments.publish.video_upload', $event.target.checked)" />
+        <span class="theme-settings-switch" aria-hidden="true"></span>
+      </label>
+      <label class="theme-settings-group-row" data-setting-path="moments.publish.audio_upload" :class="{ 'is-disabled': !$store.themeSettings.value('moments.publish.enabled') }">
+        <span class="theme-settings-copy"><strong>音频上传</strong></span>
+        <input type="checkbox" class="theme-settings-switch-input" :checked="$store.themeSettings.value('moments.publish.audio_upload')" :disabled="!$store.themeSettings.value('moments.publish.enabled')"
+               @change="$store.themeSettings.update('moments.publish.audio_upload', $event.target.checked)" />
+        <span class="theme-settings-switch" aria-hidden="true"></span>
+      </label>
+    </div>
+  </section>
+  <section class="theme-settings-section theme-settings-app-section" data-settings-app="douban" x-show="$store.themeSettings.activeApp === 'douban'">
+    <div class="theme-settings-section-heading"><h3 class="theme-settings-section-title"><span class="icon-[lucide--book-open]" aria-hidden="true"></span>豆瓣</h3><span class="theme-settings-app-status" :class="{ 'is-available': $store.themeSettings.appAvailable('douban') }" x-text="$store.themeSettings.appAvailable('douban') ? '已启用' : '未启用'"></span></div>
+    <p class="theme-settings-section-note theme-settings-app-unavailable" x-show="!$store.themeSettings.appAvailable('douban')">启用对应插件后，以下设置将显示在应用页面中。</p>
+    <div class="theme-settings-group">
+      <div class="theme-settings-group-row" data-setting-path="douban.profile.icon"><span class="theme-settings-copy"><strong title="留空时使用默认书影音图标">页面图标</strong></span><button type="button" class="theme-settings-icon-trigger" aria-label="选择图标：书影音页面" title="更换图标" aria-haspopup="dialog" aria-controls="theme-asset-picker" @click="$store.themeAssets.openIcon('douban.profile.icon')"><span class="theme-settings-icon-sample" aria-hidden="true" x-html="$store.themeSettings.iconPreview('douban.profile.icon')"></span><span class="icon-[lucide--chevrons-up-down] theme-settings-icon-disclosure" aria-hidden="true"></span></button></div>
+      <label class="theme-settings-input-row" data-setting-path="douban.profile.display_name">
+        <span class="theme-settings-copy"><strong>页面标题</strong></span>
+        <input type="text" placeholder="使用当前页面标题" :value="$store.themeSettings.value('douban.profile.display_name')"
+               @input="$store.themeSettings.update('douban.profile.display_name', $event.target.value)" />
+      </label>
+      <label class="theme-settings-input-row is-textarea" data-setting-path="douban.profile.subtitle">
+        <span class="theme-settings-copy"><strong>页面说明</strong></span>
+        <textarea rows="2" placeholder="使用默认书影音说明" :value="$store.themeSettings.value('douban.profile.subtitle')"
+                  @input="$store.themeSettings.update('douban.profile.subtitle', $event.target.value)"></textarea>
+      </label>
+      <label class="theme-settings-input-row" data-setting-path="douban.style.color_mode">
+        <span class="theme-settings-copy"><strong>配色模式</strong></span>
+        <select :value="$store.themeSettings.value('douban.style.color_mode')" @change="$store.themeSettings.update('douban.style.color_mode', $event.target.value)">
+          <option value="douban">豆瓣绿</option>
+          <option value="theme">跟随主题</option>
+        </select>
+      </label>
+    </div>
+  </section>
+  <section class="theme-settings-section theme-settings-app-section" data-settings-app="links" x-show="$store.themeSettings.activeApp === 'links'">
+    <div class="theme-settings-section-heading"><h3 class="theme-settings-section-title"><span class="icon-[lucide--link]" aria-hidden="true"></span>友链</h3><span class="theme-settings-app-status" :class="{ 'is-available': $store.themeSettings.appAvailable('links') }" x-text="$store.themeSettings.appAvailable('links') ? '已启用' : '未启用'"></span></div>
+    <p class="theme-settings-section-note theme-settings-app-unavailable" x-show="!$store.themeSettings.appAvailable('links')">启用对应插件后，以下设置将显示在应用页面中。</p>
+    <div class="theme-settings-group">
+      <label class="theme-settings-input-row" data-setting-path="links.profile.display_name">
+        <span class="theme-settings-copy"><strong>全部友链标题</strong></span>
+        <input type="text" placeholder="全部友链" :value="$store.themeSettings.value('links.profile.display_name')"
+               @input="$store.themeSettings.update('links.profile.display_name', $event.target.value)" />
+      </label>
+    </div>
+  </section>
+  <section class="theme-settings-section theme-settings-app-section" data-settings-app="steam" x-show="$store.themeSettings.activeApp === 'steam'">
+    <div class="theme-settings-section-heading"><h3 class="theme-settings-section-title"><span class="icon-[lucide--gamepad-2]" aria-hidden="true"></span>Steam</h3><span class="theme-settings-app-status" :class="{ 'is-available': $store.themeSettings.appAvailable('steam') }" x-text="$store.themeSettings.appAvailable('steam') ? '已启用' : '未启用'"></span></div>
+    <p class="theme-settings-section-note theme-settings-app-unavailable" x-show="!$store.themeSettings.appAvailable('steam')">启用对应插件后，以下设置将显示在应用页面中。</p>
+    <div class="theme-settings-group">
+      <div class="theme-settings-group-row theme-settings-image-row" data-setting-path="steam.cover.image_url">
+        <img class="theme-settings-image-thumbnail" x-show="$store.themeSettings.value('steam.cover.image_url')" :src="$store.themeSettings.value('steam.cover.image_url') || null" alt="背景图片" loading="lazy" referrerpolicy="no-referrer" />
+        <span class="theme-settings-copy"><strong>背景图片</strong></span>
+        <div class="theme-settings-inline-actions">
+          <button type="button" class="theme-settings-secondary-button" @click="$store.themeAssets.openImage('steam.cover.image_url')">选择图片…</button>
+          <button type="button" class="theme-settings-text-button" x-show="$store.themeSettings.value('steam.cover.image_url')" @click="$store.themeSettings.clearImage('steam.cover.image_url')">移除</button>
+        </div>
+      </div>
+    </div>
+    <p class="theme-settings-section-note">用于应用窗口和资料横幅；留空时使用内置游戏背景。</p>
+  </section>
+  <section class="theme-settings-section theme-settings-app-section" data-settings-app="equipments" x-show="$store.themeSettings.activeApp === 'equipments'">
+    <div class="theme-settings-section-heading"><h3 class="theme-settings-section-title"><span class="icon-[lucide--headphones]" aria-hidden="true"></span>装备</h3><span class="theme-settings-app-status" :class="{ 'is-available': $store.themeSettings.appAvailable('equipments') }" x-text="$store.themeSettings.appAvailable('equipments') ? '已启用' : '未启用'"></span></div>
+    <p class="theme-settings-section-note theme-settings-app-unavailable" x-show="!$store.themeSettings.appAvailable('equipments')">启用对应插件后，以下设置将显示在应用页面中。</p>
+    <div class="theme-settings-group">
+      <label class="theme-settings-input-row" data-setting-path="equipments.profile.display_name">
+        <span class="theme-settings-copy"><strong>全部装备标题</strong></span>
+        <input type="text" placeholder="使用插件设置中的标题" :value="$store.themeSettings.value('equipments.profile.display_name')"
+               @input="$store.themeSettings.update('equipments.profile.display_name', $event.target.value)" />
+      </label>
+      <label class="theme-settings-input-row is-textarea" data-setting-path="equipments.profile.subtitle">
+        <span class="theme-settings-copy"><strong>全部装备描述</strong></span>
+        <textarea rows="2" placeholder="使用默认装备描述" :value="$store.themeSettings.value('equipments.profile.subtitle')"
+                  @input="$store.themeSettings.update('equipments.profile.subtitle', $event.target.value)"></textarea>
+      </label>
+    </div>
+  </section>
+  <section class="theme-settings-section theme-settings-app-section" data-settings-app="shop" x-show="$store.themeSettings.activeApp === 'shop'">
+    <div class="theme-settings-section-heading"><h3 class="theme-settings-section-title"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 7h14l1 14H4L5 7Z"></path><path d="M9 8V6a3 3 0 0 1 6 0v2"></path></svg>商店</h3><span class="theme-settings-app-status" :class="{ 'is-available': $store.themeSettings.appAvailable('shop') }" x-text="$store.themeSettings.appAvailable('shop') ? '入口已开启' : '入口未开启'"></span></div>
+    <p class="theme-settings-section-note theme-settings-app-unavailable" x-show="!$store.themeSettings.appAvailable('shop')">启用 Halo 商城后可开启 Dock 入口，商店页面仍可直接访问。</p>
+    <div class="theme-settings-group">
+      <label class="theme-settings-group-row" data-setting-path="shop.display.show_description">
+        <span class="theme-settings-copy"><strong title="控制主推和商品列表的短简介，不影响价格和完整详情正文">显示商品简介</strong></span>
+        <input type="checkbox" class="theme-settings-switch-input" :checked="$store.themeSettings.value('shop.display.show_description')"
+               @change="$store.themeSettings.update('shop.display.show_description', $event.target.checked)" />
+        <span class="theme-settings-switch" aria-hidden="true"></span>
+      </label>
+      <label class="theme-settings-group-row" data-setting-path="shop.display.dock_entry_enabled">
+        <span class="theme-settings-copy"><strong title="已启用 Halo 商城时显示商店 Dock 入口；关闭入口后仍可直接访问商店页面">显示商店Dock入口</strong></span>
+        <input type="checkbox" class="theme-settings-switch-input" :checked="$store.themeSettings.value('shop.display.dock_entry_enabled')"
+               @change="$store.themeSettings.update('shop.display.dock_entry_enabled', $event.target.checked)" />
+        <span class="theme-settings-switch" aria-hidden="true"></span>
+      </label>
+    </div>
+    <p class="theme-settings-section-note">侧栏仅显示选中的分类，全部分类可从商店目录进入。留空时不显示精选分类。</p>
+    <div class="theme-settings-group">
+      <details class="theme-settings-resource-picker" data-setting-path="shop.navigation.sidebar_categories" @toggle="if ($event.target.open) $store.themeSettings.loadResources('shopCategories')">
+        <summary><span class="theme-settings-copy"><strong>侧栏精选分类</strong></span><span class="theme-settings-resource-count" x-text="($store.themeSettings.value('shop.navigation.sidebar_categories') || []).length + ' 项已选择'"></span><span class="icon-[lucide--chevron-right]" aria-hidden="true"></span></summary>
+        <div class="theme-settings-resource-body">
+          <label class="theme-settings-resource-search"><span class="icon-[lucide--search]" aria-hidden="true"></span><input type="search" placeholder="筛选商城分类" aria-label="筛选商城分类" :value="$store.themeSettings.resourceState('shopCategories').query || ''" @input.debounce.300ms="$store.themeSettings.searchResources('shopCategories', $event.target.value)" /></label>
+          <p class="theme-settings-resource-message" x-show="$store.themeSettings.resourceState('shopCategories').busy" role="status">正在加载…</p>
+          <div class="theme-settings-resource-error" x-show="$store.themeSettings.resourceState('shopCategories').error" role="alert"><span x-text="$store.themeSettings.resourceState('shopCategories').error"></span><button type="button" class="theme-settings-text-button" @click="$store.themeSettings.loadResources('shopCategories')">重试</button></div>
+          <div class="theme-settings-resource-options">
+            <template x-for="option in $store.themeSettings.resourceOptions('shopCategories')" :key="option.name">
+              <label class="theme-settings-resource-option"><input type="checkbox" :checked="$store.themeSettings.resourceSelected('shop.navigation.sidebar_categories', option.name)" :disabled="option.disabled &amp;&amp; !$store.themeSettings.resourceSelected('shop.navigation.sidebar_categories', option.name)" @change="$store.themeSettings.toggleResource('shop.navigation.sidebar_categories', option.name)" /><span x-text="option.label"></span></label>
+            </template>
+          </div>
+          <p class="theme-settings-resource-message" x-show="$store.themeSettings.resourceState('shopCategories').loaded && !$store.themeSettings.resourceState('shopCategories').busy && !$store.themeSettings.resourceState('shopCategories').error && !$store.themeSettings.resourceOptions('shopCategories').length">暂无匹配分类</p>
+        </div>
+      </details>
+    </div>
+    <div class="theme-settings-group">
+  <details class="theme-settings-resource-picker" data-setting-path="shop.navigation.category_appearances"
+           @toggle="if ($event.target.open &amp;&amp; !$store.themeSettings.resourceState('shopCategories').loaded) $store.themeSettings.loadResources('shopCategories')">
+    <summary><span class="theme-settings-copy"><strong>分类图标与颜色</strong></span><span class="theme-settings-resource-count" x-text="$store.themeSettings.value('shop.navigation.category_appearances', []).length + ' 项配置'"></span><span class="icon-[lucide--chevron-right]" aria-hidden="true"></span></summary>
+    <div class="theme-settings-resource-body">
+      <p class="theme-settings-resource-message">全部分类页优先展示商城分类图片，无图片时显示图标。侧栏图标始终使用主题强调色。</p>
+      <p class="theme-settings-resource-message" x-show="$store.themeSettings.resourceState('shopCategories').busy" role="status">正在加载分类…</p>
+      <div class="theme-settings-resource-error" x-show="$store.themeSettings.resourceState('shopCategories').error" role="alert"><span x-text="$store.themeSettings.resourceState('shopCategories').error"></span><button type="button" class="theme-settings-text-button" @click="$store.themeSettings.loadResources('shopCategories')">重试</button></div>
+      <template x-for="(item, index) in $store.themeSettings.value('shop.navigation.category_appearances', [])" :key="index">
+        <div class="theme-settings-custom-icon-editor">
+          <div class="theme-settings-row-heading"><strong x-text="$store.themeSettings.resourceOptions('shopCategories', false).find(option => option.name === item.category_id)?.label || '选择商品分类'"></strong><button type="button" class="theme-settings-text-button is-danger" @click="$store.themeSettings.removeCategoryAppearance(index)">移除配置</button></div>
+          <label class="theme-settings-input-row"><span>商品分类</span><select :value="item.category_id" @change="$store.themeSettings.updateCategoryAppearance(index, 'category_id', $event.target.value)"><option value="" :selected="!item.category_id">请选择分类</option><template x-for="option in $store.themeSettings.resourceOptions('shopCategories', false)" :key="option.name"><option :value="option.name" :selected="item.category_id === option.name" :disabled="option.disabled || $store.themeSettings.value('shop.navigation.category_appearances', []).some((row, rowIndex) => rowIndex !== index &amp;&amp; row.category_id === option.name)" x-text="option.label"></option></template></select></label>
+          <label class="theme-settings-input-row"><span>图标</span><select :value="item.icon" @change="$store.themeSettings.updateCategoryAppearance(index, 'icon', $event.target.value)"><template x-for="option in $store.themeSettings.categoryIconOptions" :key="option.value"><option :value="option.value" :selected="item.icon === option.value" x-text="option.label"></option></template></select></label>
+          <label class="theme-settings-input-row"><span>内容区图标颜色</span><input type="color" :value="item.color || '#2E5FBD'" @change="$store.themeSettings.updateCategoryAppearance(index, 'color', $event.target.value)" /></label>
+          <div class="theme-settings-group-row"><span class="theme-settings-copy"><small x-text="item.color || '跟随主题强调色'"></small></span><button type="button" class="theme-settings-text-button" :disabled="!item.color" @click="$store.themeSettings.updateCategoryAppearance(index, 'color', '')">恢复主题颜色</button></div>
+        </div>
+      </template>
+      <button type="button" class="theme-settings-text-button" x-show="$store.themeSettings.resourceState('shopCategories').hasNext" :disabled="$store.themeSettings.resourceState('shopCategories').busy" @click="$store.themeSettings.loadResources('shopCategories', true)">加载更多分类</button>
+      <div class="theme-settings-group-row"><span class="theme-settings-copy"><small x-show="!$store.themeSettings.value('shop.navigation.category_appearances', []).length">未配置的分类使用默认文件夹图标。</small></span><button type="button" class="theme-settings-secondary-button" @click="$store.themeSettings.addCategoryAppearance()"><span class="icon-[lucide--plus]" aria-hidden="true"></span>添加分类外观</button></div>
+      <p class="theme-settings-field-error" x-show="$store.themeSettings.validationError('shop.navigation.category_appearances')" x-text="$store.themeSettings.validationError('shop.navigation.category_appearances')" role="alert"></p>
+    </div>
+  </details>
+</div>
+    <p class="theme-settings-section-note">首页按商品 ID 固定编排，清空对应栏目即可隐藏；全部留空时显示最新商品目录。</p>
+    <div class="theme-settings-group">
+      <details class="theme-settings-resource-picker" data-setting-path="shop.home.hero_product" @toggle="if ($event.target.open &amp;&amp; !$store.themeSettings.resourceState('shopProducts').loaded) $store.themeSettings.loadResources('shopProducts')">
+        <summary><span class="theme-settings-copy"><strong>主推商品</strong></span><span class="theme-settings-resource-count" x-text="$store.themeSettings.value('shop.home.hero_product') ? '已选择' : '隐藏主推'"></span><span class="icon-[lucide--chevron-right]" aria-hidden="true"></span></summary>
+        <div class="theme-settings-resource-body">
+          <p class="theme-settings-resource-message" x-show="$store.themeSettings.resourceState('shopProducts').busy" role="status">正在加载…</p>
+          <div class="theme-settings-resource-error" x-show="$store.themeSettings.resourceState('shopProducts').error" role="alert"><span x-text="$store.themeSettings.resourceState('shopProducts').error"></span><button type="button" class="theme-settings-text-button" @click="$store.themeSettings.loadResources('shopProducts')">重试</button></div>
+          <label class="theme-settings-input-row"><span class="theme-settings-copy"><strong>已发布商品</strong></span><select aria-label="选择首页主推商品" :value="$store.themeSettings.value('shop.home.hero_product')" @change="$store.themeSettings.selectResource('shop.home.hero_product', $event.target.value)"><option value="" :selected="!$store.themeSettings.value('shop.home.hero_product')">隐藏主推</option><template x-for="option in $store.themeSettings.resourceOptions('shopProducts', false)" :key="option.name"><option :value="option.name" :selected="$store.themeSettings.value('shop.home.hero_product') === option.name" :disabled="option.disabled" x-text="option.label"></option></template></select></label>
+          <button type="button" class="theme-settings-text-button" x-show="$store.themeSettings.resourceState('shopProducts').hasNext" :disabled="$store.themeSettings.resourceState('shopProducts').busy" @click="$store.themeSettings.loadResources('shopProducts', true)">加载更多商品</button>
+        </div>
+      </details>
+      <div class="theme-settings-group-row theme-settings-image-row" data-setting-path="shop.home.hero_image">
+        <img class="theme-settings-image-thumbnail" x-show="$store.themeSettings.value('shop.home.hero_image')" :src="$store.themeSettings.value('shop.home.hero_image') || null" alt="主推宣传图" loading="lazy" referrerpolicy="no-referrer" />
+        <span class="theme-settings-copy"><strong>宣传图</strong></span><div class="theme-settings-inline-actions"><button type="button" class="theme-settings-secondary-button" @click="$store.themeAssets.openImage('shop.home.hero_image')">选择图片…</button><button type="button" class="theme-settings-text-button" x-show="$store.themeSettings.value('shop.home.hero_image')" @click="$store.themeSettings.clearImage('shop.home.hero_image')">移除</button></div>
+      </div>
+      <label class="theme-settings-input-row" data-setting-path="shop.home.hero_title"><span class="theme-settings-copy"><strong>标题</strong></span><input type="text" placeholder="使用商品名称" :value="$store.themeSettings.value('shop.home.hero_title')" @input="$store.themeSettings.update('shop.home.hero_title', $event.target.value)" /></label>
+      <label class="theme-settings-input-row is-textarea" data-setting-path="shop.home.hero_description"><span class="theme-settings-copy"><strong>简介</strong></span><textarea rows="2" placeholder="使用商品简介" :value="$store.themeSettings.value('shop.home.hero_description')" @input="$store.themeSettings.update('shop.home.hero_description', $event.target.value)"></textarea></label>
+    </div>
+    <p class="theme-settings-section-note">宣传图留空时完整展示商品封面。标题、简介留空时沿用商品信息；简介受上方开关控制。</p>
+    <div class="theme-settings-group">
+      <details class="theme-settings-resource-picker" data-setting-path="shop.home.featured_products" @toggle="if ($event.target.open &amp;&amp; !$store.themeSettings.resourceState('shopProducts').loaded) $store.themeSettings.loadResources('shopProducts')">
+        <summary><span class="theme-settings-copy"><strong>双推荐</strong><small>最多 2 项，按所选顺序展示</small></span><span class="theme-settings-resource-count" x-text="($store.themeSettings.value('shop.home.featured_products') || []).length + ' 项已选择'"></span><span class="icon-[lucide--chevron-right]" aria-hidden="true"></span></summary>
+        <div class="theme-settings-resource-body">
+          <div class="theme-settings-resource-options">
+            <template x-for="(name, index) in $store.themeSettings.value('shop.home.featured_products', [])" :key="name"><div class="theme-settings-resource-option"><span x-text="$store.themeSettings.resourceOptions('shopProducts', false).find(option => option.name === name)?.label || name"></span><div class="theme-settings-inline-actions"><button type="button" class="theme-settings-text-button" :disabled="index === 0" @click="$store.themeSettings.moveResource('shop.home.featured_products', name, -1)" :aria-label="'上移 ' + name">上移</button><button type="button" class="theme-settings-text-button" :disabled="index === $store.themeSettings.value('shop.home.featured_products', []).length - 1" @click="$store.themeSettings.moveResource('shop.home.featured_products', name, 1)" :aria-label="'下移 ' + name">下移</button><button type="button" class="theme-settings-text-button" @click="$store.themeSettings.toggleResource('shop.home.featured_products', name)" :aria-label="'移除 ' + name">移除</button></div></div></template>
+          </div>
+          <label class="theme-settings-resource-search"><span class="icon-[lucide--search]" aria-hidden="true"></span><input type="search" placeholder="筛选已加载商品" aria-label="筛选双推荐商品" :value="$store.themeSettings.resourceState('shopProducts').query || ''" @input.debounce.300ms="$store.themeSettings.searchResources('shopProducts', $event.target.value)" /></label>
+          <p class="theme-settings-resource-message" x-show="$store.themeSettings.resourceState('shopProducts').busy" role="status">正在加载…</p>
+          <div class="theme-settings-resource-error" x-show="$store.themeSettings.resourceState('shopProducts').error" role="alert"><span x-text="$store.themeSettings.resourceState('shopProducts').error"></span><button type="button" class="theme-settings-text-button" @click="$store.themeSettings.loadResources('shopProducts')">重试</button></div>
+          <div class="theme-settings-resource-options"><template x-for="option in $store.themeSettings.resourceOptions('shopProducts')" :key="option.name"><label class="theme-settings-resource-option"><input type="checkbox" :checked="$store.themeSettings.resourceSelected('shop.home.featured_products', option.name)" :disabled="(option.disabled || $store.themeSettings.value('shop.home.featured_products', []).length >= 2) &amp;&amp; !$store.themeSettings.resourceSelected('shop.home.featured_products', option.name)" @change="$store.themeSettings.toggleResource('shop.home.featured_products', option.name)" /><span x-text="option.label"></span></label></template></div>
+          <p class="theme-settings-resource-message" x-show="$store.themeSettings.resourceState('shopProducts').loaded &amp;&amp; !$store.themeSettings.resourceState('shopProducts').busy &amp;&amp; !$store.themeSettings.resourceState('shopProducts').error &amp;&amp; !$store.themeSettings.resourceOptions('shopProducts').length">暂无匹配商品</p>
+          <button type="button" class="theme-settings-text-button" x-show="$store.themeSettings.resourceState('shopProducts').hasNext" :disabled="$store.themeSettings.resourceState('shopProducts').busy" @click="$store.themeSettings.loadResources('shopProducts', true)">加载更多商品</button>
+        </div>
+      </details>
+      <details class="theme-settings-resource-picker" data-setting-path="shop.home.compact_products" @toggle="if ($event.target.open &amp;&amp; !$store.themeSettings.resourceState('shopProducts').loaded) $store.themeSettings.loadResources('shopProducts')">
+        <summary><span class="theme-settings-copy"><strong>商品行</strong><small>紧凑商品目录，按所选顺序展示</small></span><span class="theme-settings-resource-count" x-text="($store.themeSettings.value('shop.home.compact_products') || []).length + ' 项已选择'"></span><span class="icon-[lucide--chevron-right]" aria-hidden="true"></span></summary>
+        <div class="theme-settings-resource-body">
+          <div class="theme-settings-resource-options">
+            <template x-for="(name, index) in $store.themeSettings.value('shop.home.compact_products', [])" :key="name"><div class="theme-settings-resource-option"><span x-text="$store.themeSettings.resourceOptions('shopProducts', false).find(option => option.name === name)?.label || name"></span><div class="theme-settings-inline-actions"><button type="button" class="theme-settings-text-button" :disabled="index === 0" @click="$store.themeSettings.moveResource('shop.home.compact_products', name, -1)" :aria-label="'上移 ' + name">上移</button><button type="button" class="theme-settings-text-button" :disabled="index === $store.themeSettings.value('shop.home.compact_products', []).length - 1" @click="$store.themeSettings.moveResource('shop.home.compact_products', name, 1)" :aria-label="'下移 ' + name">下移</button><button type="button" class="theme-settings-text-button" @click="$store.themeSettings.toggleResource('shop.home.compact_products', name)" :aria-label="'移除 ' + name">移除</button></div></div></template>
+          </div>
+          <label class="theme-settings-resource-search"><span class="icon-[lucide--search]" aria-hidden="true"></span><input type="search" placeholder="筛选已加载商品" aria-label="筛选商品行商品" :value="$store.themeSettings.resourceState('shopProducts').query || ''" @input.debounce.300ms="$store.themeSettings.searchResources('shopProducts', $event.target.value)" /></label>
+          <p class="theme-settings-resource-message" x-show="$store.themeSettings.resourceState('shopProducts').busy" role="status">正在加载…</p>
+          <div class="theme-settings-resource-error" x-show="$store.themeSettings.resourceState('shopProducts').error" role="alert"><span x-text="$store.themeSettings.resourceState('shopProducts').error"></span><button type="button" class="theme-settings-text-button" @click="$store.themeSettings.loadResources('shopProducts')">重试</button></div>
+          <div class="theme-settings-resource-options"><template x-for="option in $store.themeSettings.resourceOptions('shopProducts')" :key="option.name"><label class="theme-settings-resource-option"><input type="checkbox" :checked="$store.themeSettings.resourceSelected('shop.home.compact_products', option.name)" :disabled="option.disabled &amp;&amp; !$store.themeSettings.resourceSelected('shop.home.compact_products', option.name)" @change="$store.themeSettings.toggleResource('shop.home.compact_products', option.name)" /><span x-text="option.label"></span></label></template></div>
+          <p class="theme-settings-resource-message" x-show="$store.themeSettings.resourceState('shopProducts').loaded &amp;&amp; !$store.themeSettings.resourceState('shopProducts').busy &amp;&amp; !$store.themeSettings.resourceState('shopProducts').error &amp;&amp; !$store.themeSettings.resourceOptions('shopProducts').length">暂无匹配商品</p>
+          <button type="button" class="theme-settings-text-button" x-show="$store.themeSettings.resourceState('shopProducts').hasNext" :disabled="$store.themeSettings.resourceState('shopProducts').busy" @click="$store.themeSettings.loadResources('shopProducts', true)">加载更多商品</button>
+        </div>
+      </details>
+      <details class="theme-settings-resource-picker" data-setting-path="shop.home.preview_products" @toggle="if ($event.target.open &amp;&amp; !$store.themeSettings.resourceState('shopProducts').loaded) $store.themeSettings.loadResources('shopProducts')">
+        <summary><span class="theme-settings-copy"><strong>预览图集</strong><small>商品预览图片，按所选顺序展示</small></span><span class="theme-settings-resource-count" x-text="($store.themeSettings.value('shop.home.preview_products') || []).length + ' 项已选择'"></span><span class="icon-[lucide--chevron-right]" aria-hidden="true"></span></summary>
+        <div class="theme-settings-resource-body">
+          <div class="theme-settings-resource-options">
+            <template x-for="(name, index) in $store.themeSettings.value('shop.home.preview_products', [])" :key="name"><div class="theme-settings-resource-option"><span x-text="$store.themeSettings.resourceOptions('shopProducts', false).find(option => option.name === name)?.label || name"></span><div class="theme-settings-inline-actions"><button type="button" class="theme-settings-text-button" :disabled="index === 0" @click="$store.themeSettings.moveResource('shop.home.preview_products', name, -1)" :aria-label="'上移 ' + name">上移</button><button type="button" class="theme-settings-text-button" :disabled="index === $store.themeSettings.value('shop.home.preview_products', []).length - 1" @click="$store.themeSettings.moveResource('shop.home.preview_products', name, 1)" :aria-label="'下移 ' + name">下移</button><button type="button" class="theme-settings-text-button" @click="$store.themeSettings.toggleResource('shop.home.preview_products', name)" :aria-label="'移除 ' + name">移除</button></div></div></template>
+          </div>
+          <label class="theme-settings-resource-search"><span class="icon-[lucide--search]" aria-hidden="true"></span><input type="search" placeholder="筛选已加载商品" aria-label="筛选预览图集商品" :value="$store.themeSettings.resourceState('shopProducts').query || ''" @input.debounce.300ms="$store.themeSettings.searchResources('shopProducts', $event.target.value)" /></label>
+          <p class="theme-settings-resource-message" x-show="$store.themeSettings.resourceState('shopProducts').busy" role="status">正在加载…</p>
+          <div class="theme-settings-resource-error" x-show="$store.themeSettings.resourceState('shopProducts').error" role="alert"><span x-text="$store.themeSettings.resourceState('shopProducts').error"></span><button type="button" class="theme-settings-text-button" @click="$store.themeSettings.loadResources('shopProducts')">重试</button></div>
+          <div class="theme-settings-resource-options"><template x-for="option in $store.themeSettings.resourceOptions('shopProducts')" :key="option.name"><label class="theme-settings-resource-option"><input type="checkbox" :checked="$store.themeSettings.resourceSelected('shop.home.preview_products', option.name)" :disabled="option.disabled &amp;&amp; !$store.themeSettings.resourceSelected('shop.home.preview_products', option.name)" @change="$store.themeSettings.toggleResource('shop.home.preview_products', option.name)" /><span x-text="option.label"></span></label></template></div>
+          <p class="theme-settings-resource-message" x-show="$store.themeSettings.resourceState('shopProducts').loaded &amp;&amp; !$store.themeSettings.resourceState('shopProducts').busy &amp;&amp; !$store.themeSettings.resourceState('shopProducts').error &amp;&amp; !$store.themeSettings.resourceOptions('shopProducts').length">暂无匹配商品</p>
+          <button type="button" class="theme-settings-text-button" x-show="$store.themeSettings.resourceState('shopProducts').hasNext" :disabled="$store.themeSettings.resourceState('shopProducts').busy" @click="$store.themeSettings.loadResources('shopProducts', true)">加载更多商品</button>
+        </div>
+      </details>
+    </div>
+  </section>
+
+</section>
+            <section
+         class="theme-settings-pane theme-settings-pane-startup" data-settings-pane="startup"
+         x-show="$store.themeSettings.activePane === 'startup'" aria-labelledby="theme-settings-title">
+  <style>
+    .theme-settings-pane-startup .theme-settings-startup-mode-row { align-items: flex-start; padding-top: 13px; padding-bottom: 12px; }
+    .theme-settings-pane-startup .theme-settings-startup-mode-row > .theme-settings-copy { padding-top: 4px; }
+    .theme-settings-pane-startup .theme-settings-startup-choices { gap: 14px; }
+    .theme-settings-pane-startup .theme-settings-startup-choices button { width: 96px; min-height: 88px; padding: 3px; border-radius: 8px; }
+    .theme-settings-pane-startup .theme-settings-startup-choices button:focus-visible { outline: 2px solid var(--ts-accent); outline-offset: 2px; }
+    .theme-settings-pane-startup .theme-settings-startup-preview { position: relative; display: block; width: 90px; height: 57px; overflow: hidden; border-radius: 6px; background: var(--ts-field); box-shadow: 0 0 0 0.5px var(--ts-group-border); }
+    .theme-settings-pane-startup .theme-settings-startup-preview > svg { display: block; width: 100%; height: 100%; }
+    .theme-settings-pane-startup .theme-settings-startup-desktop { background: linear-gradient(135deg, color-mix(in srgb, var(--ts-accent) 34%, var(--ts-group)), color-mix(in srgb, var(--ts-accent) 12%, var(--ts-group))); }
+    .theme-settings-pane-startup .theme-settings-startup-boot { background: #141416; }
+    .theme-settings-pane-startup .theme-settings-startup-choices button:hover .theme-settings-startup-preview { box-shadow: 0 0 0 1px var(--ts-text-tertiary); }
+    .theme-settings-pane-startup .theme-settings-startup-choices .is-selected .theme-settings-startup-preview { outline: 2px solid var(--ts-accent); outline-offset: 2px; }
+    .theme-settings-pane-startup .theme-settings-startup-check { position: absolute; right: 4px; bottom: 4px; display: grid; place-items: center; width: 14px; height: 14px; visibility: hidden; color: #fff; background: var(--ts-accent); border-radius: 50%; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.8); }
+    .theme-settings-pane-startup .theme-settings-startup-check svg { width: 10px; height: 10px; }
+    .theme-settings-pane-startup .is-selected .theme-settings-startup-check { visibility: visible; }
+    .theme-settings-pane-startup .theme-settings-startup-demo { border-top: 0.5px solid var(--ts-hairline); }
+    .theme-settings-pane-startup .theme-settings-startup-demo .theme-settings-copy { min-width: 128px; }
+    .theme-settings-pane-startup .theme-settings-startup-demo > button { flex: 0 0 auto; }
+    @media (max-width: 430px) {
+      .theme-settings-pane-startup .theme-settings-startup-mode-row { gap: 12px; }
+      .theme-settings-pane-startup .theme-settings-startup-mode-row > .theme-settings-copy { flex: 1 0 100%; padding-top: 0; }
+      .theme-settings-pane-startup .theme-settings-startup-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+      .theme-settings-pane-startup .theme-settings-startup-choices button { justify-self: center; width: 100%; max-width: 120px; }
+      .theme-settings-pane-startup .theme-settings-startup-preview { width: 100%; max-width: 108px; height: auto; aspect-ratio: 30 / 19; }
+    }
+  </style>
+  <section class="theme-settings-section">
+    <div class="theme-settings-group">
+      <div class="theme-settings-group-row theme-settings-appearance-row theme-settings-startup-mode-row">
+        <span class="theme-settings-copy"><strong>显示方式</strong><small>选择进入页面的方式</small></span>
+        <div class="theme-settings-appearance-choices theme-settings-startup-choices" role="radiogroup" aria-label="显示方式" data-setting-path="desktop.startup.mode">
+          <button type="button" role="radio" :aria-checked="($store.themeSettings.value('desktop.startup.mode') === 'direct').toString()"
+                  :class="{ 'is-selected': $store.themeSettings.value('desktop.startup.mode') === 'direct' }" @click="$store.themeSettings.update('desktop.startup.mode', 'direct')">
+            <span class="theme-settings-startup-preview theme-settings-startup-desktop" aria-hidden="true">
+              <svg viewBox="0 0 108 68" fill="none">
+                <rect width="108" height="6" fill="white" fill-opacity=".6" />
+                <rect x="5" y="2" width="10" height="2" rx="1" fill="#506077" fill-opacity=".45" />
+                <rect x="91" y="2" width="12" height="2" rx="1" fill="#506077" fill-opacity=".3" />
+                <rect x="7" y="13" width="9" height="8" rx="2" fill="#558dcc" />
+                <rect x="8" y="23" width="7" height="2" rx="1" fill="white" fill-opacity=".8" />
+                <rect x="7" y="31" width="9" height="8" rx="2" fill="#558dcc" />
+                <rect x="8" y="41" width="7" height="2" rx="1" fill="white" fill-opacity=".8" />
+                <rect x="31" y="16" width="64" height="39" rx="4" fill="#fbfcfe" stroke="#aab6c7" stroke-width=".5" />
+                <path d="M31 22H95" stroke="#dce2e9" stroke-width=".5" />
+                <circle cx="35" cy="19" r="1" fill="#ff6058" /><circle cx="39" cy="19" r="1" fill="#ffbd2e" /><circle cx="43" cy="19" r="1" fill="#28c840" />
+                <path d="M46 22V55" stroke="#dce2e9" stroke-width=".5" />
+                <rect x="34" y="27" width="8" height="2" rx="1" fill="#d9dfe8" /><rect x="34" y="33" width="6" height="2" rx="1" fill="#e3e8ee" />
+                <rect x="52" y="29" width="25" height="3" rx="1.5" fill="var(--ts-accent)" fill-opacity=".75" />
+                <rect x="52" y="37" width="36" height="2" rx="1" fill="#dce2e9" /><rect x="52" y="43" width="28" height="2" rx="1" fill="#e7ebf0" />
+                <rect x="35" y="60" width="39" height="6" rx="3" fill="white" fill-opacity=".55" />
+                <rect x="40" y="61" width="4" height="4" rx="1" fill="#68a6db" /><rect x="47" y="61" width="4" height="4" rx="1" fill="#78ae85" /><rect x="54" y="61" width="4" height="4" rx="1" fill="#d59b83" /><rect x="61" y="61" width="4" height="4" rx="1" fill="#a6a9b1" />
+              </svg>
+              <span class="theme-settings-startup-check"><svg viewBox="0 0 12 12" fill="none"><path d="m2.5 6 2.2 2.2 4.8-4.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
+            </span>
+            <span>普通显示</span>
+          </button>
+          <button type="button" role="radio" :aria-checked="($store.themeSettings.value('desktop.startup.mode') === 'boot').toString()"
+                  :class="{ 'is-selected': $store.themeSettings.value('desktop.startup.mode') === 'boot' }" @click="$store.themeSettings.update('desktop.startup.mode', 'boot')">
+            <span class="theme-settings-startup-preview theme-settings-startup-boot" aria-hidden="true">
+              <svg viewBox="0 0 108 68" fill="none">
+                <svg x="43" y="17" width="22" height="22" viewBox="0 0 24 24" fill="#f5f5f7">
+                  <path d="M17.05 12.54c.03 3.15 2.76 4.2 2.79 4.21-.02.07-.44 1.5-1.44 2.98-.87 1.28-1.77 2.56-3.19 2.59-1.39.03-1.84-.83-3.43-.83-1.58 0-2.08.8-3.39.86-1.37.05-2.41-1.38-3.29-2.65-1.79-2.61-3.15-7.38-1.31-10.6a5.1 5.1 0 0 1 4.34-2.62c1.35-.03 2.63.92 3.45.92.82 0 2.36-1.14 3.98-.98.68.03 2.59.27 3.82 2.07-.1.06-2.29 1.34-2.27 4.05M14.45 4.6c.73-.89 1.23-2.13 1.1-3.36-1.06.04-2.34.7-3.1 1.59-.68.79-1.27 2.05-1.11 3.26 1.18.09 2.38-.6 3.11-1.49" />
+                </svg>
+                <rect x="34" y="47" width="40" height="2" rx="1" fill="#535356" /><rect x="34" y="47" width="23" height="2" rx="1" fill="#ededf0" />
+              </svg>
+              <span class="theme-settings-startup-check"><svg viewBox="0 0 12 12" fill="none"><path d="m2.5 6 2.2 2.2 4.8-4.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
+            </span>
+            <span>开机启动</span>
+          </button>
+        </div>
+      </div>
+    </div>
+    <p class="theme-settings-section-note">应用后按所选频率生效。减少动态效果开启时直接显示页面。</p>
+  </section>
+  <section class="theme-settings-section" x-show="$store.themeSettings.value('desktop.startup.mode') === 'boot'">
+    <h3 class="theme-settings-section-title">开机选项</h3>
+    <div class="theme-settings-group">
+      <label class="theme-settings-input-row" data-setting-path="desktop.startup.frequency">
+        <span class="theme-settings-copy"><strong>播放频率</strong></span>
+        <select :value="$store.themeSettings.value('desktop.startup.frequency')" @change="$store.themeSettings.update('desktop.startup.frequency', $event.target.value)">
+          <option value="tab_once">每个标签页首次</option>
+          <option value="every_reload">首次及每次主动刷新</option>
+        </select>
+      </label>
+      <label class="theme-settings-input-row" data-setting-path="desktop.startup.logo_mode">
+        <span class="theme-settings-copy"><strong>启动标识</strong></span>
+        <select :value="$store.themeSettings.value('desktop.startup.logo_mode')" @change="$store.themeSettings.update('desktop.startup.logo_mode', $event.target.value)">
+          <option value="apple">苹果标识</option>
+          <option value="site">站点标识</option>
+          <option value="custom">自定义图片</option>
+        </select>
+      </label>
+      <template x-if="$store.themeSettings.value('desktop.startup.mode') === 'boot' &amp;&amp; $store.themeSettings.value('desktop.startup.logo_mode') === 'custom'">
+        <div class="theme-settings-group-row theme-settings-image-row" data-setting-path="desktop.startup.logo_url">
+          <span class="theme-settings-copy"><strong>自定义图片</strong><small>图片不可用时使用内置标识</small></span>
+          <button type="button" class="theme-settings-secondary-button" @click="$store.themeAssets.openImage('desktop.startup.logo_url')">选择图片…</button>
+          <button type="button" class="theme-settings-text-button" x-show="$store.themeSettings.value('desktop.startup.logo_url')" @click="$store.themeSettings.clearImage('desktop.startup.logo_url')">移除引用</button>
+          <p class="theme-settings-resource-error" role="alert" x-show="$store.themeSettings.validationError('desktop.startup.logo_url')" x-text="$store.themeSettings.validationError('desktop.startup.logo_url')"></p>
+        </div>
+      </template>
+      <div class="theme-settings-startup-demo theme-settings-group-row theme-settings-image-row">
+        <span class="theme-settings-copy"><strong>预览效果</strong><small>只预览当前选项，不会保存</small></span>
+        <button type="button" class="theme-settings-secondary-button" :disabled="$store.themeSettings.startupPreviewing || !!$store.themeSettings.validationError('desktop.startup.logo_url')" @click="$store.themeSettings.previewStartup()">
+          <span x-text="$store.themeSettings.startupPreviewing ? '演示中…' : '演示一次'"></span>
+        </button>
+      </div>
+    </div>
+  </section>
+</section>
+            <section
+         class="theme-settings-pane theme-settings-pane-advanced" data-settings-pane="advanced"
+         x-show="$store.themeSettings.activePane === 'advanced'" aria-labelledby="theme-settings-title">
+  <section class="theme-settings-section">
+    <h3 class="theme-settings-section-title">开发者</h3>
+    <div class="theme-settings-group">
+      <label class="theme-settings-group-row" data-setting-path="developer.debug_mode">
+        <span class="theme-settings-copy"><strong>调试模式</strong></span>
+        <input type="checkbox" class="theme-settings-switch-input" :checked="$store.themeSettings.value('developer.debug_mode')"
+               @change="$store.themeSettings.update('developer.debug_mode', $event.target.checked)" />
+        <span class="theme-settings-switch" aria-hidden="true"></span>
+      </label>
+    </div>
+    <p class="theme-settings-section-note">在浏览器控制台输出导航与桌面组件日志。保存后刷新页面生效。</p>
+  </section>
+
+</section>
+          </main>
+          <footer class="theme-settings-actions">
+            <button type="button" class="theme-settings-secondary-button" :disabled="!$store.themeSettings.hasDirtyChanges() || $store.themeSettings.saving" @click="$store.themeSettings.restoreDraft()">取消</button>
+            <div class="theme-settings-save-status" role="status" x-show="$store.themeSettings.statusMessage" :data-tone="$store.themeSettings.statusTone">
+              <span :class="{ 'icon-[lucide--circle-check]': $store.themeSettings.statusTone === 'success', 'icon-[lucide--triangle-alert]': $store.themeSettings.statusTone === 'warning' || $store.themeSettings.statusTone === 'error', 'icon-[lucide--info]': $store.themeSettings.statusTone === 'muted' }" aria-hidden="true"></span>
+              <span x-text="$store.themeSettings.statusMessage"></span>
+            </div>
+            <div class="theme-settings-action-end">
+              <button type="button" class="theme-settings-secondary-button" x-show="$store.themeSettings.reloadRequired" :disabled="$store.themeSettings.hasDirtyChanges() || $store.themeSettings.saving" @click="$store.themeSettings.reloadPage()">刷新页面</button>
+              <button type="button" class="theme-settings-primary-button" :disabled="!$store.themeSettings.hasDirtyChanges() || $store.themeSettings.saving || $store.themeSettings.hasValidationErrors() || $store.themeAssets.visible" @click="$store.themeSettings.save()"><span class="theme-settings-button-spinner" x-show="$store.themeSettings.saving" aria-hidden="true"></span><span x-text="$store.themeSettings.saving ? '应用中…' : '应用'"></span></button>
+            </div>
+          </footer>
+        </div>
+      </div>
+    </section>
+    <dialog id="theme-asset-picker" class="theme-asset-dialog" aria-labelledby="theme-asset-title"
+          @cancel.prevent="$store.themeAssets.close()"
+          @click="if ($event.target === $el) $store.themeAssets.close()">
+    <div class="theme-asset-panel" :class="{ 'is-icon-picker': $store.themeAssets.kind === 'icon' }">
+      <header class="theme-asset-heading">
+        <h2 id="theme-asset-title" x-text="$store.themeAssets.title">选择图片</h2>
+        <button type="button" class="theme-asset-close" aria-label="关闭素材选择" @click="$store.themeAssets.close()"><span class="icon-[lucide--x]" aria-hidden="true"></span></button>
+      </header>
+
+      <div class="theme-asset-tabs" x-show="$store.themeAssets.kind === 'image'" aria-label="图片来源">
+        <button type="button" :aria-pressed="$store.themeAssets.tab === 'library'" :disabled="$store.themeAssets.uploading" @click="$store.themeAssets.switchTab('library')">附件库</button>
+        <button type="button" :aria-pressed="$store.themeAssets.tab === 'upload'" :disabled="$store.themeAssets.uploading" @click="$store.themeAssets.switchTab('upload')">上传图片</button>
+        <button type="button" :aria-pressed="$store.themeAssets.tab === 'url'" :disabled="$store.themeAssets.uploading" @click="$store.themeAssets.switchTab('url')">图片地址</button>
+      </div>
+
+      <div class="theme-asset-toolbar" :class="{ 'is-icon-toolbar': $store.themeAssets.kind === 'icon' }" x-show="$store.themeAssets.kind === 'icon' || $store.themeAssets.tab === 'library'">
+        <select class="theme-asset-collection" aria-label="图标集" x-show="$store.themeAssets.kind === 'icon'" :value="$store.themeAssets.iconCollection" @change="$store.themeAssets.switchIconCollection($event.target.value)">
+          <option value="" :selected="!$store.themeAssets.iconCollection">全部图标集</option>
+          <template x-for="collection in $store.themeAssets.iconCollectionOptions()" :key="collection.prefix"><option :value="collection.prefix" :selected="$store.themeAssets.iconCollection === collection.prefix" x-text="collection.name"></option></template>
+        </select>
+        <label class="theme-asset-search"><span class="icon-[lucide--search]" aria-hidden="true"></span><input type="search" aria-label="搜索素材" :placeholder="$store.themeAssets.kind === 'image' ? '搜索附件名称' : 'Search icons…'" x-model="$store.themeAssets.query" @input="$store.themeAssets.scheduleSearch()" /></label>
+        <button type="button" class="theme-asset-refresh" aria-label="刷新素材" title="刷新" :disabled="$store.themeAssets.busy" @click="$store.themeAssets.kind === 'icon' ? $store.themeAssets.refreshIcons() : $store.themeAssets.search()"><span class="icon-[lucide--rotate-cw]" aria-hidden="true"></span></button>
+      </div>
+
+      <div class="theme-asset-content" :aria-busy="$store.themeAssets.busy.toString()">
+        <p class="theme-asset-feedback is-error" role="alert" x-show="$store.themeAssets.kind === 'image' &amp;&amp; $store.themeAssets.error" x-text="$store.themeAssets.error"></p>
+        <p class="theme-asset-feedback" role="status" x-show="$store.themeAssets.kind === 'image' &amp;&amp; $store.themeAssets.notice" x-text="$store.themeAssets.notice"></p>
+        <p class="theme-asset-feedback" role="status" x-show="$store.themeAssets.kind === 'image' &amp;&amp; $store.themeAssets.busy" x-text="$store.themeAssets.uploading ? '正在上传，请稍候…' : '正在加载…'"></p>
+
+        <div x-show="$store.themeAssets.kind === 'image' &amp;&amp; $store.themeAssets.tab === 'library'">
+          <div class="theme-asset-grid">
+            <template x-for="item in ($store.themeAssets.kind === 'image' ? $store.themeAssets.items : [])" :key="item.name">
+              <button type="button" class="theme-asset-card" :aria-label="item.displayName" :aria-pressed="$store.themeAssets.selectedUrl === item.url" @click="$store.themeAssets.selectImage(item)">
+                <img :src="item.thumbnailUrl || item.url" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" @error="if ($el.getAttribute('src') !== item.url) $el.src = item.url" />
+                <span x-text="item.displayName"></span>
+              </button>
+            </template>
+          </div>
+          <p class="theme-asset-empty" x-show="!$store.themeAssets.busy &amp;&amp; !$store.themeAssets.error &amp;&amp; !$store.themeAssets.items.length">没有找到可用图片，可更换关键词或上传图片。</p>
+          <nav class="theme-asset-pagination" aria-label="附件分页" x-show="$store.themeAssets.totalPages > 1">
+            <button type="button" class="theme-settings-secondary-button" :disabled="$store.themeAssets.busy || $store.themeAssets.page <= 1" @click="$store.themeAssets.search($store.themeAssets.page - 1)">上一页</button>
+            <span x-text="$store.themeAssets.page + ' / ' + $store.themeAssets.totalPages"></span>
+            <button type="button" class="theme-settings-secondary-button" :disabled="$store.themeAssets.busy || $store.themeAssets.page >= $store.themeAssets.totalPages" @click="$store.themeAssets.search($store.themeAssets.page + 1)">下一页</button>
+          </nav>
+        </div>
+
+        <div class="theme-asset-upload" x-show="$store.themeAssets.kind === 'image' &amp;&amp; $store.themeAssets.tab === 'upload'">
+          <label>存储位置<select aria-label="上传存储位置" x-model="$store.themeAssets.policyName" :disabled="$store.themeAssets.busy"><option value="">请选择存储策略</option><template x-for="policy in $store.themeAssets.policies" :key="policy.name"><option :value="policy.name" x-text="policy.displayName"></option></template></select></label>
+          <label class="theme-asset-dropzone" @dragover.prevent @drop.prevent="$store.themeAssets.upload($event.dataTransfer.files[0])">
+            <span class="icon-[lucide--upload]" aria-hidden="true"></span><strong>选择图片，或拖动图片到这里</strong>
+            <span x-text="$store.themeAssets.imageTypeDescription() + '；文件大小受存储策略限制。'"></span>
+            <input type="file" aria-label="选择要上传的图片" :accept="$store.themeAssets.accepts.join(',')" :disabled="$store.themeAssets.busy || !$store.themeAssets.policyName" @change="$store.themeAssets.upload($event.target.files[0]); $event.target.value = ''" />
+          </label>
+          <p class="theme-asset-feedback">上传成功的文件会保留在附件库，取消本次设置不会删除文件。</p>
+        </div>
+
+        <div class="theme-asset-url" x-show="$store.themeAssets.kind === 'image' &amp;&amp; $store.themeAssets.tab === 'url'">
+          <label>图片地址<input type="text" aria-label="图片地址" maxlength="2048" placeholder="https://… 或 /upload/…" x-model="$store.themeAssets.urlInput" @input="$store.themeAssets.selectedUrl = ''" @keydown.enter.prevent="$store.themeAssets.useUrl()" /></label>
+          <button type="button" class="theme-settings-secondary-button" @click="$store.themeAssets.useUrl()">预览图片</button>
+        </div>
+
+        <div class="theme-asset-icon-browser" x-show="$store.themeAssets.kind === 'icon'">
+          <div class="theme-asset-result-label"><span x-text="$store.themeAssets.iconResultsLabel()"></span><span class="theme-asset-loading-indicator" role="status" x-show="$store.themeAssets.busy"><span class="theme-asset-spinner" aria-hidden="true"></span><span class="sr-only">Loading icons…</span></span></div>
+          <div class="theme-asset-results" :class="{ 'is-loading': $store.themeAssets.busy, 'has-error': !!$store.themeAssets.error }">
+            <div class="theme-asset-icon-grid">
+              <template x-for="item in ($store.themeAssets.kind === 'icon' ? $store.themeAssets.items : [])" :key="item.name">
+                <button type="button" class="theme-asset-icon" :title="item.name" :aria-label="item.name" :aria-disabled="$store.themeAssets.busy || !!$store.themeAssets.error" :aria-pressed="$store.themeAssets.selectedIcon?.name === item.name" @click="if (!$store.themeAssets.busy &amp;&amp; !$store.themeAssets.error) $store.themeAssets.selectIcon(item)"><span x-html="item.svg"></span></button>
+              </template>
+            </div>
+            <template x-if="$store.themeAssets.kind === 'icon' &amp;&amp; $store.themeAssets.busy &amp;&amp; !$store.themeAssets.items.length">
+              <div class="theme-asset-icon-skeleton" aria-hidden="true"><template x-for="slot in 50" :key="slot"><span></span></template></div>
+            </template>
+            <div class="theme-asset-empty theme-asset-result-overlay" x-show="!$store.themeAssets.busy &amp;&amp; !$store.themeAssets.error &amp;&amp; !$store.themeAssets.items.length"><strong>未找到匹配图标</strong><p>Try another keyword or icon set.</p></div>
+            <div class="theme-asset-empty theme-asset-result-overlay is-error" role="alert" x-show="$store.themeAssets.error"><strong x-text="$store.themeAssets.error"></strong><button type="button" class="theme-settings-secondary-button" @click="$store.themeAssets.refreshIcons()">重试</button></div>
+          </div>
+          <div class="theme-asset-result-toolbar">
+            <p class="theme-asset-result-note" role="status" :title="$store.themeAssets.notice || $store.themeAssets.collectionsError" x-text="$store.themeAssets.notice || $store.themeAssets.collectionsError"></p>
+            <nav class="theme-asset-pagination" aria-label="图标分页">
+              <button type="button" class="theme-settings-secondary-button" aria-label="上一页图标" :aria-disabled="$store.themeAssets.busy || !!$store.themeAssets.error || $store.themeAssets.page <= 1" @click="if (!$store.themeAssets.busy &amp;&amp; !$store.themeAssets.error &amp;&amp; $store.themeAssets.page > 1) $store.themeAssets.search($store.themeAssets.page - 1)"><span class="icon-[lucide--chevron-left]" aria-hidden="true"></span></button>
+              <span x-text="$store.themeAssets.page"></span>
+              <button type="button" class="theme-settings-secondary-button" aria-label="下一页图标" :aria-disabled="$store.themeAssets.busy || !!$store.themeAssets.error || !$store.themeAssets.hasMore" @click="if (!$store.themeAssets.busy &amp;&amp; !$store.themeAssets.error &amp;&amp; $store.themeAssets.hasMore) $store.themeAssets.search($store.themeAssets.page + 1)"><span class="icon-[lucide--chevron-right]" aria-hidden="true"></span></button>
+            </nav>
+          </div>
+        </div>
+      </div>
+
+      <footer class="theme-asset-footer">
+        <div class="theme-asset-selection" x-show="$store.themeAssets.kind === 'image'">
+          <img x-show="$store.themeAssets.selectedUrl" :src="$store.themeAssets.selectedUrl || null" alt="已选图片预览" referrerpolicy="no-referrer" @error="$store.themeAssets.error = '图片暂时无法加载，请检查地址或附件访问权限。'" />
+          <span x-text="$store.themeAssets.selectedUrl ? '已选择图片，应用设置后对全站生效。' : '请选择一张图片'"></span>
+        </div>
+        <div class="theme-asset-icon-options" x-show="$store.themeAssets.kind === 'icon'">
+          <div class="theme-asset-selected-icon"><span class="theme-asset-icon-preview" x-html="$store.themeAssets.iconPreview"></span><span :title="$store.themeAssets.selectedIcon?.name || ''" x-text="$store.themeAssets.selectedIcon ? ($store.themeAssets.selectedIcon.name || '自定义图标') : '未选择图标'"></span></div>
+          <div class="theme-asset-color-options"><label class="theme-asset-color-toggle"><span>自定义颜色</span><input type="checkbox" class="theme-settings-switch-input" x-model="$store.themeAssets.iconUseColor" @change="$store.themeAssets.updateIconPreview()" /><span class="theme-settings-switch" aria-hidden="true"></span></label>
+          <input type="color" aria-label="图标颜色" x-show="$store.themeAssets.iconUseColor" x-model="$store.themeAssets.iconColor" @input="$store.themeAssets.updateIconPreview()" /></div>
+        </div>
+        <p class="theme-asset-feedback is-error" role="alert" x-show="$store.themeAssets.kind === 'icon' &amp;&amp; $store.themeAssets.iconPreviewError" x-text="$store.themeAssets.iconPreviewError"></p>
+        <div class="theme-asset-actions">
+          <button type="button" class="theme-settings-secondary-button theme-asset-default" x-show="$store.themeAssets.kind === 'icon'" @click="$store.themeAssets.useDefaultIcon()">使用默认图标</button>
+          <button type="button" class="theme-settings-secondary-button" @click="$store.themeAssets.close()">取消</button>
+          <button type="button" class="theme-settings-primary-button" :disabled="$store.themeAssets.kind === 'image' ? ($store.themeAssets.busy || !$store.themeAssets.selectedUrl) : !$store.themeAssets.iconPreview" @click="$store.themeAssets.confirm()" x-text="$store.themeAssets.kind === 'image' ? '使用图片' : '使用图标'">使用图片</button>
+        </div>
+      </footer>
+    </div>
+  </dialog>
+  </div>
+`,Ve=ue(()=>A(()=>import("../preview.js?v=1.0.0&r=bebde8de3d7f"),__vite__mapDeps([0,1,2,3,4])),{label:"桌面设置预览"});function Ue({getSettings:t,getDialog:a=()=>document.getElementById("theme-asset-picker"),getActiveElement:n=()=>document.activeElement,loadAttachmentClient:e=()=>A(()=>import("../attachment-client.js?v=1.0.0&r=bebde8de3d7f"),[]),loadIconClient:s=()=>A(()=>import("../icon-catalog.js?v=1.0.0&r=bebde8de3d7f"),[]),loadIconFormatter:o=()=>A(()=>import("../icon-svg.js?v=1.0.0&r=bebde8de3d7f"),[])}){let r=null,i=0,h=0,c=null,d=0,g=null,k=null,v=null;const y=()=>{clearTimeout(v),v=null};return{visible:!1,kind:"image",path:"",title:"",tab:"library",query:"",page:1,totalPages:1,total:0,items:[],policies:[],policyName:"",busy:!1,uploading:!1,error:"",notice:"",selectedUrl:"",urlInput:"",iconCollection:"",iconCollections:[],collectionsBusy:!1,collectionsError:"",iconPaging:!1,iconRequestedPage:1,selectedIcon:null,iconPreview:"",iconPreviewError:"",iconColor:"#ffffff",hasMore:!1,iconUseColor:!1,iconWidth:24,accepts:[],originalIcon:null,imageTypeDescription(){const p={"image/png":"PNG","image/jpeg":"JPEG","image/webp":"WebP","image/gif":"GIF","image/svg+xml":"SVG"};return this.accepts.map(u=>p[u]).join("、")},beginOperation(){y(),r?.abort(),r=new AbortController;const p=++i;return this.busy=!0,this.error="",{id:p,signal:r.signal}},isCurrent(p){return this.visible&&p.id===i&&!p.signal.aborted},start(p,u,m){const b=t();if(!b?.canOpen||!b.visible||b.saving||this.uploading)return!1;const S=a();return S?.showModal?(y(),r?.abort(),c?.abort(),d++,i++,h++,g=null,k=n(),Object.assign(this,{visible:!0,kind:p,path:u,title:m,tab:"library",query:"",page:1,totalPages:1,total:0,items:[],busy:!1,uploading:!1,error:"",notice:"",selectedUrl:"",selectedIcon:null,iconPreview:"",iconPreviewError:"",hasMore:!1,urlInput:"",iconCollection:"",iconCollections:[],collectionsBusy:!1,collectionsError:"",iconPaging:!1,iconRequestedPage:1,iconUseColor:!1,iconWidth:24,originalIcon:null}),S.open||S.showModal(),!0):!1},async openImage(p){const u=oe.find(m=>m.path===p);!u||!this.start("image",p,u.label)||(this.accepts=[...u.accepts],this.selectedUrl=String(t().value(p,"")||""),this.urlInput=this.selectedUrl,await this.search())},async openIcon(p){const u=V.find(I=>I.path===p);if(!u||!this.start("icon",p,u.label))return;const m=t().value(p,"");this.originalIcon=m?.value?f(m):null,this.iconWidth=Number(m?.width)||24;const b=typeof m?.color=="string"?m.color.trim():"",S=/^#[0-9a-f]{3}$/i.test(b)?`#${[...b.slice(1)].map(I=>I.repeat(2)).join("")}`:b;if(this.iconUseColor=/^#[0-9a-f]{6}$/i.test(S),this.iconColor=this.iconUseColor?S:"#ffffff",g={width:this.iconWidth,useColor:this.iconUseColor,color:this.iconColor},m?.value){this.selectedIcon={name:m.name||"",svg:m.value};const I=/^([a-z0-9]+(?:-[a-z0-9]+)*):[a-z0-9-]+$/.exec(m.name||"")?.[1];this.iconCollection=I||""}this.loadIconCollections(),await Promise.all([this.search(),this.selectedIcon?this.updateIconPreview():void 0])},async loadIconCollections(){if(!this.visible||this.kind!=="icon")return;c?.abort();const p=new AbortController;c=p;const u=++d,m=()=>this.visible&&this.kind==="icon"&&u===d&&!p.signal.aborted;this.collectionsBusy=!0,this.collectionsError="";try{const b=await s();if(!m())return;const S=await b.listIconCollections({signal:p.signal});m()&&(this.iconCollections=S.collections)}catch{m()&&(this.collectionsError="图标集目录暂时无法加载，仍可搜索或使用当前图标。")}finally{m()&&(this.collectionsBusy=!1)}},iconCollectionOptions(){return!this.iconCollection||this.iconCollections.some(p=>p.prefix===this.iconCollection)?this.iconCollections:[{prefix:this.iconCollection,name:this.iconCollection},...this.iconCollections]},iconResultsLabel(){return this.query.trim()?"搜索结果":this.iconCollection?this.iconCollections.find(p=>p.prefix===this.iconCollection)?.name||this.iconCollection:"常用图标"},prepareIconSearch(){!this.visible||this.kind!=="icon"||(r?.abort(),r=null,i++,this.busy=!0,this.error="",this.notice="",this.iconRequestedPage=1)},scheduleSearch(){if(y(),!this.visible||this.uploading)return;this.prepareIconSearch();const p=i;v=setTimeout(()=>{v=null,this.visible&&p===i&&this.search()},300)},async search(p=1){if(!this.visible||this.uploading||this.kind==="image"&&this.tab!=="library")return;const u=Math.max(1,Number(p)||1);this.iconPaging=this.page>1||this.hasMore,this.kind==="icon"?this.iconRequestedPage=u:this.page=u;const m=this.beginOperation();this.kind==="image"&&(this.items=[],this.hasMore=!1),this.kind==="icon"&&(this.notice="");try{if(this.kind==="image"){const b=await e();if(!this.isCurrent(m))return;const S=await b.listAttachments({keyword:this.query,page:this.page,size:24,signal:m.signal,accepts:this.accepts});if(!this.isCurrent(m))return;this.items=S.items,this.totalPages=Math.max(1,S.totalPages||1),this.total=S.total||0}else{const b=await s();if(!this.isCurrent(m))return;const S=await b.searchIcons({query:this.query,collection:this.iconCollection,page:u,signal:m.signal});if(!this.isCurrent(m))return;this.items=S.icons,this.page=u,this.total=S.total,this.hasMore=!!S.hasMore,this.notice=S.notice||"",a()?.querySelector?.(".theme-asset-icon-grid")?.scrollTo({top:0,behavior:"instant"})}}catch(b){this.isCurrent(m)&&(this.error=b.message||"加载失败，请重试。")}finally{this.isCurrent(m)&&(this.busy=!1)}},async switchIconCollection(p){!this.visible||this.kind!=="icon"||p&&!this.iconCollectionOptions().some(u=>u.prefix===p)||(this.iconCollection=p,await this.search())},async refreshIcons(){this.collectionsError&&this.loadIconCollections(),await this.search(this.iconRequestedPage)},async searchIconSuggestion(p){!this.visible||this.kind!=="icon"||(this.query=p,await this.search())},async switchTab(p){if(this.uploading||!this.visible)return;if(y(),r?.abort(),i++,this.tab=p,this.busy=!1,this.error="",p==="library")return this.search();if(p!=="upload")return;this.policies=[],this.policyName="";const u=this.beginOperation();try{const m=await e();if(!this.isCurrent(u))return;const b=await m.listUploadPolicies({signal:u.signal});if(!this.isCurrent(u))return;this.policies=b,b.some(S=>S.name===this.policyName)||(this.policyName=b[0]?.name||""),b.length||(this.error="没有可用的存储策略，请先在 Halo 附件设置中配置。")}catch(m){this.isCurrent(u)&&(this.error=m.message||"无法读取存储策略。")}finally{this.isCurrent(u)&&(this.busy=!1)}},async upload(p){if(!this.visible||!p||this.busy||!this.policyName)return;const u=this.beginOperation();this.uploading=!0,this.notice="正在上传到 Halo 附件库…";try{const m=await e();if(!this.isCurrent(u))return;const b=await m.uploadImage(p,{policyName:this.policyName,signal:u.signal,accepts:this.accepts});if(!this.isCurrent(u))return;this.selectImage(b),this.notice="已上传到附件库；选择使用后，还需在设置中点击应用。"}catch(m){this.isCurrent(u)&&(this.error=m.message||"上传失败。",this.notice=m.uploaded||["upload-uncertain","timeout"].includes(m.code)?"请先刷新附件库检查结果，避免重复上传。":"")}finally{this.isCurrent(u)&&(this.busy=!1,this.uploading=!1)}},selectImage(p){const u=String(p?.url||"");if(p?.mediaType&&!this.accepts.includes(p.mediaType)){this.error="这张图片的格式不适用于当前设置。";return}if(!L(u)){this.error="这张图片尚无可用地址，请稍后刷新附件库。";return}this.selectedUrl=u,this.urlInput=u,this.error=""},useUrl(){const p=this.urlInput.trim();if(!L(p)){this.error="请输入 HTTP、HTTPS 图片地址或站内路径。";return}const u={png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",webp:"image/webp",gif:"image/gif",svg:"image/svg+xml",avif:"image/avif",bmp:"image/bmp",ico:"image/x-icon"};let m="";try{m=decodeURIComponent(new URL(p,"https://theme.invalid").pathname).split(".").at(-1).toLowerCase()}catch{}if(u[m]&&!this.accepts.includes(u[m])){this.selectedUrl="",this.error="图片地址的格式不适用于当前设置。";return}this.selectImage({url:p}),u[m]||(this.notice="地址未包含图片格式，请确认资源符合当前设置支持的类型。")},async selectIcon(p){this.selectedIcon=p,await this.updateIconPreview()},async updateIconPreview(){if(!this.visible||!this.selectedIcon)return;const p=++h;try{const u=await o();if(!this.visible||p!==h)return;this.iconPreview=u.makeThemeIcon(this.selectedIcon,{color:this.iconUseColor?this.iconColor:"",width:this.iconWidth}).value,this.iconPreviewError=""}catch(u){this.visible&&p===h&&(this.iconPreview="",this.iconPreviewError=u.message||"图标格式无效。")}},async confirm(){const p=t();if(!(!this.visible||this.kind==="image"&&this.busy||!p?.canOpen||p.saving)){if(this.kind==="image"){if(!L(this.selectedUrl))return;p.setImage(this.path,this.selectedUrl)}else{if(!this.selectedIcon)return;if(this.originalIcon&&this.selectedIcon.svg===this.originalIcon.value&&this.selectedIcon.name===(this.originalIcon.name||"")&&this.iconWidth===g?.width&&this.iconUseColor===g.useColor&&this.iconColor===g.color){this.close();return}const u=i;try{const m=await o();if(!this.visible||u!==i||p.saving||!p.canOpen)return;p.update(this.path,{...this.originalIcon,...m.makeThemeIcon(this.selectedIcon,{color:this.iconUseColor?this.iconColor:"",width:this.iconWidth})})}catch(m){this.visible&&u===i&&(this.iconPreviewError=m.message||"图标格式无效。");return}}this.close()}},useDefaultIcon(){!this.visible||this.kind!=="icon"||!t()?.canOpen||t().saving||(t().update(this.path,""),this.close())},close(){if(this.visible){if(y(),this.uploading){const p=t();p.statusTone="warning",p.statusMessage="已停止等待上传；文件可能已进入附件库，再次上传前请先检查附件库。"}r?.abort(),r=null,c?.abort(),c=null,d++,i++,h++,this.visible=!1,this.busy=!1,this.uploading=!1,this.collectionsBusy=!1,this.items=[],a()?.close(),k?.isConnected&&k.focus?.({preventScroll:!0}),k=null}},destroy(){this.close()}}}function je(t){t.store("themeAssets",Ue({getSettings:()=>t.store("themeSettings")}))}var X={categories:"categories",tags:"tags",posts:"posts",singlepages:"single_pages"},C=t=>String(t||"").trim().toLocaleLowerCase("zh-CN"),M=t=>typeof t=="string"?t:t?.name??t?.metadata?.name??t?.value,B=Object.freeze({moments:"瞬间",douban:"豆瓣",links:"友链",steam:"Steam",equipments:"装备",shop:"商店"}),Fe=Object.freeze({moments:"瞬间",douban:"豆瓣 书影音",links:"友链",steam:"Steam",equipments:"装备",shop:"商店 商城"});function Ge(t){const a=new Map;let n=0;return{navItems:N,paneHistory:[],paneScroll:{},resources:{},focusedSettingPath:"",layoutOpening:!1,activeApp:null,paneScrollKey(e=this.activePane,s=this.activeApp){return e==="apps"&&s?`apps:${s}`:e},paneLabel(e=this.activePane){return arguments.length===0&&e==="apps"&&this.activeApp?B[this.activeApp]:N.find(s=>s.id===e)?.label||"设置"},paneDirtyCount(e){return this.dirtyPaths.filter(s=>$.some(o=>o.path===s&&o.pane===e)).length},searchResults(){const e=C(this.query).split(/\s+/).filter(Boolean);return e.length?$.filter(s=>{if(s.consoleOnly)return!1;const o=N.find(i=>i.id===s.pane),r=s.app?C(`${s.label} ${s.path} 应用 ${Fe[s.app]||""}`):C(`${s.label} ${s.path} ${o?.label} ${o?.keywords?.join(" ")}`);return e.every(i=>r.includes(i))}).map(s=>({...s,paneLabel:s.app?B[s.app]:this.paneLabel(s.pane)})):[]},filteredNavItems(){if(!C(this.query))return this.navItems;const e=new Set(this.searchResults().map(s=>s.pane));return this.navItems.filter(s=>e.has(s.id))},navItemVisible(e){return this.filteredNavItems().some(s=>s.id===e.id)},canGoBack(){return this.paneHistory.length>0},backPane(){if(!this.canGoBack())return;const e=this.paneHistory.at(-1);this.paneHistory=this.paneHistory.slice(0,-1),typeof e=="string"?this.switchPane(e,!1):this.navigatePane(e.pane,e.app,!1)},openApp(e){Object.hasOwn(B,e)&&this.navigatePane("apps",e)},switchPane(e,s=!0){this.navigatePane(e,null,s)},navigatePane(e,s=null,o=!0){if(!N.some(g=>g.id===e))return;const r=document.querySelector("[data-theme-settings-content]"),i=e==="apps"&&Object.hasOwn(B,s)?s:null,h=e!==this.activePane||i!==this.activeApp;h&&(this.focusTimer!=null&&(window.clearTimeout(this.focusTimer),this.focusTimer=null),this.paneScroll[this.paneScrollKey()]=r?.scrollTop||0,o&&(this.paneHistory=[...this.paneHistory,this.activeApp?{pane:this.activePane,app:this.activeApp}:this.activePane].slice(-30)),this.activePane=e,this.activeApp=i);const c=this.mobileSidebarOpen&&this.isMobileViewport;this.mobileSidebarOpen=!1;const d=++n;(t.nextTick||(g=>window.requestAnimationFrame(g)))(()=>window.requestAnimationFrame(()=>{d!==n||this.activePane!==e||this.activeApp!==i||(h&&r?.scrollTo?.({top:this.paneScroll[this.paneScrollKey()]||0,left:0,behavior:"auto"}),this.syncRadioGroupTabStops(),c&&document.querySelector("[data-theme-settings-sidebar-toggle]")?.focus?.({preventScroll:!0}))})),(e==="navigation"||e==="desktop-dock")&&!this.resourceState("menus").loaded&&this.loadResources("menus"),i==="shop"&&!this.resourceState("shopCategories").loaded&&this.loadResources("shopCategories"),e==="widgets"&&Object.keys(X).forEach(g=>{this.resourceState(g).loaded||this.loadResources(g)})},focusSetting(e){const s=$.find(o=>o.path===e);s&&(this.query="",this.focusedSettingPath=e,s.app?this.navigatePane("apps",s.app):this.switchPane(s.pane),(t.nextTick||(o=>window.requestAnimationFrame(o)))(()=>window.requestAnimationFrame(()=>window.requestAnimationFrame(()=>{if(this.activePane!==s.pane||s.app&&this.activeApp!==s.app)return;const o=document.querySelector(`[data-theme-settings-window] [data-setting-path="${e}"]`);let r=o;for(;r;)r.tagName==="DETAILS"&&(r.open=!0),r=r.parentElement;document.querySelectorAll(".theme-settings-pane .is-search-match").forEach(i=>i.classList.remove("is-search-match")),o?.classList.add("is-search-match"),o?.scrollIntoView({block:"center",behavior:"auto"}),o?.querySelector("input:not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled])")?.focus({preventScroll:!0})}))))},appAvailable(e){return document.querySelector("[data-theme-settings-protocol]")?.dataset?.[`app${e[0].toUpperCase()}${e.slice(1)}`]==="true"},resourceState(e){return this.resources[e]||{items:[],busy:!1,error:"",loaded:!1,hasNext:!1,page:0,query:""}},searchResources(e,s){this.resources={...this.resources,[e]:{...this.resourceState(e),query:String(s||"")}}},resourceOptions(e,s=!0){const o=this.resourceState(e),r=[...o.items],i=e==="menus"?[this.value("navigation.header.menu_name"),this.value("navigation.dock.menu_name")]:e==="shopCategories"?[...this.value("shop.navigation.sidebar_categories",[]),...this.value("shop.navigation.category_appearances",[]).map(c=>c.category_id)]:e==="shopProducts"?$.filter(c=>c.source===e).flatMap(c=>this.value(c.path,c.default)):this.value(`desktop.icons.${X[e]}`,[]);for(const c of i.map(M))c&&!r.some(d=>d.name===c)&&r.push({name:c,label:`${c}（未加载或已不可用）`,disabled:!0});const h=s?C(o.query):"";return r.filter(c=>!h||C(`${c.name} ${c.label}`).includes(h))},async loadResources(e,s=!1){if(this.resourceState(e).busy)return;a.get(e)?.abort();const o=new AbortController;a.set(e,o);const r=this.resourceState(e);this.resources={...this.resources,[e]:{...r,busy:!0,error:""}};try{const{listSettingResources:i}=await A(async()=>{const{listSettingResources:d}=await import("../resource-client.js?v=1.0.0&r=bebde8de3d7f");return{listSettingResources:d}},[]);if(a.get(e)!==o||o.signal.aborted)return;const h=await i(e,{page:s?r.page+1:1,signal:o.signal});if(a.get(e)!==o||o.signal.aborted)return;const c=new Map((s?r.items:[]).map(d=>[d.name,d]));h.items.forEach(d=>c.set(d.name,d)),this.resources={...this.resources,[e]:{...this.resourceState(e),...h,items:[...c.values()],loaded:!0,error:"",busy:!1}}}catch(i){a.get(e)===o&&!o.signal.aborted&&(this.resources={...this.resources,[e]:{...this.resourceState(e),busy:!1,error:i.message||"资源加载失败，请重试。"}})}},cancelResourceRequests(){a.forEach(e=>e.abort()),a.clear(),this.resources={}},resourceSelected(e,s){return(this.value(e,[])||[]).some(o=>M(o)===s)},selectResource(e,s){const o=$.find(i=>i.path===e&&i.type==="text"&&i.source);if(!o||typeof s!="string")return;const r=this.resourceState(o.source).items.find(i=>i.name===s);s&&(!r||r.disabled)||this.update(e,s)},toggleResource(e,s){const o=$.find(c=>c.path===e&&c.type==="content-list");if(!o)return;const r=this.value(e,[]),i=this.resourceState(o.source).items.find(c=>c.name===s),h=r.some(c=>M(c)===s);!h&&(!i||i.disabled)||!h&&o.maxCount&&r.length>=o.maxCount||this.update(e,h?r.filter(c=>M(c)!==s):[...r,s])},moveResource(e,s,o){if(!$.find(c=>c.path===e&&c.type==="content-list")||![-1,1].includes(o))return;const r=[...this.value(e,[])],i=r.findIndex(c=>M(c)===s),h=i+o;i<0||h<0||h>=r.length||([r[i],r[h]]=[r[h],r[i]],this.update(e,r))},customIconNameLocked(e){const s=this.value("desktop.icons.custom_icons",[])[e]?.name;return(this.baseline.desktop.icons.custom_icons||[]).some(o=>o.name===s)},addCustomIcon(){const e=this.value("desktop.icons.custom_icons",[]);let s=1;for(;e.some(o=>o.name===`新图标 ${s}`);)s++;this.update("desktop.icons.custom_icons",[...e,{name:`新图标 ${s}`,href:"/",type:"folder",external:!1}])},updateCustomIcon(e,s,o){const r=this.value("desktop.icons.custom_icons",[]);if(!(!r[e]||!["name","href","type","external"].includes(s))&&!(s==="name"&&this.customIconNameLocked(e))){if(s==="name"&&(!String(o).trim()||r.some((i,h)=>h!==e&&i.name===o))){this.validationErrors={...this.validationErrors,"desktop.icons.custom_icons":"图标名称不能为空或重复，请使用独立名称。"};return}this.update("desktop.icons.custom_icons",r.map((i,h)=>h===e?{...i,[s]:o}:i))}},removeCustomIcon(e){this.update("desktop.icons.custom_icons",this.value("desktop.icons.custom_icons",[]).filter((s,o)=>o!==e))},categoryIconOptions:ee,addCategoryAppearance(){const e="shop.navigation.category_appearances";this.update(e,[...this.value(e,[]),{category_id:"",icon:"folder",color:""}])},updateCategoryAppearance(e,s,o){const r="shop.navigation.category_appearances",i=this.value(r,[]);if(!(!i[e]||!["category_id","icon","color"].includes(s))){if(s==="category_id"&&o){const h=this.resourceState("shopCategories").items.find(c=>c.name===o);if(!h||h.disabled||i.some((c,d)=>d!==e&&c.category_id===o))return}this.update(r,i.map((h,c)=>c===e?{...h,[s]:o}:h))}},removeCategoryAppearance(e){const s="shop.navigation.category_appearances";this.update(s,this.value(s,[]).filter((o,r)=>r!==e))},async openLayoutEditor(){if(this.layoutOpening)return!1;if(this.desktopLayoutReloadRequired)return this.statusTone="warning",this.statusMessage="桌面图标已保存，请先刷新页面，再编辑新布局。",!1;if(this.hasDirtyChanges()||this.saving)return this.statusTone="warning",this.statusMessage="请先应用或放弃当前设置修改，再打开桌面布局编辑器。",!1;const e=document.querySelector(".desktop-surface"),s=e?t.$data(e):null;if(!s?.openWidgetEditorFromDesktopMenu)return this.statusTone="error",this.statusMessage="桌面布局编辑器尚未就绪，请稍后重试。",!1;if(s.hasUnsavedDesktopChanges?.())return this.statusTone="warning",this.statusMessage="桌面已有未保存布局，请先在桌面编辑器中处理。",!1;this.layoutOpening=!0;try{if(await s.openWidgetEditorFromDesktopMenu(),this.hasDirtyChanges()||this.saving)return s.isEditing&&await s.exitEditMode?.({force:!0}),this.statusTone="warning",this.statusMessage="设置已发生变化，草稿已保留。请先处理修改，再打开布局编辑器。",!1;if(s.isEditing)return this.close(!0),!0;this.statusTone="warning",this.statusMessage="当前账号或站点设置未允许编辑默认布局。"}catch{this.statusTone="error",this.statusMessage="桌面编辑器加载失败，请重试。"}finally{this.layoutOpening=!1}return!1}}}var We=()=>A(()=>import("../shared/core-shared.js?v=1.0.0&r=bebde8de3d7f").then(t=>t.m),__vite__mapDeps([3,2]));function He(t=We){let a=0,n=null,e=null;const s=(o,r,i)=>{r?.focus&&window.requestAnimationFrame(()=>{i!==a||!o.visible||!o.open||o.startupPreviewing||r.isConnected===!1||r.focus({preventScroll:!0})})};return{startupPreviewing:!1,siteLogo:"",async previewStartup(){if(!this.visible||this.startupPreviewing||this.value("desktop.startup.mode")!=="boot"||this.validationError("desktop.startup.logo_url"))return!1;const o=++a,r=globalThis.document?.activeElement;e=r,this.startupPreviewing=!0;const i={mode:"boot",frequency:this.value("desktop.startup.frequency"),logoMode:this.value("desktop.startup.logo_mode"),logoUrl:this.value("desktop.startup.logo_url"),siteLogo:this.siteLogo,scene:"desktop"};try{const h=await t();return o!==a||!this.visible?!1:(n=h,await h.previewStartup(i),!0)}catch{return o===a&&(this.statusTone="warning",this.statusMessage="启动演示暂不可用，草稿仍保留。"),!1}finally{o===a&&(n=null,e=null,this.startupPreviewing=!1,s(this,r,o))}},cancelStartupPreview(){const o=++a,r=e;n?.cancelStartupPreview(),n=null,e=null,this.startupPreviewing=!1,s(this,r,o)}}}var Ke=()=>A(()=>import("../save.js?v=1.0.0&r=bebde8de3d7f"),__vite__mapDeps([5,1,2,3,4])),Ye=240,Je=3200;function Xe(){return document.querySelector("[data-theme-settings-protocol]")}function Qe(t,a){return JSON.stringify(t)===JSON.stringify(a)}function Ze(){return new Promise(t=>{window.requestAnimationFrame(()=>window.requestAnimationFrame(t))})}function et(t,a=null){t.store("themeSettings",{authenticated:!1,endpoint:"",themeName:"",accessStatus:"idle",canOpen:!1,visible:!1,open:!1,loading:!1,saving:!1,activePane:"appearance",mobileSidebarOpen:!1,isMobileViewport:!1,mobileViewportQuery:null,query:"",serverConfig:null,baseline:z({}),draft:z({}),dirtyPaths:[],validationErrors:{},draftMutationVersion:0,statusMessage:"",statusTone:"muted",entryStatusMessage:"",entryStatusTimer:null,statusResetTimer:null,closeArmed:!1,closeArmTimer:null,closeArmGeneration:0,closeTimer:null,closingRuntimeSnapshot:null,openGeneration:0,focusTimer:null,runtimeSnapshot:null,desktopViewportRestoreCancel:null,reloadRequired:!1,desktopLayoutReloadRequired:!1,wallpaperPreviewGeneration:0,readyWallpaperUrl:"",restoreFocusElement:null,searchAvailable:!1,mobileMenuAvailable:!1,...Ge(t),...de(),...He(),iconFields:V,init(){const n=Xe(),e=document.querySelector(".menubar");this.authenticated=n?.dataset?.authenticated==="true",this.endpoint=String(n?.dataset?.configEndpoint||"").trim(),this.themeName=String(n?.dataset?.themeName||"").trim(),this.siteLogo=String(n?.dataset?.siteLogo||"").trim(),this.searchAvailable=e?.dataset?.searchAvailable==="true",this.mobileMenuAvailable=e?.dataset?.hasMenu==="true",this.mobileViewportQuery=window.matchMedia("(max-width: 680px)"),this.handleMobileViewportChange=s=>{this.isMobileViewport=s.matches,s.matches||(this.mobileSidebarOpen=!1)},this.handleMobileViewportChange(this.mobileViewportQuery),this.mobileViewportQuery.addEventListener?.("change",this.handleMobileViewportChange),this.accessStatus=this.authenticated&&this.endpoint?"idle":"denied",this.canOpen=!1,this.handleOpenRequest=()=>{this.requestOpen()},this.handleBeforeUnload=s=>{pe(s,"theme-settings")||!this.hasDirtyChanges()&&!this.saving&&!t.store("themeAssets")?.uploading||(s.preventDefault(),s.returnValue="")},this.handleEscape=s=>{if(s.key==="Escape"&&this.visible){if(s.preventDefault(),this.startupPreviewing){s.stopImmediatePropagation(),this.cancelStartupPreview();return}if(t.store("themeAssets")?.visible){s.stopImmediatePropagation(),t.store("themeAssets").close();return}if(this.mobileSidebarOpen){this.closeMobileSidebar();return}this.close()}},this.handleSettingsRadioKeydown=s=>{const o=s.target.closest?.('[role="radio"]'),r=o?.closest?.('[role="radiogroup"]');if(!r||!this.visible||!["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Home","End"].includes(s.key))return;const i=Array.from(r.querySelectorAll('[role="radio"]')).filter(d=>!d.disabled&&!d.hidden);if(!i.length)return;const h=Math.max(0,i.indexOf(o));let c=h;s.key==="Home"?c=0:s.key==="End"?c=i.length-1:c=(h+(["ArrowRight","ArrowDown"].includes(s.key)?1:-1)+i.length)%i.length,s.preventDefault(),i[c].focus({preventScroll:!0}),i[c].click()},window.addEventListener("theme-settings-open",this.handleOpenRequest),window.addEventListener("keydown",this.handleEscape,!0),window.addEventListener("keydown",this.handleSettingsRadioKeydown,!0),window.addEventListener("beforeunload",this.handleBeforeUnload),this.installNavigationGuard()},destroy(){this.cancelStartupPreview(),this.cancelOpenTasks(),this.open=!1,this.closingRuntimeSnapshot=null,this.cancelCloseTimer(),this.cancelDesktopViewportRestore(),t.store("themeAssets")?.destroy(),this.cancelResourceRequests(),window.removeEventListener("theme-settings-open",this.handleOpenRequest),window.removeEventListener("keydown",this.handleEscape,!0),window.removeEventListener("keydown",this.handleSettingsRadioKeydown,!0),window.removeEventListener("beforeunload",this.handleBeforeUnload),this.unregisterNavigationGuard?.(),this.unregisterNavigationGuard=null,this.mobileViewportQuery?.removeEventListener?.("change",this.handleMobileViewportChange),this.resetCloseArm(),this.entryStatusTimer&&window.clearTimeout(this.entryStatusTimer),this.statusResetTimer&&window.clearTimeout(this.statusResetTimer)},setEntryFeedback(n){this.entryStatusMessage=n,this.entryStatusTimer&&window.clearTimeout(this.entryStatusTimer),this.entryStatusTimer=window.setTimeout(()=>{this.entryStatusMessage="",this.entryStatusTimer=null},4200)},cancelOpenTasks(){this.openGeneration+=1,this.focusTimer!==null&&window.clearTimeout(this.focusTimer),this.focusTimer=null},cancelCloseTimer(){this.closeTimer!==null&&window.clearTimeout(this.closeTimer),this.closeTimer=null},resetCloseArm(){this.closeArmGeneration+=1,this.closeArmTimer&&window.clearTimeout(this.closeArmTimer),this.closeArmTimer=null,this.closeArmed=!1},async fetchConfig(){const{readThemeConfig:n}=await G(),{config:e}=await n(this.endpoint);return e},async probeAccess(){if(!this.authenticated||!this.endpoint)return this.accessStatus="denied",this.canOpen=!1,!1;if(this.loading)return!1;this.loading=!0,this.accessStatus="checking";try{const n=await this.fetchConfig();return this.serverConfig=n,this.baseline=z(n),this.draft=f(this.baseline),this.dirtyPaths=[],this.validationErrors={},this.draftMutationVersion=0,this.accessStatus="allowed",this.canOpen=!0,!0}catch(n){const e=n?.response?.redirected||[401,403,404].includes(n?.response?.status);return this.accessStatus=e?"denied":"idle",this.canOpen=!1,this.statusTone="error",this.statusMessage=n.message||"无法访问主题设置",this.setEntryFeedback(String(n?.code??"").startsWith("module-load-")?n.message:e?"当前账号没有主题设置权限。":"主题设置暂时无法连接，请稍后重试。"),!1}finally{this.loading=!1}},async requestOpen(){if(!this.authenticated)return this.setEntryFeedback("登录后才能使用主题设置。"),!1;if(this.accessStatus==="denied")return this.setEntryFeedback("当前账号没有主题设置权限。"),!1;if(this.visible)return!this.open&&this.closeTimer!==null?(this.cancelCloseTimer(),this.visible=!1,await this.openWindow(!0)!==!1):!0;const n=this.openGeneration;return!await this.probeAccess()||n!==this.openGeneration?!1:await this.openWindow()!==!1},async openWindow(n=!1){if(this.visible||!this.canOpen)return;this.cancelOpenTasks();const e=this.openGeneration;if(!a){try{a=await Ve()}catch(o){return e===this.openGeneration&&this.setEntryFeedback(o.message),!1}if(e!==this.openGeneration||this.visible)return!1}if(n||this.cancelDesktopViewportRestore(),this.restoreFocusElement||=document.activeElement instanceof HTMLElement?document.activeElement:null,this.runtimeSnapshot=n?this.closingRuntimeSnapshot:a.captureRuntimeSnapshot(),this.closingRuntimeSnapshot=null,this.draft=f(this.baseline),this.dirtyPaths=[],this.validationErrors={},this.draftMutationVersion=0,this.resetCloseArm(),this.mobileSidebarOpen=!1,this.statusTone=this.reloadRequired?"warning":"muted",this.statusMessage=this.reloadRequired?"上次保存的服务端渲染内容尚未刷新；可直接刷新页面使其完整生效。":"",this.visible=!0,document.body.classList.add("theme-settings-open"),await Ze(),e!==this.openGeneration||!this.visible)return;this.syncRadioGroupTabStops(),this.switchPane(this.activePane,!1);const s=document.querySelector("[data-theme-settings-content]");s&&(s.scrollTop=this.paneScroll[this.paneScrollKey()]||0),this.open=!0,this.focusTimer=window.setTimeout(()=>{e!==this.openGeneration||!this.visible||!this.open||(this.focusTimer=null,document.querySelector("[data-theme-settings-window]")?.focus?.({preventScroll:!0}))},40)},close(n=!1){if(this.cancelStartupPreview(),!this.visible){this.cancelOpenTasks();return}if(this.closeTimer!==null)return;if(t.store("themeAssets")?.visible){t.store("themeAssets").close();return}if(this.saving){this.statusTone="warning",this.statusMessage="主题设置正在保存，请等待完成后再关闭。";return}if(this.hasDirtyChanges()&&!n&&!this.closeArmed){this.resetCloseArm(),this.closeArmed=!0,this.statusTone="warning",this.statusMessage="存在未应用的修改；再次点击关闭将放弃这些修改。";const s=this.closeArmGeneration;this.closeArmTimer=window.setTimeout(()=>{s!==this.closeArmGeneration||!this.visible||!this.closeArmed||(this.closeArmTimer=null,this.closeArmed=!1,this.statusTone="muted",this.statusMessage="修改尚未应用。")},Je);return}this.cancelOpenTasks(),this.resetCloseArm(),this.paneScroll[this.paneScrollKey()]=document.querySelector("[data-theme-settings-content]")?.scrollTop||0,this.cancelResourceRequests(),this.closingRuntimeSnapshot=this.runtimeSnapshot,this.restoreRuntimePreview(),this.open=!1,document.body.classList.remove("theme-settings-open");const e=window.setTimeout(()=>{if(this.closeTimer!==e)return;this.closeTimer=null,this.closingRuntimeSnapshot=null,this.visible=!1,this.query="",this.mobileSidebarOpen=!1,this.draft=f(this.baseline),this.dirtyPaths=[],this.validationErrors={},this.draftMutationVersion=0;const s=this.restoreFocusElement;this.restoreFocusElement=null,s?.isConnected&&s.focus?.({preventScroll:!0})},Ye);this.closeTimer=e},mobileSidebarFocusableElements(){const n=document.getElementById("theme-settings-sidebar");return!n||!this.mobileSidebarOpen?[]:Array.from(n.querySelectorAll(["button:not([disabled])","input:not([disabled])","select:not([disabled])","textarea:not([disabled])","[href]",'[tabindex]:not([tabindex="-1"])'].join(","))).filter(e=>{const s=window.getComputedStyle(e);return e.getAttribute("aria-hidden")!=="true"&&s.display!=="none"&&s.visibility!=="hidden"&&e.getClientRects().length>0})},handleMobileSidebarFocusTrap(n){if(n.key!=="Tab"||!this.mobileSidebarOpen||!this.isMobileViewport)return;const e=this.mobileSidebarFocusableElements();if(e.length===0){n.preventDefault(),document.getElementById("theme-settings-sidebar")?.focus?.({preventScroll:!0});return}const s=e[0],o=e.at(-1),r=document.activeElement,i=document.getElementById("theme-settings-sidebar");n.shiftKey&&(r===s||!i?.contains(r))?(n.preventDefault(),o.focus({preventScroll:!0})):!n.shiftKey&&(r===o||!i?.contains(r))&&(n.preventDefault(),s.focus({preventScroll:!0}))},hasDirtyChanges(){return this.dirtyPaths.length>0||this.hasValidationErrors()},captureNavigationGuardState(){return{draftMutationVersion:this.draftMutationVersion,dirty:this.hasDirtyChanges(),saving:this.saving===!0||t.store("themeAssets")?.uploading===!0,visible:this.visible===!0}},installNavigationGuard(){this.unregisterNavigationGuard?.(),this.unregisterNavigationGuard=he({id:"theme-settings",capture:()=>this.captureNavigationGuardState(),allow:n=>n.saving?!1:!n.visible||!n.dirty?!0:window.confirm("系统设置有未应用的修改。确定放弃并继续离开吗？"),isUnchanged:n=>{const e=this.captureNavigationGuardState();return Object.keys(n).every(s=>e[s]===n[s])},commit:()=>this.closeForNavigationCommit()})},closeForNavigationCommit(){this.saving||(this.cancelStartupPreview(),this.cancelOpenTasks(),this.visible&&(this.cancelCloseTimer(),this.closingRuntimeSnapshot=null,t.store("themeAssets")?.close(),this.resetCloseArm(),this.paneScroll[this.paneScrollKey()]=document.querySelector("[data-theme-settings-content]")?.scrollTop||0,this.cancelResourceRequests(),this.restoreRuntimePreview(),this.open=!1,this.visible=!1,document.body.classList.remove("theme-settings-open"),this.query="",this.activePane="appearance",this.activeApp=null,this.mobileSidebarOpen=!1,this.draft=f(this.baseline),this.dirtyPaths=[],this.validationErrors={},this.draftMutationVersion=0,this.restoreFocusElement=null))},hasValidationErrors(){return Object.keys(this.validationErrors).length>0},validationError(n){return this.validationErrors[n]||""},value(n,e=void 0){return P(this.draft,n,e)},iconPreview(n){if(!V.some(s=>s.path===n))return"";const e=Z(this.value(n)?.value||"");return e||(n==="douban.profile.icon"?'<span class="icon-[lucide--clapperboard]" aria-hidden="true"></span>':document.getElementById("theme-header-icon-defaults")?.content?.querySelector(`[data-icon-path="${n}"]`)?.innerHTML||"")},setImage(n,e){oe.some(s=>s.path===n)&&(this.update(n,e),n==="desktop.background.image_url"&&(e||this.value("desktop.background.mode")==="image")&&this.update("desktop.background.mode",e?"image":"preset"))},clearImage(n){this.setImage(n,"")},selectWallpaperPreset(n){this.setBackgroundPreset(n)},update(n,e,s=!0){if(this.validationErrors[n]){const c={...this.validationErrors};delete c[n],this.validationErrors=c}this.statusResetTimer&&(window.clearTimeout(this.statusResetTimer),this.statusResetTimer=null);let o;try{o=U(this.draft,n,e)}catch(c){return this.validationErrors={...this.validationErrors,[n]:c.message},this.statusTone="error",this.statusMessage=c.message,!1}const r=P(o,n),i=P(this.baseline,n),h=new Set(this.dirtyPaths);if(Qe(r,i)?h.delete(n):h.add(n),this.draft=o,n.startsWith("desktop.startup.")&&(this.value("desktop.startup.mode")!=="boot"||this.value("desktop.startup.logo_mode")!=="custom")){const c={...this.validationErrors};delete c["desktop.startup.logo_url"],this.validationErrors=c}this.dirtyPaths=Array.from(h),this.draftMutationVersion+=1,this.resetCloseArm(),this.statusTone="muted",this.statusMessage=this.hasDirtyChanges()?"设置已修改，尚未应用。":"已恢复到当前主题配置。",s&&!n.startsWith("desktop.startup.")&&this.applyRuntimePreview(n),window.requestAnimationFrame(()=>this.syncRadioGroupTabStops())},updateCssColor(n,e){return Ne(e)?(this.update(n,e),!0):(this.validationErrors={...this.validationErrors,[n]:"请输入十六进制颜色或 rgb()/rgba() 颜色值。"},this.statusTone="error",this.statusMessage="颜色格式不正确，请修正后再应用。",!1)},previewWeatherCity(n){const e=U(this.draft,"widgets.modules.weather.city_name",n);a.applyWidgetPreview(e,"widgets.modules.weather.city_name")},syncRadioGroupTabStops(){document.querySelectorAll('[data-theme-settings-window] [role="radiogroup"]').forEach(n=>{const e=Array.from(n.querySelectorAll('[role="radio"]')).filter(o=>!o.disabled&&!o.hidden),s=e.find(o=>o.getAttribute("aria-checked")==="true")||e[0];e.forEach(o=>{o.tabIndex=o===s?0:-1})})},setThemeMode(n){this.update("header.theme.default_mode",n)},setAppearancePreset(n){this.update("desktop.appearance.mode","preset"),this.update("desktop.appearance.preset",n)},useCustomAppearance(){this.update("desktop.appearance.mode","custom")},setBackgroundMode(n){if(n==="image"&&!this.value("desktop.background.image_url"))return!1;this.update("desktop.background.mode",n)},setBackgroundPreset(n){this.update("desktop.background.mode","preset"),this.update("desktop.background.preset",n)},restoreDraft(){this.cancelStartupPreview(),this.draft=f(this.baseline),this.dirtyPaths=[],this.draftMutationVersion+=1,this.resetCloseArm(),this.validationErrors={},this.statusTone="success",this.statusMessage="已撤销本次未应用的修改。",this.applyRuntimePreview(),this.restoreDesktopViewportContext(),this.statusResetTimer&&window.clearTimeout(this.statusResetTimer),this.statusResetTimer=window.setTimeout(()=>{!this.hasDirtyChanges()&&!this.reloadRequired&&(this.statusTone="muted",this.statusMessage=""),this.statusResetTimer=null},1800)},applyRuntimePreview(n=""){if(a){if(this.cancelDesktopViewportRestore(),!n||n.startsWith("desktop.")||n.startsWith("visual.")){const e=this.draft.desktop.background.mode==="image"?String(this.draft.desktop.background.image_url||""):"";if(e&&e!==this.readyWallpaperUrl){const s=++this.wallpaperPreviewGeneration;a.applyBodyPreview(this.draft,{remoteImageReady:!1});const o=new Image;o.onload=()=>{!this.visible||s!==this.wallpaperPreviewGeneration||this.draft.desktop.background.mode!=="image"||String(this.draft.desktop.background.image_url||"")!==e||(this.readyWallpaperUrl=e,a.applyBodyPreview(this.draft))},o.onerror=()=>{!this.visible||s!==this.wallpaperPreviewGeneration||this.draft.desktop.background.mode!=="image"||String(this.draft.desktop.background.image_url||"")!==e||(this.statusTone="error",this.statusMessage="后台桌面图片无法加载，当前预览已保留纯色背景。")},o.src=e}else this.wallpaperPreviewGeneration+=1,a.applyBodyPreview(this.draft)}(!n||n.startsWith("dock."))&&a.applyDockPreview(this.draft),(!n||n.startsWith("header.")||n.startsWith("sidebar.notification_center."))&&a.applyMenubarPreview(this.draft),(!n||V.some(e=>e.path===n))&&a.applyHeaderIconPreview(this.draft),(!n||n.startsWith("widgets."))&&a.applyWidgetPreview(this.draft,n),(!n||n==="header.theme.default_mode")&&t.store("theme")?.setMode?.(this.draft.header.theme.default_mode)}},restoreRuntimePreview(){this.wallpaperPreviewGeneration+=1,this.runtimeSnapshot&&(a.restoreBodyRuntime(this.runtimeSnapshot.body),a.restoreDockRuntime(this.runtimeSnapshot.dock),a.restoreHeaderIcons(this.runtimeSnapshot.icons),a.restoreStoredTheme(this.runtimeSnapshot,t),a.applyMenubarPreview(this.baseline),a.applyWidgetPreview(this.baseline),this.restoreDesktopViewportContext(),this.runtimeSnapshot=null)},cancelDesktopViewportRestore(){this.desktopViewportRestoreCancel?.(),this.desktopViewportRestoreCancel=null},restoreDesktopViewportContext(){this.cancelDesktopViewportRestore(),this.desktopViewportRestoreCancel=a?.restoreDesktopViewport(this.runtimeSnapshot?.desktopViewport)},async save(){if(this.saving||!this.hasDirtyChanges()||!this.canOpen||this.hasValidationErrors()||t.store("themeAssets")?.visible)return!1;const n=document.querySelector(".desktop-surface");if(this.dirtyPaths.some(r=>r.startsWith("desktop.icons."))&&n&&t.$data?.(n)?.hasUnsavedDesktopChanges?.())return this.statusTone="warning",this.statusMessage="桌面布局有未保存修改，请先处理布局后再应用桌面图标设置。",!1;this.resetCloseArm();const e=[...this.dirtyPaths],s=f(this.draft),o=this.draftMutationVersion;this.saving=!0,this.statusTone="muted",this.statusMessage="正在读取最新配置并合并修改…";try{const{mutateThemeConfig:r}=await G(),{mergeSettingsChanges:i}=await Ke(),h=(await r(this.endpoint,p=>i(p,s,e,{baseline:this.baseline,resources:Object.fromEntries(Object.entries(this.resources).map(([u,m])=>[u,m.items]))}))).config,c=z(h),d=f(this.draft),g=this.draftMutationVersion!==o?ze(c,d,[...e,...this.dirtyPaths]):{draft:f(c),dirtyPaths:[]},k=g.draft,v=g.dirtyPaths;this.serverConfig=h,this.baseline=c,this.draft=k,this.dirtyPaths=v,this.reloadRequired=!0,this.desktopLayoutReloadRequired||=e.some(p=>p.startsWith("desktop.icons.")),this.statusTone=v.length>0?"warning":"success",this.statusMessage=v.length>0?`本次修改已保存；保存期间又产生 ${v.length} 项新修改，请再次应用。`:"主题设置已保存；刷新页面后所有服务端渲染内容会同步生效。";const y=this.draft;return this.draft=f(c),this.applyRuntimePreview(),a.restoreStoredTheme(this.runtimeSnapshot,t),a.applyBodyPreview(c),this.runtimeSnapshot=a.captureRuntimeSnapshot(),this.draft=y,v.length>0&&v.forEach(p=>this.applyRuntimePreview(p)),window.dispatchEvent(new CustomEvent("theme-settings-saved",{detail:{paths:e,pendingPaths:v,themeName:this.themeName}})),!0}catch(r){return(r?.response?.redirected||[401,403].includes(r?.response?.status))&&(this.accessStatus="denied",this.canOpen=!1),this.statusTone="error",this.statusMessage=r.message||"保存失败，请检查账号权限和网络状态。",!1}finally{this.saving=!1}},reloadPage(){this.hasDirtyChanges()||this.saving||window.location.reload()},toggleMobileSidebar(){if(this.mobileSidebarOpen){this.closeMobileSidebar();return}this.isMobileViewport&&(this.mobileSidebarOpen=!0,window.requestAnimationFrame(()=>{window.requestAnimationFrame(()=>{(document.getElementById("theme-settings-sidebar")?.querySelector("button.is-active")||this.mobileSidebarFocusableElements()[0])?.focus?.({preventScroll:!0})})}))},closeMobileSidebar(n=!0){const e=this.mobileSidebarOpen;this.mobileSidebarOpen=!1,e&&n&&this.isMobileViewport&&window.requestAnimationFrame(()=>{document.querySelector("[data-theme-settings-sidebar-toggle]")?.focus?.({preventScroll:!0})})}}),je(t)}var pt=ce({mountThemeSettingsIsland:()=>tt});function Q(t,a){const n=Object.getOwnPropertyDescriptors(a);for(const[e,s]of Object.entries(n))"value"in s?t[e]=s.value:Object.defineProperty(t,e,s)}function tt(){if(typeof document>"u")return null;const t=window.Alpine;if(t){const e=t.store("themeSettings");if(e&&!e._upgraded){const s=new Map;et({store(i,h){return h!==void 0&&s.set(i,h),s.get(i)||t.store(i)}});const o=s.get("themeSettings"),r=s.get("themeAssets");if(r){const i=t.store("themeAssets");i?Q(i,r):t.store("themeAssets",r)}o&&(Q(e,o),e._upgraded=!0,e.init?.())}}const a=document.querySelector("[data-theme-settings-window]");if(a)return a;let n=document.getElementById("theme-settings-host");return n||(n=document.createElement("div"),n.id="theme-settings-host",n.dataset.lazyIsland="theme-settings",document.body?.appendChild(n)),n.innerHTML=Be,t?.initTree?.(n),n.querySelector("[data-theme-settings-window]")||n}export{ie as a,it as c,f as i,Z as l,tt as mountThemeSettingsIsland,ct as n,P as o,z as r,$ as s,pt as t};

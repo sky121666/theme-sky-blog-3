@@ -1,18 +1,8 @@
-/* 桌面小组件内容样式 — 模块汇总 */
 @import './shared.css';
-@import './latest-posts.css';
-@import './popular-posts.css';
 @import './bento-shared.css';
+@import './latest-posts.css';
 @import './author-card.css';
 @import './weather.css';
-@import './moments.css';
-@import './bangumis.css';
-@import './links-feed.css';
-@import './docsme.css';
-@import './photos.css';
-@import './douban.css';
-@import './steam.css';
-@import './site-stats.css';
 @import './tags.css';
 @import './categories.css';
 @import './appearance.css';

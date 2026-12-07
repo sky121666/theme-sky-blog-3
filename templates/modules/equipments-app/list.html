@@ -7,8 +7,10 @@
             isFirstEquipmentPage=${param.page == null or #lists.isEmpty(param.page) or param.page[0] == '1'},
             rawEquipmentTitle=${!#strings.isEmpty(title) ? title : '装备'},
             baseEquipmentTitle=${!#strings.isEmpty(site.title) ? #strings.replace(rawEquipmentTitle, ' - ' + site.title, '') : rawEquipmentTitle},
-            configuredEquipmentTitle=${theme.config.equipments?.profile?.display_name},
-            configuredEquipmentDescription=${theme.config.equipments?.profile?.subtitle},
+            equipmentsConf=${theme.config.plugins?.equipments != null ? theme.config.plugins.equipments : theme.config.equipments},
+            configuredEquipmentTitle=${equipmentsConf?.profile?.display_name},
+            configuredEquipmentDescription=${equipmentsConf?.profile?.subtitle},
+            defaultCardFinish=${equipmentsConf?.default_card_finish ?: 'holo-iridescent'},
             defaultEquipmentTitle=${!#strings.isEmpty(configuredEquipmentTitle) ? configuredEquipmentTitle : baseEquipmentTitle},
             defaultEquipmentDescription=${!#strings.isEmpty(configuredEquipmentDescription) ? configuredEquipmentDescription : '展示所有已收录的设备、工具与生活物件。'},
             hasEquipments=${equipments != null and equipments.items != null and !#lists.isEmpty(equipments.items)}">
@@ -17,7 +19,6 @@
        x-data="equipmentsExplorer">
     <h1 class="sr-only" th:text="${defaultEquipmentTitle}">我的装备</h1>
     <script type="application/json" data-app-props="equipments">{"version":1,"appId":"equipments","data":{"scene":"gallery"}}</script>
-
     <div class="equipments-app-shell"
          th:attr="data-equipments-site-title=${site.title},data-equipments-chrome-title=${defaultEquipmentTitle},data-equipments-chrome-subtitle=${'共 ' + totalCount + ' 件装备'}">
       <aside class="equipments-sidebar">
@@ -25,7 +26,6 @@
              @pointerdown="$dispatch('theme-window-drag-start', { surface: $el.closest('[data-window-surface]'), sourceEvent: $event })">
           <th:block th:replace="~{modules/shell/window-controls :: trafficLights(maximizable=true)}"></th:block>
         </div>
-
         <div class="equipments-sidebar-head">
           <div class="equipments-sidebar-summary"
                th:if="${#strings.isEmpty(currentGroup)}">
@@ -41,9 +41,8 @@
             </div>
           </th:block>
         </div>
-
         <nav class="equipments-group-nav" aria-label="装备分组">
-          <a class="equipments-group-link pjax-link"
+          <a class="equipments-group-link"
              th:href="@{/equipments}"
              th:attr="aria-current=${#strings.isEmpty(currentGroup) ? 'page' : null}"
              th:classappend="${#strings.isEmpty(currentGroup) ? 'is-active' : ''}">
@@ -53,11 +52,11 @@
             </span>
             <span class="equipments-group-count" th:text="${allCount}">0</span>
           </a>
-
-          <a class="equipments-group-link pjax-link"
+          <a class="equipments-group-link"
              th:each="group : ${groups}"
-             th:with="groupIcon=${#annotations.getOrDefault(group, 'icon', '')}"
+             th:with="groupIcon=${#annotations.getOrDefault(group, 'icon', '')},groupColor=${#annotations.getOrDefault(group, 'color', '')},safeGroupColor=${#strings.toString(groupColor).matches('^#[0-9a-fA-F]{3,8}$') ? groupColor : ''}"
              th:href="@{/equipments(group=${group.metadata.name})}"
+             th:style="${!#strings.isEmpty(safeGroupColor) ? '--group-accent:' + safeGroupColor : null}"
              th:attr="aria-current=${currentGroup == group.metadata.name ? 'page' : null}"
              th:classappend="${currentGroup == group.metadata.name ? 'is-active' : ''}">
             <span class="equipments-group-main">
@@ -74,7 +73,6 @@
           </a>
         </nav>
       </aside>
-
       <main class="equipments-stage">
         <div class="equipments-stage-toolbar" th:if="${hasEquipments}" role="group" aria-label="浏览装备">
           <span class="equipments-stage-position" role="status" aria-live="polite" x-text="itemCount ? (currentIndex + 1) + ' / ' + itemCount : ''"></span>
@@ -82,29 +80,36 @@
           <button type="button" @click="stepEquipment(1)" :disabled="loading || (currentIndex >= itemCount - 1 && !hasMore)" aria-label="下一件装备"><span class="icon-[lucide--chevron-down]" aria-hidden="true"></span></button>
         </div>
         <span class="equipments-stage-count" th:text="${totalCount + ' 件'}">0 件</span>
-
         <section class="equipments-empty"
                  th:if="${equipments == null}">
           <span class="equipments-empty-icon icon-[lucide--package-open]" aria-hidden="true"></span>
           <h2>装备数据暂不可用</h2>
           <p>请确认装备管理插件已安装，并至少创建一个装备分组和装备条目。</p>
         </section>
-
         <section class="equipments-empty"
                  th:if="${equipments != null and !hasEquipments}">
           <span class="equipments-empty-icon icon-[lucide--archive-x]" aria-hidden="true"></span>
           <h2>无记录</h2>
           <p>当前分组下暂未收录任何装备。</p>
         </section>
-
         <div class="equipments-stage-scroller"
              th:if="${hasEquipments}"
              tabindex="0"
              aria-label="装备展示列表">
           <article class="equipment-hero-card"
                    th:each="equipment, iter : ${equipments.items}"
+                   th:with="
+                     rawFinish=${#annotations.getOrDefault(equipment, 'card_finish', defaultCardFinish)},
+                     cardFinish=${#lists.contains({'holo-iridescent','holo','iridescent','pearl','sparkle','chrome','etched'}, rawFinish) ? rawFinish : defaultCardFinish},
+                     rawGlow=${#annotations.getOrDefault(equipment, 'accent_glow', '')},
+                     safeGlow=${#strings.toString(rawGlow).matches('^#[0-9a-fA-F]{3,8}$') ? rawGlow : ''},
+                     cardBackSpecs=${#annotations.getOrDefault(equipment, 'card_back_specs', '')},
+                     featuredSpec=${#annotations.getOrDefault(equipment, 'featured_spec', '')},
+                     focalPoint=${#annotations.getOrDefault(equipment, 'focal_point', 'center')}"
                    data-equipment-card
-                   th:attr="data-equipment-name=${equipment.metadata.name},data-equipment-group=${equipment.spec.groupName},data-equipment-priority=${equipment.spec.priority},data-equipment-url=${equipment.spec.url}">
+                   data-showcase="holo-card"
+                   th:style="${!#strings.isEmpty(safeGlow) ? '--holo-accent-glow:' + safeGlow : null}"
+                   th:attr="data-equipment-name=${equipment.metadata.name},data-equipment-group=${equipment.spec.groupName},data-equipment-priority=${equipment.spec.priority},data-equipment-url=${equipment.spec.url},data-card-finish=${cardFinish},data-accent-glow=${safeGlow},data-card-back-specs=${cardBackSpecs},data-featured-spec=${featuredSpec},data-focal-point=${focalPoint}">
             <div class="equipment-hero-backdrop">
               <img th:if="${!#strings.isEmpty(equipment.spec.cover)}"
                    th:src="${thumbnail.gen(equipment.spec.cover, 'l')}"
@@ -119,7 +124,6 @@
                    fetchpriority="low"
                    referrerpolicy="no-referrer">
             </div>
-
             <div class="equipment-hero-visual">
               <img th:if="${!#strings.isEmpty(equipment.spec.cover)}"
                    th:src="${thumbnail.gen(equipment.spec.cover, 'l')}"
@@ -138,7 +142,6 @@
                 <span class="icon-[lucide--image-off]" aria-hidden="true"></span>
               </span>
             </div>
-
             <div class="equipment-hero-info">
               <div class="equipment-hero-copy">
                 <span class="equipment-spec-pill"
@@ -158,7 +161,6 @@
               </div>
             </div>
           </article>
-
           <div class="equipments-infinite-loader"
                data-equipments-loadmore
                role="status"

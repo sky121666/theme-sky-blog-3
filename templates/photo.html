@@ -53,14 +53,12 @@
                th:style="|--photos-detail-hero: url('${photoImage}');|">
         <h1 class="sr-only" th:text="${photoTitle}">图片详情</h1>
         <script type="application/json" data-app-props="photos">{"version":1,"appId":"photos","data":{"view":"detail","scene":"detail"}}</script>
-
         <th:block th:replace="~{modules/photos-app/sidebar :: sidebar(
             groups=${detailGroups},
             activeGroup=${detailActiveGroup},
             view=${detailSidebarView},
             photoUrl=${photoUrl}
           )}"></th:block>
-
         <main class="photos-main photos-detail-main">
           <section class="photos-detail-stage"
                    tabindex="-1"
@@ -86,10 +84,8 @@
               </div>
               <figcaption th:if="${!#strings.isEmpty(photoDescription)}" th:text="${photoDescription}">图片描述</figcaption>
             </figure>
-
             <div class="photos-detail-adjacent" th:if="${prev != null or next != null}">
-              <a class="photos-detail-adjacent-btn pjax-link"
-                 data-pjax-app="photos"
+              <a class="photos-detail-adjacent-btn"
                  th:classappend="${prev == null ? 'is-disabled' : ''}"
                  th:href="${prev != null ? photoUrl.detail(prev) : '#'}"
                  th:attr="aria-disabled=${prev == null ? 'true' : null}, tabindex=${prev == null ? '-1' : null}"
@@ -97,8 +93,7 @@
                  aria-label="上一张">
                 <span class="icon-[lucide--chevron-left]" aria-hidden="true"></span>
               </a>
-              <a class="photos-detail-adjacent-btn pjax-link"
-                 data-pjax-app="photos"
+              <a class="photos-detail-adjacent-btn"
                  th:classappend="${next == null ? 'is-disabled' : ''}"
                  th:href="${next != null ? photoUrl.detail(next) : '#'}"
                  th:attr="aria-disabled=${next == null ? 'true' : null}, tabindex=${next == null ? '-1' : null}"
@@ -108,13 +103,11 @@
               </a>
             </div>
           </section>
-
           <nav class="photos-detail-filmstrip"
                th:if="${detailFilmstripPhotos != null and !#lists.isEmpty(detailFilmstripPhotos)}"
                th:attr="aria-label=${position != null and total != null ? ('照片切换列表，当前 ' + position + ' / ' + total) : '照片切换列表'}">
             <div class="photos-detail-neighbor-list">
-              <a class="photos-detail-neighbor pjax-link"
-                 data-pjax-app="photos"
+              <a class="photos-detail-neighbor"
                  th:each="neighbor, iter : ${detailFilmstripPhotos}"
                  th:with="nearby=${currentThumbIndex >= 0 and iter.index >= currentThumbIndex - 1 and iter.index <= currentThumbIndex + 1},
                           thumb=${thumbnail.gen(!#strings.isEmpty(neighbor.spec.cover) ? neighbor.spec.cover : neighbor.spec.url, 's')}"
@@ -130,7 +123,6 @@
               </a>
             </div>
           </nav>
-
           <section class="photos-detail-popover"
                    id="photos-detail-info-panel"
                    tabindex="-1"
@@ -178,7 +170,6 @@
             </div>
           </section>
         </main>
-
         <aside class="photos-detail-comment-drawer"
                id="photos-detail-comments-panel"
                aria-label="图片评论"

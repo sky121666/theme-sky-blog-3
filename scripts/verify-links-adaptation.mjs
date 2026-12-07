@@ -1,40 +1,11 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import {
-  CURRENT_USER_API,
-  LINK_CORE_API,
-  LINK_APPLICATION_API,
-  LINK_DETAIL_API,
-  LINK_FEED_API,
-  LINK_FEED_CONSOLE_API,
-  LINK_FEED_DISCOVERY_API,
-  LINK_FEED_UNREAD_SUMMARY_API,
-  USER_PERMISSIONS_API,
-  buildCsrfHeaders,
-  buildLinkApplicationPayload,
-  buildLinkFeedApiUrl,
-  buildPluginLinkPayload,
-  formatBackendMetadataFailure,
-  formatCreateFailure,
-  formatFeedFailure,
-  formatMetadataFailure,
-  normalizeLinkFeedPage,
-  normalizeLinkCapabilities,
-  normalizeUrl,
-  parseSiteMetadata,
-  prepareLinksLocalNavigation,
-  registerLinksExplorer,
-  registerLinkSubmitForm,
-  resolveMetadataUrl,
-  sanitizePlainText
-} from '../src/apps/links/runtime.js';
-
+import { CURRENT_USER_API, LINK_CORE_API, LINK_APPLICATION_API, LINK_DETAIL_API, LINK_FEED_API, LINK_FEED_CONSOLE_API, LINK_FEED_DISCOVERY_API, LINK_FEED_UNREAD_SUMMARY_API, USER_PERMISSIONS_API, buildCsrfHeaders, buildLinkApplicationPayload, buildLinkFeedApiUrl, buildPluginLinkPayload, formatBackendMetadataFailure, formatCreateFailure, formatFeedFailure, formatMetadataFailure, normalizeLinkFeedPage, normalizeLinkCapabilities, normalizeUrl, parseSiteMetadata, prepareLinksLocalNavigation, registerLinksExplorer, registerLinkSubmitForm, resolveMetadataUrl, sanitizePlainText } from '../src/apps/links/runtime.js';
 const linksPage = readFileSync(new URL('../templates/links.html', import.meta.url), 'utf8');
 const linksTemplate = readFileSync(new URL('../templates/modules/links-app/list.html', import.meta.url), 'utf8');
 const linksWindow = readFileSync(new URL('../templates/modules/links-app/window.html', import.meta.url), 'utf8');
 const linksRuntime = readFileSync(new URL('../src/apps/links/runtime.js', import.meta.url), 'utf8');
 const linksStyles = readFileSync(new URL('../src/apps/links/styles/index.css', import.meta.url), 'utf8');
-
 assert.match(linksPage, /linkFeedFinder\.groupBy\(1\)/);
 assert.match(linksPage, /feedPublicSources=\$\{feedGroups != null and !#lists\.isEmpty\(feedGroups\)\}/);
 assert.match(linksPage, /initialFeedPage=\$\{feedPublicSources and currentView == 'friends'/);
@@ -143,91 +114,57 @@ assert.match(linksRuntime, new RegExp(LINK_FEED_DISCOVERY_API.replaceAll('/', '\
 assert.match(linksRuntime, new RegExp(LINK_CORE_API.replaceAll('/', '\\/')));
 assert.match(linksRuntime, new RegExp(CURRENT_USER_API.replaceAll('/', '\\/')));
 assert.match(linksRuntime, new RegExp(USER_PERMISSIONS_API.replaceAll('/', '\\/')));
-
 assert.equal(normalizeUrl('https://example.test/path'), 'https://example.test/path');
 assert.equal(normalizeUrl('http://example.test/path'), 'http://example.test/path');
 assert.deepEqual(buildLinkApplicationPayload({
   url: 'https://example.test/',
-  displayName: ' 示例 ',
-  description: ' 说明 ',
-  logo: '',
-  email: 'a@example.test',
+  displayName: ' 示例 ', description: ' 说明 ', logo: '', email: 'a@example.test',
   rssUrl: 'https://example.test/rss.xml',
   groupName: 'friends'
 }, 'challenge-1', 'aB123'), {
   url: 'https://example.test/',
-  displayName: '示例',
-  logo: '',
-  description: '说明',
-  email: 'a@example.test',
+  displayName: '示例', logo: '', description: '说明', email: 'a@example.test',
   feedUrls: ['https://example.test/rss.xml'],
-  challengeId: 'challenge-1',
-  captchaCode: 'aB123'
+  challengeId: 'challenge-1', captchaCode: 'aB123'
 });
 assert.equal(resolveMetadataUrl('/favicon.svg', 'https://example.test/path'), 'https://example.test/favicon.svg');
 assert.equal(resolveMetadataUrl('data:image/svg+xml,test', 'https://example.test/'), '');
 assert.equal(sanitizePlainText('测试<br><strong>友链</strong>&nbsp;&amp; 安全'), '测试 友链 & 安全');
-assert.deepEqual(buildCsrfHeaders('theme=dark; XSRF-TOKEN=halo%3Acsrf%2Btoken; locale=zh-CN'), {
-  'X-XSRF-TOKEN': 'halo:csrf+token'
-});
+assert.deepEqual(buildCsrfHeaders('theme=dark; XSRF-TOKEN=halo%3Acsrf%2Btoken; locale=zh-CN'), { 'X-XSRF-TOKEN': 'halo:csrf+token' });
 assert.deepEqual(buildCsrfHeaders('theme=dark'), {});
-for (const unsafeUrl of [
-  'javascript:alert(1)',
-  'data:text/html,<script>alert(1)</script>',
+for (const unsafeUrl of ['javascript:alert(1)', 'data:text/html,<script>alert(1)</script>',
   'file:///etc/passwd',
   'ftp://example.test/file'
 ]) {
   assert.equal(normalizeUrl(unsafeUrl), '', `${unsafeUrl} must be rejected`);
 }
-
 const groupFeedUrl = buildLinkFeedApiUrl({
-  groupName: 'friends',
-  linkName: 'must-be-dropped',
-  beforePublishedAt: '2026-07-22T00:00:00Z',
-  beforeId: 'cursor-1',
-  limit: 200
+  groupName: 'friends', linkName: 'must-be-dropped', beforePublishedAt: '2026-07-22T00:00:00Z', beforeId: 'cursor-1', limit: 200
 }, 'https://halo.test');
 assert.equal(groupFeedUrl.pathname, LINK_FEED_API);
 assert.equal(groupFeedUrl.searchParams.get('groupName'), 'friends');
 assert.equal(groupFeedUrl.searchParams.has('linkName'), false, 'groupName and linkName must never be sent together');
 assert.equal(groupFeedUrl.searchParams.get('beforeId'), 'cursor-1');
 assert.equal(groupFeedUrl.searchParams.get('limit'), '100');
-
 const favoriteFeedUrl = buildLinkFeedApiUrl({
-  scope: 'favorite',
-  protectedMode: true,
-  limit: 20
+  scope: 'favorite', protectedMode: true, limit: 20
 }, 'https://halo.test');
 assert.equal(favoriteFeedUrl.pathname, LINK_FEED_CONSOLE_API);
 assert.equal(favoriteFeedUrl.searchParams.get('favorite'), 'true');
 assert.equal(favoriteFeedUrl.searchParams.has('readLater'), false);
-
 const laterFeedUrl = buildLinkFeedApiUrl({ scope: 'later', protectedMode: true }, 'https://halo.test');
 assert.equal(laterFeedUrl.searchParams.get('readLater'), 'true');
 const unreadFeedUrl = buildLinkFeedApiUrl({ scope: 'unread', protectedMode: true }, 'https://halo.test');
 assert.equal(unreadFeedUrl.searchParams.get('read'), 'false');
-
 const feedPage = normalizeLinkFeedPage({
-  items: [
-    {
-      id: 'feed-1',
-      linkName: 'link-a',
-      url: 'https://source.test/post',
-      title: '<strong>安全标题</strong>',
-      summary: '<script>alert(1)</script> 正文',
-      author: '来源 A',
-      authorUrl: 'https://source.test',
-      authorLogo: 'https://source.test/logo.png',
-      publishedAt: '2026-07-22T00:00:00Z',
-      read: false,
-      favorite: true,
-      readLater: true
-    },
-    { id: 'bad', url: 'javascript:alert(1)', title: 'bad' }
-  ],
-  hasNext: true,
-  nextBeforePublishedAt: '2026-07-21T00:00:00Z',
-  nextBeforeId: 'feed-2'
+  items: [{
+    id: 'feed-1', linkName: 'link-a',
+    url: 'https://source.test/post',
+    title: '<strong>安全标题</strong>', summary: '<script>alert(1)</script> 正文', author: '来源 A',
+    authorUrl: 'https://source.test',
+    authorLogo: 'https://source.test/logo.png',
+    publishedAt: '2026-07-22T00:00:00Z', read: false, favorite: true, readLater: true
+  }, { id: 'bad', url: 'javascript:alert(1)', title: 'bad' }], hasNext: true, nextBeforePublishedAt: '2026-07-21T00:00:00Z', nextBeforeId: 'feed-2'
 });
 assert.equal(feedPage.items.length, 1);
 assert.equal(feedPage.items[0].title, '安全标题');
@@ -236,24 +173,14 @@ assert.equal(feedPage.items[0].read, false);
 assert.equal(feedPage.items[0].favorite, true);
 assert.equal(feedPage.items[0].readLater, true);
 assert.equal(feedPage.hasNext, true);
-
-assert.deepEqual(normalizeLinkCapabilities({
-  uiPermissions: ['plugin:links:view']
-}, { metadata: { name: 'reader' } }), {
+assert.deepEqual(normalizeLinkCapabilities({ uiPermissions: ['plugin:links:view'] }, { metadata: { name: 'reader' } }), {
   authenticated: true,
-  username: 'reader',
-  canReadFeed: true,
-  canManage: false
+  username: 'reader', canReadFeed: true, canManage: false
 });
-assert.deepEqual(normalizeLinkCapabilities({
-  permissions: [{ metadata: { name: 'role-template-link-manage' } }]
-}, { metadata: { name: 'manager' } }), {
+assert.deepEqual(normalizeLinkCapabilities({ permissions: [{ metadata: { name: 'role-template-link-manage' } }] }, { metadata: { name: 'manager' } }), {
   authenticated: true,
-  username: 'manager',
-  canReadFeed: true,
-  canManage: true
+  username: 'manager', canReadFeed: true, canManage: true
 });
-
 assert.match(formatFeedFailure(404), /尚未.*公开 RSS|公开 RSS.*未开启/);
 assert.match(formatFeedFailure(429), /频繁/);
 assert.match(formatMetadataFailure({ code: 'mixed-content' }), /HTTPS.*HTTP/);
@@ -261,36 +188,27 @@ assert.match(formatMetadataFailure({ code: 'not-html' }), /没有返回可识别
 assert.match(formatBackendMetadataFailure({ status: 403 }), /没有链接管理权限/);
 assert.match(formatCreateFailure({ status: 409 }), /已经存在/);
 assert.match(formatCreateFailure({ status: 500 }), /暂时异常/);
-
 const linkPayload = buildPluginLinkPayload({
   url: 'https://example.test/',
-  displayName: '示例站点',
-  description: '示例描述',
+  displayName: '示例站点', description: '示例描述',
   logo: 'https://example.test/logo.png',
   groupName: 'friends',
   rssUrl: 'https://example.test/rss.xml'
 });
 assert.deepEqual(linkPayload, {
-  apiVersion: 'core.halo.run/v1alpha1',
-  kind: 'Link',
-  metadata: { name: '', generateName: 'link-', annotations: {} },
-  spec: {
+  apiVersion: 'core.halo.run/v1alpha1', kind: 'Link', metadata: { name: '', generateName: 'link-', annotations: {} }, spec: {
     url: 'https://example.test/',
-    displayName: '示例站点',
-    description: '示例描述',
+    displayName: '示例站点', description: '示例描述',
     logo: 'https://example.test/logo.png',
     groupName: 'friends',
     rss: { enabled: true, feedUrls: ['https://example.test/rss.xml'] }
   }
 });
-
 class TestDOMParser {
   parseFromString(html) {
     const source = String(html || '');
     const tags = Array.from(source.matchAll(/<(meta|link)\b[^>]*>/gi), (match) => match[0]);
-    const parseAttributes = (tag) => Object.fromEntries(
-      Array.from(tag.matchAll(/([\w:-]+)\s*=\s*(["'])(.*?)\2/g), (match) => [match[1].toLowerCase(), match[3]])
-    );
+    const parseAttributes = (tag) => Object.fromEntries(Array.from(tag.matchAll(/([\w:-]+)\s*=\s*(["'])(.*?)\2/g), (match) => [match[1].toLowerCase(), match[3]]));
     return {
       querySelector(selector) {
         if (selector === 'title') {
@@ -298,71 +216,44 @@ class TestDOMParser {
           return match ? { textContent: match[1], getAttribute() { return ''; } } : null;
         }
         const tagName = selector.startsWith('meta') ? 'meta' : 'link';
-        const conditions = Array.from(
-          selector.matchAll(/\[([\w:-]+)(~?=)"([^"]+)"\]/g),
-          (match) => ({ name: match[1].toLowerCase(), operator: match[2], value: match[3] })
-        );
+        const conditions = Array.from(selector.matchAll(/\[([\w:-]+)(~?=)"([^"]+)"\]/g), (match) => ({ name: match[1].toLowerCase(), operator: match[2], value: match[3] }));
         for (const tag of tags) {
-          if (!tag.toLowerCase().startsWith(`<${tagName}`)) continue;
+          if (!tag.toLowerCase().startsWith(`<${tagName}`))
+            continue;
           const attributes = parseAttributes(tag);
           if (!conditions.every((condition) => condition.operator === '~='
             ? String(attributes[condition.name] || '').split(/\s+/).includes(condition.value)
-            : attributes[condition.name] === condition.value)) continue;
-          return {
-            textContent: '',
-            getAttribute(name) {
-              return attributes[String(name).toLowerCase()] || '';
-            }
-          };
+            : attributes[condition.name] === condition.value))
+            continue;
+          return { textContent: '', getAttribute(name) { return attributes[String(name).toLowerCase()] || ''; } };
         }
         return null;
       }
     };
   }
 }
-
 function fakeResponse(status, payload = {}, options = {}) {
   const body = typeof payload === 'string' ? payload : JSON.stringify(payload);
   const contentType = options.contentType || (typeof payload === 'string' ? 'text/html; charset=utf-8' : 'application/json');
   return {
-    ok: status >= 200 && status < 300,
-    status,
-    type: 'basic',
-    redirected: options.redirected === true,
-    url: options.url || '',
-    headers: {
+    ok: status >= 200 && status < 300, status, type: 'basic', redirected: options.redirected === true,
+    url: options.url || '', headers: {
       get(name) {
-        if (String(name).toLowerCase() === 'content-type') return contentType;
-        if (String(name).toLowerCase() === 'content-length') return String(Buffer.byteLength(body));
-        return null;
+        if (String(name).toLowerCase() === 'content-type')
+          return contentType; if (String(name).toLowerCase() === 'content-length')
+          return String(Buffer.byteLength(body)); return null;
       }
     },
-    clone() {
-      return this;
-    },
-    async json() {
-      return typeof payload === 'string' ? JSON.parse(payload) : payload;
-    },
-    async text() {
-      return body;
-    }
+    clone() { return this; }, async json() { return typeof payload === 'string' ? JSON.parse(payload) : payload; }, async text() { return body; }
   };
 }
-
 let explorerFactory = null;
-registerLinksExplorer({
-  data(name, componentFactory) {
-    assert.equal(name, 'linksExplorer');
-    explorerFactory = componentFactory;
-  }
-});
+registerLinksExplorer({ data(name, componentFactory) { assert.equal(name, 'linksExplorer'); explorerFactory = componentFactory; } });
 assert.equal(typeof explorerFactory, 'function');
 {
   // Regressions: a valid official permalink must reveal the comment container;
   // missing hash/history lifecycle handling must not pass by testing only parsing.
-  const originals = new Map(['window', 'document'].map((name) => [
-    name, Object.getOwnPropertyDescriptor(globalThis, name)
-  ]));
+  const originals = new Map(['window', 'document'].map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)]));
   const commentHash = '#halo-comment=246ac2f9-a3ff-4339-b17f-b51705b3f9a3';
   const instances = [];
   let checks = 0;
@@ -381,10 +272,7 @@ assert.equal(typeof explorerFactory, 'function');
       };
     }
     const root = {
-      ownerDocument: doc, isConnected: true, dataset: {}, pendingTarget,
-      querySelector: () => null, querySelectorAll: () => [],
-      contains: () => false,
-      closest(selector) {
+      ownerDocument: doc, isConnected: true, dataset: {}, pendingTarget, querySelector: () => null, querySelectorAll: () => [], contains: () => false, closest(selector) {
         return selector === '[data-pjax-target-url]' && this.pendingTarget
           ? { dataset: { pjaxTargetUrl: this.pendingTarget } } : null;
       }
@@ -395,7 +283,7 @@ assert.equal(typeof explorerFactory, 'function');
     Object.assign(explorer, {
       $root: root, $nextTick: (callback) => callback(),
       // Account requests are independent of URL-driven view selection.
-      ensureLinkCapabilities() {}
+      ensureLinkCapabilities() { }
     });
     explorer.init();
     instances.push({ explorer, win, doc });
@@ -411,17 +299,8 @@ assert.equal(typeof explorerFactory, 'function');
       [`/links${commentHash}`, 'board'],
       [`/links${commentHash}&reply=reply-1`, 'board'],
       [`/links?view=friends${commentHash}`, 'board'],
-      ['/links#halo-comment=', 'links'],
-      ['/links#halo-comment=a&halo-comment=b', 'links'],
-      ['/links#halo-comment=a&reply=', 'links'],
-      ['/links#halo-comment=%ZZ', 'links'],
-      ['/links#halo-comment=%20', 'links'],
-      ['/links#reply=reply-1', 'links'],
-      ['/links#comments', 'links'],
-      ['/links?view=friends#comments', 'friends'],
-      ['/links?view=apply', 'apply'],
-      ['/links?view=board', 'board'],
-      ['/links', 'links']
+      ['/links#halo-comment=', 'links'], ['/links#halo-comment=a&halo-comment=b', 'links'], ['/links#halo-comment=a&reply=', 'links'], ['/links#halo-comment=%ZZ', 'links'], ['/links#halo-comment=%20', 'links'],
+      ['/links#reply=reply-1', 'links'], ['/links#comments', 'links'], ['/links?view=friends#comments', 'friends'], ['/links?view=apply', 'apply'], ['/links?view=board', 'board'], ['/links', 'links']
     ]) {
       const { explorer, win, historyWrites } = environment(path);
       expectView(explorer, view, `cold ${path}`);
@@ -429,11 +308,10 @@ assert.equal(typeof explorerFactory, 'function');
       assert.deepEqual(historyWrites, [], 'opening a permalink must not create or rewrite history');
       explorer.destroy();
     }
-
     const { explorer, win, doc } = environment('/links');
     const visit = (path, type = 'hashchange') => {
       win.location = new URL(path, 'https://halo.test');
-      (type === 'theme:navigation-settled' ? doc : win).dispatchEvent(new Event(type));
+      (type === 'sky:visit:ready' ? doc : win).dispatchEvent(new Event(type));
     };
     visit(`/links${commentHash}`);
     expectView(explorer, 'board', 'native hash opens the board');
@@ -449,11 +327,12 @@ assert.equal(typeof explorerFactory, 'function');
     expectView(explorer, 'board', 'history back restores the board');
     visit('/links?view=friends', 'popstate');
     expectView(explorer, 'friends', 'history forward restores friends');
-    visit(`/links?view=friends${commentHash}`, 'theme:navigation-settled');
-    expectView(explorer, 'board', 'PJAX History API commit opens the board');
+    visit(`/links?view=friends${commentHash}`, 'sky:visit:ready');
+    expectView(explorer, 'board', 'Swup History API commit opens the board');
     let permalinkResetEvents = 0;
     win.addEventListener('hashchange', () => {
-      if (!win.location.hash) permalinkResetEvents++;
+      if (!win.location.hash)
+        permalinkResetEvents++;
     });
     explorer.showApply();
     expectView(explorer, 'apply', 'application remains navigable from a permalink');
@@ -467,57 +346,41 @@ assert.equal(typeof explorerFactory, 'function');
     explorer.destroy();
     visit(`/links?view=friends${commentHash}`);
     expectView(explorer, 'friends', 'destroy removes the permalink lifecycle');
-
-    const pending = environment('/about#halo-comment=outgoing', `/links${commentHash}&reply=reply-1`);
-    expectView(pending.explorer, 'board', 'same-app hydration reads the pending destination');
-    pending.win.dispatchEvent(new Event('hashchange'));
-    expectView(pending.explorer, 'board', 'outgoing hash cannot override the pending destination');
+    const pending = environment('/links');
     let widgetLocationEvents = 0;
     pending.win.addEventListener('hashchange', () => widgetLocationEvents++);
-    pending.root.pendingTarget = '';
     pending.win.location = new URL(`/links${commentHash}&reply=reply-1`, 'https://halo.test');
-    pending.doc.dispatchEvent(new Event('theme:navigation-settled'));
-    expectView(pending.explorer, 'board', 'committed same-app permalink remains open');
-    assert.equal(widgetLocationEvents, 1, 'PJAX completion notifies the mounted official widget');
+    pending.doc.dispatchEvent(new Event('sky:visit:ready'));
+    expectView(pending.explorer, 'board', 'committed same-app permalink opens board');
+    assert.equal(widgetLocationEvents, 1, 'Swup ready notifies the mounted official widget');
     pending.explorer.destroy();
     console.log(`Links official permalink behavior checks passed (${checks} view assertions)`);
-  } finally {
+  }
+  finally {
     for (const { explorer, win, doc } of instances) {
       Object.defineProperty(globalThis, 'window', { configurable: true, value: win });
       Object.defineProperty(globalThis, 'document', { configurable: true, value: doc });
       explorer.destroy();
     }
     for (const [name, descriptor] of originals) {
-      if (descriptor) Object.defineProperty(globalThis, name, descriptor);
-      else delete globalThis[name];
+      if (descriptor)
+        Object.defineProperty(globalThis, name, descriptor);
+      else
+        delete globalThis[name];
     }
   }
 }
 {
   const originalWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
   const calls = [];
-  const component = {
-    destroyed: false,
-    selectedGroup: 'stale-group',
-    showPrimaryView(view, options) { calls.push({ view, options }); }
-  };
-  const shell = {
-    isConnected: true,
-    matches(selector) { return selector === '.links-app-shell'; }
-  };
-  const root = {
-    querySelector(selector) { return selector === '.links-app-shell' ? shell : null; }
-  };
+  const component = { destroyed: false, selectedGroup: 'stale-group', showPrimaryView(view, options) { calls.push({ view, options }); } };
+  const shell = { isConnected: true, matches(selector) { return selector === '.links-app-shell'; } };
+  const root = { querySelector(selector) { return selector === '.links-app-shell' ? shell : null; } };
   const location = new URL('https://halo.test/links');
-  const testWindow = {
-    location,
-    Alpine: { $data(node) { assert.equal(node, shell); return component; } }
-  };
+  const testWindow = { location, Alpine: { $data(node) { assert.equal(node, shell); return component; } } };
   try {
     Object.defineProperty(globalThis, 'window', { configurable: true, value: testWindow });
-    const prepare = (sourceUrl, url, historyMode) => prepareLinksLocalNavigation(root, {
-      sourceUrl, url, historyMode
-    });
+    const prepare = (sourceUrl, url, historyMode) => prepareLinksLocalNavigation(root, { sourceUrl, url, historyMode });
     for (const [sourceUrl, url] of [
       ['https://halo.test/links?view=friends&group=x', 'https://halo.test/links'],
       ['https://halo.test/links#section', 'https://halo.test/links?view=friends'],
@@ -529,7 +392,6 @@ assert.equal(typeof explorerFactory, 'function');
       assert.equal(prepare(sourceUrl, url), null, `deep or foreign URL must use PJAX: ${sourceUrl} -> ${url}`);
     }
     assert.deepEqual(calls, [], 'rejected preparation must not switch views');
-
     const toFriends = prepare('https://halo.test/links', 'https://halo.test/links?view=friends');
     assert.equal(typeof toFriends, 'function');
     assert.deepEqual(calls, [], 'preparing an accepted navigation must not switch views');
@@ -538,38 +400,32 @@ assert.equal(typeof explorerFactory, 'function');
     assert.equal(toFriends(), true);
     assert.equal(component.selectedGroup, '');
     assert.deepEqual(calls.shift(), {
-      view: 'friends',
-      options: {
+      view: 'friends', options: {
         historyMode: 'push',
         targetUrl: 'https://halo.test/links?view=friends',
         scrollToTop: true
       }
     });
-
     component.selectedGroup = 'another-group';
     const toLinks = prepare('https://halo.test/links?view=friends', 'https://halo.test/links');
     assert.equal(toLinks(), true);
     assert.equal(component.selectedGroup, '');
     assert.deepEqual(calls.shift(), {
-      view: 'links',
-      options: {
+      view: 'links', options: {
         historyMode: 'push',
         targetUrl: 'https://halo.test/links',
         scrollToTop: true
       }
     });
-
     const fromHistory = prepare('https://halo.test/links', 'https://halo.test/links?view=friends', 'none');
     assert.equal(fromHistory(), true);
     assert.deepEqual(calls.shift(), {
-      view: 'friends',
-      options: {
+      view: 'friends', options: {
         historyMode: 'none',
         targetUrl: 'https://halo.test/links?view=friends',
         scrollToTop: false
       }
     });
-
     shell.isConnected = false;
     assert.equal(prepare('https://halo.test/links', 'https://halo.test/links?view=friends'), null);
     assert.equal(toFriends(), false, 'a plan prepared before disconnect must not commit after disconnect');
@@ -578,9 +434,12 @@ assert.equal(typeof explorerFactory, 'function');
     assert.equal(prepare('https://halo.test/links', 'https://halo.test/links?view=friends'), null);
     assert.equal(toLinks(), false, 'a plan prepared before destroy must not commit after destroy');
     assert.deepEqual(calls, [], 'rejected commits must not switch views');
-  } finally {
-    if (originalWindow) Object.defineProperty(globalThis, 'window', originalWindow);
-    else delete globalThis.window;
+  }
+  finally {
+    if (originalWindow)
+      Object.defineProperty(globalThis, 'window', originalWindow);
+    else
+      delete globalThis.window;
   }
 }
 {
@@ -591,16 +450,12 @@ assert.equal(typeof explorerFactory, 'function');
     state: {
       url: 'https://halo.test/links?keep=1', title: '旧标题', uid: 'existing', keep: true,
       __browserNavIndex: 3, scrollPos: [4, 5], __browserWindowScroll: [6, 7]
-    },
-    pushState(...args) { historyCalls.push({ mode: 'push', args }); this.state = args[0]; },
+    }, pushState(...args) { historyCalls.push({ mode: 'push', args }); this.state = args[0]; },
     replaceState(...args) { historyCalls.push({ mode: 'replace', args }); this.state = args[0]; }
   };
   const testWindow = {
     location: new URL('https://halo.test/links?keep=1'),
-    history,
-    sessionStorage: { setItem(...args) { storageCalls.push(args); } },
-    pjax: { lastUid: 'existing', maxUid: 'existing' },
-    __browserSyncUiHistoryState(options) { historyCalls.push({ mode: 'helper', options }); }
+    history, sessionStorage: { setItem(...args) { storageCalls.push(args); } }, pjax: { lastUid: 'existing', maxUid: 'existing' }, __browserSyncUiHistoryState(options) { historyCalls.push({ mode: 'helper', options }); }
   };
   try {
     Object.defineProperty(globalThis, 'window', { configurable: true, value: testWindow });
@@ -611,15 +466,11 @@ assert.equal(typeof explorerFactory, 'function');
     explorer.selectedGroup = 'tools';
     explorer.syncUrl('push');
     assert.deepEqual(historyCalls, [{
-      mode: 'helper',
-      options: {
+      mode: 'helper', options: {
         url: 'https://halo.test/links?keep=1&group=tools',
-        title: '工具 - 示例站点',
-        mode: 'push',
-        chrome: { windowTitle: '工具', windowSubtitle: '' }
+        title: '工具 - 示例站点', mode: 'push', chrome: { windowTitle: '工具', windowSubtitle: '' }
       }
     }]);
-
     const previousState = history.state;
     testWindow.__browserSyncUiHistoryState = (options) => {
       historyCalls.push({ mode: 'helper-rejected', options });
@@ -630,76 +481,49 @@ assert.equal(typeof explorerFactory, 'function');
     assert.equal(historyCalls[1].mode, 'helper-rejected');
     assert.equal(historyCalls[2].mode, 'push');
     assert.notEqual(pushedState, previousState);
-    assert.equal(pushedState.url, 'https://halo.test/links?keep=1&group=tools');
+    assert.equal(pushedState.url, '/links?keep=1&group=tools');
     assert.equal(pushedState.title, '工具 - 示例站点');
+    assert.equal(pushedState.source, 'swup');
     assert.equal(pushedState.keep, true);
-    assert.deepEqual(pushedState.scrollPos, [4, 5]);
-    assert.deepEqual(pushedState.__browserWindowScroll, [6, 7]);
-    assert.equal(pushedState.__browserNavIndex, 4);
-    assert.match(pushedState.uid, /^pjax\d+_[a-z0-9]+$/);
-    assert.notEqual(pushedState.uid, previousState.uid);
-    assert.deepEqual(storageCalls, [['sky_browser_nav_depth', '4']]);
-    assert.equal(testWindow.pjax.lastUid, pushedState.uid);
-    assert.equal(testWindow.pjax.maxUid, pushedState.uid);
-
+    assert.match(pushedState.__skyScrollKey, /^sky-[a-z0-9]+-[a-z0-9]+$/);
     delete testWindow.__browserSyncUiHistoryState;
     testWindow.location = new URL('https://halo.test/links?keep=1&group=stale');
     explorer.selectedGroup = '';
     explorer.syncUrl('replace');
     const fallback = historyCalls[3];
     assert.equal(fallback.mode, 'replace');
-    assert.deepEqual(fallback.args, [
-      {
-        ...pushedState,
-        url: 'https://halo.test/links?keep=1',
-        title: '全部友链 - 示例站点',
-        __browserNavChrome: { windowTitle: '全部友链', windowSubtitle: '' }
-      },
-      '全部友链 - 示例站点',
-      '/links?keep=1'
-    ]);
+    assert.equal(fallback.args[0].url, '/links?keep=1');
+    assert.equal(fallback.args[0].title, '全部友链 - 示例站点');
+    assert.equal(fallback.args[0].source, 'swup');
+    assert.deepEqual(fallback.args[0].__browserNavChrome, { windowTitle: '全部友链', windowSubtitle: '' });
+    assert.equal(fallback.args[2], 'https://halo.test/links?keep=1');
     assert.notEqual(fallback.args[0], pushedState, 'fallback must not mutate the existing history entry');
-    assert.equal(fallback.args[0].uid, pushedState.uid);
-    assert.equal(fallback.args[0].__browserNavIndex, pushedState.__browserNavIndex);
-    assert.equal(storageCalls.length, 1, 'replace must not advance browser history depth');
-  } finally {
-    if (originalWindow) Object.defineProperty(globalThis, 'window', originalWindow);
-    else delete globalThis.window;
+  }
+  finally {
+    if (originalWindow)
+      Object.defineProperty(globalThis, 'window', originalWindow);
+    else
+      delete globalThis.window;
   }
 }
-
 let factory = null;
-registerLinkSubmitForm({
-  data(name, componentFactory) {
-    assert.equal(name, 'linkSubmitForm');
-    factory = componentFactory;
-  }
-});
+registerLinkSubmitForm({ data(name, componentFactory) { assert.equal(name, 'linkSubmitForm'); factory = componentFactory; } });
 assert.equal(typeof factory, 'function');
-
 function createModel() {
   const model = factory();
   const watchers = new Map();
   model.$watch = (name, callback) => watchers.set(name, callback);
-  model.$root = {
-    dataset: { linkApplicationEnabled: 'false' },
-    querySelectorAll: () => [],
-    closest: () => null
-  };
+  model.$root = { dataset: { linkApplicationEnabled: 'false' }, querySelectorAll: () => [], closest: () => null };
   model.init();
   model.notifyFormChange = () => watchers.get('form')();
   model.form = {
-    ...model.form,
-    type: 'add',
-    displayName: '示例站点',
+    ...model.form, type: 'add', displayName: '示例站点',
     url: 'https://example.test/',
-    description: '用于契约验证',
-    groupName: 'friends'
+    description: '用于契约验证', groupName: 'friends'
   };
   model.submitGroups = [{ groupName: 'friends', displayName: '朋友们' }];
   return model;
 }
-
 const originalFetch = globalThis.fetch;
 const originalNavigatorDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
 const originalWindowDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'window');
@@ -709,26 +533,18 @@ const originalDOMParserDescriptor = Object.getOwnPropertyDescriptor(globalThis, 
 try {
   Object.defineProperty(globalThis, 'DOMParser', { configurable: true, value: TestDOMParser });
   Object.defineProperty(globalThis, 'window', {
-    configurable: true,
-    value: {
+    configurable: true, value: {
       location: { origin: 'https://halo.test', protocol: 'https:' },
-      addEventListener() {},
-      removeEventListener() {},
-      dispatchEvent() {},
-      setTimeout(callback) { callback(); }
+      addEventListener() { }, removeEventListener() { }, dispatchEvent() { }, setTimeout(callback) { callback(); }
     }
   });
   Object.defineProperty(globalThis, 'document', {
-    configurable: true,
-    value: {
-      cookie: 'theme=dark; XSRF-TOKEN=contract%3Acsrf-token',
-      getElementById() { return { close() {} }; },
-      createElement() { throw new Error('clipboard fallback should not be used in this contract test'); }
+    configurable: true, value: {
+      cookie: 'theme=dark; XSRF-TOKEN=contract%3Acsrf-token', getElementById() { return { close() { } }; }, createElement() { throw new Error('clipboard fallback should not be used in this contract test'); }
     }
   });
   Object.defineProperty(globalThis, 'CustomEvent', {
-    configurable: true,
-    value: class CustomEvent {
+    configurable: true, value: class CustomEvent {
       constructor(type) { this.type = type; }
     }
   });
@@ -737,7 +553,6 @@ try {
     configurable: true,
     value: { clipboard: { async writeText(value) { copiedDrafts.push(value); } } }
   });
-
   const parsedMetadata = parseSiteMetadata(`
     <html><head>
       <title>备用标题</title>
@@ -749,23 +564,15 @@ try {
     </head></html>
   `, 'https://metadata.test/blog/');
   assert.deepEqual(parsedMetadata, {
-    title: '识别站点',
-    description: '安全 简介',
+    title: '识别站点', description: '安全 简介',
     logo: 'https://metadata.test/favicon.svg',
     rssUrl: 'https://metadata.test/rss.xml',
     platform: 'Halo'
   });
-
   const retainedFeedCard = { dataset: { feedId: 'feed-1' } };
-  const retainedFeedList = {
-    cards: [retainedFeedCard],
-    replaceChildren() { this.cards = []; },
-    querySelectorAll() { return this.cards; }
-  };
+  const retainedFeedList = { cards: [retainedFeedCard], replaceChildren() { this.cards = []; }, querySelectorAll() { return this.cards; } };
   const refreshingFeed = explorerFactory();
-  refreshingFeed.$root = {
-    querySelector(selector) { return selector === '[data-feed-list]' ? retainedFeedList : null; }
-  };
+  refreshingFeed.$root = { querySelector(selector) { return selector === '[data-feed-list]' ? retainedFeedList : null; } };
   const retainedFeedItem = { id: 'feed-1', title: '已加载动态' };
   refreshingFeed.feedItems = [retainedFeedItem];
   refreshingFeed.feedItemCount = 1;
@@ -782,19 +589,13 @@ try {
   assert.equal(refreshingFeed.feedHasNext, true, 'same-filter refresh failure must keep the next-page cursor');
   assert.equal(refreshingFeed.feedNextId, 'next-id');
   assert.equal(refreshingFeed.feedStatus, 'error', 'failed refresh must still expose a retry action');
-
   let failedPageRequests = 0;
-  globalThis.fetch = async () => {
-    failedPageRequests += 1;
-    return fakeResponse(503, { detail: '暂时不可用' });
-  };
+  globalThis.fetch = async () => { failedPageRequests += 1; return fakeResponse(503, { detail: '暂时不可用' }); };
   await refreshingFeed.loadNextFeed({ automatic: true });
   assert.equal(failedPageRequests, 0, 'intersection must stop retrying a failed feed cursor');
   await refreshingFeed.loadNextFeed();
   assert.equal(failedPageRequests, 1, 'the visible continue button must still retry the failed cursor');
-  assert.match(linksTemplate, /x-intersect\.margin\.240px="loadNextFeed\(\{ automatic: true \}\)"/,
-    'the intersection observer must use the guarded automatic path');
-
+  assert.match(linksTemplate, /x-intersect\.margin\.240px="loadNextFeed\(\{ automatic: true \}\)"/, 'the intersection observer must use the guarded automatic path');
   refreshingFeed.feedLinkName = 'different-source';
   let releaseSource;
   const delayedSource = new Promise(resolve => { releaseSource = resolve; });
@@ -807,7 +608,6 @@ try {
   releaseSource(fakeResponse(503, { detail: '切换来源失败' }));
   assert.equal(await replacement, false);
   assert.equal(refreshingFeed.feedStatus, 'error');
-
   const guestRequests = [];
   globalThis.fetch = async (url, options = {}) => {
     guestRequests.push({ url: String(url), options });
@@ -817,13 +617,11 @@ try {
   assert.equal(await guestModel.ensureCapability(), false);
   assert.equal(guestModel.capabilityStatus, 'guest');
   assert.equal(guestRequests.length, 1, 'guest must not probe protected PluginLinks APIs');
-
   globalThis.fetch = async () => fakeResponse(500, '<html>upstream error</html>');
   const failedCapabilityModel = createModel();
   assert.equal(await failedCapabilityModel.ensureCapability(), false);
   assert.equal(failedCapabilityModel.capabilityStatus, 'error', 'non-auth server failures must not be downgraded to guest');
   assert.match(failedCapabilityModel.result.message, /HTTP 500/);
-
   const managerRequests = [];
   globalThis.fetch = async (url, options = {}) => {
     const requestUrl = String(url);
@@ -856,21 +654,19 @@ try {
   assert.equal(protectedRequests.length, 2, 'detail and RSS discovery should use official PluginLinks protected APIs');
   assert(managerRequests.some((request) => request.url.includes(`${USER_PERMISSIONS_API}/sky/permissions`)));
   assert(protectedRequests.every((request) => request.options.credentials === 'same-origin'));
-
   const fallbackModel = createModel();
   fallbackModel.canManage = true;
   fallbackModel.capabilityStatus = 'manager';
   fallbackModel.form.url = 'https://fallback.test/';
   globalThis.fetch = async (url, options = {}) => {
     const requestUrl = String(url);
-    if (requestUrl.includes(LINK_DETAIL_API)) return fakeResponse(403, { title: 'Forbidden' });
-    if (requestUrl.includes(LINK_FEED_DISCOVERY_API)) return fakeResponse(403, { title: 'Forbidden' });
+    if (requestUrl.includes(LINK_DETAIL_API))
+      return fakeResponse(403, { title: 'Forbidden' });
+    if (requestUrl.includes(LINK_FEED_DISCOVERY_API))
+      return fakeResponse(403, { title: 'Forbidden' });
     if (requestUrl === 'https://fallback.test/') {
       assert.equal(options.credentials, 'omit');
-      return fakeResponse(200, '<title>浏览器识别站点</title><meta name="description" content="浏览器描述">', {
-        url: requestUrl,
-        contentType: 'text/html; charset=utf-8'
-      });
+      return fakeResponse(200, '<title>浏览器识别站点</title><meta name="description" content="浏览器描述">', { url: requestUrl, contentType: 'text/html; charset=utf-8' });
     }
     throw new Error(`unexpected request: ${requestUrl}`);
   };
@@ -879,7 +675,6 @@ try {
   assert.equal(fallbackModel.capabilityStatus, 'denied');
   assert.equal(fallbackModel.result.warning, true);
   assert.match(fallbackModel.result.message, /没有链接管理权限.*浏览器识别/);
-
   const createRequests = [];
   globalThis.fetch = async (url, options = {}) => {
     createRequests.push({ url: String(url), options });
@@ -898,7 +693,6 @@ try {
   assert.equal(JSON.parse(createRequests[0].options.body).metadata.generateName, 'link-');
   await createLinkModel.createLink();
   assert.equal(createRequests.length, 1, 'successful direct create must be terminal');
-
   globalThis.fetch = async () => fakeResponse(403, { title: 'Forbidden' });
   const deniedCreateModel = createModel();
   deniedCreateModel.canManage = true;
@@ -907,7 +701,6 @@ try {
   assert.equal(deniedCreateModel.canManage, false);
   assert.equal(deniedCreateModel.isMessageMode(), true);
   assert.match(deniedCreateModel.result.message, /没有创建链接的权限.*留言申请/);
-
   const messageModel = createModel();
   messageModel.capabilityStatus = 'guest';
   messageModel.canManage = false;
@@ -922,7 +715,6 @@ try {
   assert.match(copiedDrafts.at(-1), /^申请交换友链：/);
   assert.match(copiedDrafts.at(-1), /- 联系邮箱：hello@example\.test/);
   assert.match(copiedDrafts.at(-1), /- RSS 链接：https:\/\/example\.test\/rss\.xml/);
-
   const applicationRequests = [];
   globalThis.fetch = async (url, options = {}) => {
     applicationRequests.push({ url: String(url), options });
@@ -951,7 +743,6 @@ try {
   assert(applicationRequests.every(({ options }) => options.credentials === 'omit'));
   assert.equal(JSON.parse(applicationRequests[1].options.body).challengeId, 'challenge-1');
   assert.equal(applicationRequests[1].options.headers['X-XSRF-TOKEN'], undefined);
-
   // L1: the first request may finish after the user has started a different draft.
   const racingRequests = [];
   let resolveFirstApplication;
@@ -962,7 +753,8 @@ try {
     }
     assert.equal(String(url), LINK_APPLICATION_API);
     racingRequests.push(JSON.parse(options.body));
-    if (racingRequests.length === 1) return new Promise((resolve) => { resolveFirstApplication = resolve; });
+    if (racingRequests.length === 1)
+      return new Promise((resolve) => { resolveFirstApplication = resolve; });
     return fakeResponse(201, { status: 'PENDING' });
   };
   const racingModel = createModel();
@@ -985,7 +777,6 @@ try {
   await racingModel.submitApplication();
   assert.equal(racingRequests[1].url, 'https://second.test/');
   assert.equal(racingModel.submitted, true, 'the second draft can be submitted independently');
-
   // L2: plain field edits, manual fill and autofill must each start a usable next application.
   racingModel.form.displayName = '第三个草稿';
   await racingModel.notifyFormChange();
@@ -994,14 +785,14 @@ try {
   assert.equal(racingModel.canSubmitApplication(), false, 'new drafts still require the new CAPTCHA code');
   racingModel.captchaCode = 'Ef789';
   assert.equal(racingModel.canSubmitApplication(), true);
-
   for (const fillMethod of ['fillFromUrl', 'autofillFromUrl']) {
     const requests = [];
     globalThis.fetch = async (url) => {
       requests.push(String(url));
-      if (String(url).endsWith('/captcha')) return fakeResponse(200, {
-        challengeId: 'next-draft-captcha', image: 'data:image/png;base64,aGVsbG8='
-      });
+      if (String(url).endsWith('/captcha'))
+        return fakeResponse(200, {
+          challengeId: 'next-draft-captcha', image: 'data:image/png;base64,aGVsbG8='
+        });
       assert.equal(String(url), 'https://example.test/');
       return fakeResponse(200, '<title>下一份申请</title>');
     };
@@ -1014,13 +805,13 @@ try {
     assert.equal(nextDraft.challengeId, 'next-draft-captcha', `${fillMethod} should obtain the next challenge`);
     assert.equal(requests.filter((url) => url.endsWith('/captcha')).length, 1);
   }
-
   for (const deniedStatus of [401, 403]) {
     for (const captchaStatus of [200, 503]) {
       const requests = [];
       globalThis.fetch = async (url) => {
         requests.push(String(url));
-        if (String(url) === LINK_CORE_API) return fakeResponse(deniedStatus, { title: 'Forbidden' });
+        if (String(url) === LINK_CORE_API)
+          return fakeResponse(deniedStatus, { title: 'Forbidden' });
         assert.equal(String(url), `${LINK_APPLICATION_API}/captcha`);
         return fakeResponse(captchaStatus, captchaStatus === 200
           ? { challengeId: 'downgrade-captcha', image: 'data:image/png;base64,aGVsbG8=' }
@@ -1040,12 +831,12 @@ try {
         assert.equal(downgraded.challengeId, 'downgrade-captcha');
         downgraded.captchaCode = 'Ab123';
         assert.equal(downgraded.canSubmitApplication(), true);
-      } else {
+      }
+      else {
         assert.match(downgraded.result.message, /已切换为留言申请/);
       }
     }
   }
-
   for (const submitMethod of ['submitApplication', 'createLink']) {
     let resolveSubmission;
     let submissionSignal;
@@ -1067,7 +858,6 @@ try {
     assert.equal(disposed.submitted, false, 'a disposed form must ignore a late write response');
     assert.equal(disposed.result.show, false);
   }
-
   globalThis.fetch = async (url) => {
     assert.equal(String(url), `${LINK_APPLICATION_API}/captcha`);
     return fakeResponse(503, { detail: 'captcha unavailable' });
@@ -1079,18 +869,15 @@ try {
   assert.equal(captchaFailureModel.applicationUnavailable, true);
   assert.equal(captchaFailureModel.isMessageMode(), true, 'CAPTCHA failure should preserve the message fallback');
   assert.match(captchaFailureModel.result.message, /已切换为留言申请/);
-} finally {
+}
+finally {
   globalThis.fetch = originalFetch;
-  for (const [key, descriptor] of [
-    ['navigator', originalNavigatorDescriptor],
-    ['window', originalWindowDescriptor],
-    ['document', originalDocumentDescriptor],
-    ['CustomEvent', originalCustomEventDescriptor],
-    ['DOMParser', originalDOMParserDescriptor]
-  ]) {
-    if (descriptor) Object.defineProperty(globalThis, key, descriptor);
-    else delete globalThis[key];
+  for (const [key, descriptor] of [['navigator', originalNavigatorDescriptor], ['window', originalWindowDescriptor],
+  ['document', originalDocumentDescriptor], ['CustomEvent', originalCustomEventDescriptor], ['DOMParser', originalDOMParserDescriptor]]) {
+    if (descriptor)
+      Object.defineProperty(globalThis, key, descriptor);
+    else
+      delete globalThis[key];
   }
 }
-
 console.log('PluginLinks 2.3.0 links/feed/visitor-application adaptation contract passed');

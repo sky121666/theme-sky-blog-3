@@ -1,151 +1,83 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-
-const previousGlobals = {
-  window: globalThis.window,
-  document: globalThis.document,
-  navigator: globalThis.navigator,
-  localStorage: globalThis.localStorage
-};
-
+const previousGlobals = { window: globalThis.window, document: globalThis.document, navigator: globalThis.navigator, localStorage: globalThis.localStorage };
 const windowListeners = new Map();
 const documentListeners = new Map();
 const mediaListeners = new Set();
 let activeObservers = 0;
-
 function addTrackedListener(type, handler) {
-  if (!windowListeners.has(type)) windowListeners.set(type, new Set());
-  windowListeners.get(type).add(handler);
+  if (!windowListeners.has(type))
+    windowListeners.set(type, new Set()); windowListeners.get(type).add(handler);
 }
-
-function removeTrackedListener(type, handler) {
-  windowListeners.get(type)?.delete(handler);
-}
-
+function removeTrackedListener(type, handler) { windowListeners.get(type)?.delete(handler); }
 class FakeResizeObserver {
   active = false;
   constructor(callback) { this.deliver = callback; }
-
   observe() {
-    if (this.active) return;
-    this.active = true;
-    activeObservers += 1;
+    if (this.active)
+      return; this.active = true; activeObservers += 1;
   }
-
   disconnect() {
-    if (!this.active) return;
-    this.active = false;
-    activeObservers -= 1;
+    if (!this.active)
+      return; this.active = false; activeObservers -= 1;
   }
 }
-
 const storage = new Map();
 const frames = new Map();
 let nextFrame = 0;
 const fakeWindow = {
-  innerWidth: 1440,
-  innerHeight: 960,
-  location: {
+  innerWidth: 1440, innerHeight: 960, location: {
     pathname: '/categories',
     href: 'https://example.com/categories',
     origin: 'https://example.com',
     host: 'example.com'
-  },
-  ResizeObserver: FakeResizeObserver,
-  requestAnimationFrame(callback) { const id = ++nextFrame; frames.set(id, callback); return id; },
-  cancelAnimationFrame(id) { frames.delete(id); },
-  addEventListener: addTrackedListener,
-  removeEventListener: removeTrackedListener,
-  dispatchEvent(event) {
-    for (const handler of windowListeners.get(event.type) || []) handler(event);
-    return true;
-  },
-  setTimeout,
-  clearTimeout,
-  getComputedStyle() {
-    return { minWidth: '400px', minHeight: '400px' };
-  },
-  matchMedia() {
+  }, ResizeObserver: FakeResizeObserver, requestAnimationFrame(callback) { const id = ++nextFrame; frames.set(id, callback); return id; }, cancelAnimationFrame(id) { frames.delete(id); },
+  addEventListener: addTrackedListener, removeEventListener: removeTrackedListener, dispatchEvent(event) {
+    for (const handler of windowListeners.get(event.type) || [])
+      handler(event); return true;
+  }, setTimeout, clearTimeout,
+  getComputedStyle() { return { minWidth: '400px', minHeight: '400px' }; }, matchMedia() {
     return {
-      matches: true,
-      addEventListener(type, handler) {
-        if (type === 'change') mediaListeners.add(handler);
-      },
-      removeEventListener(type, handler) {
-        if (type === 'change') mediaListeners.delete(handler);
+      matches: true, addEventListener(type, handler) {
+        if (type === 'change')
+          mediaListeners.add(handler);
+      }, removeEventListener(type, handler) {
+        if (type === 'change')
+          mediaListeners.delete(handler);
       }
     };
   }
 };
-
 const fakeDocument = {
-  title: '分类',
-  querySelector() { return null; },
-  body: { style: {} },
-  head: { querySelector() { return null; } },
+  title: '分类', querySelector() { return null; }, body: { style: {} }, head: { querySelector() { return null; } },
   addEventListener(type, handler) {
-    if (!documentListeners.has(type)) documentListeners.set(type, new Set());
-    documentListeners.get(type).add(handler);
-  },
-  removeEventListener(type, handler) {
-    documentListeners.get(type)?.delete(handler);
-  },
+    if (!documentListeners.has(type))
+      documentListeners.set(type, new Set()); documentListeners.get(type).add(handler);
+  }, removeEventListener(type, handler) { documentListeners.get(type)?.delete(handler); },
   dispatchEvent(event) {
-    for (const handler of documentListeners.get(event.type) || []) handler(event);
-    return true;
-  },
-  createElement() {
-    return { style: {}, setAttribute() {}, select() {}, remove() {} };
-  },
-  execCommand() { return false; }
+    for (const handler of documentListeners.get(event.type) || [])
+      handler(event); return true;
+  }, createElement() { return { style: {}, setAttribute() { }, select() { }, remove() { } }; }, execCommand() { return false; }
 };
-
 try {
   globalThis.window = fakeWindow;
   globalThis.document = fakeDocument;
-  globalThis.localStorage = {
-    getItem(key) { return storage.get(key) ?? null; },
-    setItem(key, value) { storage.set(key, String(value)); }
-  };
-
+  globalThis.localStorage = { getItem(key) { return storage.get(key) ?? null; }, setItem(key, value) { storage.set(key, String(value)); } };
   const { registerWindowComponents } = await import('../src/shell/desktop-shell/runtime/desktop/window.js');
   const require = createRequire(import.meta.url);
   assert.equal(Boolean(require.cache[require.resolve('qrcode')]), false, '二维码库应在微信分享打开时才加载');
   const factories = new Map();
-  registerWindowComponents({
-    data(name, factory) {
-      factories.set(name, factory);
-    }
-  });
-
+  registerWindowComponents({ data(name, factory) { factories.set(name, factory); } });
   const draggable = factories.get('draggableWindow')();
   draggable.$el = {
-    isConnected: true,
-    dataset: {
-      windowMetricsKey: 'contract-test',
-      windowResizable: 'true',
-      windowMaximizable: 'true',
-      windowWidth: '',
-      windowHeight: ''
-    },
-    style: {},
-    offsetWidth: 1200,
-    offsetHeight: 800
+    isConnected: true, dataset: { windowMetricsKey: 'contract-test', windowResizable: 'true', windowMaximizable: 'true', windowWidth: '', windowHeight: '' }, style: {},
+    offsetWidth: 1200, offsetHeight: 800
   };
-  draggable.$store = {
-    windowManager: {
-      minimized: false,
-      open() {},
-      showDesktop() {},
-      hide() {}
-    }
-  };
-
+  draggable.$store = { windowManager: { minimized: false, open() { }, showDesktop() { }, hide() { } } };
   draggable.init();
   assert.equal(windowListeners.get('resize')?.size, 1, '首次 init 应注册一个 resize listener');
   assert.equal(mediaListeners.size, 1, '首次 init 应注册一个 viewport media listener');
   assert.equal(activeObservers, 1, '首次 init 应注册一个 ResizeObserver');
-
   draggable.init();
   assert.equal(windowListeners.get('resize')?.size, 1, '重复 init 不得累积 resize listener');
   assert.equal(mediaListeners.size, 1, '重复 init 不得累积 media listener');
@@ -156,10 +88,11 @@ try {
   draggable._resizeObserver.deliver();
   assert.equal(draggable.width, previousWidth, 'defer reactive layout writes outside observer delivery');
   assert.equal(frames.size, 1, 'coalesce notifications before the next paint');
-  const [id, frame] = [...frames][0]; frames.delete(id); frame();
+  const [id, frame] = [...frames][0];
+  frames.delete(id);
+  frame();
   assert.equal(draggable.width, previousWidth - 90);
   draggable._resizeObserver.deliver();
-
   fakeDocument.body.style.userSelect = 'none';
   fakeDocument.body.style.cursor = 'nwse-resize';
   draggable.destroy();
@@ -172,10 +105,9 @@ try {
   assert.equal(fakeDocument.body.style.cursor, '', 'destroy 必须恢复 cursor');
   assert.equal(draggable._resizeSyncTimer, 0);
   assert.equal(draggable._viewportResizeTimer, 0);
-
   const titlebar = factories.get('windowTitlebar')();
   const originalShareUrl = fakeWindow.location.href;
-  fakeWindow.location.href = `https://example.com/${'a'.repeat(10_000)}`;
+  fakeWindow.location.href = `https://example.com/${'a'.repeat(10000)}`;
   await titlebar.openWeChatShare();
   assert.equal(titlebar.wechatQrError, '二维码生成失败');
   assert.equal(titlebar.wechatQrLoading, false, '失败后必须释放加载状态以允许重试');
@@ -187,52 +119,38 @@ try {
   assert.match(titlebar.wechatQrDataUrl, /^data:image\/png;base64,/);
   assert.equal(titlebar.wechatQrError, '');
   assert.equal(titlebar.wechatQrLoading, false);
-  titlebar.shareFeedbackTimer = setTimeout(() => {}, 10_000);
+  titlebar.shareFeedbackTimer = setTimeout(() => { }, 10000);
   titlebar.destroy();
   assert.equal(titlebar.shareFeedbackTimer, null, 'windowTitlebar destroy 必须清理反馈 timer');
-
   const closeTimers = new Map();
   let nextCloseTimer = 0;
   fakeWindow.setTimeout = (callback, delay) => {
     assert.equal(delay, 180, 'close-to-home navigation keeps its short transition delay');
     const id = ++nextCloseTimer;
-    closeTimers.set(id, () => {
-      closeTimers.delete(id);
-      callback();
-    });
+    closeTimers.set(id, () => { closeTimers.delete(id); callback(); });
     return id;
   };
   fakeWindow.clearTimeout = (id) => closeTimers.delete(id);
   const navigations = [];
   let allowNavigation = true;
-  fakeWindow.pjax = {
-    loadUrl(url) {
-      if (allowNavigation) {
-        fakeDocument.dispatchEvent({ type: 'theme:navigation-accepted', detail: { url, intentId: navigations.length + 1 } });
-      }
-      navigations.push(url);
-      return Promise.resolve(allowNavigation ? undefined : false);
+  fakeWindow.__SKY_NAVIGATE__ = (url) => {
+    if (allowNavigation) {
+      fakeDocument.dispatchEvent({ type: 'sky:visit:start', detail: { toUrl: new URL(url, 'https://example.com').href, trigger: 'programmatic' } });
     }
+    navigations.push(url);
+    return Promise.resolve(allowNavigation);
   };
   const closingWindow = factories.get('draggableWindow')();
-  const closeManager = {
-    show: true,
-    pendingOpenRequested: false,
-    hide() { this.show = false; }
-  };
+  const closeManager = { show: true, pendingOpenRequested: false, hide() { this.show = false; } };
   closingWindow.$store = { windowManager: closeManager };
-
   closingWindow.closeWindow();
   const staleHomeCallback = [...closeTimers.values()][0];
   assert.equal(fakeWindow.preventAutoOpen, true);
-  fakeWindow.dispatchEvent({ type: 'theme:before-pjax-navigation', detail: { url: '/photos' } });
-  assert.equal(closeTimers.size, 1, 'a vetoable pre-navigation event must not cancel the pending home navigation');
-  fakeWindow.pjax.loadUrl('/photos');
-  assert.equal(closeTimers.size, 0, 'a new PJAX intent cancels the pending home navigation');
+  fakeWindow.__SKY_NAVIGATE__('/photos');
+  assert.equal(closeTimers.size, 0, 'a new Swup visit cancels the pending home navigation');
   assert.equal(fakeWindow.preventAutoOpen, false, 'new navigation can open its window');
   staleHomeCallback();
   assert.deepEqual(navigations, ['/photos'], 'a queued old close callback cannot overwrite new navigation');
-
   fakeWindow.location.pathname = '/photos';
   closeManager.show = true;
   closingWindow.closeWindow();
@@ -240,41 +158,46 @@ try {
   homeCallback();
   assert.deepEqual(navigations, ['/photos', '/'], 'ordinary close still navigates home');
   assert.equal(closeTimers.size, 0);
-  assert.equal(documentListeners.get('theme:navigation-accepted')?.size || 0, 0);
+  assert.equal(documentListeners.get('sky:visit:start')?.size || 0, 0);
   fakeDocument.dispatchEvent({
-    type: 'theme:navigation-settled',
-    detail: { intentId: 2, outcome: 'failed' }
+    type: 'sky:visit:abort',
+    detail: { toUrl: 'https://example.com/', abortedToNative: false }
   });
-  assert.equal(fakeWindow.preventAutoOpen, false, 'a failed accepted home navigation must restore auto-open');
-  assert.equal(documentListeners.get('theme:navigation-settled')?.size || 0, 0);
-
+  assert.equal(fakeWindow.preventAutoOpen, false, 'an aborted home navigation must restore auto-open');
+  assert.equal(documentListeners.get('sky:visit:abort')?.size || 0, 0);
   allowNavigation = false;
   fakeWindow.location.pathname = '/photos';
   closeManager.show = true;
   closingWindow.closeWindow();
   [...closeTimers.values()][0]();
-  await Promise.resolve();
+  await new Promise((resolve) => setImmediate(resolve));
   assert.equal(fakeWindow.preventAutoOpen, false, 'a vetoed delayed home navigation must not leave auto-open suppressed');
-  assert.equal(documentListeners.get('theme:navigation-accepted')?.size || 0, 0);
+  assert.equal(documentListeners.get('sky:visit:start')?.size || 0, 0);
   allowNavigation = true;
-
   const { registerDesktopSurface } = await import('../src/shell/desktop-shell/runtime/desktop/surface/index.js');
   const { editModeMethods } = await import('../src/shell/desktop-shell/runtime/desktop/surface/edit-mode.js');
   const { registerThemeSettings } = await import('../src/shell/desktop-shell/runtime/desktop/theme-settings.js');
-  const {
-    prepareNavigation, commitNavigation, abandonNavigation,
-    prepareNativeHandoff, revokeNativeHandoff
-  } = await import('../src/shell/desktop-shell/runtime/desktop/pjax/navigation-admission.js');
+  const { createLeaveGuardRegistry } = await import('../src/core/navigation/leave-guard.ts');
+  const { bindNavigationEngine, markNativeBeforeUnloadCovered } = await import('../src/core/navigation/client.js');
+  const leaveRegistry = createLeaveGuardRegistry();
+  bindNavigationEngine({
+    isReady: () => true,
+    registerLeaveGuard: (guard) => leaveRegistry.register(guard), updateLocalHistory: () => { }, navigate: (url) => fakeWindow.__SKY_NAVIGATE__(url), submitFormVisit: async () => false
+  });
   let desktopFactory;
   registerDesktopSurface({ data(_name, factory) { desktopFactory = factory; } });
   let settingsStore;
   const settingsStores = new Map();
-  registerThemeSettings({ store(name, store) {
-    if (arguments.length > 1) settingsStores.set(name, store);
-    if (name === 'themeSettings' && store) settingsStore = store;
-    return settingsStores.get(name);
-  } });
-  fakeDocument.body.classList = { remove() {} };
+  registerThemeSettings({
+    store(name, store) {
+      if (arguments.length > 1)
+        settingsStores.set(name, store);
+      if (name === 'themeSettings' && store)
+        settingsStore = store;
+      return settingsStores.get(name);
+    }
+  });
+  fakeDocument.body.classList = { remove() { } };
   const surface = desktopFactory();
   Object.assign(surface, editModeMethods);
   surface.serverLayoutMutationVersion = 2;
@@ -286,14 +209,14 @@ try {
   surface.defaultIcons = [];
   surface.iconTombstones = [];
   surface.defaultIconTombstones = [];
-  surface.invalidateWidgetCache = () => {};
-  surface.syncGridMetrics = () => {};
-  surface.syncWidgetRuntimes = () => {};
-  surface.dispatchNotificationWidgetsChange = () => {};
-  surface.closeDesktopContextMenu = () => {};
-  surface.endCenterSheetDrag = () => {};
-  surface.endDrag = () => {};
-  surface.syncDesktopBodyState = () => {};
+  surface.invalidateWidgetCache = () => { };
+  surface.syncGridMetrics = () => { };
+  surface.syncWidgetRuntimes = () => { };
+  surface.dispatchNotificationWidgetsChange = () => { };
+  surface.closeDesktopContextMenu = () => { };
+  surface.endCenterSheetDrag = () => { };
+  surface.endDrag = () => { };
+  surface.syncDesktopBodyState = () => { };
   settingsStore.visible = true;
   settingsStore.open = true;
   settingsStore.dirtyPaths = ['desktop.appearance.mode'];
@@ -302,45 +225,43 @@ try {
   assert.equal(typeof settingsStore.installNavigationGuard, 'function', 'settings must register its real navigation guard');
   surface.installNavigationGuard();
   settingsStore.installNavigationGuard();
-
   let answers = [true, false];
   fakeWindow.confirm = () => answers.shift();
-  const vetoed = prepareNavigation({ url: '/photos' });
-  assert.equal(vetoed.kind, 'cancelled', 'a later settings veto must reject the whole navigation');
+  const vetoed = await leaveRegistry.evaluate({
+    fromUrl: new URL('https://example.com/'),
+    toUrl: new URL('https://example.com/photos'),
+    trigger: 'click'
+  });
+  assert.equal(vetoed, false, 'a later settings veto must reject the whole navigation');
   assert.equal(surface.widgets[0].key, 'draft', 'an earlier desktop approval must not discard its draft');
   assert.equal(surface.isEditing, true, 'an earlier desktop approval must not exit edit mode');
   assert.deepEqual(settingsStore.dirtyPaths, ['desktop.appearance.mode']);
-
   answers = [true, true];
-  const approved = prepareNavigation({ url: '/photos' });
-  assert.equal(approved.kind, 'accepted');
-  assert.equal(surface.widgets[0].key, 'draft', 'accepted navigation keeps draft until response commit');
-  assert.equal(settingsStore.visible, true, 'accepted navigation keeps settings open until response commit');
-  assert.equal(commitNavigation(approved.permit, () => true), 'committed');
-  assert.equal(surface.widgets[0].key, 'saved', 'commit restores the saved desktop layout');
-  assert.equal(surface.isEditing, false, 'commit synchronously exits desktop edit mode');
-  assert.equal(settingsStore.visible, false, 'commit synchronously closes dirty settings');
+  const approved = await leaveRegistry.evaluate({
+    fromUrl: new URL('https://example.com/'),
+    toUrl: new URL('https://example.com/photos'),
+    trigger: 'click'
+  });
+  assert.equal(approved, true);
+  assert.equal(surface.widgets[0].key, 'saved', 'approved guard commit restores the saved desktop layout');
+  assert.equal(surface.isEditing, false, 'approved guard commit exits desktop edit mode');
+  assert.equal(settingsStore.visible, false, 'approved guard commit closes dirty settings');
   assert.deepEqual(settingsStore.dirtyPaths, []);
-
   surface.serverLayoutMutationVersion = 3;
   surface.isEditing = true;
-  answers = [true];
-  const native = prepareNavigation({ url: '/missing' });
-  assert.equal(native.kind, 'accepted');
-  assert.equal(prepareNativeHandoff(native.permit, () => true), 'allowed');
   const coveredUnload = { defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } };
+  markNativeBeforeUnloadCovered(coveredUnload, 'desktop-layout');
   surface.handleDesktopBeforeUnload(coveredUnload);
-  assert.equal(coveredUnload.defaultPrevented, false, 'approved native handoff must not ask the desktop guard twice');
-  revokeNativeHandoff();
+  assert.equal(coveredUnload.defaultPrevented, false, 'covered native handoff must not ask the desktop guard twice');
   const ordinaryUnload = { defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } };
   surface.handleDesktopBeforeUnload(ordinaryUnload);
   assert.equal(ordinaryUnload.defaultPrevented, true, 'ordinary unload still protects unsaved desktop changes');
-  abandonNavigation(native.permit);
   surface.destroy();
   settingsStore.destroy();
-
+  bindNavigationEngine(null);
   console.log('window lifecycle contract passed');
-} finally {
+}
+finally {
   globalThis.window = previousGlobals.window;
   globalThis.document = previousGlobals.document;
   globalThis.localStorage = previousGlobals.localStorage;

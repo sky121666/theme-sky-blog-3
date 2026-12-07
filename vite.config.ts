@@ -7,6 +7,8 @@ import { defineConfig } from "vite";
 import { computeBuildRevision } from "./scripts/lib/build-identity.mjs";
 import { getAppAssetSegment, getAppEntryPaths, getEntryJsPath, getEntryCssPath } from "./src/shell-core/runtime/app-manifests.js";
 import { renderBuildStyles } from "./scripts/theme-build-styles.mjs";
+import { renderBuildScripts } from "./scripts/theme-build-scripts.mjs";
+import { compileThemeSettingsWindowHtml } from "./scripts/theme-settings-fragment.mjs";
 import { renderStartupTemplate } from "./scripts/theme-startup.mjs";
 import { renderEarlyDesktopTemplate } from "./scripts/theme-desktop-preview.mjs";
 
@@ -62,10 +64,6 @@ function deriveNamedChunk(id: string): string | null {
   }
 
   if (parts[1] === "widgets") {
-    if (parts[2] === "shared") {
-      return `widgets/shared/${sanitizeChunkSegment(parts[3] || "shared")}`;
-    }
-
     if (parts.length >= 5) {
       const scope = sanitizeChunkSegment(parts[2]);
       const widgetId = sanitizeChunkSegment(parts[3]);
@@ -73,12 +71,8 @@ function deriveNamedChunk(id: string): string | null {
       if (fileName === "render") {
         return `widgets/${scope}/${widgetId}/render`;
       }
-      return `widgets/${scope}/${widgetId}/${fileName}`;
     }
-
-    if (parts.length >= 3) {
-      return `widgets/${sanitizeChunkSegment(parts.slice(2).join("-"))}`;
-    }
+    return null;
   }
 
   if (parts[1] === "apps") {
@@ -95,19 +89,16 @@ function deriveNamedChunk(id: string): string | null {
     }
   }
 
-  if (parts[1] === "shared") {
-    return `shared/${sanitizeChunkSegment(parts[2] || "shared")}`;
+  if (rel === "src/shell/desktop-shell/runtime/shared/theme-config-client.js") {
+    return "shared/shell-theme-config-client";
   }
 
-  if (parts[1] === "shell-core") {
-    return `shell-core/${sanitizeChunkSegment(parts[parts.length - 1] || "runtime")}`;
+  if (rel === "src/core/motion/dev-tuning-panel.ts") {
+    return "motion/dev-tuning-panel";
   }
 
-  if (parts[1] === "shell" && parts[2] === "desktop-shell") {
-    const tail = parts.slice(3);
-    if (tail.length) {
-      return `shell-runtime/${tail.map(sanitizeChunkSegment).join("/")}`;
-    }
+  if (parts[1] === "core" && parts[2] === "showcase" && parts[3]) {
+    return `showcase/${sanitizeChunkSegment(parts[3])}`;
   }
 
   return null;
@@ -125,17 +116,17 @@ function deriveFacadeChunkName(id: string): string | null {
     const scope = sanitizeChunkSegment(parts[2]);
     const widgetId = sanitizeChunkSegment(parts[3]);
     const fileName = sanitizeChunkSegment(parts[4]);
-    return fileName === "render"
-      ? `widgets/${scope}/${widgetId}/render-entry`
-      : `widgets/${scope}/${widgetId}/${fileName}-entry`;
+    if (fileName === "render") {
+      return `widgets/${scope}/${widgetId}/render-entry`;
+    }
   }
 
-  if (parts[1] === "widgets") {
-    return `widgets/${sanitizeChunkSegment(parts.slice(2).join("-"))}-entry`;
-  }
-
-  if (parts[1] === "shell" && parts[2] === "desktop-shell") {
-    return `shell-runtime/${parts.slice(3).map(sanitizeChunkSegment).join("/")}-entry`;
+  if (
+    parts[1] === "shell" &&
+    parts[2] === "lazy-panels" &&
+    sanitizeChunkSegment(parts[3] || "").endsWith("-island")
+  ) {
+    return `lazy-panels/${sanitizeChunkSegment(parts[3])}-entry`;
   }
 
   if (parts[1] === "apps") {
@@ -143,10 +134,6 @@ function deriveFacadeChunkName(id: string): string | null {
       ? [entryAssetDirName(`explorer-${sanitizeChunkSegment(parts[3])}`)]
       : [entryAssetDirName(sanitizeChunkSegment(parts[2]))];
     return `apps/${appParts.join("/")}/${sanitizeChunkSegment(parts[parts.length - 1])}-entry`;
-  }
-
-  if (parts[1] === "shared") {
-    return `shared/${sanitizeChunkSegment(parts[2] || "shared")}-entry`;
   }
 
   return null;
@@ -306,6 +293,7 @@ function writeAssetManifest(bundle: Record<string, any>) {
     "utf-8"
   );
   fs.writeFileSync(path.resolve(outDir, "build-styles.html"), renderBuildStyles(manifest), "utf-8");
+  fs.writeFileSync(path.resolve(outDir, "build-scripts.html"), renderBuildScripts(manifest), "utf-8");
   fs.writeFileSync(path.resolve(outDir, "build-startup.html"), renderStartupTemplate(
     fs.readFileSync(path.resolve(import.meta.dirname, "src/shared/startup-controller.js"), "utf-8")
   ), "utf-8");
@@ -345,7 +333,7 @@ function maintainBuildOutputHygiene() {
       for (const fileName of closure) {
         const chunk = bundle[fileName] as any;
         const appModules = Object.keys(chunk.modules).map(normalizeRelPath)
-          .filter((id) => /^src\/apps\/.*\.js$/.test(id) && !id.endsWith("/manifest.js"));
+          .filter((id) => /^src\/apps\/.*\.(?:js|ts|svelte)$/.test(id) && !/\/manifest\.(?:js|ts)$/.test(id));
         if (appModules.length) {
           throw new Error(`Shell statically includes app runtime: ${appModules.join(", ")}`);
         }
@@ -353,11 +341,12 @@ function maintainBuildOutputHygiene() {
         gzip += gzipSync(chunk.code, { level: 9 }).byteLength;
       }
       // These are compressed source budgets, not browser transfer or Web Vitals measurements.
+      if (closure.size > 4) throw new Error(`Shell static JS closure file count exceeded (${closure.size} > 4): ${[...closure].join(", ")}`);
       if (gzip > 145 * 1024) throw new Error(`Shell JS gzip budget exceeded: ${gzip} bytes`);
       const shellCss = bundle["css/shell-core/index.css"] as any;
       const cssSource = shellCss?.source;
       const cssGzip = cssSource == null ? 0 : gzipSync(cssSource, { level: 9 }).byteLength;
-      if (cssGzip > 64 * 1024) throw new Error(`Shell CSS gzip budget exceeded: ${cssGzip} bytes`);
+      if (cssGzip > 48 * 1024) throw new Error(`Shell CSS gzip budget exceeded (48 KiB ceiling): ${cssGzip} bytes`);
       console.log(`[asset-budget] shell static JS: ${closure.size} files, ${raw} raw / ${gzip} gzip bytes; CSS gzip: ${cssGzip} bytes (before URL revision suffixes)`);
     },
     writeBundle(_options, bundle) {
@@ -384,13 +373,33 @@ function maintainBuildOutputHygiene() {
   };
 }
 
+function themeSettingsVirtualFragment() {
+  const virtualId = "virtual:theme-settings-html";
+  const resolvedId = "\0" + virtualId;
+  return {
+    name: "theme-settings-virtual-fragment",
+    resolveId(id: string) {
+      return id === virtualId ? resolvedId : null;
+    },
+    load(id: string) {
+      if (id !== resolvedId) return null;
+      const html = compileThemeSettingsWindowHtml({
+        rootDir: import.meta.dirname,
+        themeAssetBase,
+        buildVersionQuery
+      });
+      return `export default ${JSON.stringify(html)};`;
+    }
+  };
+}
+
 export default defineConfig({
   base: themeAssetBase,
   define: {
     __THEME_BUILD_VERSION__: JSON.stringify(buildVersion),
     __THEME_BUILD_REVISION__: JSON.stringify(buildRevision),
   },
-  plugins: [svelte({
+  plugins: [themeSettingsVirtualFragment(), svelte({
     dynamicCompileOptions: ({ filename }) => ({ customElement: filename.includes('/src/apps/shop/commerce-ui/') })
   }), tailwindcss(), maintainBuildOutputHygiene()],
   build: {
@@ -426,31 +435,53 @@ export default defineConfig({
         codeSplitting: {
           groups: [
             {
-              // Attention is idle-loaded. Keep its plugin implementations out
-              // of the shared Swup/loader chunk required by the startup shell.
               priority: 110,
               includeDependenciesRecursively: false,
               name(id: string) {
-                if (id.includes("/node_modules/swup/") || id.includes("/node_modules/delegate-it/")) {
-                  return "shared/swup-vendor";
+                if (id.includes("/node_modules/@swup/preload-plugin/")) {
+                  return "shared/swup-preload-vendor";
                 }
-                return id.includes("/node_modules/@swup/preload-plugin/")
-                  || id.includes("/node_modules/@swup/plugin/")
-                  ? "shared/navigation-preload-vendor" : null;
+                return null;
               }
             },
             {
-              // Shared helpers must win over an application's recursive dependency group.
-              // Otherwise lazy-media enters Photos and text helpers enter Reader, pulling
-              // those complete application chunks into every cold Shell page.
+              // Consolidate only modules actually shared across >=2 bundles into core-shared;
+              // never drag app-only or lazy modules into cold-start shell-core.
               priority: 100,
+              minShareCount: 2,
               includeDependenciesRecursively: false,
               name(id: string) {
+                if (
+                  id.includes("vite/preload-helper") ||
+                  id.includes("/node_modules/swup/") ||
+                  id.includes("/node_modules/delegate-it/") ||
+                  id.includes("/node_modules/@swup/head-plugin/") ||
+                  id.includes("/node_modules/@swup/a11y-plugin/") ||
+                  id.includes("/node_modules/@swup/plugin/") ||
+                  id.includes("/node_modules/focus-options-polyfill/")
+                ) {
+                  return "shared/core-shared";
+                }
                 const rel = normalizeRelPath(id);
-                if (rel.startsWith("src/shared/")) return deriveNamedChunk(id);
-                if (rel === "src/shell/desktop-shell/runtime/widgets/debug-core.js") return "shared/shell-debug";
-                if (rel.startsWith("src/shell/desktop-shell/runtime/shared/")) {
-                  return `shared/shell-${sanitizeChunkSegment(path.basename(id))}`;
+                if (
+                  rel === "src/shell/desktop-shell/runtime/shared/theme-config-client.js" ||
+                  rel === "src/core/motion/dev-tuning-panel.ts" ||
+                  rel.startsWith("src/core/showcase/")
+                ) {
+                  return null;
+                }
+                if (
+                  /^src\/shared\/(?:search-widget-runtime|comment-)/.test(rel)
+                ) {
+                  return null;
+                }
+                if (
+                  rel.startsWith("src/shared/") ||
+                  rel.startsWith("src/core/") ||
+                  rel === "src/shell/desktop-shell/runtime/widgets/debug-core.js" ||
+                  rel.startsWith("src/shell/desktop-shell/runtime/shared/")
+                ) {
+                  return "shared/core-shared";
                 }
                 return null;
               }
@@ -460,7 +491,11 @@ export default defineConfig({
         },
         assetFileNames: (assetInfo) => {
           if (assetInfo.name?.endsWith(".css")) {
+            const origPaths = ((assetInfo as any).originalFileNames || []).map((p: string) => p.replace(/\\/g, "/"));
             const baseName = path.basename(assetInfo.name, ".css");
+            if (origPaths.some((p: string) => p.includes("styles/widgets/content/"))) {
+              return `css/chunks/widget-${baseName}.css`;
+            }
             if (entryNames.has(baseName)) {
               return entryCssPath(baseName);
             }

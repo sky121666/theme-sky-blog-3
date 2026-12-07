@@ -1,6 +1,6 @@
 <th:block xmlns:th="https://www.thymeleaf.org">
   <th:block th:fragment="themeToggle (wrapperClasses, buttonClasses, iconClasses, titleText)">
-    <div th:if="${theme.config.header?.theme?.enable_frontend_setting != null ? theme.config.header?.theme?.enable_frontend_setting : true}"
+    <div th:if="${theme.config.visual?.enable_frontend_setting != null ? theme.config.visual.enable_frontend_setting : (theme.config.header?.theme?.enable_frontend_setting != null ? theme.config.header?.theme?.enable_frontend_setting : true)}"
          th:classappend="${wrapperClasses != null ? wrapperClasses : 'relative hidden md:flex items-center'}">
       <button type="button"
               th:classappend="${buttonClasses != null ? buttonClasses : 'window-toolbar-btn p-1.5 rounded-md'}"
@@ -19,7 +19,6 @@
       </button>
     </div>
   </th:block>
-
   <th:block th:fragment="refreshButton (buttonClasses, iconClasses, titleText)">
     <button type="button"
             th:classappend="${buttonClasses != null ? buttonClasses : 'window-toolbar-btn p-1.5 rounded-md'}"
@@ -30,7 +29,6 @@
             aria-hidden="true"></span>
     </button>
   </th:block>
-
   <th:block th:fragment="outlineTrigger (buttonClasses, iconClasses, titleText)">
     <button type="button"
             data-post-outline-trigger
@@ -42,7 +40,6 @@
             aria-hidden="true"></span>
     </button>
   </th:block>
-
   <th:block th:fragment="shareMenu (feedbackClasses, buttonClasses, iconClasses)">
     <span th:classappend="${feedbackClasses != null ? feedbackClasses : 'window-toolbar-feedback'}"
           x-show="shareFeedback"
@@ -67,7 +64,6 @@
               th:classappend="${iconClasses != null ? iconClasses : 'w-4 h-4'}"
               aria-hidden="true"></span>
       </button>
-
       <div class="share-panel"
            :id="$id('share-panel')"
            x-ref="sharePanel"
@@ -90,7 +86,6 @@
                x-text="shareMeta.description"
                style="display: none;"></div>
         </div>
-
         <div class="share-panel-actions" x-show="shareView === 'actions'">
           <button class="share-panel-action share-panel-action--primary" @click="copyLink()">
             <span class="share-panel-action-label">复制链接</span>
@@ -124,7 +119,6 @@
             <span class="share-panel-action-meta">调用系统分享</span>
           </button>
         </div>
-
         <div class="share-panel-wechat" x-show="shareView === 'wechat'" style="display: none;">
           <button class="share-panel-back" @click="backToShareActions()">返回分享列表</button>
           <div class="share-panel-qr-shell">

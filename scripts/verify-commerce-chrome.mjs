@@ -4,15 +4,12 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-
-// Local sources and inert markup only. Every request is intercepted, so this
-// fixture cannot read an account or contact a Commerce/Halo service.
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 assertCurrentBuild(root);
 const origin = 'https://theme.test';
 const optionalRead = (file) => readFile(path.join(root, file), 'utf8').catch((error) => {
-  if (error.code === 'ENOENT') return '';
-  throw error;
+  if (error.code === 'ENOENT')
+    return ''; throw error;
 });
 const rawCss = await readFile(path.join(root, 'src/apps/shop/styles/index.css'), 'utf8');
 const sourceCss = rawCss.replace(/^@import[^;]+;\s*/gm, '').replace(/^@source[^;]+;\s*/gm, '').replace(/@plugin\s+"daisyui"\s*\{[^}]*\}/, '');
@@ -25,12 +22,12 @@ const productTemplate = await readFile(path.join(root, 'templates/modules/shop-a
 const returnLink = productTemplate.match(/<a\b[^>]*data-shop-return[\s\S]*?<\/a>/)?.[0] || '';
 const sourcePath = '/shop/products?keyword=%E5%9B%BE%E6%A0%87&categoryId=cat-b&sort=title%2Casc&view=all&page=3';
 const shellCss = await readFile(path.join(root, 'templates/assets/css/shell-core/index.css'), 'utf8');
-const shellLayout = await readFile(path.join(root, 'templates/modules/shell/layout.html'), 'utf8');
+import { readModularShellSource } from './lib/shell-template-source.mjs';
+const shellLayout = readModularShellSource(root);
 const shellFrame = await readFile(path.join(root, 'templates/modules/shell/window-frame.html'), 'utf8');
 const layerClasses = shellLayout.match(/<div class="(window-layer[^"]+)"/)?.[1];
 const frameClasses = shellFrame.match(/<div class="(macos-window[^"]+)"/)?.[1];
 assert.ok(layerClasses && frameClasses, 'Real shell layer and window classes must be available');
-
 function content({ scene = 'products', title = '探索', heading = true } = {}) {
   return `<div class="shop-app" data-app-root="shop" data-shop-scene="${scene}" data-shop-chrome-title="${scene === 'products' ? '所有商品' : title}" data-shop-site-title="Fixture" data-menu-open="false">
     <div class="shop-app-shell">
@@ -45,7 +42,6 @@ function content({ scene = 'products', title = '探索', heading = true } = {}) 
     </div>
   </div>`;
 }
-
 const browser = await chromium.launch({ headless: true });
 const failures = [];
 let passed = 0;
@@ -54,7 +50,10 @@ async function scenario(name, action, { mobile = false, width = mobile ? 390 : 1
   const errors = [], unsafe = [], documents = [];
   await context.route('**/*', async (route) => {
     const request = route.request(), url = new URL(request.url());
-    if (url.origin !== origin || request.method() !== 'GET') { unsafe.push(`${request.method()} ${request.url()}`); return route.abort(); }
+    if (url.origin !== origin || request.method() !== 'GET') {
+      unsafe.push(`${request.method()} ${request.url()}`);
+      return route.abort();
+    }
     if (request.isNavigationRequest()) {
       documents.push(request.url());
       const app = content({ scene, title, heading });
@@ -65,11 +64,14 @@ async function scenario(name, action, { mobile = false, width = mobile ? 390 : 1
     }
     if (url.pathname.startsWith('/src/') && url.pathname.endsWith('.js')) {
       const local = path.resolve(root, `.${url.pathname}`);
-      if (!local.startsWith(path.join(root, 'src') + path.sep)) return route.abort();
+      if (!local.startsWith(path.join(root, 'src') + path.sep))
+        return route.abort();
       return route.fulfill({ contentType: 'text/javascript', body: await readFile(local, 'utf8') });
     }
-    if (url.pathname === '/favicon.ico') return route.fulfill({ status: 204 });
-    unsafe.push(`${request.method()} ${request.url()}`); return route.abort();
+    if (url.pathname === '/favicon.ico')
+      return route.fulfill({ status: 204 });
+    unsafe.push(`${request.method()} ${request.url()}`);
+    return route.abort();
   });
   const page = await context.newPage();
   page.setDefaultTimeout(5000);
@@ -82,25 +84,24 @@ async function scenario(name, action, { mobile = false, width = mobile ? 390 : 1
       window.__content = contentSources;
       history.replaceState({ uid: 'source' }, '', location.href);
       window.__pjaxLoads = [];
-      window.pjax = { loadUrl: (href) => {
+      window.__SKY_NAVIGATE__ = (href) => {
         window.__pjaxLoads.push(href);
-        document.dispatchEvent(new CustomEvent('theme:navigation-accepted', { detail: { url: href } }));
-      } };
+        document.dispatchEvent(new CustomEvent('sky:visit:start', { detail: { toUrl: href } }));
+      };
       document.addEventListener('click', (event) => {
         const link = event.target.closest('a[href]');
-        if (!link || event.defaultPrevented || link.getAttribute('href').startsWith('#')) return;
+        if (!link || event.defaultPrevented || link.getAttribute('href').startsWith('#'))
+          return;
         event.preventDefault();
-        window.pjax.loadUrl(link.href);
+        window.__SKY_NAVIGATE__(link.href);
       });
       window.__mount = (scene, href, uid) => {
         window.__dispose?.();
         const shell = document.querySelector('.shop-window');
-        shell.innerHTML = window.__content[scene];
-        shell.dataset.pjaxTargetUrl = new URL(href, location.href).href;
-        window.__dispose = window.__hydrate(shell);
         history.pushState({ uid }, '', href);
-        delete shell.dataset.pjaxTargetUrl;
-        document.dispatchEvent(new CustomEvent('theme:pjax-ready', { detail: { appId: 'shop', url: location.href } }));
+        shell.innerHTML = window.__content[scene];
+        window.__dispose = window.__hydrate(shell);
+        document.dispatchEvent(new CustomEvent('sky:visit:ready', { detail: { appId: 'shop', toUrl: location.href } }));
       };
       document.querySelector('.shop-main').scrollTop = initialScroll;
       window.__dispose = hydrateShop(document);
@@ -109,17 +110,22 @@ async function scenario(name, action, { mobile = false, width = mobile ? 390 : 1
     assert.deepEqual(errors, [], 'No page errors');
     assert.deepEqual(unsafe, [], 'Only local intercepted GETs are allowed');
     assert.equal(documents.length, 1, 'Chrome navigation must not load a new document');
-    passed++; console.log(`PASS ${name}`);
-  } catch (error) { failures.push({ name, message: error.message }); console.error(`FAIL ${name}: ${error.message}`); }
-  finally { await context.close(); }
+    passed++;
+    console.log(`PASS ${name}`);
+  }
+  catch (error) {
+    failures.push({ name, message: error.message });
+    console.error(`FAIL ${name}: ${error.message}`);
+  }
+  finally {
+    await context.close();
+  }
 }
-
 async function scroll(page, top) {
   await page.evaluate((top) => { document.querySelector('.shop-main').scrollTop = top; }, top);
   await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
 }
 const titleVisible = (page) => page.locator('[data-shop-titlebar]').getAttribute('data-title-visible');
-
 try {
   await scenario('inner main scroll retains a centered title and a stationary sidebar', async (page) => {
     assert.equal(await page.locator('[data-shop-titlebar]').count(), 1, 'Shop needs one fixed titlebar outside the scrolling main');
@@ -143,7 +149,6 @@ try {
     await scroll(page, 0);
     assert.equal(await titleVisible(page), 'false');
   });
-
   await scenario('title changes exactly as the real h1 leaves the bar area', async (page) => {
     const threshold = await page.evaluate(() => {
       const title = document.querySelector('h1').getBoundingClientRect(), main = document.querySelector('.shop-main').getBoundingClientRect();
@@ -154,24 +159,18 @@ try {
     await scroll(page, Math.ceil(threshold) + 1);
     assert.equal(await titleVisible(page), 'true');
   });
-
   for (const title of ['全部分类', '分类名称', '“图标”的搜索结果']) {
     await scenario(`compact title reads actual h1: ${title}`, async (page) => {
       await scroll(page, 180);
       assert.equal(await page.locator('[data-shop-titlebar-title]').textContent(), title);
     }, { title });
   }
-
-  await scenario('already scrolled hydration initializes the compact title', async (page) => {
-    assert.equal(await titleVisible(page), 'true');
-  }, { initialScroll: 320 });
-
+  await scenario('already scrolled hydration initializes the compact title', async (page) => { assert.equal(await titleVisible(page), 'true'); }, { initialScroll: 320 });
   await scenario('product uses its existing title', async (page) => {
     await scroll(page, 320);
     assert.equal(await page.locator('[data-shop-titlebar-title]').textContent(), '商品名称');
     assert.equal(await titleVisible(page), 'true');
   }, { scene: 'product', title: '商品名称' });
-
   await scenario('transaction fallback appears after scrolling without adding h1', async (page) => {
     assert.equal(await titleVisible(page), 'false');
     await scroll(page, 120);
@@ -179,7 +178,6 @@ try {
     assert.equal(await page.locator('[data-shop-titlebar-title]').textContent(), '购物车');
     assert.equal(await page.locator('h1').count(), 0);
   }, { scene: 'cart', title: '购物车', heading: false });
-
   await scenario('late transaction component heading waits for its actual h1 to leave', async (page) => {
     await page.evaluate(() => {
       const entry = document.createElement('div');
@@ -191,7 +189,8 @@ try {
       const main = document.querySelector('.shop-main').getBoundingClientRect();
       const barHeight = document.querySelector('[data-shop-titlebar]').getBoundingClientRect().height;
       const threshold = document.querySelector('.shop-entry__title').getBoundingClientRect().bottom - main.top - barHeight;
-      if (threshold <= barHeight + 2) throw new Error('Fixture needs an actual heading still visible past the fallback scroll threshold');
+      if (threshold <= barHeight + 2)
+        throw new Error('Fixture needs an actual heading still visible past the fallback scroll threshold');
       return Math.round((barHeight + threshold) / 2);
     });
     await scroll(page, partialScroll);
@@ -200,7 +199,6 @@ try {
     assert.equal(await titleVisible(page), 'true');
     assert.equal(await page.locator('[data-shop-titlebar-title]').textContent(), '购物车');
   }, { scene: 'cart', title: '购物车', heading: false });
-
   await scenario('phone menu remains reachable after title scroll and restores focus', async (page) => {
     const headingTop = await page.locator('h1').evaluate((node) => node.getBoundingClientRect().top);
     assert.ok(headingTop >= 44, 'Mobile content clears the fixed titlebar');
@@ -217,7 +215,6 @@ try {
     assert.equal(await page.locator('[data-shop-menu-toggle]').evaluate((node) => node === document.activeElement), true);
     assert.equal(await page.locator('.shop-sidebar').evaluate((node) => node.inert), true);
   }, { mobile: true });
-
   await scenario('resize recomputes h1 threshold against the mobile bar', async (page) => {
     await scroll(page, 10);
     await page.setViewportSize({ width: 390, height: 844 });
@@ -227,7 +224,6 @@ try {
     await scroll(page, 0);
     assert.equal(await titleVisible(page), 'false');
   });
-
   await scenario('phone product return stays in the fixed bar alongside its menu', async (page) => {
     assert.equal(await page.locator('[data-shop-return]').count(), 1, 'One return entry serves both the first screen and scrolled detail');
     assert.equal(await page.locator('[data-shop-titlebar] [data-shop-return]').count(), 1, 'Return belongs in the fixed titlebar');
@@ -243,7 +239,6 @@ try {
     await page.keyboard.press('Escape');
     assert.equal(await page.locator('[data-shop-menu-toggle]').evaluate((node) => node === document.activeElement), true);
   }, { mobile: true, scene: 'product', title: '商品名称' });
-
   for (const width of [320, 360, 390]) {
     await scenario(`${width}px detail title uses the remaining space beside a long return`, async (page) => {
       await page.locator('[data-shop-return]').evaluate((node) => { node.textContent = '‹ 返回一个包含搜索条件的很长来源分类名称'; });
@@ -264,7 +259,6 @@ try {
       assert.ok(Math.abs(geometry.titleCenter - geometry.remainingCenter) < 1, 'Title is centered within the remaining space');
     }, { mobile: true, width, scene: 'product', title: '桌面资源精选与个性化图标套装' });
   }
-
   for (const width of [320, 390, 640, 641]) {
     await scenario(`${width}px real shell leaves the Shop controls below the site menubar`, async (page) => {
       await scroll(page, 490);
@@ -290,7 +284,6 @@ try {
       assert.equal(await page.locator('.window-layer').evaluate((node) => node.getBoundingClientRect().top), 28, 'The scoped adjustment ends when another app replaces Shop');
     }, { mobile: true, width, scene: 'product', title: '桌面资源精选与个性化图标套装', shell: true });
   }
-
   await scenario('long product title keeps the fixed return visible and distinct', async (page) => {
     await scroll(page, 490);
     const link = page.locator('[data-shop-titlebar] [data-shop-return]');
@@ -302,7 +295,6 @@ try {
     await link.click();
     assert.deepEqual(await page.evaluate(() => window.__pjaxLoads), [`${origin}/shop/products`], 'Direct detail entry falls back to the catalog with one navigation');
   }, { scene: 'product', title: '一个需要验证截断并且不能覆盖返回入口的很长商品名称'.repeat(5) });
-
   await scenario('stale product cleanup cannot remove the current fixed return', async (page) => {
     const result = await page.evaluate(async () => {
       const { hydrateShopChrome } = await import('/src/apps/shop/chrome.js');
@@ -317,7 +309,6 @@ try {
     });
     assert.deepEqual(result, { active: 1, restored: 1, total: 1 }, 'Stale cleanup preserves active ownership; current cleanup restores the original fallback');
   }, { scene: 'product', title: '商品名称' });
-
   await scenario('repeated hydrate and disposal cancel stale frames and listeners', async (page) => {
     const result = await page.evaluate(async () => {
       const { hydrateShopChrome } = await import('/src/apps/shop/chrome.js');
@@ -357,7 +348,6 @@ try {
     assert.equal(result.currentObservers, 1, 'Repeated hydration retains only the live resize observer');
     assert.equal(result.remainingObservers, 0, 'Disposal releases the real resize observer');
   });
-
   await scenario('fast PJAX replacement cannot carry the previous title', async (page) => {
     await page.evaluate(() => {
       document.querySelector('.shop-main').scrollTop = 320;
@@ -369,7 +359,6 @@ try {
     assert.equal(await titleVisible(page), 'true');
     assert.equal(await page.locator('[data-shop-titlebar]').count(), 1);
   });
-
   await scenario('browse return restores scroll and its compact category title', async (page) => {
     await scroll(page, 438);
     await page.evaluate(() => document.getElementById('product-link').click());
@@ -386,7 +375,10 @@ try {
     await page.waitForFunction(() => document.querySelector('[data-shop-titlebar]').dataset.titleVisible === 'true');
     assert.equal(await page.locator('[data-shop-titlebar-title]').textContent(), '分类名称');
   }, { pathname: sourcePath });
-} finally { await browser.close(); }
-
+}
+finally {
+  await browser.close();
+}
 console.log(`Shop chrome fixture: ${passed} passed, ${failures.length} failed`);
-if (failures.length) process.exitCode = 1;
+if (failures.length)
+  process.exitCode = 1;

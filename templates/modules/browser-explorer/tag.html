@@ -22,8 +22,7 @@
         windowMetricsKey = 'browser'
       )}">
   <th:block th:fragment="tagSidebar(tags, currentTagName)">
-    <a class="tags-sidebar-item pjax-link"
-       data-pjax-app="explorer-tags"
+    <a class="tags-sidebar-item"
        data-tag-link
        th:each="item : ${tags}"
        th:with="tagIcon=${#annotations.getOrDefault(item, 'icon', '')},
@@ -47,12 +46,10 @@
       <span class="tags-sidebar-count" th:text="${item.postCount}">0</span>
     </a>
   </th:block>
-
   <th:block th:fragment="postRows(posts, parentName)">
     <nav th:if="${posts != null and !#lists.isEmpty(posts.items)}"
          th:attr="aria-label=${parentName == '全部文章' ? '全部文章列表' : parentName + '文章列表'}">
-      <a class="tag-post-row pjax-link"
-         data-pjax-app="reader"
+      <a class="tag-post-row"
          th:each="post : ${posts.items}"
          th:href="${post.status.permalink}"
          data-tag-post-option
@@ -79,14 +76,12 @@
       </a>
     </nav>
   </th:block>
-
   <th:block th:fragment="previewPane">
     <aside class="tag-preview-pane" aria-label="文章预览">
       <header class="tags-pane-header">
         <span class="tags-pane-title">预览</span>
         <span class="tags-pane-path" x-text="activePostTitle || '未选择文章'"></span>
       </header>
-
       <div class="tag-preview-scroll">
         <article class="tag-preview-panel" x-show="activePostKey" x-cloak>
           <header class="tag-preview-header">
@@ -98,7 +93,6 @@
               <p class="tag-preview-path" x-text="(activePostParentName || '') + ' / ' + activePostDate">标签 / 时间</p>
             </div>
           </header>
-
           <dl class="tag-preview-meta">
             <div>
               <dt>发布日期</dt>
@@ -113,26 +107,21 @@
               <dd x-text="activePostAuthor || ''">作者</dd>
             </div>
           </dl>
-
           <p class="tag-preview-excerpt" x-show="activePostExcerpt" x-text="activePostExcerpt"></p>
-
-          <a class="tag-preview-action pjax-link" data-pjax-app="reader" :href="activePostHref">打开文章</a>
+          <a class="tag-preview-action" :href="activePostHref">打开文章</a>
         </article>
-
         <section class="tag-preview-empty" x-show="!activePostKey" x-cloak>
           <p>选择一篇文章后，在这里查看摘要与元信息。</p>
         </section>
       </div>
     </aside>
   </th:block>
-
   <th:block th:fragment="content"
             th:with="tagsRootUri=${!#strings.isEmpty(site.routes?.tagsUri) ? site.routes.tagsUri : '/tags'},
                      tagList=${tagFinder.listAll()}">
     <div class="tag-shell" data-app-root="explorer-tags">
       <h1 class="sr-only" th:text="${tag.spec.displayName}">标签</h1>
       <script type="application/json" data-app-props="explorer-tags">{"version":1,"appId":"explorer-tags","data":{"view":"detail"}}</script>
-
       <div class="tag-workspace"
            x-data="tagPostsExplorer"
            data-tag-scope="tag"
@@ -144,29 +133,24 @@
         <aside class="tags-sidebar">
           <p class="tags-sidebar-title">标签</p>
           <nav class="tags-sidebar-nav" aria-label="标签导航">
-            <a class="tags-sidebar-item tags-sidebar-item--all pjax-link"
-               data-pjax-app="explorer-tags"
+            <a class="tags-sidebar-item tags-sidebar-item--all"
                data-tag-all-link
                th:href="${tagsRootUri}">
               <span class="tags-folder-icon tags-folder-icon--sidebar icon-[lucide--tags]" aria-hidden="true"></span>
               <span class="tags-sidebar-label">全部标签</span>
             </a>
-
             <th:block th:if="${tagList != null and !#lists.isEmpty(tagList)}"
                       th:replace="~{::tagSidebar(tags=${tagList}, currentTagName=${tag.metadata.name})}"></th:block>
           </nav>
         </aside>
-
         <section class="tag-posts-pane">
           <header class="tags-pane-header">
             <span class="tags-pane-title">文章</span>
             <span class="tags-pane-path"
                   th:text="${tag.spec.displayName + ' · ' + (posts != null ? posts.total : 0) + ' 篇'}">标签 · 0 篇</span>
           </header>
-
           <div class="tag-posts-scroll">
             <th:block th:replace="~{::postRows(posts=${posts}, parentName=${tag.spec.displayName})}"></th:block>
-
             <section class="tags-post-empty"
                      data-tag-empty
                      aria-live="polite"
@@ -177,25 +161,20 @@
                     th:text="${'第 ' + posts.page + ' 页不存在'}">当前页不存在</h2>
                 <h2 class="tags-empty-title"
                     th:if="${posts == null or posts.page <= 1}">当前标签暂无文章</h2>
-
                 <p class="tags-empty-text"
                    th:if="${posts != null and posts.page > 1}"
                    th:text="${posts.totalPages > 0 ? '该标签共 ' + posts.totalPages + ' 页，请返回有效页码。' : '当前标签没有可浏览的分页内容。'}">请返回有效页码。</p>
                 <p class="tags-empty-text"
                    th:if="${posts == null or posts.page <= 1}">内容发布后会显示在这里，你也可以先浏览其他标签。</p>
-
                 <nav class="tags-post-overflow" aria-label="标签文章恢复导航">
-                  <a class="tags-post-viewmore pjax-link"
-                     data-pjax-app="explorer-tags"
+                  <a class="tags-post-viewmore"
                      data-tag-return-root
                      th:href="${tagsRootUri}">返回全部标签</a>
-                  <a class="tags-post-viewmore pjax-link"
-                     data-pjax-app="explorer-tags"
+                  <a class="tags-post-viewmore"
                      data-tag-return-first
                      th:if="${posts != null and posts.page > 1}"
                      th:href="${tag.status.permalink}">返回第一页</a>
-                  <a class="tags-post-viewmore pjax-link"
-                     data-pjax-app="explorer-tags"
+                  <a class="tags-post-viewmore"
                      data-tag-return-last
                      th:if="${posts != null and posts.page > 1 and posts.totalPages > 1}"
                      th:href="${tag.status.permalink + '/page/' + posts.totalPages}">返回最后一页</a>
@@ -203,26 +182,21 @@
               </div>
             </section>
           </div>
-
           <nav class="tag-pagination"
                data-tag-pagination
                data-tag-pagination-scope="tag"
                th:if="${posts != null and !#lists.isEmpty(posts.items) and (posts.hasPrevious() or posts.hasNext())}"
                th:attr="aria-label=${tag.spec.displayName + '文章分页'}">
-            <a class="tag-page-btn pjax-link"
-               data-pjax-app="explorer-tags"
+            <a class="tag-page-btn"
                data-tag-prev
                rel="prev"
                th:if="${posts.hasPrevious()}"
                th:href="@{${posts.prevUrl}}">上一页</a>
             <span class="tag-page-btn is-disabled" aria-disabled="true" th:unless="${posts.hasPrevious()}">上一页</span>
-
             <span class="tag-page-indicator"
                   aria-current="page"
                   th:text="${posts.page + ' / ' + posts.totalPages}">1 / 1</span>
-
-            <a class="tag-page-btn pjax-link"
-               data-pjax-app="explorer-tags"
+            <a class="tag-page-btn"
                data-tag-next
                rel="next"
                th:if="${posts.hasNext()}"
@@ -230,7 +204,6 @@
             <span class="tag-page-btn is-disabled" aria-disabled="true" th:unless="${posts.hasNext()}">下一页</span>
           </nav>
         </section>
-
         <th:block th:replace="~{::previewPane}"></th:block>
       </div>
     </div>

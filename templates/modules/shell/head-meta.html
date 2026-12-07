@@ -1,0 +1,136 @@
+<!doctype html>
+<head
+  xmlns:th="https://www.thymeleaf.org"
+  th:fragment="head (title, description, canonical, image, type, seoFallback, robots, serverDescription, serverSocialIdentity, pageMode, pageApp)"
+  th:with="
+    pageDescription = ${!#strings.isEmpty(description) ? description : (!#strings.isEmpty(site.seo?.description) ? site.seo.description : site.subtitle)},
+    pageType = ${!#strings.isEmpty(type) ? type : 'website'},
+    pageModeValue = ${pageMode != null ? pageMode.toString() : ''},
+    pageAppValue = ${pageApp != null ? pageApp.toString() : ''},
+    seoFallbackMode = ${seoFallback != null ? seoFallback.toString() : 'none'},
+    robotsDirective = ${robots != null ? robots.toString() : ''},
+    seoPluginAvailable = ${pluginFinder.available('seo-tools') or pluginFinder.available('plugin-seo-tools')},
+    shouldEmitMetaFallback = ${serverDescription == true or (!seoPluginAvailable and (seoFallbackMode == 'meta' or seoFallbackMode == 'full'))},
+    faviconHref = ${site.favicon != null ? site.favicon.toString() : ''},
+    touchIconHref = ${site.logo != null ? site.logo.toString() : ''},
+    rawCanonical = ${canonical != null and !(pageAppValue == 'docsme' and seoPluginAvailable) ? canonical.toString() : ''},
+    rawImage = ${image != null ? image.toString() : ''},
+    siteBaseUrl = ${site.url != null ? site.url.toString() : ''},
+    absoluteCanonical = ${!#strings.isEmpty(rawCanonical) ? ((rawCanonical.startsWith('http://') or rawCanonical.startsWith('https://')) ? rawCanonical : (!#strings.isEmpty(siteBaseUrl) ? ((siteBaseUrl.endsWith('/') and rawCanonical.startsWith('/')) ? siteBaseUrl + rawCanonical.substring(1) : ((!siteBaseUrl.endsWith('/')) and (!rawCanonical.startsWith('/')) ? siteBaseUrl + '/' + rawCanonical : siteBaseUrl + rawCanonical)) : rawCanonical)) : ''},
+    absoluteImage = ${!#strings.isEmpty(rawImage) ? ((rawImage.startsWith('http://') or rawImage.startsWith('https://')) ? rawImage : (!#strings.isEmpty(siteBaseUrl) ? ((siteBaseUrl.endsWith('/') and rawImage.startsWith('/')) ? siteBaseUrl + rawImage.substring(1) : ((!siteBaseUrl.endsWith('/')) and (!rawImage.startsWith('/')) ? siteBaseUrl + '/' + rawImage : siteBaseUrl + rawImage)) : rawImage)) : ''},
+    shouldEmitCanonicalFallback = ${!seoPluginAvailable and !#strings.isEmpty(absoluteCanonical)},
+    shouldEmitSocialIdentity = ${serverSocialIdentity == true and !#strings.isEmpty(absoluteCanonical)},
+    shouldEmitSocialFallback = ${!seoPluginAvailable and seoFallbackMode == 'full'},
+    themeAssetVersion = ${theme.spec.version ?: '1.0.0'},
+    themeAssetRevision = ${theme.metadata.version ?: themeAssetVersion},
+    themeFallbackIcon = ${#theme.assets('/favicon.svg')}">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- SEO -->
+  <title th:text="${title}"></title>
+  <meta name="robots"
+        th:if="${error != null or !#strings.isEmpty(robotsDirective)}"
+        data-theme-seo-fallback="robots"
+        th:content="${error != null ? 'noindex,nofollow' : robotsDirective}" />
+  <meta name="description"
+        th:if="${shouldEmitMetaFallback and !#strings.isEmpty(pageDescription)}"
+        data-theme-seo-fallback="description"
+        th:content="${pageDescription}" />
+  <link rel="canonical"
+        th:if="${shouldEmitCanonicalFallback}"
+        data-theme-seo-fallback="canonical"
+        th:href="${absoluteCanonical}" />
+  <meta property="og:url"
+        th:if="${shouldEmitSocialIdentity}"
+        data-theme-seo-fallback="og:url"
+        th:content="${absoluteCanonical}" />
+  <meta property="og:site_name"
+        th:if="${!#strings.isEmpty(site.title)}"
+        data-theme-seo-fallback="og:site_name"
+        th:content="${site.title}" />
+  <meta property="og:title"
+        th:if="${shouldEmitSocialFallback and !#strings.isEmpty(title)}"
+        data-theme-seo-fallback="og:title"
+        th:content="${title}" />
+  <meta property="og:type"
+        th:if="${shouldEmitSocialFallback and !#strings.isEmpty(pageType)}"
+        data-theme-seo-fallback="og:type"
+        th:content="${pageType}" />
+  <meta property="og:description"
+        th:if="${shouldEmitSocialFallback and !#strings.isEmpty(pageDescription)}"
+        data-theme-seo-fallback="og:description"
+        th:content="${pageDescription}" />
+  <meta property="og:image"
+        th:if="${shouldEmitSocialFallback and !#strings.isEmpty(absoluteImage)}"
+        data-theme-seo-fallback="og:image"
+        th:content="${absoluteImage}" />
+  <meta name="twitter:card"
+        th:if="${shouldEmitSocialFallback}"
+        data-theme-seo-fallback="twitter:card"
+        th:content="${!#strings.isEmpty(absoluteImage) ? 'summary_large_image' : 'summary'}" />
+  <meta name="twitter:title"
+        th:if="${shouldEmitSocialFallback and !#strings.isEmpty(title)}"
+        data-theme-seo-fallback="twitter:title"
+        th:content="${title}" />
+  <meta name="twitter:description"
+        th:if="${shouldEmitSocialFallback and !#strings.isEmpty(pageDescription)}"
+        data-theme-seo-fallback="twitter:description"
+        th:content="${pageDescription}" />
+  <meta name="twitter:image"
+        th:if="${shouldEmitSocialFallback and !#strings.isEmpty(absoluteImage)}"
+        data-theme-seo-fallback="twitter:image"
+        th:content="${absoluteImage}" />
+  <script id="theme-seo-fallback-config"
+          type="application/json"
+          data-theme-seo-fallback-config="true"
+          th:data-mode="${seoFallbackMode}"
+          th:data-title="${title}"
+          th:data-description="${pageDescription}"
+          th:data-canonical="${absoluteCanonical}"
+          th:data-image="${absoluteImage}"
+          th:data-page-type="${pageType}"
+          th:data-site-name="${site.title}"></script>
+  <link rel="alternate"
+        type="application/rss+xml"
+        title="RSS"
+        th:if="${pluginFinder.available('PluginFeed')}"
+        th:href="@{/rss.xml}" />
+  <link rel="icon" type="image/svg+xml" th:if="${#strings.isEmpty(faviconHref)}" th:href="${themeFallbackIcon}" />
+  <link rel="shortcut icon" th:if="${#strings.isEmpty(faviconHref)}" th:href="${themeFallbackIcon}" />
+  <link rel="apple-touch-icon" th:if="${#strings.isEmpty(faviconHref) and !#strings.isEmpty(touchIconHref)}" th:href="${touchIconHref}" />
+  <link rel="apple-touch-icon" th:if="${#strings.isEmpty(faviconHref) and #strings.isEmpty(touchIconHref)}" th:href="${themeFallbackIcon}" />
+  <!-- 阻止暗黑模式闪烁的内联脚本 -->
+  <script>
+    (function() {
+      var root = document.documentElement;
+      var modes = ['light', 'dark', 'system'];
+      var defaultTheme = root.getAttribute('data-default-theme');
+      if (modes.indexOf(defaultTheme) === -1) defaultTheme = 'system';
+      var savedTheme;
+      try { savedTheme = localStorage.getItem('theme'); } catch (_error) {}
+      var theme = modes.indexOf(savedTheme) !== -1 ? savedTheme : defaultTheme;
+      var isDark = theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      root.classList.remove('dark', 'light', 'system', 'color-scheme-auto', 'color-scheme-dark', 'color-scheme-light');
+      root.classList.add(theme === 'system' ? 'color-scheme-auto' : 'color-scheme-' + theme);
+      root.classList.add(theme);
+      root.setAttribute('data-color-scheme', theme);
+      root.setAttribute('data-theme', isDark ? 'dark' : 'light');
+      root.style.colorScheme = isDark ? 'dark' : 'light';
+      if (isDark) {
+        root.classList.add('dark');
+      } else {
+        root.classList.remove('dark');
+      }
+    })();
+  </script>
+  <!-- 在样式首帧恢复标签页偏好；Swup 进入文档时也复用此标记。 -->
+  <script data-docsme-layout-preference>
+    try {
+      const pinned = sessionStorage.getItem('docsme-toc-pinned');
+      if (pinned === 'true' || pinned === 'false') document.documentElement.dataset.docsmeTocPinned = pinned;
+    } catch (_error) { /* 存储不可用时按窗口宽度显示。 */ }
+  </script>
+  <!-- 同次构建静态注入 CSS / JS 指纹与并行 modulepreload（零运行时 asset-manifest 请求瀑布）。 -->
+  <th:block th:replace="~{assets/build-styles :: styles(${pageAppValue})}" />
+  <th:block th:replace="~{assets/build-scripts :: scripts(${pageAppValue})}" />
+</head>

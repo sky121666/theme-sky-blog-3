@@ -1,0 +1,50 @@
+/* macOS 27 Tier L2: Tinted Vibrancy Sidebar + Colorful Semantic Icons */
+.surface-vibrancy-sidebar {
+  background-color: var(--sky-sidebar-bg);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+  backdrop-filter: blur(22px) saturate(140%);
+  border-right: 1px solid var(--sky-canvas-border);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .surface-vibrancy-sidebar {
+    background-color: var(--sky-canvas-secondary);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+.sky-sidebar-icon--blue { color: #007aff; }
+.sky-sidebar-icon--purple { color: #af52de; }
+.sky-sidebar-icon--pink { color: #ff2d55; }
+.sky-sidebar-icon--orange { color: #ff9500; }
+.sky-sidebar-icon--green { color: #34c759; }
+.sky-sidebar-icon--teal { color: #30b0c7; }
+.sky-sidebar-icon--amber { color: #ffcc00; }
+.sky-sidebar-icon--slate { color: #8e8e93; }
+
+html.dark .sky-sidebar-icon--blue { color: #0a84ff; }
+html.dark .sky-sidebar-icon--purple { color: #bf5af2; }
+html.dark .sky-sidebar-icon--pink { color: #ff375f; }
+html.dark .sky-sidebar-icon--orange { color: #ff9f0a; }
+html.dark .sky-sidebar-icon--green { color: #30d158; }
+html.dark .sky-sidebar-icon--teal { color: #40c8e0; }
+
+/* macOS 27 Tier L3: 100% Opaque Grounded Reading & Catalog Canvas */
+.surface-grounded-canvas {
+  background-color: var(--sky-canvas-primary);
+  color: var(--sky-canvas-ink);
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* macOS 27 Tier L4: Multi-layered High-Contrast App Icon Base */
+.icon-macos27-layered {
+  position: relative;
+  border-radius: 22.5%;
+  box-shadow:
+    0 6px 14px -4px rgba(0, 0, 0, 0.28),
+    0 1px 3px rgba(0, 0, 0, 0.16),
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.42),
+    inset 0 -1px 1px rgba(0, 0, 0, 0.18);
+}

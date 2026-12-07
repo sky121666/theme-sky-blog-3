@@ -1,0 +1,32 @@
+/* 007 CJK + Western precision typography & 023 mobile viewport safety */
+:where(h1, h2, h3, .window-title-text, .post-title) {
+  text-wrap: balance;
+}
+
+:where(p, li, blockquote, .post-summary) {
+  text-wrap: pretty;
+}
+
+:lang(zh),
+:lang(zh-CN) {
+  text-autospace: ideograph-alpha ideograph-numeric;
+  text-spacing-trim: trim-start;
+}
+
+:where(time, [data-tabular-nums], .menubar-clock, .shop-price, .post-action-chip, .dock-badge) {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 023 Mobile dynamic viewport & notch safe-area support */
+.sky-viewport-dvh {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.sky-safe-bottom {
+  padding-bottom: max(8px, env(safe-area-inset-bottom, 0px));
+}
+
+.sky-safe-top {
+  padding-top: env(safe-area-inset-top, 0px);
+}

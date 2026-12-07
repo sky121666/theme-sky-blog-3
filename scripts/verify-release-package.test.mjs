@@ -5,10 +5,8 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { test } from 'node:test';
 import { computeBuildRevision } from './lib/build-identity.mjs';
-
 const repo = path.resolve(import.meta.dirname, '..');
 const scripts = JSON.parse(fs.readFileSync(path.join(repo, 'package.json'), 'utf8')).scripts;
-
 function fixture(t) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'theme-release-package-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
@@ -17,8 +15,7 @@ function fixture(t) {
     fs.writeFileSync(path.join(root, name), content);
   };
   const run = (command, args) => spawnSync(command, args, {
-    cwd: root,
-    encoding: 'utf8',
+    cwd: root, encoding: 'utf8',
     env: { ...process.env, RELEASE_TAG: '', PATH: `${path.join(repo, 'node_modules/.bin')}${path.delimiter}${process.env.PATH}` }
   });
   write('package.json', JSON.stringify({ version: '1.2.3', type: 'module', scripts: { package: scripts.package } }));
@@ -34,6 +31,9 @@ function fixture(t) {
   write('templates/assets/js/chunks/shared.js', 'export const shared = 1;\n');
   write('templates/assets/css/shell-core/index.css', 'body { color: black; }\n');
   write('templates/assets/images/runtime.png', 'fixture runtime bytes');
+  write('ui-plugin/dist/ui-plugin.json', '{"format":"esm","entry":"./main.fixture.js"}\n');
+  write('ui-plugin/dist/main.fixture.js', 'export default { components: {} };\n');
+  write('ui-plugin/vite.config.ts', 'export default {};\n');
   write('src/app.js', 'export const source = 1;\n');
   for (const name of ['lib/build-identity.mjs', 'verify-current-build.mjs', 'finalize-theme-package.mjs', 'verify-release-package.mjs']) {
     write(`scripts/${name}`, fs.readFileSync(path.join(repo, 'scripts', name)));
@@ -49,11 +49,7 @@ function fixture(t) {
   const updateZip = (entry) => run('zip', ['-q', '-X', zip, entry]);
   return { root, zip, write, run, pack, verify, updateZip };
 }
-
-function passed(result) {
-  assert.equal(result.status, 0, result.stderr || result.stdout || result.error?.message);
-}
-
+function passed(result) { assert.equal(result.status, 0, result.stderr || result.stdout || result.error?.message); }
 test('packages current runtime files and excludes development materials', (t) => {
   const f = fixture(t);
   f.write('docs/demo.png', 'development image');
@@ -63,10 +59,10 @@ test('packages current runtime files and excludes development materials', (t) =>
   const listing = f.run('unzip', ['-Z1', f.zip]);
   passed(listing);
   assert.match(listing.stdout, /templates\/assets\/images\/runtime\.png/);
-  assert.doesNotMatch(listing.stdout, /(?:^docs\/|^scripts\/|\/shop-demo\/)/m);
+  assert.match(listing.stdout, /ui-plugin\/dist\/ui-plugin\.json/);
+  assert.doesNotMatch(listing.stdout, /(?:^docs\/|^scripts\/|^src\/|^ui-plugin\/vite\.config\.ts$|\/shop-demo\/)/m);
   passed(f.verify());
 });
-
 test('rejects stale source before overwriting an existing package', (t) => {
   const f = fixture(t);
   passed(f.pack());
@@ -77,7 +73,6 @@ test('rejects stale source before overwriting an existing package', (t) => {
   assert.match(result.stderr + result.stdout, /stale/i);
   assert.deepEqual(fs.readFileSync(f.zip), previous, 'failed preflight preserves the previous package');
 });
-
 test('finalizer independently rejects source changes made after packaging', (t) => {
   const f = fixture(t);
   passed(f.pack());
@@ -88,7 +83,6 @@ test('finalizer independently rejects source changes made after packaging', (t) 
   assert.match(result.stderr + result.stdout, /stale/i);
   assert.deepEqual(fs.readFileSync(f.zip), previous);
 });
-
 test('rejects leftover runtime files absent from the current workspace', async (t) => {
   for (const entry of ['templates/assets/js/chunks/obsolete.js', 'theme-setting.yaml']) {
     await t.test(entry, (t) => {
@@ -103,7 +97,6 @@ test('rejects leftover runtime files absent from the current workspace', async (
     });
   }
 });
-
 test('rejects packages missing runtime entries', async (t) => {
   for (const entry of ['settings.yaml', 'annotation-setting.yaml', 'templates/index.html', 'templates/assets/asset-manifest.json', 'templates/assets/js/shell-core/index.js', 'templates/assets/js/chunks/shared.js', 'templates/assets/css/shell-core/index.css']) {
     await t.test(entry, (t) => {
@@ -116,7 +109,6 @@ test('rejects packages missing runtime entries', async (t) => {
     });
   }
 });
-
 test('rejects old or altered runtime bytes even when the version is unchanged', async (t) => {
   for (const entry of ['settings.yaml', 'templates/assets/asset-manifest.json', 'templates/assets/js/shell-core/index.js', 'templates/assets/js/chunks/shared.js', 'templates/assets/css/shell-core/index.css', 'templates/assets/images/runtime.png']) {
     await t.test(entry, (t) => {
@@ -132,9 +124,8 @@ test('rejects old or altered runtime bytes even when the version is unchanged', 
     });
   }
 });
-
 test('rejects development assets injected after packaging', async (t) => {
-  for (const entry of ['docs/demo.png', 'scripts/fixtures/images/test.png', 'templates/assets/images/shop-demo/old.png']) {
+  for (const entry of ['docs/demo.png', 'scripts/fixtures/images/test.png', 'templates/assets/images/shop-demo/old.png', 'src/console/settings.ts', 'ui-plugin/vite.config.ts']) {
     await t.test(entry, (t) => {
       const f = fixture(t);
       passed(f.pack());

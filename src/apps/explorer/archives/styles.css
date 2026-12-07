@@ -2,7 +2,7 @@
   display: none !important;
 }
 
-#pjax-container:has(> .archive-shell) {
+[data-window-content-variant]:has(> .archive-shell) {
   display: flex;
   height: 100%;
   min-height: 0;
@@ -102,14 +102,11 @@
   padding: 14px 12px 14px 14px;
   background: linear-gradient(180deg, color-mix(in srgb, var(--archive-sidebar-surface) 98%, transparent), color-mix(in srgb, var(--archive-sidebar) 96%, transparent));
   border-right: 1px solid var(--archive-divider);
-  box-shadow:
-    inset -1px 0 0 rgba(255, 255, 255, 0.04),
-    inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.03);
   isolation: isolate;
 }
 
-.archive-sidebar::before,
-.archive-sidebar::after {
+.archive-sidebar::before, .archive-sidebar::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -118,16 +115,12 @@
 }
 
 .archive-sidebar::before {
-  background:
-    radial-gradient(140% 90% at 0% 0%, var(--archive-sidebar-edge-glow), transparent 52%),
-    linear-gradient(90deg, color-mix(in srgb, var(--archive-accent) 4%, transparent), transparent 24%);
+  background: radial-gradient(140% 90% at 0% 0%, var(--archive-sidebar-edge-glow), transparent 52%), linear-gradient(90deg, color-mix(in srgb, var(--archive-accent) 4%, transparent), transparent 24%);
   opacity: 0.9;
 }
 
 .archive-sidebar::after {
-  background:
-    radial-gradient(110% 62% at 12% 100%, var(--archive-sidebar-bottom-glow), transparent 54%),
-    linear-gradient(180deg, transparent 0%, rgba(255, 255, 255, 0.015) 100%);
+  background: radial-gradient(110% 62% at 12% 100%, var(--archive-sidebar-bottom-glow), transparent 54%), linear-gradient(180deg, transparent 0%, rgba(255, 255, 255, 0.015) 100%);
   opacity: 0.85;
 }
 
@@ -207,11 +200,7 @@
   text-align: left;
   text-decoration: none;
   cursor: pointer;
-  transition:
-    background-color 0.18s ease,
-    color 0.18s ease,
-    border-color 0.18s ease,
-    box-shadow 0.18s ease;
+  transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
 }
 
 .archive-sidebar-item:hover {
@@ -224,10 +213,7 @@
   color: var(--archive-text);
   background: var(--archive-sidebar-active-bg);
   border-color: var(--archive-sidebar-active-border);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    inset 0 0 0 1px color-mix(in srgb, var(--archive-accent) 8%, transparent),
-    var(--archive-sidebar-active-shadow);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 0 0 1px color-mix(in srgb, var(--archive-accent) 8%, transparent), var(--archive-sidebar-active-shadow);
 }
 
 .archive-sidebar-item.is-active .archive-folder-icon {
@@ -327,19 +313,16 @@
   padding: 18px 20px 20px;
 }
 
-.archive-sidebar-nav::-webkit-scrollbar,
-.archive-pane-scroll::-webkit-scrollbar {
+.archive-sidebar-nav::-webkit-scrollbar, .archive-pane-scroll::-webkit-scrollbar {
   width: 10px;
   height: 10px;
 }
 
-.archive-sidebar-nav::-webkit-scrollbar-track,
-.archive-pane-scroll::-webkit-scrollbar-track {
+.archive-sidebar-nav::-webkit-scrollbar-track, .archive-pane-scroll::-webkit-scrollbar-track {
   background: transparent;
 }
 
-.archive-sidebar-nav::-webkit-scrollbar-thumb,
-.archive-pane-scroll::-webkit-scrollbar-thumb {
+.archive-sidebar-nav::-webkit-scrollbar-thumb, .archive-pane-scroll::-webkit-scrollbar-thumb {
   background: transparent;
   border: 3px solid transparent;
   border-radius: 999px;
@@ -371,10 +354,7 @@
   background: transparent;
   text-decoration: none;
   cursor: pointer;
-  transition:
-    background-color 0.18s ease,
-    border-color 0.18s ease,
-    color 0.18s ease;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
 }
 
 .archive-entry:hover {
@@ -393,10 +373,7 @@
   color: var(--archive-folder-icon-soft);
 }
 
-.archive-entry.is-active .archive-file-icon,
-.archive-entry.is-active .archive-entry-title,
-.archive-entry.is-active .archive-entry-chevron,
-.archive-entry.is-active .archive-entry-trailing {
+.archive-entry.is-active .archive-file-icon, .archive-entry.is-active .archive-entry-title, .archive-entry.is-active .archive-entry-chevron, .archive-entry.is-active .archive-entry-trailing {
   color: var(--archive-text);
 }
 
@@ -448,8 +425,7 @@
   gap: 10px;
 }
 
-.archive-entry-trailing--file span + span::before,
-.archive-entry-trailing--file time + span::before {
+.archive-entry-trailing--file span + span::before, .archive-entry-trailing--file time + span::before {
   content: "•";
   margin-right: 10px;
   color: color-mix(in srgb, var(--archive-text-muted) 60%, transparent);
@@ -664,34 +640,29 @@
   .archive-workspace {
     grid-template-columns: clamp(164px, 21cqw, 200px) minmax(0, 1fr);
   }
-
   .archive-sidebar {
     padding-inline: 10px;
   }
-
   .archive-columns {
     grid-template-columns: clamp(176px, 28cqw, 232px) minmax(0, 1fr);
   }
-
   .archive-column--preview {
     display: none;
   }
 }
 
 @container (max-width: 640px) {
-  #pjax-container:has(> .archive-shell) {
+  [data-window-content-variant]:has(> .archive-shell) {
     display: block;
     height: auto;
     min-height: 100%;
     overflow: visible;
   }
-
   .archive-shell {
     height: auto;
     min-height: auto;
     overflow: visible;
   }
-
   .archive-workspace {
     grid-template-columns: 1fr;
     grid-template-rows: auto minmax(0, 1fr);
@@ -701,7 +672,6 @@
     overflow: visible;
     align-content: start;
   }
-
   .archive-sidebar {
     grid-row: auto;
     min-height: auto;
@@ -709,26 +679,20 @@
     border-bottom: 1px solid var(--archive-border);
     overflow: visible;
   }
-
   .archive-sidebar-nav {
     grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
     overflow: visible;
   }
-
-  .archive-column,
-  .archive-pane-scroll {
+  .archive-column, .archive-pane-scroll {
     min-height: auto;
     overflow: visible;
   }
-
   .archive-columns {
     grid-template-columns: 1fr;
   }
-
   .archive-column--preview {
     display: none;
   }
-
   .archive-column + .archive-column {
     border-left: 0;
     border-top: 1px solid var(--archive-divider);
@@ -737,24 +701,18 @@
 }
 
 @media (max-width: 768px) {
-  body[data-page-app="explorer-archives"]:has(#pjax-container > .archive-shell) .menubar,
-  body[data-page-app="explorer-archives"]:has(#pjax-container > .archive-shell) .dock-container,
-  body[data-page-app="explorer-archives"]:has(#pjax-container > .archive-shell) .traffic-lights,
-  body[data-page-app="explorer-archives"]:has(#pjax-container > .archive-shell) .window-resize-handle {
+  body[data-page-app="explorer-archives"]:has([data-window-content-variant] > .archive-shell) .menubar, body[data-page-app="explorer-archives"]:has([data-window-content-variant] > .archive-shell) .dock-container, body[data-page-app="explorer-archives"]:has([data-window-content-variant] > .archive-shell) .traffic-lights, body[data-page-app="explorer-archives"]:has([data-window-content-variant] > .archive-shell) .window-resize-handle {
     display: none !important;
   }
-
-  body[data-page-app="explorer-archives"]:has(#pjax-container > .archive-shell) .window-layer {
+  body[data-page-app="explorer-archives"]:has([data-window-content-variant] > .archive-shell) .window-layer {
     top: 0 !important;
   }
-
-  body[data-page-app="explorer-archives"]:has(#pjax-container > .archive-shell) #window-frame-root {
+  body[data-page-app="explorer-archives"]:has([data-window-content-variant] > .archive-shell) #window-frame-root {
     width: 100% !important;
     height: 100dvh !important;
     min-height: 100svh !important;
   }
-
-  body[data-page-app="explorer-archives"]:has(#pjax-container > .archive-shell) .macos-window {
+  body[data-page-app="explorer-archives"]:has([data-window-content-variant] > .archive-shell) .macos-window {
     position: relative !important;
     top: auto !important;
     left: auto !important;
@@ -768,8 +726,7 @@
     transform: none !important;
     border-radius: 0 !important;
   }
-
-  body[data-page-app="explorer-archives"]:has(#pjax-container > .archive-shell) .window-body {
+  body[data-page-app="explorer-archives"]:has([data-window-content-variant] > .archive-shell) .window-body {
     flex: 1 !important;
     min-height: 0 !important;
     overflow-x: hidden !important;
@@ -777,36 +734,28 @@
     -webkit-overflow-scrolling: touch;
     padding-bottom: max(env(safe-area-inset-bottom, 0px), 12px) !important;
   }
-
   .archive-sidebar {
     padding: 12px 10px 12px 12px;
   }
-
   .archive-sidebar-nav {
     grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
   }
-
   .archive-pane-header {
     min-height: 34px;
     padding: 0 10px;
   }
-
   .archive-pane-title {
     font-size: 11px;
   }
-
   .archive-pane-path {
     font-size: 10px;
   }
-
   .archive-pane-scroll {
     padding: 4px 6px 10px;
   }
-
   .archive-pane-scroll--preview {
     padding: 14px 16px 18px;
   }
-
   .archive-entry--file {
     flex-wrap: wrap;
     align-items: flex-start;
@@ -814,35 +763,37 @@
     min-height: auto;
     padding: 8px 9px;
   }
-
   .archive-entry--file .archive-entry-main {
     flex: 1 1 100%;
   }
-
   .archive-entry-trailing--file {
     flex: 1 1 100%;
     width: 100%;
     padding-left: 24px;
     font-size: 11px;
   }
-
-  .archive-sidebar-item,
-  .archive-entry,
-  .archive-load-more {
+  .archive-sidebar-item, .archive-entry, .archive-load-more {
     min-height: 44px;
   }
-
   .archive-pagination {
     gap: 8px;
     min-height: auto;
     padding: 10px 12px calc(14px + env(safe-area-inset-bottom, 0px));
     flex-wrap: wrap;
   }
-
-  .archive-page-btn,
-  .archive-page-indicator {
+  .archive-page-btn, .archive-page-indicator {
     min-height: 34px;
     padding: 0 12px;
     font-size: 11.5px;
+  }
+}
+
+@container windowframe (max-width: 719px) {
+  .archive-explorer-layout, .archives-split-shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .archive-pane-scroll {
+    min-width: 0;
+    overflow-x: hidden;
   }
 }

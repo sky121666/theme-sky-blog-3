@@ -1,0 +1,36 @@
+[data-showcase='holo-card'] {
+  --holo-rx: 0deg;
+  --holo-ry: 0deg;
+  --holo-px: 50%;
+  --holo-py: 50%;
+  position: relative;
+  transform-style: preserve-3d;
+  transform: perspective(1050px) rotateX(var(--holo-rx)) rotateY(calc(var(--holo-ry) + var(--holo-flip-deg, 0deg)));
+  transition: transform 280ms var(--ease-out);
+  will-change: transform;
+}
+
+[data-showcase='holo-card'][data-flipped='true'] {
+  --holo-flip-deg: 180deg;
+}
+
+[data-showcase='holo-card']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0.24;
+  mix-blend-mode: soft-light;
+  background: radial-gradient(circle at var(--holo-px) var(--holo-py), rgba(255, 255, 255, 0.72), transparent 62%);
+}
+
+[data-showcase='holo-card'][data-card-finish='holo-iridescent']::after, [data-showcase='holo-card'][data-card-finish='holo']::after {
+  background: radial-gradient(circle at var(--holo-px) var(--holo-py), rgba(255, 255, 255, 0.75), transparent 55%), linear-gradient(125deg, rgba(56, 189, 248, 0.35), rgba(244, 114, 182, 0.35), rgba(250, 204, 21, 0.32));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-showcase='holo-card'] {
+    transform: none !important;
+  }
+}

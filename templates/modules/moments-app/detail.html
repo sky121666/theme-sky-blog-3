@@ -16,7 +16,6 @@
     <script type="application/json" data-app-props="moments">{"version":1,"appId":"moments","data":{"scene":"detail"}}</script>
     <div class="moment-reader-shell">
       <div class="moment-reader-frame">
-
         <!-- 主帖 -->
         <div class="moment-detail-post">
           <img class="moment-detail-avatar"
@@ -26,13 +25,11 @@
                th:alt="${moment.owner != null and moment.owner.displayName != null ? moment.owner.displayName : '匿名'}" />
           <div class="moment-detail-main">
             <div class="moment-detail-nickname" th:text="${moment.owner != null and moment.owner.displayName != null ? moment.owner.displayName : '匿名'}"></div>
-
             <!-- 正文 -->
             <article id="moment-content"
                      class="moment-content"
                      th:if="${moment.spec.content != null and !#strings.isEmpty(moment.spec.content.html)}"
                      th:utext="${moment.spec.content.html}"></article>
-
             <!-- 媒体 -->
             <section class="moment-media-grid"
                      th:if="${moment.spec.content != null and !#lists.isEmpty(moment.spec.content.medium)}"
@@ -59,14 +56,12 @@
                 </figure>
               </th:block>
             </section>
-
             <!-- 时间 -->
             <div class="moment-detail-time">
               <time th:text="${moment.spec.releaseTime != null ? #dates.format(moment.spec.releaseTime, 'yyyy年MM月dd日 HH:mm') : ''}"></time>
             </div>
           </div>
         </div>
-
         <!-- 评论 -->
         <section id="moment-comments"
                  class="moment-comments moment-comments--custom"
@@ -109,8 +104,7 @@
             <th:block th:if="${officialComments}">
             <div class="moment-feed-comments-list" data-moment-comments-list></div>
             <button type="button" class="moment-feed-comments-load-more" data-moment-comments-more hidden>查看更多评论</button>
-            <a class="moment-feed-comments-more pjax-link"
-               data-pjax-app="moments"
+            <a class="moment-feed-comments-more"
                hidden
                th:href="${momentDetailUrl + '#moment-comments'}">使用兼容评论组件</a>
             <div class="moment-feed-reply-bar" data-moment-reply-bar hidden>

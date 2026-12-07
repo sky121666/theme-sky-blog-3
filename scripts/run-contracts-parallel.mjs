@@ -1,0 +1,194 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawn } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
+
+const root = process.cwd();
+const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+
+const ROOT_GROUPS = [
+  'verify:config-schema',
+  'verify:v1-architecture',
+  'verify:properties',
+  'verify:experience',
+  'verify:plugins:polish',
+  'verify:audit-repairs',
+  'verify:build-identity',
+  'verify:release-package:tests',
+  'verify:commerce',
+  'verify:halo:227',
+  'verify:startup',
+  'verify:desktop-dock',
+  'verify:mobile-focus',
+  'verify:widget-data-fixes',
+  'verify:theme-settings',
+  'verify:settings-model',
+  'verify:settings-assets',
+  'verify:theme-config-client',
+  'verify:swup-navigation',
+  'verify:repair-contracts',
+  'verify:core-page-regressions',
+  'verify:auth-password-contract',
+  'verify:plugin-inventory',
+  'verify:douban-adaptation',
+  'verify:docsme-toc',
+  'verify:docsme-tables',
+  'verify:docsme-links',
+  'verify:photos-pagination',
+  'verify:waterfall-lifecycle',
+  'verify:steam-adaptation',
+  'verify:links',
+  'verify:plugin-runtime',
+  'verify:plugin-shell-integration',
+  'verify:comment-integration',
+  'verify:plugin-contract-markers',
+  'verify:reader-comment-anchor',
+  'verify:framework-hardening'
+];
+
+const EXTRA_COMMANDS = [
+  'node scripts/verify-weather-runtime.mjs',
+  'node scripts/verify-theme-build-styles.test.mjs',
+  'node scripts/verify-shell-bootstrap-contract.mjs',
+  'node scripts/verify-window-lifecycle.mjs',
+  'node scripts/verify-media-performance-contract.mjs',
+  'node scripts/verify-lazy-comment-lifecycle.mjs',
+  'node scripts/verify-shell-resource-lifecycle.mjs',
+  'node scripts/verify-pnpm-supply-chain-policy.mjs',
+  'node --test scripts/verify-pnpm-supply-chain-policy.test.mjs',
+  'node scripts/verify-widgets-config-schema.mjs',
+  'node scripts/verify-widget-bangumis.mjs',
+  'node scripts/verify-widget-photos.mjs',
+  'node scripts/verify-widget-steam.mjs'
+];
+
+function expandGroup(name, seen = new Set()) {
+  if (seen.has(name)) return [];
+  seen.add(name);
+  const raw = pkg.scripts?.[name];
+  if (!raw) throw new Error(`Missing package.json script: ${name}`);
+  const out = [];
+  for (const part of raw.split('&&').map((s) => s.trim()).filter(Boolean)) {
+    const sub = part.match(/^pnpm run (\S+)$/);
+    if (sub) out.push(...expandGroup(sub[1], seen));
+    else out.push(part);
+  }
+  return out;
+}
+
+const rawLeaves = [...ROOT_GROUPS.flatMap((g) => expandGroup(g)), ...EXTRA_COMMANDS];
+const pureTestFiles = new Set();
+const standaloneTasks = [];
+const seenCmds = new Set();
+
+function usesPlaywright(fileRel) {
+  const full = path.join(root, fileRel);
+  return fs.existsSync(full) && /chromium\.launch/.test(fs.readFileSync(full, 'utf8'));
+}
+
+for (const cmd of rawLeaves) {
+  if (seenCmds.has(cmd)) continue;
+  seenCmds.add(cmd);
+  const testMatch = cmd.match(/^node --test (.+)$/);
+  if (testMatch) {
+    for (const file of testMatch[1].trim().split(/\s+/)) {
+      if (usesPlaywright(file)) {
+        standaloneTasks.push({ label: `node --test ${file}`, args: ['--test', file], heavy: true });
+      } else {
+        pureTestFiles.add(file);
+      }
+    }
+  } else {
+    const tokens = cmd.replace(/^node\s+/, '').trim().split(/\s+/);
+    standaloneTasks.push({ label: cmd, args: tokens, heavy: usesPlaywright(tokens[0]) });
+  }
+}
+
+const sortedPureTests = [...pureTestFiles];
+const cpuConcurrency = Math.max(4, Math.min(8, os.availableParallelism()));
+if (sortedPureTests.length > 0) {
+  standaloneTasks.unshift({
+    label: `node --test (${sortedPureTests.length} pure unit/property suites)`,
+    args: ['--test', `--test-concurrency=${cpuConcurrency}`, ...sortedPureTests],
+    heavy: false
+  });
+}
+
+const lightTasks = standaloneTasks.filter((t) => !t.heavy);
+const heavyTasks = standaloneTasks.filter((t) => t.heavy);
+const preloadUrl = pathToFileURL(path.join(root, 'scripts/lib/shared-chromium-preload.mjs')).href;
+
+let browserServer = null;
+let sharedWsEndpoint = '';
+if (heavyTasks.length > 1 && process.env.SKY_DISABLE_SHARED_BROWSER !== '1') {
+  try {
+    const { chromium } = await import('playwright');
+    browserServer = await chromium.launchServer({ headless: true });
+    sharedWsEndpoint = browserServer.wsEndpoint();
+  } catch {
+    browserServer = null;
+    sharedWsEndpoint = '';
+  }
+}
+
+function runTask(task) {
+  return new Promise((resolve) => {
+    const start = performance.now();
+    const args = task.heavy && sharedWsEndpoint ? ['--import', preloadUrl, ...task.args] : task.args;
+    const env = task.heavy && sharedWsEndpoint
+      ? { ...process.env, SKY_PW_WS_ENDPOINT: sharedWsEndpoint }
+      : process.env;
+    const child = spawn(process.execPath, args, { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'] });
+    let stdout = '';
+    let stderr = '';
+    child.stdout.on('data', (chunk) => { stdout += chunk; });
+    child.stderr.on('data', (chunk) => { stderr += chunk; });
+    child.on('close', (code) => {
+      resolve({ task, code: code ?? 1, stdout, stderr, ms: Math.round(performance.now() - start) });
+    });
+  });
+}
+
+async function runPool(tasks, limit) {
+  const results = [];
+  let index = 0;
+  const workers = Array.from({ length: Math.min(limit, tasks.length) }, async () => {
+    while (index < tasks.length) {
+      const current = tasks[index++];
+      const res = await runTask(current);
+      results.push(res);
+      if (res.code !== 0) return;
+    }
+  });
+  await Promise.all(workers);
+  return results;
+}
+
+const t0 = performance.now();
+try {
+  const browserConcurrency = sharedWsEndpoint ? Math.max(4, Math.min(8, os.availableParallelism())) : 4;
+  const [lightResults, heavyResults] = await Promise.all([
+    runPool(lightTasks, cpuConcurrency),
+    runPool(heavyTasks, browserConcurrency)
+  ]);
+
+  const failures = [...lightResults, ...heavyResults].filter((r) => r.code !== 0);
+  if (failures.length > 0) {
+    for (const f of failures) {
+      console.error(`\n[FAIL] ${f.task.label} (${f.ms}ms, exit ${f.code})`);
+      if (f.stdout) console.error(f.stdout.trim());
+      if (f.stderr) console.error(f.stderr.trim());
+    }
+    process.exitCode = 1;
+  } else {
+    const mode = sharedWsEndpoint ? `shared Chromium (${browserConcurrency} workers)` : 'isolated Chromium';
+    console.log(
+      `[verify:contracts] PASS — ${pureTestFiles.size} test suites + ${standaloneTasks.length - (sortedPureTests.length ? 1 : 0)} contract scripts in ${Math.round(performance.now() - t0)}ms [${mode}]`
+    );
+  }
+} finally {
+  if (browserServer) {
+    await browserServer.close().catch(() => {});
+  }
+}

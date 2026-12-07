@@ -29,17 +29,29 @@
   <th:block th:fragment="content">
     <div class="post-reader-shell" data-app-root="reader">
       <script type="application/json" data-app-props="reader">{"version":1,"appId":"reader","data":{"contentType":"post"}}</script>
-      <div class="post-reader-frame" th:attr="data-post-name=${post.metadata.name}">
+      <div class="post-reader-frame"
+           th:with="
+             readerConf=${theme.config.pages?.reader},
+             showReaderToc=${readerConf?.show_toc != null ? readerConf.show_toc : true},
+             showReaderCopyright=${readerConf?.show_copyright != null ? readerConf.show_copyright : true},
+             showReaderAiDisclosure=${readerConf?.show_ai_disclosure != null ? readerConf.show_ai_disclosure : true},
+             defaultLicenseName=${!#strings.isEmpty(readerConf?.default_license) ? readerConf.default_license : 'CC BY-NC-SA 4.0'},
+             defaultLicenseUrl=${!#strings.isEmpty(readerConf?.default_license_url) ? readerConf.default_license_url : 'https://creativecommons.org/licenses/by-nc-sa/4.0/'},
+             postCreationType=${#annotations.getOrDefault(post, 'creation_type', 'original')},
+             postLicenseType=${#annotations.getOrDefault(post, 'license_type', '')},
+             postSourceUrl=${#annotations.getOrDefault(post, 'source_url', '')},
+             postAiDisclosureNote=${#annotations.getOrDefault(post, 'ai_disclosure_note', '')},
+             safeSourceUrl=${!#strings.isEmpty(postSourceUrl) and (postSourceUrl.startsWith('https://') or postSourceUrl.startsWith('http://')) ? postSourceUrl : ''}"
+           th:attr="data-post-name=${post.metadata.name},data-creation-type=${postCreationType}">
         <header class="post-header">
           <h1 class="post-title" th:text="${post.spec.title}"></h1>
-
           <div class="post-meta">
             <div class="post-meta-item post-meta-item--taxonomy"
                  th:if="${post.categories != null and !#lists.isEmpty(post.categories)}">
               <span class="post-meta-label">分类</span>
               <span class="post-meta-taxonomy-list">
                 <th:block th:each="category, categoryStat : ${post.categories}">
-                  <a class="post-meta-link pjax-link"
+                  <a class="post-meta-link"
                      th:href="${category.status.permalink}"
                      th:text="${category.spec.displayName}">分类</a>
                   <span class="post-meta-separator"
@@ -51,7 +63,7 @@
               <span>置顶</span>
             </div>
             <div class="post-meta-item">
-              <a class="post-meta-link pjax-link"
+              <a class="post-meta-link"
                  th:if="${post.owner != null}"
                  th:href="${post.owner.permalink}"
                  th:text="${post.owner.displayName}">Author</a>
@@ -64,7 +76,6 @@
               <span th:text="${'更新于 ' + #dates.format(post.status.lastModifyTime, 'yyyy年MM月dd日')}">更新于</span>
             </div>
           </div>
-
           <div class="post-actions-shell"
                x-data="postUpvote($el.dataset.postName, $el.dataset.initialUpvote)"
                th:attr="data-post-name=${post.metadata.name}, data-initial-upvote=${post.stats?.upvote ?: 0}">
@@ -73,14 +84,12 @@
                 <span class="post-action-icon icon-[lucide--eye]" aria-hidden="true"></span>
                 <span th:text="${post.stats?.visit ?: 0} + ' 浏览'">0 浏览</span>
               </span>
-
               <a class="post-action-chip"
                  th:if="${haloCommentEnabled}"
                  href="#post-comments">
                 <span class="post-action-icon icon-[lucide--message-circle]" aria-hidden="true"></span>
                 <span th:text="${post.stats?.comment ?: 0} + ' 评论'">0 评论</span>
               </a>
-
               <button type="button"
                       class="post-action-chip post-action-chip--like"
                       :class="{ 'is-liked': liked, 'is-pending': pending }"
@@ -92,16 +101,19 @@
                 <span x-text="pending ? '正在点赞…' : uncertain ? '等待确认' : count + ' 点赞'">0 点赞</span>
               </button>
             </div>
-
             <p class="post-action-feedback"
                role="status"
                x-show="error"
                x-text="error"
                style="display: none;"></p>
           </div>
-
+          <p class="post-ai-disclosure"
+             th:if="${showReaderAiDisclosure and (postCreationType == 'ai-assisted' or !#strings.isEmpty(postAiDisclosureNote))}"
+             data-post-ai-disclosure>
+            <span class="icon-[lucide--sparkles]" aria-hidden="true"></span>
+            <span th:text="${!#strings.isEmpty(postAiDisclosureNote) ? postAiDisclosureNote : '本文包含 AI 辅助校对或结构整理，核心观点与事实均由作者人工审定。'}"></span>
+          </p>
           <p class="post-summary" th:if="${!#strings.isEmpty(post.status.excerpt)}" th:text="${post.status.excerpt}"></p>
-
           <figure class="post-cover" th:if="${!#strings.isEmpty(post.spec.cover)}">
             <!-- The single reading-header image is discoverable by the preload scanner.
                  Its decode never gates the server-rendered article. -->
@@ -109,11 +121,24 @@
                  sizes="(max-width: 767px) calc(100vw - 32px), min(820px, 85vw)" th:alt="${post.spec.title}">
           </figure>
         </header>
-
         <div class="post-body-layout">
           <div class="post-main-column">
             <article id="article-content" class="post-content" th:utext="${post.content.content}"></article>
-
+            <aside class="post-copyright-card"
+                   th:if="${showReaderCopyright and postLicenseType != 'none'}"
+                   data-post-copyright>
+              <div class="post-copyright-row">
+                <span class="post-copyright-badge"
+                      th:text="${postCreationType == 'repost' ? '转载整理' : (postCreationType == 'ai-assisted' ? 'AI 辅助创作' : (postCreationType == 'derivative' ? '翻译 / 二创' : '原创文章'))}">原创文章</span>
+                <span class="post-copyright-license"
+                      th:text="${postLicenseType == 'all-rights-reserved' ? '保留所有权利（未经授权禁止转载）' : (!#strings.isEmpty(postLicenseType) ? postLicenseType : defaultLicenseName)}">CC BY-NC-SA 4.0</span>
+              </div>
+              <div class="post-copyright-source"
+                   th:if="${!#strings.isEmpty(safeSourceUrl) and (postCreationType == 'repost' or postCreationType == 'derivative')}">
+                <span>原文出处：</span>
+                <a th:href="${safeSourceUrl}" target="_blank" rel="noopener noreferrer" th:text="${safeSourceUrl}"></a>
+              </div>
+            </aside>
             <section class="post-tail"
                      th:with="postCursor=${postFinder.cursor(post.metadata.name)}"
                      th:if="${(post.tags != null and !#lists.isEmpty(post.tags)) or (postCursor != null ? (postCursor.hasPrevious() or postCursor.hasNext()) : false)}">
@@ -121,25 +146,22 @@
                    th:if="${post.tags != null and !#lists.isEmpty(post.tags)}">
                 <h2 class="post-tail-heading">标签</h2>
                 <div class="post-chip-list">
-                  <a class="post-taxonomy-chip post-taxonomy-chip--tag pjax-link"
+                  <a class="post-taxonomy-chip post-taxonomy-chip--tag"
                      th:each="tag : ${post.tags}"
                      th:href="${tag.status.permalink}"
                      th:text="${tag.spec.displayName}">标签</a>
                 </div>
               </div>
-
               <nav class="post-neighbors"
                    th:if="${postCursor != null ? (postCursor.hasPrevious() or postCursor.hasNext()) : false}">
-                <a class="post-neighbor-card pjax-link is-prev"
-                   data-pjax-app="reader"
+                <a class="post-neighbor-card is-prev"
                    th:if="${postCursor.hasPrevious()}"
                    th:href="${postCursor.previous.status.permalink}">
                   <span class="post-neighbor-label">上一篇</span>
                   <strong class="post-neighbor-title"
                           th:text="${postCursor.previous.spec.title}">上一篇标题</strong>
                 </a>
-                <a class="post-neighbor-card pjax-link is-next"
-                   data-pjax-app="reader"
+                <a class="post-neighbor-card is-next"
                    th:if="${postCursor.hasNext()}"
                    th:href="${postCursor.next.status.permalink}">
                   <span class="post-neighbor-label">下一篇</span>
@@ -148,7 +170,6 @@
                 </a>
               </nav>
             </section>
-
             <section id="post-comments" class="post-comments mac-comment-section"
                      th:if="${haloCommentEnabled}"
                      th:with="officialComments=${pluginFinder.available('PluginCommentWidget')}"
@@ -167,8 +188,7 @@
               <p>评论已关闭或评论组件不可用。</p>
             </section>
           </div>
-
-          <aside class="post-outline" data-post-outline hidden>
+          <aside class="post-outline" th:if="${showReaderToc}" data-post-outline hidden>
             <details class="post-outline-details" open>
               <summary class="post-outline-summary">目录</summary>
               <div class="post-outline-card">

@@ -1,7 +1,5 @@
-/* desktop/shell — barrel import */
+@import '../../../../design-system/index.css';
 @import './dock.css';
 @import './menubar.css';
 @import './window.css';
-@import './pjax.css';
 @import './theme-transition.css';
-@import './theme-settings.css';

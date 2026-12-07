@@ -31,7 +31,6 @@
     <div class="archive-shell" data-app-root="explorer-archives">
       <h1 class="sr-only">文章归档</h1>
       <script type="application/json" data-app-props="explorer-archives">{"version":1,"appId":"explorer-archives","data":{"view":"archives"}}</script>
-
       <div class="archive-workspace"
            th:if="${archiveIndex != null and !#lists.isEmpty(archiveIndex.items) and activeArchive != null and activeMonth != null}"
            data-archive-index-complete="false"
@@ -48,10 +47,9 @@
         <aside class="archive-sidebar">
           <p class="archive-sidebar-title">年份</p>
           <nav class="archive-sidebar-nav" aria-label="归档年份">
-            <a class="archive-sidebar-item pjax-link"
+            <a class="archive-sidebar-item"
                th:each="archive : ${archiveIndex.items}"
                th:href="${archiveBase + '/' + archive.year}"
-               data-pjax-app="explorer-archives"
                data-archive-year-option
                th:classappend="${archive.year == activeArchive.year} ? ' is-active'"
                th:attr="data-year=${archive.year},
@@ -70,24 +68,21 @@
             <button type="button" @click="loadArchiveCatalog({ force: true })">重试</button>
           </div>
         </aside>
-
         <section class="archive-columns">
           <section class="archive-column archive-column--months">
             <header class="archive-pane-header">
               <span class="archive-pane-title">月份</span>
               <span class="archive-pane-path" x-text="activeYearLabel"></span>
             </header>
-
             <div class="archive-pane-scroll" data-archive-month-list>
               <th:block th:each="archive : ${archiveIndex.items}">
                 <nav th:if="${archive.year == activeArchive.year}"
                      data-archive-year-panel
                      th:attr="data-year=${archive.year}"
                      th:aria-label="${archive.year + ' 年归档月份'}">
-                  <a class="archive-entry archive-entry--folder pjax-link"
+                  <a class="archive-entry archive-entry--folder"
                      th:each="month : ${archive.months}"
                      th:href="${archiveBase + '/' + archive.year + '/' + month.month}"
-                     data-pjax-app="explorer-archives"
                      data-archive-month-option
                      th:classappend="${archive.year == activeArchive.year and month.month == activeMonth.month} ? ' is-active'"
                      th:attr="data-parent-year=${archive.year},
@@ -108,21 +103,18 @@
               </th:block>
             </div>
           </section>
-
           <section class="archive-column archive-column--posts">
             <header class="archive-pane-header">
               <span class="archive-pane-title">文章</span>
               <span class="archive-pane-path" x-text="activeMonthLabel"></span>
             </header>
-
             <div class="archive-pane-scroll archive-pane-scroll--posts"
                  :aria-busy="loading ? 'true' : 'false'">
               <div id="archive-post-list" data-archive-post-list>
                 <th:block th:each="catalogArchive : ${activeMonthPage != null ? activeMonthPage.items : {}}">
                   <th:block th:each="catalogMonth : ${catalogArchive.months}"
                             th:if="${catalogArchive.year == activeArchive.year and catalogMonth.month == activeMonth.month}">
-                    <a class="archive-entry archive-entry--file pjax-link"
-                       data-pjax-app="reader"
+                    <a class="archive-entry archive-entry--file"
                        th:each="post : ${catalogMonth.posts}"
                        th:href="${post.status.permalink}"
                        data-archive-post-option
@@ -152,7 +144,6 @@
                   </th:block>
                 </th:block>
               </div>
-
               <div class="archive-load-more-region"
                    data-archive-pagination
                    aria-live="polite"
@@ -175,7 +166,6 @@
                     </a>
                   </th:block>
                 </th:block>
-
                 <span class="archive-load-state" x-show="loading" x-cloak>正在加载…</span>
                 <button class="archive-load-more archive-load-more--retry"
                         type="button"
@@ -193,13 +183,11 @@
               </div>
             </div>
           </section>
-
           <aside class="archive-column archive-column--preview">
             <header class="archive-pane-header">
               <span class="archive-pane-title">预览</span>
               <span class="archive-pane-path" x-text="activePostTitle || '未选择文章'"></span>
             </header>
-
             <div class="archive-pane-scroll archive-pane-scroll--preview">
               <article class="archive-preview-panel" x-show="activePostKey" x-cloak>
                 <header class="archive-preview-header">
@@ -211,7 +199,6 @@
                     <p class="archive-preview-path" x-text="activePostParentName">2026 年 / 03 月</p>
                   </div>
                 </header>
-
                 <dl class="archive-preview-meta">
                   <div>
                     <dt>发布日期</dt>
@@ -226,12 +213,9 @@
                     <dd x-text="activePostAuthor">作者</dd>
                   </div>
                 </dl>
-
                 <p class="archive-preview-excerpt" x-show="activePostExcerpt" x-text="activePostExcerpt"></p>
-
-                <a class="archive-preview-action pjax-link" data-pjax-app="reader" :href="activePostHref">打开文章</a>
+                <a class="archive-preview-action" :href="activePostHref">打开文章</a>
               </article>
-
               <section class="archive-preview-empty" x-show="!activePostKey" x-cloak>
                 <p>选择一篇文章后，在这里查看摘要与元信息。</p>
               </section>
@@ -239,13 +223,11 @@
           </aside>
         </section>
       </div>
-
       <div class="archive-empty"
            th:if="${archiveIndex == null or #lists.isEmpty(archiveIndex.items) or activeArchive == null or activeMonth == null}">
         <h2 class="archive-empty-title">没有任何归档内容</h2>
         <p class="archive-empty-text">当前地址没有可显示的归档内容。</p>
-        <a class="archive-empty-action pjax-link"
-           data-pjax-app="explorer-archives"
+        <a class="archive-empty-action"
            th:href="${archiveBase}">返回最新归档</a>
       </div>
     </div>

@@ -27,7 +27,7 @@
     </form>
   </div>
   <div class="shop-display-toolbar" th:if="${isCatalog}" data-shop-display-controls aria-label="商品展示设置">
-      <a class="shop-filter-reset pjax-link" href="/shop/products?view=all"
+      <a class="shop-filter-reset" href="/shop/products?view=all"
          th:if="${!#strings.isEmpty(currentKeyword) or !#strings.isEmpty(currentCategory) or !#strings.isEmpty(currentSort)}">清除筛选</a>
     <span class="shop-display-status" data-shop-display-status role="status" aria-live="polite" aria-atomic="true"></span>
     <div class="shop-display-group" role="group" aria-label="商品布局">

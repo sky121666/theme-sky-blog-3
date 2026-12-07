@@ -172,8 +172,21 @@ public class ShellDataTemplateFixture {
 
     public static void main(String[] args) throws Exception {
         Path repo = Path.of(args.length > 0 ? args[0] : ".");
-        Path layout = args.length > 1 ? Path.of(args[1]) : repo.resolve("templates/modules/shell/layout.html");
-        loadTemplates(Files.readString(layout));
+        String layoutText;
+        if (args.length > 1) {
+            layoutText = Files.readString(Path.of(args[1]));
+        } else {
+            StringBuilder combined = new StringBuilder();
+            for (String rel : List.of(
+                    "templates/modules/shell/layout.html",
+                    "templates/modules/config/resolve.html",
+                    "templates/modules/shell/desktop-stage.html")) {
+                Path p = repo.resolve(rel);
+                if (Files.exists(p)) combined.append(Files.readString(p)).append("\n");
+            }
+            layoutText = combined.toString();
+        }
+        loadTemplates(layoutText);
         ENGINE.setTemplateResolver(new StringTemplateResolver()); ENGINE.addDialect(new HaloDialect());
         for (int minor : List.of(26, 27)) {
             check("2." + minor + " distinct menus", () -> menuCase(minor, false, false));

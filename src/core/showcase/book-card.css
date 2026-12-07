@@ -1,0 +1,14 @@
+[data-showcase='book-card'] {
+  --book-open-angle: 0deg;
+  position: relative;
+  transform-style: preserve-3d;
+  transform: perspective(900px) rotateY(var(--book-open-angle));
+  transform-origin: left center;
+  transition: transform 260ms var(--ease-out), box-shadow 260ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-showcase='book-card']:hover {
+    --book-open-angle: -14deg;
+  }
+}

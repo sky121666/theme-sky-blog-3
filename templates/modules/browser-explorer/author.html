@@ -50,7 +50,6 @@
               <span class="tag-folder-kicker">作者资料</span>
               <span class="author-profile-handle" th:text="'@' + ${author.metadata.name}">@author</span>
             </header>
-
             <section class="author-profile-card tag-folder-card is-active">
               <div class="author-profile-avatar-wrap">
                 <img class="author-profile-avatar"
@@ -63,20 +62,17 @@
                   <span class="icon-[lucide--user-round]" aria-hidden="true"></span>
                 </div>
               </div>
-
               <div class="author-profile-copy">
                 <p class="author-profile-badge">作者目录</p>
                 <h1 class="author-profile-name" th:text="${author.spec.displayName}">作者</h1>
                 <p class="author-profile-summary" th:text="${postTotal + ' 篇文章 · ' + momentTotal + ' 条瞬间'}">0 篇文章 · 0 条瞬间</p>
               </div>
-
               <p class="author-profile-bio"
                  th:if="${!#strings.isEmpty(author.spec.bio)}"
                  th:text="${author.spec.bio}">
                 作者简介
               </p>
             </section>
-
             <dl class="author-profile-meta-list tag-folder-meta-list">
               <div>
                 <dt>账号</dt>
@@ -96,7 +92,6 @@
               </div>
             </dl>
           </aside>
-
           <aside class="author-source-pane tags-sidebar">
             <p class="author-sources-title tags-sidebar-title">资料库</p>
             <nav class="author-sources-nav tags-sidebar-nav">
@@ -113,7 +108,6 @@
                 </span>
                 <span class="author-source-count" th:text="${postTotal}">0</span>
               </button>
-
               <button type="button"
                       class="author-source-item tags-sidebar-item"
                       th:if="${momentsPluginAvailable}"
@@ -130,18 +124,15 @@
               </button>
             </nav>
           </aside>
-
           <section class="author-posts-pane tag-posts-pane author-items-pane">
             <header class="tags-pane-header">
               <span class="tags-pane-title" x-text="activeSource === 'moments' ? '瞬间' : '文章'"></span>
               <span class="tags-pane-path" x-text="activeSourcePath"></span>
             </header>
-
             <div class="author-posts-scroll tag-posts-scroll">
               <div x-show="activeSource === 'posts'" x-cloak>
                 <th:block th:if="${posts != null and !#lists.isEmpty(posts.items)}">
-                  <a class="author-post-row tag-post-row pjax-link"
-                     data-pjax-app="reader"
+                  <a class="author-post-row tag-post-row"
                      th:each="post : ${posts.items}"
                      th:href="${post.status.permalink}"
                      data-author-post-option
@@ -160,7 +151,6 @@
                     </span>
                   </a>
                 </th:block>
-
                 <section class="author-posts-empty" data-author-post-empty aria-live="polite"
                          th:if="${posts == null or #lists.isEmpty(posts.items)}">
                   <div>
@@ -170,23 +160,19 @@
                     <p th:if="${posts != null and posts.page > 1}"
                        th:text="${posts.totalPages > 0 ? '作者文章共 ' + posts.totalPages + ' 页，请返回有效页码。' : '这个作者暂时还没有公开文章。'}">请返回有效页码。</p>
                     <nav aria-label="作者文章恢复导航" th:if="${posts != null and posts.page > 1}">
-                      <a class="author-page-btn tag-page-btn pjax-link"
-                         data-pjax-app="explorer-author" data-author-return-first
+                      <a class="author-page-btn tag-page-btn" data-author-return-first
                          th:href="${'/authors/' + author.metadata.name + '?source=posts'}">返回第一页</a>
-                      <a class="author-page-btn tag-page-btn pjax-link"
-                         data-pjax-app="explorer-author" data-author-return-last
+                      <a class="author-page-btn tag-page-btn" data-author-return-last
                          th:if="${posts.totalPages > 1}"
                          th:href="${'/authors/' + author.metadata.name + '/page/' + posts.totalPages}">返回最后一页</a>
                     </nav>
                   </div>
                 </section>
               </div>
-
               <div x-show="activeSource === 'moments'" x-cloak>
                 <div data-author-moment-list>
                   <th:block th:if="${authorMoments != null and !#lists.isEmpty(authorMoments.items)}">
-                    <a class="author-moment-row pjax-link"
-                       data-pjax-app="moments"
+                    <a class="author-moment-row"
                        th:each="moment : ${authorMoments.items}"
                        th:with="content=${moment.spec.content},
                                 media=${content != null ? content.medium : null},
@@ -213,13 +199,11 @@
                     </a>
                   </th:block>
                 </div>
-
                 <section class="author-posts-empty"
                          data-author-moment-empty
                          th:attr="hidden=${authorMoments != null and !#lists.isEmpty(authorMoments.items) ? 'hidden' : null}">
                   <p>这个作者还没有公开瞬间。</p>
                 </section>
-
                 <section class="author-moment-error"
                          x-show="momentLoadError"
                          x-cloak
@@ -229,28 +213,24 @@
                 </section>
               </div>
             </div>
-
             <nav class="author-pagination tag-pagination"
                  x-show="activeSource === 'posts'"
                  x-cloak
                  th:if="${posts != null and !#lists.isEmpty(posts.items) and (posts.hasPrevious() or posts.hasNext())}">
-              <a class="author-page-btn tag-page-btn pjax-link"
+              <a class="author-page-btn tag-page-btn"
                  th:if="${posts.hasPrevious()}"
                  th:href="@{${posts.prevUrl}}">
                 上一页
               </a>
               <span class="author-page-btn tag-page-btn is-disabled" th:unless="${posts.hasPrevious()}">上一页</span>
-
               <span class="author-page-indicator tag-page-indicator" th:text="${posts.page + ' / ' + posts.totalPages}">1 / 1</span>
-
-              <a class="author-page-btn tag-page-btn pjax-link"
+              <a class="author-page-btn tag-page-btn"
                  th:if="${posts.hasNext()}"
                  th:href="@{${posts.nextUrl}}">
                 下一页
               </a>
               <span class="author-page-btn tag-page-btn is-disabled" th:unless="${posts.hasNext()}">下一页</span>
             </nav>
-
             <nav class="author-pagination tag-pagination"
                  x-show="activeSource === 'moments'"
                  x-cloak
@@ -264,10 +244,8 @@
                       th:attr="disabled=${authorMoments == null or authorMoments.page <= 1 ? 'disabled' : null}">
                 上一页
               </button>
-
               <span class="author-page-indicator tag-page-indicator"
                     th:text="${authorMoments != null ? (authorMoments.page + ' / ' + authorMoments.totalPages) : '1 / 1'}">1 / 1</span>
-
               <button type="button"
                       class="author-page-btn tag-page-btn"
                       data-moment-page-target="next"
@@ -277,14 +255,12 @@
               </button>
             </nav>
           </section>
-
           <aside class="author-preview-pane tag-preview-pane">
             <header class="tags-pane-header">
               <span class="tags-pane-title">预览</span>
               <span class="tags-pane-path"
                     x-text="currentPreviewTitle || (activeSource === 'moments' ? '未选择瞬间' : '未选择文章')"></span>
             </header>
-
             <div class="author-preview-scroll tag-preview-scroll">
               <th:block th:if="${posts != null and !#lists.isEmpty(posts.items)}">
                 <article class="author-preview-panel tag-preview-panel"
@@ -302,7 +278,6 @@
                       <p class="author-preview-path tag-preview-path" th:text="${author.spec.displayName} + ' / ' + ${#dates.format(post.spec.publishTime, 'yyyy.MM.dd')}">作者 / 时间</p>
                     </div>
                   </header>
-
                   <dl class="author-preview-meta tag-preview-meta">
                     <div>
                       <dt>发布日期</dt>
@@ -331,17 +306,14 @@
                       </dd>
                     </div>
                   </dl>
-
                   <p class="author-preview-excerpt tag-preview-excerpt"
                      th:if="${!#strings.isEmpty(post.status.excerpt)}"
                      th:text="${post.status.excerpt}">
                     摘要
                   </p>
-
-                  <a class="author-preview-action tag-preview-action pjax-link" data-pjax-app="reader" th:href="${post.status.permalink}">打开文章</a>
+                  <a class="author-preview-action tag-preview-action" th:href="${post.status.permalink}">打开文章</a>
                 </article>
               </th:block>
-
               <div data-author-moment-preview-list>
                 <th:block th:if="${authorMoments != null and !#lists.isEmpty(authorMoments.items)}">
                   <article class="author-preview-panel tag-preview-panel author-preview-panel--moment"
@@ -366,7 +338,6 @@
                         <p class="author-preview-path tag-preview-path" th:text="${author.spec.displayName} + ' / ' + ${#dates.format(moment.spec.releaseTime, 'yyyy.MM.dd HH:mm')}">作者 / 时间</p>
                       </div>
                     </header>
-
                     <div class="author-moment-preview-media" th:if="${media != null and !#lists.isEmpty(media)}">
                       <div class="author-moment-preview-tile"
                            th:each="medium : ${media}"
@@ -385,7 +356,6 @@
                         </div>
                       </div>
                     </div>
-
                     <dl class="author-preview-meta tag-preview-meta">
                       <div>
                         <dt>发布时间</dt>
@@ -408,20 +378,16 @@
                         </dd>
                       </div>
                     </dl>
-
                     <div class="author-moment-preview-body"
                          th:if="${content != null and !#strings.isEmpty(content.html)}"
                          th:utext="${content.html}"></div>
-
-                    <a class="author-preview-action tag-preview-action pjax-link" data-pjax-app="moments" th:href="@{'/moments/' + ${moment.metadata.name}}">打开瞬间</a>
+                    <a class="author-preview-action tag-preview-action" th:href="@{'/moments/' + ${moment.metadata.name}}">打开瞬间</a>
                   </article>
                 </th:block>
               </div>
-
               <section class="author-preview-empty tag-preview-empty" x-show="activeSource === 'posts' && !activePostKey" x-cloak>
                 <p>选择一篇文章后，在这里查看摘要、标签和分类。</p>
               </section>
-
               <section class="author-preview-empty tag-preview-empty" x-show="activeSource === 'moments' && !activeMomentKey" x-cloak>
                 <p>选择一条瞬间后，在这里查看图片、正文和互动信息。</p>
               </section>

@@ -1,6 +1,6 @@
 import { withRequestDeadline } from '../../shared/request-deadline.js';
 import { parseCommentPermalink, scrollCommentContainer, watchCommentPermalink } from '../../shared/comment-permalink.js';
-
+import { isNavigationReady, navigate } from '../../core/navigation/client.js';
 const UPVOTED_STORAGE_KEY = 'halo.upvoted.moment.names';
 const UPVOTE_PENDING_PREFIX = 'halo.upvoted.moment.unconfirmed:';
 const unconfirmedWithoutStorage = new Set();
@@ -16,160 +16,116 @@ const COMMENTS_HASH = 'moment-comments';
 const COMMENT_HASH_PREFIX = 'comment-';
 const EMOJI_PRESETS = ['😀', '😄', '😂', '🤣', '😊', '😍', '😘', '😎', '🥳', '😭', '🥺', '😅', '👍', '👏', '🙏', '❤️', '🔥', '✨', '🎉', '🤔', '😴', '😋', '😤', '🙈'];
 const SUBJECT_REF = {
-  group: 'moment.halo.run',
-  version: 'v1alpha1',
+  group: 'moment.halo.run', version: 'v1alpha1',
   kind: 'Moment'
 };
-
 const cardStates = new WeakMap();
 const autoCommentQueue = [];
 let autoCommentActive = 0;
 let photoViewer = null;
 let photoViewerRefCount = 0;
 let officialCommentModuleRetry = 0;
-
 function escapeHtml(value = '') {
-  return String(value || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+  return String(value || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
-
-function stripHtml(value = '') {
-  const template = document.createElement('template');
-  template.innerHTML = String(value || '');
-  return (template.content.textContent || '').replace(/\s+/g, ' ').trim();
-}
-
+function stripHtml(value = '') { const template = document.createElement('template'); template.innerHTML = String(value || ''); return (template.content.textContent || '').replace(/\s+/g, ' ').trim(); }
 function formatTime(value = '') {
   const time = Date.parse(value || '');
-  if (!Number.isFinite(time)) return '';
+  if (!Number.isFinite(time))
+    return '';
   const diff = Math.max(0, Date.now() - time);
   const minute = 60 * 1000;
   const hour = 60 * minute;
   const day = 24 * hour;
-  if (diff < minute) return '刚刚';
-  if (diff < hour) return `${Math.floor(diff / minute)}分钟前`;
-  if (diff < day) return `${Math.floor(diff / hour)}小时前`;
-  if (diff < 7 * day) return `${Math.floor(diff / day)}天前`;
+  if (diff < minute)
+    return '刚刚';
+  if (diff < hour)
+    return `${Math.floor(diff / minute)}分钟前`;
+  if (diff < day)
+    return `${Math.floor(diff / hour)}小时前`;
+  if (diff < 7 * day)
+    return `${Math.floor(diff / day)}天前`;
   return new Date(time).toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' });
 }
-
 function readUpvoted() {
   try {
     const value = JSON.parse(localStorage.getItem(UPVOTED_STORAGE_KEY) || '[]');
     return [...confirmedThisPage, ...(Array.isArray(value) ? value : [])];
-  } catch {
+  }
+  catch {
     return [...confirmedThisPage];
   }
 }
-
-// Halo exposes the total, not an individual vote receipt. A later total
-// (even if unchanged) cannot make repeating this increment safe.
 function voteUnconfirmed(name) {
-  if (unconfirmedWithoutStorage.has(name)) return true;
-  try { return localStorage.getItem(UPVOTE_PENDING_PREFIX + name) === '1'; }
-  catch { return false; }
-}
-
-function markVoteUnconfirmed(name, pending) {
+  if (unconfirmedWithoutStorage.has(name))
+    return true;
   try {
-    if (pending) localStorage.setItem(UPVOTE_PENDING_PREFIX + name, '1');
-    else localStorage.removeItem(UPVOTE_PENDING_PREFIX + name);
-    unconfirmedWithoutStorage.delete(name);
-  } catch {
-    if (pending) unconfirmedWithoutStorage.add(name); else unconfirmedWithoutStorage.delete(name);
+    return localStorage.getItem(UPVOTE_PENDING_PREFIX + name) === '1';
+  }
+  catch {
+    return false;
   }
 }
-
+function markVoteUnconfirmed(name, pending) {
+  try {
+    if (pending)
+      localStorage.setItem(UPVOTE_PENDING_PREFIX + name, '1');
+    else
+      localStorage.removeItem(UPVOTE_PENDING_PREFIX + name);
+    unconfirmedWithoutStorage.delete(name);
+  }
+  catch {
+    if (pending)
+      unconfirmedWithoutStorage.add(name);
+    else
+      unconfirmedWithoutStorage.delete(name);
+  }
+}
 function writeUpvoted(names) {
   try {
     localStorage.setItem(UPVOTED_STORAGE_KEY, JSON.stringify(Array.from(new Set(names.filter(Boolean)))));
-  } catch {
-    // Ignore storage failures. The server request has already completed.
   }
+  catch { }
 }
-
-function itemText(item = {}) {
-  return stripHtml(item.spec?.content || item.spec?.raw || '');
-}
-
-function ownerName(item = {}) {
-  return item.owner?.displayName || item.spec?.owner?.displayName || item.spec?.owner?.name || '访客';
-}
-
-function ownerAvatar(item = {}) {
-  return item.owner?.avatar || item.spec?.owner?.avatar || '';
-}
-
-function itemTime(item = {}) {
-  return item.spec?.creationTime || item.metadata?.creationTimestamp || '';
-}
-
+function itemText(item = {}) { return stripHtml(item.spec?.content || item.spec?.raw || ''); }
+function ownerName(item = {}) { return item.owner?.displayName || item.spec?.owner?.displayName || item.spec?.owner?.name || '访客'; }
+function ownerAvatar(item = {}) { return item.owner?.avatar || item.spec?.owner?.avatar || ''; }
+function itemTime(item = {}) { return item.spec?.creationTime || item.metadata?.creationTimestamp || ''; }
 function normalizeReply(reply = {}) {
   return {
-    name: reply.metadata?.name || '',
-    author: ownerName(reply),
-    avatar: ownerAvatar(reply),
-    text: itemText(reply),
-    timeText: formatTime(itemTime(reply)),
-    approved: reply.spec?.approved === true,
+    name: reply.metadata?.name || '', author: ownerName(reply), avatar: ownerAvatar(reply), text: itemText(reply), timeText: formatTime(itemTime(reply)), approved: reply.spec?.approved === true,
     quoteReply: reply.spec?.quoteReply || ''
   };
 }
-
 function normalizeComment(item = {}) {
   return {
-    name: item.metadata?.name || '',
-    author: ownerName(item),
-    avatar: ownerAvatar(item),
-    text: itemText(item),
-    timeText: formatTime(itemTime(item)),
-    approved: item.spec?.approved === true,
-    replyPage: item.replies?.page || 1,
-    replyHasMore: item.replies?.hasNext === true,
-    replyTotal: Number(item.status?.visibleReplyCount ?? item.status?.replyCount ?? item.replies?.total ?? 0) || 0,
+    name: item.metadata?.name || '', author: ownerName(item), avatar: ownerAvatar(item), text: itemText(item), timeText: formatTime(itemTime(item)), approved: item.spec?.approved === true,
+    replyPage: item.replies?.page || 1, replyHasMore: item.replies?.hasNext === true, replyTotal: Number(item.status?.visibleReplyCount ?? item.status?.replyCount ?? item.replies?.total ?? 0) || 0,
     replies: Array.isArray(item.replies?.items)
       ? item.replies.items.map(normalizeReply).filter((reply) => reply.text)
       : []
   };
 }
-
 function normalizeComments(data = {}) {
   return {
-    page: Number(data.page) || 1,
-    hasMore: data.hasNext === true,
-    total: Number(data.total) || 0,
-    comments: Array.isArray(data.items)
+    page: Number(data.page) || 1, hasMore: data.hasNext === true, total: Number(data.total) || 0, comments: Array.isArray(data.items)
       ? data.items.map(normalizeComment).filter((comment) => comment.text)
       : []
   };
 }
-
 function normalizeReplies(data = {}) {
   return {
-    page: Number(data.page) || 1,
-    hasMore: data.hasNext === true,
-    replies: Array.isArray(data.items)
+    page: Number(data.page) || 1, hasMore: data.hasNext === true, replies: Array.isArray(data.items)
       ? data.items.map(normalizeReply).filter((reply) => reply.text)
       : []
   };
 }
-
-function initials(name = '') {
-  return String(name || '访').trim().slice(0, 1).toUpperCase() || '访';
-}
-
+function initials(name = '') { return String(name || '访').trim().slice(0, 1).toUpperCase() || '访'; }
 function escapeCssIdent(value = '') {
-  if (window.CSS?.escape) return CSS.escape(value);
-  return String(value).replace(/["\\]/g, '\\$&');
+  if (window.CSS?.escape)
+    return CSS.escape(value); return String(value).replace(/["\\]/g, '\\$&');
 }
-
-function getCard(target) {
-  return target instanceof Element ? target.closest('[data-moment-card]') : null;
-}
-
+function getCard(target) { return target instanceof Element ? target.closest('[data-moment-card]') : null; }
 function getCards(root = document) {
   const cards = [];
   if (root instanceof Element && root.matches('[data-moment-card]')) {
@@ -180,61 +136,28 @@ function getCards(root = document) {
   }
   return Array.from(new Set(cards));
 }
-
 function getCount(card, type) {
   return Number.parseInt(card?.dataset?.[`${type}Count`] || '0', 10) || 0;
 }
-
 function createState(card) {
   const name = card.dataset.momentName || '';
   const isDetail = card.hasAttribute('data-moment-detail-comments');
   return {
     name,
     detailUrl: card.dataset.detailUrl || (name ? `/moments/${name}` : '/moments'),
-    isDetail,
-    commentsOpen: isDetail,
-    composerOpen: false,
-    commentsLoading: false,
-    commentsLoaded: false,
-    commentsPreview: false,
-    autoCommentsQueued: false,
-    commentsPage: 0,
-    commentsHasMore: false,
-    comments: [],
-    replyTarget: null,
-    submitting: false,
-    submitController: null,
-    officialRecovery: null,
-    officialDraftTransfers: new WeakMap(),
-    disposed: false,
-    message: '',
-    tone: '',
-    upvoting: false,
-    upvoteController: null,
-    abortController: null,
-    commentsRequestGeneration: 0,
-    detailFallback: false,
-    permalinkActive: isDetail && Boolean(parseCommentPermalink(window.location.hash)),
-    hashFocusHandled: false,
-    hashFocusFrame: 0,
-    hashHighlightTimer: 0,
-    replyLoading: new Set(),
+    isDetail, commentsOpen: isDetail, composerOpen: false, commentsLoading: false, commentsLoaded: false, commentsPreview: false, autoCommentsQueued: false, commentsPage: 0, commentsHasMore: false, comments: [], replyTarget: null,
+    submitting: false, submitController: null, officialRecovery: null, officialDraftTransfers: new WeakMap(), disposed: false, message: '', tone: '', upvoting: false, upvoteController: null, abortController: null,
+    commentsRequestGeneration: 0, detailFallback: false, permalinkActive: isDetail && Boolean(parseCommentPermalink(window.location.hash)), hashFocusHandled: false, hashFocusFrame: 0, hashHighlightTimer: 0, replyLoading: new Set(),
     replyControllers: new Map()
   };
 }
-
 function getState(card) {
   if (!cardStates.has(card)) {
     cardStates.set(card, createState(card));
   }
   return cardStates.get(card);
 }
-
-function setMessage(state, message = '', tone = '') {
-  state.message = message;
-  state.tone = tone;
-}
-
+function setMessage(state, message = '', tone = '') { state.message = message; state.tone = tone; }
 function replyHtml(reply, comment) {
   const author = escapeHtml(reply.author);
   const target = escapeHtml(comment.author);
@@ -259,7 +182,6 @@ function replyHtml(reply, comment) {
     </div>
   `;
 }
-
 function commentHtml(comment, state) {
   const replies = comment.replies.length
     ? `<div class="moment-feed-comment-replies" data-moment-replies="${escapeHtml(comment.name)}">${comment.replies.map((reply) => replyHtml(reply, comment)).join('')}</div>`
@@ -268,7 +190,6 @@ function commentHtml(comment, state) {
   const loadReplies = comment.replyHasMore
     ? `<button type="button" class="moment-feed-replies-more" data-moment-replies-more="${escapeHtml(comment.name)}" ${repliesLoading ? 'disabled' : ''}>${repliesLoading ? '加载中...' : '查看更多回复'}</button>`
     : '';
-
   return `
     <article class="moment-feed-comment" data-moment-comment="${escapeHtml(comment.name)}" data-author="${escapeHtml(comment.author)}">
       <div class="moment-feed-comment-main">
@@ -287,13 +208,11 @@ function commentHtml(comment, state) {
     </article>
   `;
 }
-
 function syncCounts(card) {
   const upvoteCount = getCount(card, 'upvote');
   const stats = card.querySelector('[data-moment-stats]');
   const upvoteStat = card.querySelector('[data-moment-upvote-stat]');
   const upvoteNode = card.querySelector('[data-moment-upvote-count]');
-
   if (stats) {
     stats.hidden = !upvoteStat || upvoteCount <= 0;
   }
@@ -301,9 +220,9 @@ function syncCounts(card) {
     upvoteStat.hidden = upvoteCount <= 0;
     upvoteStat.title = `${upvoteCount} 个点赞`;
   }
-  if (upvoteNode) upvoteNode.textContent = String(upvoteCount);
+  if (upvoteNode)
+    upvoteNode.textContent = String(upvoteCount);
 }
-
 function syncLiked(card) {
   const state = getState(card);
   const liked = readUpvoted().includes(state.name);
@@ -316,9 +235,9 @@ function syncLiked(card) {
     button.disabled = liked || unconfirmed || state.upvoting;
     button.setAttribute('aria-pressed', liked ? 'true' : 'false');
   }
-  if (label) label.textContent = liked ? '已赞' : state.upvoting ? '发送中' : unconfirmed ? '点赞待确认' : '赞';
+  if (label)
+    label.textContent = liked ? '已赞' : state.upvoting ? '发送中' : unconfirmed ? '点赞待确认' : '赞';
 }
-
 function renderComments(card) {
   const state = getState(card);
   const hasUpvotes = getCount(card, 'upvote') > 0;
@@ -333,8 +252,8 @@ function renderComments(card) {
   const input = card.querySelector('[data-moment-comment-input]');
   const submit = card.querySelector('[data-moment-comment-submit]');
   const form = card.querySelector('[data-moment-comment-form]');
-
-  if (panel) panel.hidden = state.permalinkActive || !shouldShowPanel;
+  if (panel)
+    panel.hidden = state.permalinkActive || !shouldShowPanel;
   card.classList.toggle('is-comments-open', state.commentsOpen);
   card.classList.toggle('has-upvotes-only', hasUpvotes && !state.commentsOpen && state.comments.length === 0);
   if (panel) {
@@ -362,14 +281,14 @@ function renderComments(card) {
     list.hidden = hideEmptyList;
     if (hideEmptyList) {
       list.innerHTML = '';
-    } else if (!state.commentsLoaded && (state.commentsLoading || state.message)) {
-      // The status row owns first-load progress and errors. Keep a second
-      // message out, while retaining a focusable box when returning from the
-      // official widget before the first response arrives.
+    }
+    else if (!state.commentsLoaded && (state.commentsLoading || state.message)) {
       list.innerHTML = '<p class="moment-feed-comments-placeholder" aria-hidden="true">&#8203;</p>';
-    } else if (state.comments.length) {
+    }
+    else if (state.comments.length) {
       list.innerHTML = state.comments.map((comment) => commentHtml(comment, state)).join('');
-    } else {
+    }
+    else {
       list.innerHTML = '<p class="moment-feed-comments-empty">暂无评论</p>';
     }
   }
@@ -386,7 +305,8 @@ function renderComments(card) {
     detailMore.href = `${state.detailUrl}#moment-comments`;
     detailMore.hidden = !state.detailFallback;
   }
-  if (replyBar) replyBar.hidden = !state.replyTarget;
+  if (replyBar)
+    replyBar.hidden = !state.replyTarget;
   if (replyLabel) {
     replyLabel.textContent = state.replyTarget ? `正在回复 ${state.replyTarget.author || '评论'}` : '';
   }
@@ -405,7 +325,6 @@ function renderComments(card) {
     submit.disabled = state.submitting || !(input?.value || '').trim();
   }
 }
-
 function syncCommentSubmit(card) {
   const state = getState(card);
   const input = card.querySelector('[data-moment-comment-input]');
@@ -419,17 +338,17 @@ function syncCommentSubmit(card) {
     submit.disabled = state.submitting || !(input?.value || '').trim();
   }
 }
-
 function setEmojiPanel(card, open) {
   const panel = card.querySelector('[data-moment-emoji-panel]');
   const toggle = card.querySelector('[data-moment-emoji-toggle]');
-  if (!panel) return;
+  if (!panel)
+    return;
   panel.hidden = !open;
   toggle?.setAttribute('aria-expanded', open ? 'true' : 'false');
 }
-
 function insertAtCursor(input, value) {
-  if (!(input instanceof HTMLTextAreaElement) || !value) return;
+  if (!(input instanceof HTMLTextAreaElement) || !value)
+    return;
   const start = input.selectionStart ?? input.value.length;
   const end = input.selectionEnd ?? start;
   input.value = `${input.value.slice(0, start)}${value}${input.value.slice(end)}`;
@@ -438,16 +357,15 @@ function insertAtCursor(input, value) {
   input.dispatchEvent(new Event('input', { bubbles: true }));
   input.focus();
 }
-
 function resolveUrl(value = '') {
-  if (!value) return '';
-  try {
-    return new URL(value, window.location.origin).toString();
-  } catch {
+  if (!value)
+    return ''; try {
+      return new URL(value, window.location.origin).toString();
+    }
+  catch {
     return value;
   }
 }
-
 function collectPhotoItems(target) {
   const group = target.closest('.moment-feed-gallery, .moment-media-grid') || target.parentElement;
   const nodes = Array.from(group?.querySelectorAll('[data-moment-photo]') || [target])
@@ -455,17 +373,11 @@ function collectPhotoItems(target) {
   const items = nodes.map((node) => {
     const img = node.querySelector('img');
     return {
-      url: resolveUrl(node.dataset.momentPhotoUrl || img?.dataset?.src || img?.currentSrc || img?.src || ''),
-      type: node.dataset.momentPhotoType || img?.getAttribute('type') || '',
-      liveUrl: resolveUrl(node.dataset.momentPhotoLiveUrl || '')
+      url: resolveUrl(node.dataset.momentPhotoUrl || img?.dataset?.src || img?.currentSrc || img?.src || ''), type: node.dataset.momentPhotoType || img?.getAttribute('type') || '', liveUrl: resolveUrl(node.dataset.momentPhotoLiveUrl || '')
     };
   }).filter((item) => item.url);
-  return {
-    items,
-    index: Math.max(0, nodes.indexOf(target))
-  };
+  return { items, index: Math.max(0, nodes.indexOf(target)) };
 }
-
 function getPhotoViewer(root = document.body) {
   if (photoViewer) {
     if (root && photoViewer.overlay.parentElement !== root) {
@@ -512,30 +424,9 @@ function getPhotoViewer(root = document.body) {
     </div>
   `;
   root.appendChild(overlay);
-
   const state = {
-    items: [],
-    index: 0,
-    scale: 1,
-    pointX: 0,
-    pointY: 0,
-    panning: false,
-    live: false,
-    activePointers: new Map(),
-    pinchStartDistance: 0,
-    pinchStartScale: 1,
-    pinchStartPointX: 0,
-    pinchStartPointY: 0,
-    previousFocus: null,
-    background: [],
-    lastTapTime: 0,
-    lastTapX: 0,
-    lastTapY: 0,
-    swipePointerType: '',
-    startX: 0,
-    startY: 0,
-    oldPointX: 0,
-    oldPointY: 0
+    items: [], index: 0, scale: 1, pointX: 0, pointY: 0, panning: false, live: false, activePointers: new Map(), pinchStartDistance: 0, pinchStartScale: 1, pinchStartPointX: 0, pinchStartPointY: 0,
+    previousFocus: null, background: [], lastTapTime: 0, lastTapX: 0, lastTapY: 0, swipePointerType: '', startX: 0, startY: 0, oldPointX: 0, oldPointY: 0
   };
   const stage = overlay.querySelector('[data-photo-stage]');
   const image = overlay.querySelector('[data-photo-image]');
@@ -545,11 +436,9 @@ function getPhotoViewer(root = document.body) {
   const counter = overlay.querySelector('[data-photo-counter]');
   const liveToggle = overlay.querySelector('[data-photo-live-toggle]');
   const closeButton = overlay.querySelector('.moment-photo-viewer-close');
-
   function current() {
     return state.items[state.index] || null;
   }
-
   function updateTransform({ immediate = false } = {}) {
     image.classList.toggle('is-panning', state.panning || immediate);
     live.classList.toggle('is-panning', state.panning || immediate);
@@ -558,14 +447,11 @@ function getPhotoViewer(root = document.body) {
     live.style.transform = transform;
     overlay.dataset.scale = String(Math.round(state.scale * 100));
   }
-
-  function clampScale(value) {
-    return Math.min(4, Math.max(0.5, Number(value.toFixed(2))));
-  }
-
+  function clampScale(value) { return Math.min(4, Math.max(0.5, Number(value.toFixed(2)))); }
   function setScale(nextScale, focal = null) {
     const next = clampScale(nextScale);
-    if (next === state.scale) return;
+    if (next === state.scale)
+      return;
     if (focal) {
       const rect = stage.getBoundingClientRect();
       const centerX = rect.left + rect.width / 2;
@@ -578,7 +464,6 @@ function getPhotoViewer(root = document.body) {
     state.scale = next;
     updateTransform();
   }
-
   function setScaleFromBase(nextScale, focal, baseScale, basePointX, basePointY) {
     const next = clampScale(nextScale);
     if (focal) {
@@ -593,15 +478,7 @@ function getPhotoViewer(root = document.body) {
     state.scale = next;
     updateTransform({ immediate: true });
   }
-
-  function stageCenter() {
-    const rect = stage.getBoundingClientRect();
-    return {
-      x: rect.left + rect.width / 2,
-      y: rect.top + rect.height / 2
-    };
-  }
-
+  function stageCenter() { const rect = stage.getBoundingClientRect(); return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }; }
   function prepareView() {
     state.scale = 1;
     state.pointX = 0;
@@ -617,7 +494,6 @@ function getPhotoViewer(root = document.body) {
     liveToggle?.classList.remove('is-active');
     updateTransform();
   }
-
   function resetView() {
     state.scale = 1;
     state.pointX = 0;
@@ -632,37 +508,31 @@ function getPhotoViewer(root = document.body) {
       loading.hidden = true;
       image.hidden = false;
       overlay.classList.remove('is-loading');
-    } else {
+    }
+    else {
       loading.hidden = false;
       image.hidden = true;
       overlay.classList.add('is-loading');
     }
     updateTransform();
   }
-
-  function setImageError() {
-    image.hidden = true;
-    live.hidden = true;
-    loading.hidden = true;
-    error.hidden = false;
-    overlay.classList.remove('is-loading');
-    overlay.classList.add('is-image-error');
-  }
-
+  function setImageError() { image.hidden = true; live.hidden = true; loading.hidden = true; error.hidden = false; overlay.classList.remove('is-loading'); overlay.classList.add('is-image-error'); }
   function preloadAdjacent() {
-    if (state.items.length <= 1) return;
+    if (state.items.length <= 1)
+      return;
     [-1, 1].forEach((step) => {
       const item = state.items[(state.index + step + state.items.length) % state.items.length];
-      if (!item?.url) return;
+      if (!item?.url)
+        return;
       const preload = new Image();
       preload.decoding = 'async';
       preload.src = item.url;
     });
   }
-
   function render() {
     const item = current();
-    if (!item) return;
+    if (!item)
+      return;
     prepareView();
     image.src = item.url;
     image.dataset.originType = item.type;
@@ -671,56 +541,55 @@ function getPhotoViewer(root = document.body) {
       overlay.classList.remove('is-loading');
       image.hidden = false;
     }
-    if (item.liveUrl) live.src = item.liveUrl;
-    else live.removeAttribute('src');
+    if (item.liveUrl)
+      live.src = item.liveUrl;
+    else
+      live.removeAttribute('src');
     liveToggle.hidden = !item.liveUrl;
     counter.textContent = state.items.length > 1 ? `${state.index + 1} / ${state.items.length}` : '';
     overlay.querySelector('[data-photo-prev]').hidden = state.items.length <= 1;
     overlay.querySelector('[data-photo-next]').hidden = state.items.length <= 1;
     preloadAdjacent();
   }
-
   function restoreBackground() {
     state.background.forEach(({ element, inert, ariaHidden }) => {
-      if (inert === null) element.removeAttribute('inert');
-      else element.setAttribute('inert', inert);
-      if (ariaHidden === null) element.removeAttribute('aria-hidden');
-      else element.setAttribute('aria-hidden', ariaHidden);
+      if (inert === null)
+        element.removeAttribute('inert');
+      else
+        element.setAttribute('inert', inert);
+      if (ariaHidden === null)
+        element.removeAttribute('aria-hidden');
+      else
+        element.setAttribute('aria-hidden', ariaHidden);
     });
     state.background = [];
   }
-
   function isolateBackground() {
-    // The viewer lives inside a window. Isolate siblings at every level so
-    // neither that window's content nor other desktop windows remain active.
     let branch = overlay;
     while (branch.parentElement) {
       const parent = branch.parentElement;
       Array.from(parent.children).forEach((element) => {
-        if (element === branch) return;
+        if (element === branch)
+          return;
         state.background.push({
           element,
-          inert: element.getAttribute('inert'),
-          ariaHidden: element.getAttribute('aria-hidden')
+          inert: element.getAttribute('inert'), ariaHidden: element.getAttribute('aria-hidden')
         });
         element.setAttribute('inert', '');
         element.setAttribute('aria-hidden', 'true');
       });
-      if (parent === document.body) break;
+      if (parent === document.body)
+        break;
       branch = parent;
     }
   }
-
   function availableControls() {
-    return Array.from(overlay.querySelectorAll('button')).filter((button) => (
-      !button.disabled
+    return Array.from(overlay.querySelectorAll('button')).filter((button) => (!button.disabled
       && button.tabIndex >= 0
       && !button.closest('[hidden], [inert], [aria-hidden="true"]')
       && button.getClientRects().length > 0
-      && getComputedStyle(button).visibility === 'visible'
-    ));
+      && getComputedStyle(button).visibility === 'visible'));
   }
-
   function close({ restoreFocus = true } = {}) {
     const previousFocus = state.previousFocus;
     state.previousFocus = null;
@@ -738,7 +607,6 @@ function getPhotoViewer(root = document.body) {
       previousFocus.focus({ preventScroll: true });
     }
   }
-
   function show(items, index = 0, trigger = null) {
     restoreBackground();
     state.items = items;
@@ -747,38 +615,25 @@ function getPhotoViewer(root = document.body) {
     overlay.hidden = false;
     overlay.parentElement?.classList.add('is-photo-viewer-open');
     render();
-    // Focus synchronously: no queued frame may steal focus after page cleanup.
     (closeButton || overlay).focus({ preventScroll: true });
     isolateBackground();
   }
-
   function move(step) {
-    if (state.items.length <= 1) return;
-    state.index = (state.index + step + state.items.length) % state.items.length;
-    render();
+    if (state.items.length <= 1)
+      return; state.index = (state.index + step + state.items.length) % state.items.length; render();
   }
-
-  function zoom(delta) {
-    setScale(state.scale + delta, stageCenter());
-  }
-
+  function zoom(delta) { setScale(state.scale + delta, stageCenter()); }
   function pointerDistance() {
-    const points = Array.from(state.activePointers.values());
-    if (points.length < 2) return 0;
-    return Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y);
+    const points = Array.from(state.activePointers.values()); if (points.length < 2)
+      return 0; return Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y);
   }
-
   function pointerCenter() {
-    const points = Array.from(state.activePointers.values());
-    if (points.length < 2) return null;
-    return {
-      x: (points[0].x + points[1].x) / 2,
-      y: (points[0].y + points[1].y) / 2
-    };
+    const points = Array.from(state.activePointers.values()); if (points.length < 2)
+      return null; return { x: (points[0].x + points[1].x) / 2, y: (points[0].y + points[1].y) / 2 };
   }
-
   function toggleZoomAt(x, y) {
-    if (overlay.classList.contains('is-image-error')) return;
+    if (overlay.classList.contains('is-image-error'))
+      return;
     if (state.scale > 1.02) {
       state.scale = 1;
       state.pointX = 0;
@@ -788,54 +643,58 @@ function getPhotoViewer(root = document.body) {
     }
     setScale(2, { x, y });
   }
-
   overlay.addEventListener('click', (event) => {
-    if (event.target.closest('[data-photo-close]')) close();
-    else if (event.target.closest('[data-photo-prev]')) move(-1);
-    else if (event.target.closest('[data-photo-next]')) move(1);
-    else if (event.target.closest('[data-photo-zoom-out]')) zoom(-0.2);
-    else if (event.target.closest('[data-photo-zoom-in]')) zoom(0.2);
-    else if (event.target.closest('[data-photo-reset]')) resetView();
+    if (event.target.closest('[data-photo-close]'))
+      close();
+    else if (event.target.closest('[data-photo-prev]'))
+      move(-1);
+    else if (event.target.closest('[data-photo-next]'))
+      move(1);
+    else if (event.target.closest('[data-photo-zoom-out]'))
+      zoom(-0.2);
+    else if (event.target.closest('[data-photo-zoom-in]'))
+      zoom(0.2);
+    else if (event.target.closest('[data-photo-reset]'))
+      resetView();
     else if (event.target.closest('[data-photo-live-toggle]')) {
       const item = current();
-      if (!item?.liveUrl) return;
+      if (!item?.liveUrl)
+        return;
       state.live = !state.live;
       image.hidden = state.live;
       live.hidden = !state.live;
       liveToggle.classList.toggle('is-active', state.live);
-      if (state.live) live.play().catch(() => {});
-      else live.pause();
+      if (state.live)
+        live.play().catch(() => { });
+      else
+        live.pause();
     }
   });
-
   image.addEventListener('load', () => {
     loading.hidden = true;
     error.hidden = true;
     overlay.classList.remove('is-loading');
     overlay.classList.remove('is-image-error');
-    if (!state.live) image.hidden = false;
+    if (!state.live)
+      image.hidden = false;
   });
-
   image.addEventListener('error', setImageError);
-
   stage.addEventListener('wheel', (event) => {
     event.preventDefault();
     setScale(state.scale + (event.deltaY > 0 ? -0.12 : 0.12), { x: event.clientX, y: event.clientY });
   }, { passive: false });
-
   stage.addEventListener('dblclick', (event) => {
     event.preventDefault();
     toggleZoomAt(event.clientX, event.clientY);
   });
-
   stage.addEventListener('pointerdown', (event) => {
-    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    if (event.pointerType === 'mouse' && event.button !== 0)
+      return;
     event.preventDefault();
     try {
       stage.setPointerCapture?.(event.pointerId);
-    } catch {
-      // Pointer capture may be unavailable for synthetic or cancelled pointers.
     }
+    catch { }
     state.activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     if (state.activePointers.size === 2) {
       state.panning = false;
@@ -855,29 +714,23 @@ function getPhotoViewer(root = document.body) {
     overlay.classList.add('is-panning');
     updateTransform({ immediate: true });
   });
-
   stage.addEventListener('pointermove', (event) => {
-    if (overlay.hidden || !state.activePointers.has(event.pointerId)) return;
+    if (overlay.hidden || !state.activePointers.has(event.pointerId))
+      return;
     event.preventDefault();
     state.activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     if (state.activePointers.size >= 2 && state.pinchStartDistance > 0) {
       const nextDistance = pointerDistance();
       const ratio = nextDistance / state.pinchStartDistance;
-      setScaleFromBase(
-        state.pinchStartScale * ratio,
-        pointerCenter(),
-        state.pinchStartScale,
-        state.pinchStartPointX,
-        state.pinchStartPointY
-      );
+      setScaleFromBase(state.pinchStartScale * ratio, pointerCenter(), state.pinchStartScale, state.pinchStartPointX, state.pinchStartPointY);
       return;
     }
-    if (!state.panning) return;
+    if (!state.panning)
+      return;
     state.pointX = state.oldPointX + event.clientX - state.startX;
     state.pointY = state.oldPointY + event.clientY - state.startY;
     updateTransform({ immediate: true });
   });
-
   function endPointer(event) {
     const dx = event.clientX - state.startX;
     const dy = event.clientY - state.startY;
@@ -889,9 +742,8 @@ function getPhotoViewer(root = document.body) {
     }
     try {
       stage.releasePointerCapture?.(event.pointerId);
-    } catch {
-      // Pointer capture may already be released by the browser.
     }
+    catch { }
     if (state.activePointers.size === 1) {
       const point = Array.from(state.activePointers.values())[0];
       state.panning = true;
@@ -913,7 +765,8 @@ function getPhotoViewer(root = document.body) {
       if (elapsed > 0 && elapsed < 300 && tapDistance < 28) {
         toggleZoomAt(event.clientX, event.clientY);
         state.lastTapTime = 0;
-      } else {
+      }
+      else {
         state.lastTapTime = Date.now();
         state.lastTapX = event.clientX;
         state.lastTapY = event.clientY;
@@ -921,12 +774,11 @@ function getPhotoViewer(root = document.body) {
     }
     updateTransform();
   }
-
   stage.addEventListener('pointerup', endPointer);
   stage.addEventListener('pointercancel', endPointer);
-
   function onViewerKeydown(event) {
-    if (overlay.hidden) return;
+    if (overlay.hidden)
+      return;
     if (event.key === 'Tab') {
       event.preventDefault();
       const controls = availableControls();
@@ -950,63 +802,49 @@ function getPhotoViewer(root = document.body) {
       move(1);
     }
   }
-
-  function destroy() {
-    close({ restoreFocus: false });
-    window.removeEventListener('keydown', onViewerKeydown);
-    overlay.remove();
-  }
-
+  function destroy() { close({ restoreFocus: false }); window.removeEventListener('keydown', onViewerKeydown); overlay.remove(); }
   window.addEventListener('keydown', onViewerKeydown);
   photoViewer = { overlay, show, close, destroy };
   return photoViewer;
 }
-
-function retainPhotoViewerLifecycle() {
-  photoViewerRefCount += 1;
-}
-
+function retainPhotoViewerLifecycle() { photoViewerRefCount += 1; }
 function releasePhotoViewerLifecycle() {
-  photoViewerRefCount = Math.max(0, photoViewerRefCount - 1);
-  if (photoViewerRefCount !== 0 || !photoViewer) return;
-  const viewer = photoViewer;
-  photoViewer = null;
-  viewer.destroy();
+  photoViewerRefCount = Math.max(0, photoViewerRefCount - 1); if (photoViewerRefCount !== 0 || !photoViewer)
+    return; const viewer = photoViewer; photoViewer = null; viewer.destroy();
 }
-
 function openPhotoViewer(target) {
   const { items, index } = collectPhotoItems(target);
-  if (!items.length) return;
+  if (!items.length)
+    return;
   const root = target.closest('.moments-window') || target.closest('[data-window-frame]') || document.body;
   getPhotoViewer(root).show(items, index, target);
 }
-
-function renderCard(card) {
-  syncCounts(card);
-  syncLiked(card);
-  renderComments(card);
-}
-
+function renderCard(card) { syncCounts(card); syncLiked(card); renderComments(card); }
 function wantsCommentsHashFocus() {
   let hash;
-  try { hash = decodeURIComponent(window.location.hash || '').replace(/^#/, ''); } catch { return false; }
+  try {
+    hash = decodeURIComponent(window.location.hash || '').replace(/^#/, '');
+  }
+  catch {
+    return false;
+  }
   return hash === COMMENTS_HASH || hash.startsWith(COMMENT_HASH_PREFIX);
 }
-
 function commentsHashTarget(card) {
   const hash = decodeURIComponent(window.location.hash || '').replace(/^#/, '');
   if (hash.startsWith(COMMENT_HASH_PREFIX)) {
     const name = hash.slice(COMMENT_HASH_PREFIX.length);
     if (name) {
       const comment = card.querySelector(`[data-moment-comment="${escapeCssIdent(name)}"]`);
-      if (comment) return comment;
+      if (comment)
+        return comment;
     }
   }
   return card.querySelector('[data-moment-comments-panel]') || card;
 }
-
 function scrollTargetIntoMomentsView(target) {
-  if (!target) return;
+  if (!target)
+    return;
   const scroller = target.closest('.moments-body');
   if (!scroller) {
     target.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1017,7 +855,6 @@ function scrollTargetIntoMomentsView(target) {
   const offset = Math.max(0, targetRect.top - scrollerRect.top + scroller.scrollTop - 18);
   scroller.scrollTo({ top: offset, behavior: 'smooth' });
 }
-
 function clearCommentsHashFocus(card) {
   const state = getState(card);
   window.cancelAnimationFrame(state.hashFocusFrame);
@@ -1026,26 +863,25 @@ function clearCommentsHashFocus(card) {
   state.hashHighlightTimer = 0;
   card.querySelector('[data-moment-comments-panel]')?.classList.remove('is-hash-target');
 }
-
 function focusCommentsFromHash(card, { force = false } = {}) {
   const state = getState(card);
-  if (!state.isDetail || state.permalinkActive || !wantsCommentsHashFocus()) return;
-  if (state.hashFocusHandled && !force) return;
+  if (!state.isDetail || state.permalinkActive || !wantsCommentsHashFocus())
+    return;
+  if (state.hashFocusHandled && !force)
+    return;
   state.hashFocusHandled = true;
-
   state.commentsOpen = true;
   state.composerOpen = false;
   renderComments(card);
-
   clearCommentsHashFocus(card);
   const address = `${window.location.pathname}${window.location.search}${window.location.hash}`;
   const frame = window.requestAnimationFrame(() => {
-    if (state.hashFocusFrame !== frame) return;
+    if (state.hashFocusFrame !== frame)
+      return;
     state.hashFocusFrame = 0;
-    // History may move to another page with the same legacy comment anchor
-    // before PJAX disposes this card.
     if (!card.isConnected
-      || `${window.location.pathname}${window.location.search}${window.location.hash}` !== address) return;
+      || `${window.location.pathname}${window.location.search}${window.location.hash}` !== address)
+      return;
     const target = commentsHashTarget(card);
     scrollTargetIntoMomentsView(target);
     const panel = card.querySelector('[data-moment-comments-panel]');
@@ -1057,98 +893,108 @@ function focusCommentsFromHash(card, { force = false } = {}) {
   });
   state.hashFocusFrame = frame;
 }
-
 function closeMenu(card) {
   const popover = card?.querySelector('[data-moment-action-popover]');
   const button = card?.querySelector('[data-moment-action-toggle]');
-  if (popover) popover.hidden = true;
-  if (button) button.setAttribute('aria-expanded', 'false');
+  if (popover)
+    popover.hidden = true;
+  if (button)
+    button.setAttribute('aria-expanded', 'false');
   card?.classList.remove('is-action-open');
 }
-
 function closeAllMenus(root = document, exceptCard = null) {
   root.querySelectorAll('[data-moment-card].is-action-open').forEach((card) => {
-    if (card !== exceptCard) closeMenu(card);
+    if (card !== exceptCard)
+      closeMenu(card);
   });
 }
-
 function closeComments(root = document, exceptCard = null) {
   getCards(root).forEach((card) => {
-    if (card === exceptCard) return;
+    if (card === exceptCard)
+      return;
     const state = getState(card);
-    if (state.isDetail) return;
-    if (!state.commentsOpen) return;
+    if (state.isDetail)
+      return;
+    if (!state.commentsOpen)
+      return;
     state.commentsOpen = false;
     state.replyTarget = null;
     renderComments(card);
   });
 }
-
 function toggleMenu(card, root) {
   const popover = card.querySelector('[data-moment-action-popover]');
   const button = card.querySelector('[data-moment-action-toggle]');
-  if (!popover) return;
+  if (!popover)
+    return;
   const shouldOpen = popover.hidden;
   closeAllMenus(root, shouldOpen ? card : null);
   popover.hidden = !shouldOpen;
   card.classList.toggle('is-action-open', shouldOpen);
-  if (button) button.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
+  if (button)
+    button.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
 }
-
 async function upvoteMoment(card) {
   const state = getState(card);
-  if (!state.name || state.disposed || state.upvoting || voteUnconfirmed(state.name) || readUpvoted().includes(state.name)) return;
+  if (!state.name || state.disposed || state.upvoting || voteUnconfirmed(state.name) || readUpvoted().includes(state.name))
+    return;
   const controller = new AbortController();
   state.upvoteController = controller;
   const current = () => !state.disposed && card.isConnected && state.upvoteController === controller && !controller.signal.aborted;
   state.upvoting = true;
   markVoteUnconfirmed(state.name, true);
   renderCard(card);
-
   try {
     const outcome = await withRequestDeadline(async (signal) => {
       const response = await fetch(UPVOTE_ENDPOINT, {
-        method: 'POST', redirect: 'error',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        signal,
-        body: JSON.stringify({ group: SUBJECT_REF.group, plural: 'moments', name: state.name })
+        method: 'POST', redirect: 'error', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, signal, body: JSON.stringify({ group: SUBJECT_REF.group, plural: 'moments', name: state.name })
       });
-      if (response.redirected || (response.url && response.url !== new URL(UPVOTE_ENDPOINT, location.origin).href)) return 'unknown';
-      if (response.status >= 400 && response.status < 500 && ![408, 409].includes(response.status)) return 'rejected';
-      if (response.status === 204) return 'confirmed';
+      if (response.redirected || (response.url && response.url !== new URL(UPVOTE_ENDPOINT, location.origin).href))
+        return 'unknown';
+      if (response.status >= 400 && response.status < 500 && ![408, 409].includes(response.status))
+        return 'rejected';
+      if (response.status === 204)
+        return 'confirmed';
       if (response.status === 200 && !(response.headers.get('content-type') || '').includes('html')) {
         const body = (await response.text()).trim();
-        if (body === '' || body === '{}') return 'confirmed';
+        if (body === '' || body === '{}')
+          return 'confirmed';
       }
       return 'unknown';
     }, { signal: controller.signal });
-    if (!current()) return;
-    if (outcome === 'unknown') throw new Error('Unconfirmed vote');
+    if (!current())
+      return;
+    if (outcome === 'unknown')
+      throw new Error('Unconfirmed vote');
     if (outcome === 'rejected') {
       markVoteUnconfirmed(state.name, false);
       state.commentsOpen = true;
       setMessage(state, '点赞失败，请稍后再试', 'error');
-    } else {
+    }
+    else {
       confirmedThisPage.add(state.name);
       writeUpvoted(readUpvoted());
       markVoteUnconfirmed(state.name, false);
       card.dataset.upvoteCount = String(getCount(card, 'upvote') + 1);
       setMessage(state, '');
     }
-  } catch {
-    if (!current()) return;
+  }
+  catch {
+    if (!current())
+      return;
     state.commentsOpen = true;
     setMessage(state, '点赞结果待确认，此浏览器不会重复提交。', 'error');
-  } finally {
+  }
+  finally {
     if (state.upvoteController === controller) {
       state.upvoteController = null;
       state.upvoting = false;
-      if (!state.disposed && card.isConnected) renderCard(card);
+      if (!state.disposed && card.isConnected)
+        renderCard(card);
     }
   }
 }
-
 async function requestComments(state, page, { preview = false, signal } = {}) {
   const url = new URL(COMMENT_ENDPOINT, window.location.origin);
   url.searchParams.set('page', String(page));
@@ -1160,23 +1006,21 @@ async function requestComments(state, page, { preview = false, signal } = {}) {
   url.searchParams.set('withReplies', 'true');
   url.searchParams.set('replySize', String(preview ? REPLY_PREVIEW_PAGE_SIZE : REPLY_PAGE_SIZE));
   const data = await withRequestDeadline(async (requestSignal) => {
-    const response = await fetch(url, {
-      credentials: 'same-origin',
-      headers: { Accept: 'application/json' },
-      signal: requestSignal
-    });
-    if (response.status === 404) throw new Error('评论暂不可用');
-    if (!response.ok) throw new Error(response.status === 401 || response.status === 403 ? '登录后查看评论' : '评论加载失败');
+    const response = await fetch(url, { credentials: 'same-origin', headers: { Accept: 'application/json' }, signal: requestSignal });
+    if (response.status === 404)
+      throw new Error('评论暂不可用');
+    if (!response.ok)
+      throw new Error(response.status === 401 || response.status === 403 ? '登录后查看评论' : '评论加载失败');
     return response.json();
   }, { signal });
   return normalizeComments(data);
 }
-
 async function loadComments(card, { page = 1, append = false, force = false, preview = false } = {}) {
   const state = getState(card);
-  if (!state.name || state.commentsLoading || state.permalinkActive) return;
-  if (!append && state.commentsLoaded && !force) return;
-
+  if (!state.name || state.commentsLoading || state.permalinkActive)
+    return;
+  if (!append && state.commentsLoaded && !force)
+    return;
   const previewMode = append ? state.commentsPreview : preview;
   state.abortController?.abort();
   const controller = new AbortController();
@@ -1188,20 +1032,14 @@ async function loadComments(card, { page = 1, append = false, force = false, pre
   state.detailFallback = false;
   setMessage(state, append ? '正在加载更多评论...' : '正在加载评论...');
   renderComments(card);
-
-  const isCurrentRequest = () => (
-    state.commentsRequestGeneration === requestGeneration
+  const isCurrentRequest = () => (state.commentsRequestGeneration === requestGeneration
     && state.abortController === controller
     && !controller.signal.aborted
-    && card.isConnected
-  );
-
+    && card.isConnected);
   try {
-    const result = await requestComments(state, page, {
-      preview: previewMode,
-      signal: controller.signal
-    });
-    if (!isCurrentRequest()) return;
+    const result = await requestComments(state, page, { preview: previewMode, signal: controller.signal });
+    if (!isCurrentRequest())
+      return;
     state.comments = append ? [...state.comments, ...result.comments] : result.comments;
     state.commentsPage = result.page;
     state.commentsHasMore = result.hasMore;
@@ -1211,12 +1049,16 @@ async function loadComments(card, { page = 1, append = false, force = false, pre
       syncCounts(card);
     }
     setMessage(state, '');
-  } catch (error) {
-    if (error?.name === 'AbortError' || !isCurrentRequest()) return;
+  }
+  catch (error) {
+    if (error?.name === 'AbortError' || !isCurrentRequest())
+      return;
     state.detailFallback = true;
-    if (state.isDetail) showOfficialCommentsFallback(card);
+    if (state.isDetail)
+      showOfficialCommentsFallback(card);
     setMessage(state, error?.name === 'TimeoutError' ? '评论加载超时，请重试' : error.message || '评论加载失败', 'error');
-  } finally {
+  }
+  finally {
     if (state.commentsRequestGeneration === requestGeneration && state.abortController === controller) {
       state.commentsLoading = false;
       state.abortController = null;
@@ -1227,19 +1069,11 @@ async function loadComments(card, { page = 1, append = false, force = false, pre
     }
   }
 }
-
 function showOfficialCommentsFallback(card) {
-  const fallback = card.querySelector('[data-moment-official-comments]');
-  if (!fallback) return;
-  fallback.hidden = false;
-  fallback.style.display = '';
+  const fallback = card.querySelector('[data-moment-official-comments]'); if (!fallback)
+    return; fallback.hidden = false; fallback.style.display = '';
 }
-
-function shouldAutoPreviewComments(card) {
-  const state = getState(card);
-  return !state.isDetail && getCount(card, 'comment') > 0;
-}
-
+function shouldAutoPreviewComments(card) { const state = getState(card); return !state.isDetail && getCount(card, 'comment') > 0; }
 function drainAutoCommentQueue() {
   while (autoCommentActive < AUTO_COMMENT_CONCURRENCY && autoCommentQueue.length > 0) {
     const card = autoCommentQueue.shift();
@@ -1250,22 +1084,19 @@ function drainAutoCommentQueue() {
     }
     autoCommentActive += 1;
     state.commentsOpen = true;
-    void loadComments(card, { preview: true }).finally(() => {
-      autoCommentActive = Math.max(0, autoCommentActive - 1);
-      drainAutoCommentQueue();
-    });
+    void loadComments(card, { preview: true }).finally(() => { autoCommentActive = Math.max(0, autoCommentActive - 1); drainAutoCommentQueue(); });
   }
 }
-
 function enqueueAutoCommentPreview(card) {
   const state = getState(card);
-  if (state.isDetail || state.commentsLoaded || state.commentsLoading || state.autoCommentsQueued) return;
-  if (getCount(card, 'comment') <= 0) return;
+  if (state.isDetail || state.commentsLoaded || state.commentsLoading || state.autoCommentsQueued)
+    return;
+  if (getCount(card, 'comment') <= 0)
+    return;
   state.autoCommentsQueued = true;
   autoCommentQueue.push(card);
   drainAutoCommentQueue();
 }
-
 async function openComments(card, root) {
   const state = getState(card);
   if (state.officialRecovery) {
@@ -1280,21 +1111,19 @@ async function openComments(card, root) {
   await loadComments(card, { preview: !state.isDetail });
   card.querySelector('[data-moment-comment-input]')?.focus();
 }
-
 async function loadMoreReplies(card, commentName) {
   const state = getState(card);
   const comment = state.comments.find((item) => item.name === commentName);
-  if (!comment || !comment.replyHasMore || state.disposed || state.replyLoading.has(commentName)) return;
+  if (!comment || !comment.replyHasMore || state.disposed || state.replyLoading.has(commentName))
+    return;
   const controller = new AbortController();
   state.replyControllers.set(commentName, controller);
   const current = () => !state.disposed && card.isConnected && !controller.signal.aborted
     && state.replyControllers.get(commentName) === controller && state.comments.includes(comment);
-
   const panel = card.querySelector('[data-moment-comments-panel]');
   state.replyLoading.add(commentName);
   setMessage(state, '正在加载更多回复...');
   renderComments(card);
-
   try {
     const nextPage = Number(comment.replyPage || 1) + 1;
     const url = new URL(`${COMMENT_ENDPOINT}/${encodeURIComponent(comment.name)}/reply`, window.location.origin);
@@ -1303,66 +1132,64 @@ async function loadMoreReplies(card, commentName) {
     const data = await withRequestDeadline(async (signal) => {
       const response = await fetch(url, {
         credentials: 'same-origin',
-        headers: { Accept: 'application/json' },
-        signal
+        headers: { Accept: 'application/json' }, signal
       });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      if (!response.ok)
+        throw new Error(`HTTP ${response.status}`);
       return response.json();
     }, { signal: controller.signal });
-    if (!current()) return;
+    if (!current())
+      return;
     const result = normalizeReplies(data);
     comment.replies = [...comment.replies, ...result.replies];
     comment.replyPage = result.page;
     comment.replyHasMore = result.hasMore;
     setMessage(state, '');
-  } catch (error) {
-    if (!current() || error?.name === 'AbortError') return;
+  }
+  catch (error) {
+    if (!current() || error?.name === 'AbortError')
+      return;
     setMessage(state, '回复加载失败，请稍后再试', 'error');
-  } finally {
+  }
+  finally {
     if (state.replyControllers.get(commentName) === controller) {
       state.replyControllers.delete(commentName);
       state.replyLoading.delete(commentName);
     }
   }
-  if (state.disposed || !card.isConnected) return;
+  if (state.disposed || !card.isConnected)
+    return;
   renderComments(card);
   panel?.querySelector(`[data-moment-comment="${escapeCssIdent(comment.name)}"]`)?.scrollIntoView({ block: 'nearest' });
 }
-
 function commentPayload(state, text) {
   const raw = text.trim();
   return {
     raw,
     content: `<p>${escapeHtml(raw).replace(/\n/g, '<br>')}</p>`,
-    allowNotification: true,
-    subjectRef: {
-      ...SUBJECT_REF,
-      name: state.name
-    }
+    allowNotification: true, subjectRef: { ...SUBJECT_REF, name: state.name }
   };
 }
-
 function replyPayload(text, replyTarget) {
   const raw = text.trim();
   return {
     raw,
     content: `<p>${escapeHtml(raw).replace(/\n/g, '<br>')}</p>`,
-    allowNotification: true,
-    ...(replyTarget?.quoteReply ? { quoteReply: replyTarget.quoteReply } : {})
+    allowNotification: true, ...(replyTarget?.quoteReply ? { quoteReply: replyTarget.quoteReply } : {})
   };
 }
-
 function findOfficialCommentElement(root, selector, matches = () => true) {
   for (const element of root?.querySelectorAll(selector) || []) {
-    if (matches(element)) return element;
+    if (matches(element))
+      return element;
   }
   for (const element of root?.querySelectorAll('*') || []) {
     const found = element.shadowRoot && findOfficialCommentElement(element.shadowRoot, selector, matches);
-    if (found) return found;
+    if (found)
+      return found;
   }
   return null;
 }
-
 function waitForOfficialCommentElement(find, signal) {
   return new Promise((resolve, reject) => {
     const deadline = Date.now() + 8000;
@@ -1370,22 +1197,26 @@ function waitForOfficialCommentElement(find, signal) {
     const finish = (error, element) => {
       window.clearTimeout(timer);
       signal.removeEventListener('abort', aborted);
-      if (error) reject(error);
-      else resolve(element);
+      if (error)
+        reject(error);
+      else
+        resolve(element);
     };
     const aborted = () => finish(new DOMException('Comment recovery disposed', 'AbortError'));
     const check = () => {
-      if (signal.aborted) return aborted();
+      if (signal.aborted)
+        return aborted();
       const element = find();
-      if (element) return finish(null, element);
-      if (Date.now() >= deadline) return finish(new Error('评论组件暂未就绪，草稿已保留，请重试'));
+      if (element)
+        return finish(null, element);
+      if (Date.now() >= deadline)
+        return finish(new Error('评论组件暂未就绪，草稿已保留，请重试'));
       timer = window.setTimeout(check, 50);
     };
     signal.addEventListener('abort', aborted, { once: true });
     check();
   });
 }
-
 async function continueOfficialComment(card) {
   const state = getState(card);
   const input = card.querySelector('[data-moment-comment-input]');
@@ -1409,81 +1240,87 @@ async function continueOfficialComment(card) {
     }
     showOfficialCommentsFallback(card);
     if (!window.customElements.get('comment-widget')) {
-      // The feed can have no server-rendered halo:comment tag. Load the official
-      // entry on demand; it remains responsible for captcha and submission.
       const moduleUrl = `/plugins/PluginCommentWidget/assets/static/comment-widget.js${officialCommentModuleRetry ? `?theme-retry=${officialCommentModuleRetry}` : ''}`;
-      try { await import(/* @vite-ignore */ moduleUrl); }
-      catch (error) { officialCommentModuleRetry += 1; throw error; }
+      try {
+        await import(/* @vite-ignore */ moduleUrl);
+      }
+      catch (error) {
+        officialCommentModuleRetry += 1;
+        throw error;
+      }
     }
-    if (!current()) return;
+    if (!current())
+      return;
     let widget = shell.querySelector('comment-widget');
     if (!widget) {
       widget = document.createElement('comment-widget');
-      for (const [key, value] of Object.entries({ ...SUBJECT_REF, name: state.name })) widget.setAttribute(key, value);
-      // halo:comment leaves this host empty until the official lazy init runs.
-      // Share its child-count guard so a later inline init cannot mount twice.
+      for (const [key, value] of Object.entries({ ...SUBJECT_REF, name: state.name }))
+        widget.setAttribute(key, value);
       const mountId = ['comment', SUBJECT_REF.group.replaceAll('.', '-'), SUBJECT_REF.kind, state.name]
         .join('-').replace(/-+/g, '-');
       const mount = shell.querySelector(`#${escapeCssIdent(mountId)}`) || shell;
       mount.appendChild(widget);
     }
     await waitForOfficialCommentElement(() => widget.isInitialized && widget, controller.signal);
-    // This small adapter is checked against the actual CommentWidget 3.4 JAR.
-    // Its detail component validates the root/reply ownership before rendering.
-    if (replyTarget && !('commentTarget' in widget)) throw new Error('Official reply handoff is unavailable');
+    if (replyTarget && !('commentTarget' in widget))
+      throw new Error('Official reply handoff is unavailable');
     if ('commentTarget' in widget) {
       widget.commentTarget = replyTarget
         ? { commentName: replyTarget.commentName, replyName: replyTarget.quoteReply || undefined }
         : undefined;
     }
     await widget.fetchConfigMapData();
-    if (!current()) return;
+    if (!current())
+      return;
     let form;
     if (replyTarget) {
-      const item = await waitForOfficialCommentElement(() => findOfficialCommentElement(widget.shadowRoot,
-        replyTarget.quoteReply ? 'reply-item' : 'comment-item', (node) =>
-          (replyTarget.quoteReply ? node.reply?.metadata.name : node.comment?.metadata.name)
-            === (replyTarget.quoteReply || replyTarget.commentName)), controller.signal);
-      if (!item.showReplyForm) item.shadowRoot.querySelector('.reply-button')?.click();
+      const item = await waitForOfficialCommentElement(() => findOfficialCommentElement(widget.shadowRoot, replyTarget.quoteReply ? 'reply-item' : 'comment-item', (node) => (replyTarget.quoteReply ? node.reply?.metadata.name : node.comment?.metadata.name)
+        === (replyTarget.quoteReply || replyTarget.commentName)), controller.signal);
+      if (!item.showReplyForm)
+        item.shadowRoot.querySelector('.reply-button')?.click();
       form = await waitForOfficialCommentElement(() => findOfficialCommentElement(item.shadowRoot, 'reply-form'), controller.signal);
-    } else {
+    }
+    else {
       form = await waitForOfficialCommentElement(() => widget.shadowRoot?.querySelector('comment-form'), controller.signal);
     }
-    const editorHost = await waitForOfficialCommentElement(() => findOfficialCommentElement(form.shadowRoot,
-      'comment-editor', (node) => Boolean(node.editor?.commands)), controller.signal);
-    if (!current()) return;
+    const editorHost = await waitForOfficialCommentElement(() => findOfficialCommentElement(form.shadowRoot, 'comment-editor', (node) => Boolean(node.editor?.commands)), controller.signal);
+    if (!current())
+      return;
     const editor = editorHost.editor;
     const content = `<p>${escapeHtml(text).replace(/\n/g, '<br>')}</p>`;
-    // Do not overwrite an existing official draft. Both drafts remain available.
-    if (editor.isEmpty) state.officialDraftTransfers.delete(editor);
+    if (editor.isEmpty)
+      state.officialDraftTransfers.delete(editor);
     if (state.officialDraftTransfers.get(editor) !== text) {
-      if (editor.isEmpty) editor.commands.setContent(content);
-      else if (editor.getText() !== text) editor.commands.insertContentAt(editor.state.doc.content.size, content);
+      if (editor.isEmpty)
+        editor.commands.setContent(content);
+      else if (editor.getText() !== text)
+        editor.commands.insertContentAt(editor.state.doc.content.size, content);
       state.officialDraftTransfers.set(editor, text);
     }
     await editorHost.updateComplete;
-    if (!current()) return;
+    if (!current())
+      return;
     recovery.ready = true;
-    // The plugin's global success events have no subject/form identity. Never
-    // discard a theme draft in response to another widget's submission.
     setMessage(state, '草稿已复制，请在下方完成验证后发送。原稿已保留。');
     renderComments(card);
     editor.commands.focus('end');
     form.scrollIntoView({ block: 'nearest' });
-  } catch (error) {
-    if (!current() || error?.name === 'AbortError') return;
+  }
+  catch (error) {
+    if (!current() || error?.name === 'AbortError')
+      return;
     setMessage(state, '自动接续未完成，草稿和回复对象已保留；可点击“继续验证”重试，或复制到下方评论组件继续', 'error');
     renderComments(card);
   }
 }
-
 async function submitComment(card) {
   const state = getState(card);
   const input = card.querySelector('[data-moment-comment-input]');
   const text = input?.value || '';
-  if (!state.name || !text.trim() || state.submitting || state.disposed) return;
-  if (state.officialRecovery) return continueOfficialComment(card);
-
+  if (!state.name || !text.trim() || state.submitting || state.disposed)
+    return;
+  if (state.officialRecovery)
+    return continueOfficialComment(card);
   const beforeCommentCount = getCount(card, 'comment');
   const controller = new AbortController();
   state.submitController = controller;
@@ -1491,7 +1328,6 @@ async function submitComment(card) {
   state.submitting = true;
   setMessage(state, '正在发送...');
   renderComments(card);
-
   try {
     const replyTarget = state.replyTarget;
     const endpoint = replyTarget
@@ -1499,39 +1335,38 @@ async function submitComment(card) {
       : COMMENT_ENDPOINT;
     const { response, data } = await withRequestDeadline(async (signal) => {
       const response = await fetch(endpoint, {
-        method: 'POST',
-        credentials: 'same-origin',
-        signal,
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify(replyTarget ? replyPayload(text, replyTarget) : commentPayload(state, text))
+        method: 'POST', credentials: 'same-origin', signal,
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(replyTarget ? replyPayload(text, replyTarget) : commentPayload(state, text))
       });
       const data = response.ok ? await response.json().catch((error) => {
-        if (error?.name === 'SyntaxError') return null;
-        throw error;
+        if (error?.name === 'SyntaxError')
+          return null; throw error;
       }) : null;
       return { response, data };
     }, { signal: controller.signal });
-    if (!current()) return;
-
+    if (!current())
+      return;
     if (!response.ok) {
       if (response.status === 403 && response.headers.get('X-Require-Captcha')) {
         await continueOfficialComment(card);
         return;
       }
-      if (response.status === 401) throw new Error('登录后评论');
-      if (response.status === 403) throw new Error('没有权限发表评论，请检查登录账号');
-      if (response.status === 404) throw new Error('评论暂不可用，请打开详情页评论');
+      if (response.status === 401)
+        throw new Error('登录后评论');
+      if (response.status === 403)
+        throw new Error('没有权限发表评论，请检查登录账号');
+      if (response.status === 404)
+        throw new Error('评论暂不可用，请打开详情页评论');
       throw new Error(replyTarget ? '回复发送失败' : '评论发送失败');
     }
-
-    if (!current()) return;
+    if (!current())
+      return;
     const approved = data?.spec?.approved === true;
     if (input) {
       input.value = '';
       input.style.height = 'auto';
     }
     state.replyTarget = null;
-
     if (approved) {
       await loadComments(card, { force: true });
       if (!replyTarget) {
@@ -1539,23 +1374,27 @@ async function submitComment(card) {
         syncCounts(card);
       }
       setMessage(state, '');
-    } else {
+    }
+    else {
       setMessage(state, replyTarget ? '回复已提交，等待审核' : '评论已提交，等待审核');
     }
     state.composerOpen = false;
     setEmojiPanel(card, false);
-  } catch (error) {
-    if (!current() || error?.name === 'AbortError') return;
+  }
+  catch (error) {
+    if (!current() || error?.name === 'AbortError')
+      return;
     setMessage(state, error?.name === 'TimeoutError' ? '发送结果待确认，草稿已保留；请刷新查看后再操作' : error.message || '发送失败', 'error');
-  } finally {
+  }
+  finally {
     if (state.submitController === controller) {
       state.submitController = null;
       state.submitting = false;
-      if (!state.disposed && card.isConnected) renderComments(card);
+      if (!state.disposed && card.isConnected)
+        renderComments(card);
     }
   }
 }
-
 function setReplyTarget(card, button) {
   const state = getState(card);
   state.officialRecovery?.cleanup?.();
@@ -1563,11 +1402,11 @@ function setReplyTarget(card, button) {
   const commentNode = button.closest('[data-moment-comment]');
   const commentName = button.dataset.momentReplyTo || commentNode?.dataset?.momentComment || '';
   const author = button.dataset.replyAuthor || commentNode?.dataset?.author || '';
-  if (!commentName) return;
+  if (!commentName)
+    return;
   state.replyTarget = {
     commentName,
-    quoteReply: button.dataset.quoteReply || '',
-    author
+    quoteReply: button.dataset.quoteReply || '', author
   };
   state.composerOpen = true;
   renderComments(card);
@@ -1575,32 +1414,21 @@ function setReplyTarget(card, button) {
   input?.focus();
   requestAnimationFrame(() => input?.setSelectionRange(input.value.length, input.value.length));
 }
-
-function clearReplyTarget(card) {
-  const state = getState(card);
-  state.officialRecovery?.cleanup?.();
-  state.officialRecovery = null;
-  state.replyTarget = null;
-  renderComments(card);
-}
-
+function clearReplyTarget(card) { const state = getState(card); state.officialRecovery?.cleanup?.(); state.officialRecovery = null; state.replyTarget = null; renderComments(card); }
 function syncSubmitState(input) {
-  const card = getCard(input);
-  if (!card) return;
-  syncCommentSubmit(card);
+  const card = getCard(input); if (!card)
+    return; syncCommentSubmit(card);
 }
-
 function initCards(root = document, { autoCommentObserver = null } = {}) {
   getCards(root).forEach((card) => {
     const state = getState(card);
     state.disposed = false;
-    if (state.officialRecovery?.controller.signal.aborted) state.officialRecovery = null;
+    if (state.officialRecovery?.controller.signal.aborted)
+      state.officialRecovery = null;
     const panel = card.querySelector('[data-moment-emoji-panel]');
     if (panel && !panel.dataset.ready) {
       panel.dataset.ready = 'true';
-      panel.innerHTML = EMOJI_PRESETS.map((emoji) => (
-        `<button type="button" class="moment-feed-emoji" data-moment-emoji="${emoji}" aria-label="插入 ${emoji}">${emoji}</button>`
-      )).join('');
+      panel.innerHTML = EMOJI_PRESETS.map((emoji) => (`<button type="button" class="moment-feed-emoji" data-moment-emoji="${emoji}" aria-label="插入 ${emoji}">${emoji}</button>`)).join('');
     }
     if (shouldAutoPreviewComments(card)) {
       state.commentsOpen = true;
@@ -1608,7 +1436,8 @@ function initCards(root = document, { autoCommentObserver = null } = {}) {
       if (!state.commentsLoaded && !state.commentsLoading) {
         if (autoCommentObserver) {
           autoCommentObserver.observe(card);
-        } else {
+        }
+        else {
           enqueueAutoCommentPreview(card);
         }
       }
@@ -1616,12 +1445,12 @@ function initCards(root = document, { autoCommentObserver = null } = {}) {
     renderCard(card);
     if (state.isDetail && !state.commentsLoaded && !state.commentsLoading) {
       void loadComments(card);
-    } else if (state.isDetail) {
+    }
+    else if (state.isDetail) {
       focusCommentsFromHash(card);
     }
   });
 }
-
 export function setupMomentInteractions(root = document) {
   const scope = root && typeof root.querySelector === 'function' ? root : document;
   const appRoot = scope.matches?.('[data-app-root="moments"]')
@@ -1633,33 +1462,31 @@ export function setupMomentInteractions(root = document) {
     || scope.querySelector('.moments-feed-list')
     || document.querySelector('.moments-feed-list')
     || document.querySelector('.moment-comments--custom');
-  if (!container) return null;
-
+  if (!container)
+    return null;
   if (container._momentsInteractionsCleanup) {
     container._momentsInteractionsCleanup();
   }
-
   const ownerDocument = container.ownerDocument || document;
   const scrollBody = container.closest('.moments-body');
   const eventHost = appRoot || container;
   const autoCommentObserver = !container.matches('.moment-comments--custom') && 'IntersectionObserver' in window
     ? new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
-        if (!entry.isIntersecting) return;
-        autoCommentObserver.unobserve(entry.target);
-        enqueueAutoCommentPreview(entry.target);
+        if (!entry.isIntersecting)
+          return; autoCommentObserver.unobserve(entry.target); enqueueAutoCommentPreview(entry.target);
       });
     }, {
       root: scrollBody || null,
-      rootMargin: '520px 0px',
-      threshold: 0.01
+      rootMargin: '520px 0px', threshold: 0.01
     })
     : null;
   initCards(container, { autoCommentObserver });
   const cleanupPermalink = watchCommentPermalink(container, (target) => {
     const card = getCards(container).find((item) => getState(item).isDetail);
     const fallback = card?.querySelector('[data-moment-official-comments]');
-    if (!card || !fallback) return;
+    if (!card || !fallback)
+      return;
     clearCommentsHashFocus(card);
     const state = getState(card);
     const wasActive = state.permalinkActive;
@@ -1681,20 +1508,16 @@ export function setupMomentInteractions(root = document) {
       renderComments(card);
       void loadComments(card);
       if (restoreFocus) {
-        // The widget restores focus after hashchange; its new list is now
-        // hidden, so hand keyboard focus to the visible theme list first.
-        const focusTarget = [
-          card.querySelector('[data-moment-comments-list]'),
-          card.querySelector('[data-moment-comments-toggle]')
+        const focusTarget = [card.querySelector('[data-moment-comments-list]'), card.querySelector('[data-moment-comments-toggle]')
         ].find((element) => element?.getClientRects().length);
-        if (focusTarget?.matches('[data-moment-comments-list]')) focusTarget.tabIndex = -1;
+        if (focusTarget?.matches('[data-moment-comments-list]'))
+          focusTarget.tabIndex = -1;
         focusTarget?.focus({ preventScroll: true });
       }
     }
     focusCommentsFromHash(card, { force: true });
   });
   retainPhotoViewerLifecycle();
-
   function onClick(event) {
     const target = event.target;
     const mediaThumb = target.closest?.('[data-moment-photo]');
@@ -1703,13 +1526,11 @@ export function setupMomentInteractions(root = document) {
       openPhotoViewer(mediaThumb);
       return;
     }
-
     const card = getCard(target);
     if (!card) {
       closeAllMenus(container);
       return;
     }
-
     const recoveryAction = target.closest?.('[data-moment-recovery-action]');
     if (recoveryAction) {
       event.preventDefault();
@@ -1718,19 +1539,21 @@ export function setupMomentInteractions(root = document) {
       state.officialRecovery = null;
       const input = card.querySelector('[data-moment-comment-input]');
       if (recoveryAction.dataset.momentRecoveryAction === 'discard') {
-        if (input) input.value = '';
+        if (input)
+          input.value = '';
         state.replyTarget = null;
         state.composerOpen = false;
         setMessage(state, '保留的原稿已丢弃，下方评论组件不受影响');
-      } else {
+      }
+      else {
         state.composerOpen = true;
         setMessage(state, '已恢复保留的草稿');
       }
       renderComments(card);
-      if (state.composerOpen) input?.focus();
+      if (state.composerOpen)
+        input?.focus();
       return;
     }
-
     if (target.closest?.('[data-moment-action-toggle]')) {
       event.preventDefault();
       toggleMenu(card, container);
@@ -1785,20 +1608,20 @@ export function setupMomentInteractions(root = document) {
       const state = getState(card);
       if (!state.isDetail) {
         const href = `${state.detailUrl}#moment-comments`;
-        if (window.pjax?.loadUrl) window.pjax.loadUrl(href);
-        else window.location.href = href;
+        if (isNavigationReady())
+          void navigate(href);
+        else
+          window.location.href = href;
         return;
       }
       loadComments(card, { append: true, page: state.commentsPage + 1 });
     }
   }
-
   function onInput(event) {
     if (event.target?.matches?.('[data-moment-comment-input]')) {
       syncSubmitState(event.target);
     }
   }
-
   function onKeydown(event) {
     const mediaThumb = event.target?.closest?.('[data-moment-photo]');
     if (mediaThumb && eventHost.contains(mediaThumb) && (event.key === 'Enter' || event.key === ' ')) {
@@ -1806,7 +1629,6 @@ export function setupMomentInteractions(root = document) {
       openPhotoViewer(mediaThumb);
       return;
     }
-
     if (event.key === 'Escape') {
       closeAllMenus(container);
       const card = getCard(event.target);
@@ -1820,38 +1642,30 @@ export function setupMomentInteractions(root = document) {
     if (replyTarget && (event.key === 'Enter' || event.key === ' ')) {
       event.preventDefault();
       const card = getCard(replyTarget);
-      if (card) setReplyTarget(card, replyTarget);
+      if (card)
+        setReplyTarget(card, replyTarget);
       return;
     }
     if (event.target?.matches?.('[data-moment-comment-input]') && event.key === 'Enter' && !event.shiftKey) {
       event.preventDefault();
       const card = getCard(event.target);
-      if (card) submitComment(card);
+      if (card)
+        submitComment(card);
     }
   }
-
   function onSubmit(event) {
-    if (!event.target?.matches?.('[data-moment-comment-form]')) return;
-    event.preventDefault();
-    const card = getCard(event.target);
-    if (card) submitComment(card);
+    if (!event.target?.matches?.('[data-moment-comment-form]'))
+      return; event.preventDefault(); const card = getCard(event.target); if (card)
+      submitComment(card);
   }
-
   function onDocumentClick(event) {
     if (!container.contains(event.target)) {
       closeAllMenus(container);
       getCards(container).forEach((card) => setEmojiPanel(card, false));
     }
   }
-
-  function onFeedUpdated() {
-    initCards(container, { autoCommentObserver });
-  }
-
-  function onScroll() {
-    closeAllMenus(container);
-  }
-
+  function onFeedUpdated() { initCards(container, { autoCommentObserver }); }
+  function onScroll() { closeAllMenus(container); }
   eventHost.addEventListener('click', onClick);
   eventHost.addEventListener('keydown', onKeydown);
   container.addEventListener('input', onInput);
@@ -1859,10 +1673,10 @@ export function setupMomentInteractions(root = document) {
   ownerDocument.addEventListener('click', onDocumentClick);
   window.addEventListener('moments:feed-updated', onFeedUpdated);
   scrollBody?.addEventListener('scroll', onScroll, { passive: true });
-
   let cleaned = false;
   const cleanup = () => {
-    if (cleaned) return;
+    if (cleaned)
+      return;
     cleaned = true;
     cleanupPermalink();
     photoViewer?.close({ restoreFocus: false });
