@@ -244,8 +244,8 @@
   left: 50%;
   transform: translateX(-50%) translateY(4px) scale(0.94);
   background: var(--shell-dock-tooltip-bg);
-  backdrop-filter: blur(20px) saturate(150%);
-  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  backdrop-filter: blur(calc(10px + var(--sky-glass-clarity, 0.5) * 10px)) saturate(1.55);
+  -webkit-backdrop-filter: blur(calc(10px + var(--sky-glass-clarity, 0.5) * 10px)) saturate(1.55);
   color: var(--shell-text-primary);
   padding: 4px 12px;
   border-radius: 999px;

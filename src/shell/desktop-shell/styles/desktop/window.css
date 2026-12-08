@@ -287,8 +287,8 @@
   background: color-mix(in srgb, var(--content-body-bg) 82%, transparent);
   border: 1px solid color-mix(in srgb, var(--content-window-border) 85%, transparent);
   box-shadow: 0 22px 44px rgba(15, 23, 42, 0.18), 0 6px 18px rgba(15, 23, 42, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.28);
-  backdrop-filter: blur(26px) saturate(140%);
-  -webkit-backdrop-filter: blur(26px) saturate(140%);
+  backdrop-filter: blur(calc(10px + var(--sky-glass-clarity, 0.5) * 14px)) saturate(var(--sky-glass-sat-base, 1.65));
+  -webkit-backdrop-filter: blur(calc(10px + var(--sky-glass-clarity, 0.5) * 14px)) saturate(var(--sky-glass-sat-base, 1.65));
   z-index: 80;
 }
 

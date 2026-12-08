@@ -1,4 +1,4 @@
-/* @halo-contract plugin=shiki surface=code-dom,script-injection contract=1.4.1 */
+/* @halo-contract plugin=shiki surface=code-dom,script-injection contract=1.5.2 */
 /* @halo-contract plugin=plugin-ncm surface=script-injection,custom:music-card contract=0.1.1 */
 const WECHAT_SDK_URL = 'https://res.wx.qq.com/open/js/jweixin-1.6.0.js';
 const WECHAT_DATA_SLOT = '__SIGNED_SHARE_DATA__';
@@ -148,6 +148,32 @@ function extractBalancedObjectLiteral(source: string, openBraceIndex: number): s
   }
   return null;
 }
+export function readShikiModuleSrc(doc: Document): string | null {
+  const scripts = Array.from(doc?.head?.querySelectorAll?.('script[type="module"][src]') || []);
+  for (const script of scripts) {
+    const raw = (script.getAttribute?.('src') || '').trim();
+    if (!raw || !raw.includes('/plugins/shiki/assets/static/shiki-code.js'))
+      continue;
+    if (SAFE_SHIKI_IMPORT_RE.test(raw))
+      return raw;
+  }
+  return null;
+}
+function ensureShikiModuleScript(incomingDoc: Document): void {
+  const src = readShikiModuleSrc(incomingDoc);
+  if (!src || typeof document === 'undefined' || !document.head)
+    return;
+  const alreadyLoaded = Array.from(document.head.querySelectorAll('script[src]')).some(
+    (s) => (s.getAttribute('src') || '').trim() === src
+  );
+  if (alreadyLoaded)
+    return;
+  const el = document.createElement('script');
+  el.type = 'module';
+  el.src = src;
+  el.dataset.themePluginCompat = 'shiki-module';
+  document.head.appendChild(el);
+}
 export function readShikiDescriptor(doc: Document): ShikiDescriptor | null {
   const scripts = Array.from(doc?.head?.querySelectorAll?.(UPSTREAM_PLUGIN_SCRIPT_SELECTOR) || []);
   const target = scripts.find((s) => s.textContent?.includes('renderCodeBlock') && s.textContent?.includes('/plugins/shiki/assets/static/shiki-code.js'));
@@ -224,8 +250,10 @@ function renderShikiForDocument(incomingDoc: Document, root: ParentNode = docume
     win.__themeShikiBridge = createShikiIncrementalBridge();
   }
   const descriptor = readShikiDescriptor(incomingDoc);
-  if (!descriptor)
+  if (!descriptor) {
+    ensureShikiModuleScript(incomingDoc);
     return;
+  }
   if (win.__themeShikiBridge.descriptorKey === descriptor.key) {
     win.__themeShikiBridge.render(root);
     return;

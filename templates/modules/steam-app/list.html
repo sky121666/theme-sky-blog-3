@@ -110,7 +110,7 @@
                        loading="eager"
                        decoding="async"
                        referrerpolicy="no-referrer"
-                       onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                       data-fallback-sibling="true">
                   <span class="steam-avatar-fallback"
                         th:style="${!#strings.isEmpty(avatarUrl) ? 'display:none' : ''}">
                     <span class="icon-[lucide--user]" aria-hidden="true"></span>
@@ -156,8 +156,9 @@
                            loading="lazy"
                            decoding="async"
                            referrerpolicy="no-referrer"
-                           onload="this.classList.add('is-loaded')"
-                           onerror="const fallback=this.dataset.fallbackSrc;if(fallback&&this.src!==fallback){this.dataset.fallbackSrc='';this.src=fallback;return;}this.style.display='none';this.nextElementSibling.style.display='grid';">
+                           data-load-class="is-loaded"
+                           data-fallback-sibling="true"
+                           data-fallback-sibling-display="grid">
                       <span class="steam-game-image-fallback" aria-hidden="true">
                         <span class="icon-[lucide--gamepad-2]" aria-hidden="true"></span>
                       </span>
@@ -310,8 +311,9 @@
                        loading="lazy"
                        decoding="async"
                        referrerpolicy="no-referrer"
-                       onload="this.classList.add('is-loaded')"
-                       onerror="const fallback=this.dataset.fallbackSrc;if(fallback&&this.src!==fallback){this.dataset.fallbackSrc='';this.src=fallback;return;}this.style.display='none';this.nextElementSibling.style.display='grid';">
+                       data-load-class="is-loaded"
+                       data-fallback-sibling="true"
+                       data-fallback-sibling-display="grid">
                   <span class="steam-game-image-fallback" aria-hidden="true">
                     <span class="icon-[lucide--gamepad-2]" aria-hidden="true"></span>
                   </span>

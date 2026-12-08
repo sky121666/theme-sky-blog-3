@@ -16,23 +16,26 @@
   font-weight: 560;
   letter-spacing: 0;
   text-shadow: 0 0.5px 0 rgba(0, 0, 0, 0.22);
-  background: var(--shell-menubar-bg) !important;
-  border-bottom: 0.5px solid rgba(255, 255, 255, 0.045) !important;
-  -webkit-backdrop-filter: blur(18px) saturate(128%) brightness(1.02) !important;
-  backdrop-filter: blur(18px) saturate(128%) brightness(1.02) !important;
+  background: transparent;
   box-shadow: none;
 }
 
-.menubar::before {
-  content: "";
+/* Dedicated sibling backdrop avoids creating a W3C Backdrop Root / fixed containing block
+ * on .menubar, so .menubar-dropdown, .menubar-mobile-dropdown, and #notification-center-panel
+ * sample the real desktop wallpaper instead of flattening to backdrop-filter: none. */
+.menubar-backdrop {
   position: absolute;
   inset: 0;
+  z-index: 0;
   pointer-events: none;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.035), transparent 82%);
-  opacity: 0.55;
+  background-color: var(--shell-menubar-bg);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.035), transparent 82%);
+  border-bottom: 0.5px solid rgba(255, 255, 255, 0.045);
+  box-shadow: none;
+  --_glass-filter: blur(18px) saturate(128%) brightness(1.02);
 }
 
-.menubar::after {
+.menubar-backdrop::after {
   content: "";
   position: absolute;
   left: 0;
@@ -270,20 +273,25 @@ button.menubar-mobile-trigger {
   flex-direction: column;
   min-width: 184px;
   padding: 4px;
-  border-radius: 7px;
-  background-color: var(--mac-header-dropdown-light-bg, rgba(78, 82, 90, 0.62)) !important;
-  background-image: none !important;
-  border: 0.5px solid rgba(255, 255, 255, 0.10) !important;
-  -webkit-backdrop-filter: blur(22px) saturate(125%) !important;
-  backdrop-filter: blur(22px) saturate(125%) !important;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.035);
+  border-radius: 10px;
+  background-color: var(--mac-header-dropdown-light-bg, rgba(78, 82, 90, 0.62));
+  border: 0.5px solid rgba(255, 255, 255, 0.14);
+  --sky-glass-density: 0.58;
+  --_glass-filter: blur(18px) saturate(155%) brightness(1.04);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.08),
+    0 10px 26px rgba(0, 0, 0, 0.22);
 }
 
 .dark .menubar-dropdown {
-  background-color: var(--mac-header-dropdown-dark-bg, rgba(58, 62, 70, 0.72)) !important;
-  background-image: none !important;
-  border-color: rgba(255, 255, 255, 0.08) !important;
-  box-shadow: 0 9px 22px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.026);
+  background-color: var(--mac-header-dropdown-dark-bg, rgba(58, 62, 70, 0.72));
+  border-color: rgba(255, 255, 255, 0.1);
+  --_glass-filter: blur(18px) saturate(148%) brightness(0.94);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.06),
+    0 12px 28px rgba(0, 0, 0, 0.32);
 }
 
 .menubar-dropdown-item {
@@ -404,18 +412,21 @@ button.menubar-mobile-trigger {
   right: 10px;
   z-index: 100;
   border-radius: 14px;
-  background-color: var(--mac-header-dropdown-light-bg, rgba(78, 82, 90, 0.62)) !important;
-  background-image: none !important;
-  border: 0.5px solid rgba(255, 255, 255, 0.10) !important;
-  -webkit-backdrop-filter: blur(22px) saturate(125%) !important;
-  backdrop-filter: blur(22px) saturate(125%) !important;
-  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.20), inset 0 1px 0 rgba(255, 255, 255, 0.035);
+  background-color: var(--mac-header-dropdown-light-bg, rgba(78, 82, 90, 0.62));
+  color: var(--mac-header-dropdown-light-fg, #ffffff);
+  border: 0.5px solid rgba(255, 255, 255, 0.14);
+  --sky-glass-density: 0.58;
+  --_glass-filter: blur(18px) saturate(155%) brightness(1.04);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 12px 28px rgba(0, 0, 0, 0.22);
 }
 
 .dark .menubar-mobile-dropdown {
-  background-color: var(--mac-header-dropdown-dark-bg, rgba(58, 62, 70, 0.72)) !important;
-  background-image: none !important;
-  border-color: rgba(255, 255, 255, 0.08) !important;
+  background-color: var(--mac-header-dropdown-dark-bg, rgba(58, 62, 70, 0.72));
+  color: var(--mac-header-dropdown-dark-fg, #ffffff);
+  border-color: rgba(255, 255, 255, 0.1);
+  --_glass-filter: blur(18px) saturate(148%) brightness(0.94);
 }
 
 .menubar-mobile-dropdown-inner {
@@ -428,6 +439,7 @@ button.menubar-mobile-trigger {
 .menubar-mobile-item {
   display: flex;
   align-items: center;
+  gap: 8px;
   min-height: 36px;
   padding: 0 10px;
   border-radius: 10px;

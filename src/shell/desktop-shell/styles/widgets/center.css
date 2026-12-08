@@ -42,9 +42,8 @@
   position: fixed;
   min-width: 180px;
   padding: 5px;
-  background: var(--ctx-bg);
-  backdrop-filter: blur(40px) saturate(200%);
-  -webkit-backdrop-filter: blur(40px) saturate(200%);
+  background-color: var(--ctx-bg);
+  --_glass-filter: blur(calc(12px + var(--sky-glass-clarity, 0.5) * 14px)) saturate(1.75) brightness(1.04);
   border: 0.5px solid var(--ctx-border);
   border-radius: 8px;
   box-shadow: var(--ctx-shadow);
@@ -224,8 +223,7 @@
     linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.012)),
     rgba(24, 26, 32, 0.88);
   border: 1px solid rgba(255, 255, 255, 0.065);
-  backdrop-filter: blur(36px) saturate(140%);
-  -webkit-backdrop-filter: blur(36px) saturate(140%);
+  --_glass-filter: blur(calc(14px + var(--sky-glass-clarity, 0.5) * 16px)) saturate(1.55);
   box-shadow:
     0 12px 28px rgba(4, 5, 8, 0.22),
     inset 0 1px 0 rgba(255, 255, 255, 0.06);
@@ -845,8 +843,9 @@
   box-shadow:
     0 24px 56px rgba(4, 5, 8, 0.36),
     inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(32px) saturate(140%);
-  -webkit-backdrop-filter: blur(32px) saturate(140%);
+  --_dialog-filter: blur(calc(14px + var(--sky-glass-clarity, 0.5) * 16px)) saturate(1.5);
+  backdrop-filter: var(--_dialog-filter);
+  -webkit-backdrop-filter: var(--_dialog-filter);
   overflow: hidden;
 }
 

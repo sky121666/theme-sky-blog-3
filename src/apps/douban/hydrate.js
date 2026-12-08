@@ -1,5 +1,5 @@
 import { registerPageAppLifecycle } from '../../shared/page-app-bridge.js';
-import { bindOpticalMediaReveal } from '../../design-system/primitives/index.ts';
+import { initLazyImages } from '../../shell/desktop-shell/runtime/shared/lazy-media.js';
 import { resolveDoubanAppProtocol } from './protocol.js';
 import { mountDoubanApp } from './runtime.js';
 const showcaseCleanups = new WeakMap();
@@ -33,7 +33,9 @@ registerPageAppLifecycle('douban', {
     syncDoubanBookCards(root, appRoot);
     appRoot?.addEventListener?.('douban:items-rendered', () => {
       const grid = appRoot.querySelector?.('[data-douban-grid]');
-      if (grid) bindOpticalMediaReveal(grid, listenerAc.signal);
+      if (grid) initLazyImages(grid);
+      const list = appRoot.querySelector?.('[data-douban-list-body]');
+      if (list) initLazyImages(list);
       syncDoubanBookCards(root, appRoot);
     }, { signal: listenerAc.signal });
     return mountDoubanApp(appRoot);

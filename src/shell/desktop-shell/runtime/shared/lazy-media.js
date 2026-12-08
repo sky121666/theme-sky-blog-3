@@ -21,8 +21,27 @@ let _observer = null;
 const _observedImages = new Set();
 const _fallbackDocs = new WeakSet();
 
+export function applyLoadedImageState(img) {
+  if (!img || img.nodeType !== 1 || String(img.tagName || '').toUpperCase() !== 'IMG') return false;
+  const cls = (img.dataset?.loadClass || '').trim();
+  if (!cls) return false;
+  img.classList?.add?.(cls);
+  return true;
+}
+
 export function applyBrokenImageFallback(img) {
   if (!img || img.nodeType !== 1 || String(img.tagName || '').toUpperCase() !== 'IMG') return false;
+
+  const fallbackSrc = (img.dataset?.fallbackSrc || '').trim();
+  if (fallbackSrc) {
+    img.dataset.fallbackSrc = '';
+    const currentAttr = img.getAttribute?.('src') || '';
+    if (currentAttr !== fallbackSrc && img.src !== fallbackSrc) {
+      img.src = fallbackSrc;
+      return true;
+    }
+  }
+
   let handled = false;
 
   const avatarWrap = img.closest?.('.wg-friends-avatar');
@@ -45,11 +64,16 @@ export function applyBrokenImageFallback(img) {
     handled = true;
   }
 
+  if (img.dataset?.hideOnError === 'true') {
+    img.style.display = 'none';
+    handled = true;
+  }
+
   if (img.dataset?.fallbackSibling === 'true') {
     img.style.display = 'none';
     const sibling = img.nextElementSibling;
     if (sibling && sibling.style) {
-      sibling.style.display = 'flex';
+      sibling.style.display = img.dataset?.fallbackSiblingDisplay || 'flex';
     }
     handled = true;
   }
@@ -67,6 +91,12 @@ export function applyBrokenImageFallback(img) {
 function installImageFallbackDelegation(doc) {
   if (!doc || typeof doc.addEventListener !== 'function' || _fallbackDocs.has(doc)) return;
   _fallbackDocs.add(doc);
+  doc.addEventListener('load', (event) => {
+    const target = event?.target;
+    if (target && String(target.tagName || '').toUpperCase() === 'IMG') {
+      applyLoadedImageState(target);
+    }
+  }, true);
   doc.addEventListener('error', (event) => {
     const target = event?.target;
     if (target && String(target.tagName || '').toUpperCase() === 'IMG') {
@@ -75,9 +105,13 @@ function installImageFallbackDelegation(doc) {
   }, true);
 }
 
-function scanAlreadyFailedImages(images) {
+function scanAlreadySettledImages(images) {
   for (const img of images) {
-    if (!img || !img.complete || (img.naturalWidth ?? 0) > 0) continue;
+    if (!img || !img.complete) continue;
+    if ((img.naturalWidth ?? 0) > 0) {
+      applyLoadedImageState(img);
+      continue;
+    }
     const hasSrc = Boolean(img.getAttribute?.('src') || img.currentSrc);
     if (!hasSrc) continue;
     applyBrokenImageFallback(img);
@@ -164,7 +198,7 @@ export function initLazyImages(root = document) {
     allImages.unshift(root);
   }
   allImages.forEach(prepareLazyImage);
-  scanAlreadyFailedImages(allImages);
+  scanAlreadySettledImages(allImages);
   bindOpticalMediaReveal(root);
 
   const lazyImages = allImages.filter((img) => img.matches?.(LAZY_IMAGE_SELECTOR)

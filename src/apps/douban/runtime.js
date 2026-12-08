@@ -123,7 +123,7 @@ function genresOf(item) {
 }
 
 function collectionPoster(url, alt = '') {
-  const image = url ? `<img src="${escapeHtml(url)}" alt="${escapeHtml(alt)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onload="this.classList.add('is-loaded')" onerror="this.style.display='none'" />` : '';
+  const image = url ? `<img src="${escapeHtml(url)}" alt="${escapeHtml(alt)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-load-class="is-loaded" data-hide-on-error="true" />` : '';
   return `${image}<span class="douban-poster-fallback" aria-hidden="true"><span class="icon-[lucide--image-off]"></span></span>`;
 }
 

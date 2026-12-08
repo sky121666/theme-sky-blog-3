@@ -233,4 +233,95 @@ test('static wiring preserves CSP safety, showcase bindings, and plugin-ncm floa
     const css = fs.readFileSync(cssPath, 'utf8');
     assert.ok(!/transition\s*:\s*all\b/i.test(css), `${cssPath} must never use transition: all`);
   }
+
+  // Menubar glass strip must live on sibling .menubar-backdrop so dropdowns & notification center
+  // do not inherit a Backdrop Root or match .surface-liquid-glass .surface-liquid-glass.
+  assert.ok(headerHtml.includes('class="menubar-backdrop surface-liquid-glass"'), 'menubar must render sibling .menubar-backdrop glass layer');
+  assert.ok(!/class="menubar\s+surface-liquid-glass"/.test(headerHtml), '.menubar wrapper itself must not carry .surface-liquid-glass');
+  assert.ok(headerHtml.includes('class="menubar-mobile-dropdown surface-liquid-glass sky-popover-menu"'), 'mobile dropdown must use .surface-liquid-glass');
+  assert.ok(headerHtml.includes("'is-open': notificationCenterVisible"), 'notification center panel must toggle .is-open with notificationCenterVisible');
+
+  // Zero inline onerror=/onload= across src/ and templates/modules/
+  const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const full = `${dir}/${entry.name}`;
+    return entry.isDirectory() ? walk(full) : [full];
+  });
+  const inlineOffenders = [];
+  for (const file of [...walk('src'), ...walk('templates/modules')]) {
+    if (!/\.(?:html|js|ts|svelte)$/.test(file)) continue;
+    const text = fs.readFileSync(file, 'utf8');
+    if (/\bon(?:error|load)\s*=\s*["']/.test(text)) inlineOffenders.push(file);
+  }
+  assert.deepEqual(inlineOffenders, [], `inline onerror=/onload= forbidden (use lazy-media delegation): ${inlineOffenders.join(', ')}`);
+});
+
+test('lazy-media handles data-fallback-src retry, grid sibling fallback, hide-on-error, and data-load-class', async () => {
+  const { applyBrokenImageFallback, applyLoadedImageState } = await import(
+    '../src/shell/desktop-shell/runtime/shared/lazy-media.js'
+  );
+  const loadedClasses = new Set();
+  const okImg = {
+    nodeType: 1,
+    tagName: 'IMG',
+    dataset: { loadClass: 'is-loaded' },
+    classList: { add: (c) => loadedClasses.add(c) }
+  };
+  assert.equal(applyLoadedImageState(okImg), true);
+  assert.equal(loadedClasses.has('is-loaded'), true);
+
+  const sibling = { style: { display: 'none' } };
+  const retryImg = {
+    nodeType: 1,
+    tagName: 'IMG',
+    src: 'https://primary.invalid/a.jpg',
+    dataset: {
+      fallbackSrc: 'https://backup.invalid/b.jpg',
+      fallbackSibling: 'true',
+      fallbackSiblingDisplay: 'grid'
+    },
+    style: {},
+    nextElementSibling: sibling,
+    getAttribute: () => 'https://primary.invalid/a.jpg',
+    closest: () => null,
+    matches: () => false,
+    hasAttribute: () => false
+  };
+  assert.equal(applyBrokenImageFallback(retryImg), true);
+  assert.equal(retryImg.src, 'https://backup.invalid/b.jpg');
+  assert.equal(retryImg.dataset.fallbackSrc, '');
+  assert.equal(retryImg.style.display, undefined, 'first error must retry fallbackSrc before hiding');
+
+  assert.equal(applyBrokenImageFallback(retryImg), true);
+  assert.equal(retryImg.style.display, 'none');
+  assert.equal(sibling.style.display, 'grid');
+
+  const hideImg = {
+    nodeType: 1,
+    tagName: 'IMG',
+    dataset: { hideOnError: 'true' },
+    style: {},
+    closest: () => null,
+    matches: () => false,
+    hasAttribute: () => false
+  };
+  assert.equal(applyBrokenImageFallback(hideImg), true);
+  assert.equal(hideImg.style.display, 'none');
+});
+
+test('readShikiModuleSrc accepts same-origin shiki 1.5.2 module scripts and rejects cross-origin scripts', async () => {
+  const { readShikiModuleSrc } = await import('../src/core/navigation/plugin-lifecycle.ts');
+  const makeDoc = (srcs) => ({
+    head: {
+      querySelectorAll: () => srcs.map((s) => ({ getAttribute: () => s }))
+    }
+  });
+  assert.equal(
+    readShikiModuleSrc(makeDoc(['/plugins/shiki/assets/static/shiki-code.js?version=1.5.2'])),
+    '/plugins/shiki/assets/static/shiki-code.js?version=1.5.2'
+  );
+  assert.equal(
+    readShikiModuleSrc(makeDoc(['https://evil.example/plugins/shiki/assets/static/shiki-code.js'])),
+    null
+  );
+  assert.equal(readShikiModuleSrc(makeDoc(['/other.js'])), null);
 });

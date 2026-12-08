@@ -1,5 +1,5 @@
-<!-- plugin-contract: plugin-bilibili-bangumi; surface: list; contract-version: 1.4.0; status: confirmed; source: docs/插件适配契约.md#pc-bangumi-list -->
-<!--/* @halo-contract plugin=plugin-bilibili-bangumi surface=route,template,finder contract=1.4.0 */-->
+<!-- plugin-contract: plugin-bilibili-bangumi; surface: list; contract-version: 1.4.1; status: confirmed; source: docs/插件适配契约.md#pc-bangumi-list -->
+<!--/* @halo-contract plugin=plugin-bilibili-bangumi surface=route,template,finder contract=1.4.1 */-->
 <th:block th:fragment="content"
           th:with="
             currentType=${param.typeNum != null and !#lists.isEmpty(param.typeNum) ? param.typeNum[0] : (bangumis != null ? bangumis.typeNum : 1)},

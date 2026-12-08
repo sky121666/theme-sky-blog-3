@@ -3,7 +3,7 @@
 <!--/* @halo-contract plugin=plugin-ncm surface=availability-guard,js-api,css-vars,color-scheme contract=0.1.1 */-->
 <th:block xmlns:th="https://www.thymeleaf.org">
   <div th:fragment="bar (siteTitle, siteFallbackTitle, logoIcon, headerMenu, enableThemeSetting, searchWidgetAvailable, searchEnabled, authEnabled, mobileMenuEnabled, loginLabel, timeEnabled, timeDesktopPreset, timeMobilePreset, timeHourCycle, notificationCenterTitle, notificationCenterGuestTitle, notificationCenterDefaultOpen, notificationCenterAuthenticated, iconMobileMenu, iconSearch, iconAuth, iconThemeLight, iconThemeDark)"
-       class="menubar surface-liquid-glass"
+       class="menubar"
        x-data="menuBar"
        th:data-site-title="${siteTitle}"
        th:data-site-fallback-title="${siteFallbackTitle}"
@@ -22,6 +22,7 @@
        th:data-notification-center-guest-title="${notificationCenterGuestTitle}"
        th:data-notification-center-default-open="${notificationCenterDefaultOpen}"
        th:data-notification-center-authenticated="${notificationCenterAuthenticated}">
+    <div class="menubar-backdrop surface-liquid-glass" aria-hidden="true"></div>
     <template id="theme-header-icon-defaults">
       <span data-icon-path="header.logo.icon">&#63743;</span>
       <span data-icon-path="header.icons.mobile_menu"><th:block th:replace="~{modules/shell/icons :: header_mobile_menu}" /></span>
@@ -336,7 +337,7 @@
          }"
          style="display: none;"></div>
     <aside id="notification-center-panel"
-           class="notification-center surface-liquid-glass"
+           class="notification-center"
            data-notification-widget-drop-target
            x-ref="notificationCenterPanel"
            x-show="notificationCenterVisible"
@@ -344,6 +345,7 @@
            :aria-modal="notificationCenterOpen.toString()"
            :inert="!notificationCenterOpen"
            :class="{
+             'is-open': notificationCenterVisible,
              'is-animating': notificationCenterAnimating,
              'is-opening': notificationCenterMotionPhase === 'opening',
              'is-closing': notificationCenterMotionPhase === 'closing'
@@ -733,7 +735,7 @@
        x-transition.opacity.duration.100ms
        @click.outside="closeMobileMenu()"
        style="display: none; --popover-origin: 50% 0%;"
-       class="menubar-mobile-dropdown sky-popover-menu">
+       class="menubar-mobile-dropdown surface-liquid-glass sky-popover-menu">
     <div class="menubar-mobile-dropdown-inner">
       <th:block th:if="${headerMenu != null}">
         <th:block th:each="menuItem : ${headerMenu.menuItems}"

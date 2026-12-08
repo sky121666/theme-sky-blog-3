@@ -12,7 +12,7 @@ assert.match(linksPage, /initialFeedPage=\$\{feedPublicSources and currentView =
 assert.match(linksPage, /linkFeedFinder\.list\(\{limit: 20/);
 assert.match(linksPage, /windowMetricsKey = 'links-wechat-v1'/);
 assert.match(linksPage, /windowMaximizable = false/);
-assert.match(linksTemplate, /plugin-contract: PluginLinks; surface: visitor-application; contract-version: 2\.3\.0/);
+assert.match(linksTemplate, /plugin-contract: PluginLinks; surface: visitor-application; contract-version: 2\.5\.0/);
 assert.match(linksTemplate, /data-link-application-enabled=\$\{linkApplicationEnabled == true\}/);
 assert.match(linksTemplate, /isApplicationMode\(\) \? submitApplication\(\)/);
 assert.match(linksTemplate, /x-bind:src="captchaImage \|\| null"/);
