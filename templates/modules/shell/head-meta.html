@@ -95,6 +95,11 @@
         title="RSS"
         th:if="${pluginFinder.available('PluginFeed')}"
         th:href="@{/rss.xml}" />
+  <link rel="alternate"
+        type="application/rss+xml"
+        title="瞬间 RSS"
+        th:if="${pageAppValue == 'moments' and pluginFinder.available('PluginMoments')}"
+        th:href="@{/moments/rss.xml}" />
   <link rel="icon" type="image/svg+xml" th:if="${#strings.isEmpty(faviconHref)}" th:href="${themeFallbackIcon}" />
   <link rel="shortcut icon" th:if="${#strings.isEmpty(faviconHref)}" th:href="${themeFallbackIcon}" />
   <link rel="apple-touch-icon" th:if="${#strings.isEmpty(faviconHref) and !#strings.isEmpty(touchIconHref)}" th:href="${touchIconHref}" />
@@ -113,7 +118,7 @@
       root.classList.remove('dark', 'light', 'system', 'color-scheme-auto', 'color-scheme-dark', 'color-scheme-light');
       root.classList.add(theme === 'system' ? 'color-scheme-auto' : 'color-scheme-' + theme);
       root.classList.add(theme);
-      root.setAttribute('data-color-scheme', theme);
+      root.setAttribute('data-color-scheme', theme === 'system' ? 'auto' : theme);
       root.setAttribute('data-theme', isDark ? 'dark' : 'light');
       root.style.colorScheme = isDark ? 'dark' : 'light';
       if (isDark) {

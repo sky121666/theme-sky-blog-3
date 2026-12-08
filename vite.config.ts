@@ -474,6 +474,7 @@ export default defineConfig({
                   return null;
                 }
                 if (
+                  rel !== "src/shared/comment-page-url.js" &&
                   /^src\/shared\/(?:search-widget-runtime|comment-)/.test(rel)
                 ) {
                   return null;

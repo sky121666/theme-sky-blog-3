@@ -1,3 +1,5 @@
+/* @halo-contract plugin=plugin-ncm surface=js-api,custom:swup-bridge contract=0.1.1 */
+/* @halo-contract plugin=PluginCommentWidget surface=permalink contract=3.5.1 */
 import Swup from 'swup';
 import SwupHeadPlugin from '@swup/head-plugin';
 import SwupA11yPlugin from '@swup/a11y-plugin';
@@ -9,9 +11,31 @@ import { createSwupWindowScrollPlugin, createWindowScrollStore, ensureHistoryScr
 import { installSwupPreloadExtension } from './preload.ts';
 import { bindNavigationEngine, SKY_VISIT_ABORT_EVENT, SKY_VISIT_END_EVENT, SKY_VISIT_READY_EVENT, SKY_VISIT_START_EVENT } from './client.js';
 import { applyPostSwapPhotosContinuity, cancelActivePhotosViewTransition, cleanupPhotosSharedTransition, preparePhotosSwapContext, runWithPhotosViewTransition, setDocumentNavigationBusyState, type PhotosSwapContext } from './transitions.ts';
-import { createPluginLifecycleManager } from './plugin-lifecycle.ts';
+import { createPluginLifecycleManager, readNcmCardAssets, type NcmCardAssets } from './plugin-lifecycle.ts';
+import { isCommentPageOnlyNavigation } from '../../shared/comment-page-url.js';
 export type { VisitScope, VisitTrigger, NavigateOptions, LeaveGuard, StructuredLeaveGuard, SkyVisitDetail, SkyVisitStartDetail, NavigationAdapters };
 export { shouldIgnoreVisit, resolveCanonicalVisitUrl, isCoveredNativeBeforeUnload, markNativeBeforeUnloadCovered, SKY_VISIT_START_EVENT, SKY_VISIT_READY_EVENT, SKY_VISIT_END_EVENT, SKY_VISIT_ABORT_EVENT };
+
+export function installNcmSwupBridge(swup: any, doc: Document | null | undefined = typeof document !== 'undefined' ? document : undefined): () => void {
+  if (!swup || !doc || typeof doc.dispatchEvent !== 'function' || typeof doc.addEventListener !== 'function')
+    return () => { };
+  let active = true;
+  const emitReady = () => {
+    if (!active)
+      return;
+    doc.dispatchEvent(new CustomEvent('ncm:swup-ready', { detail: swup }));
+  };
+  const cleanup = () => {
+    if (!active)
+      return;
+    active = false;
+    doc.removeEventListener('ncm:request-swup', emitReady);
+  };
+  doc.addEventListener('ncm:request-swup', emitReady);
+  swup.hooks?.once?.('disable', cleanup);
+  emitReady();
+  return cleanup;
+}
 export interface HeadlessControllerOptions {
   initialUrl: string;
   initialHtml: string;
@@ -408,6 +432,7 @@ export function initNavigation(adapters: NavigationAdapters = {}): Swup {
     preservePhotosDetailTitlebar: boolean;
     photosContext: PhotosSwapContext | null;
     abortedToNative: boolean;
+    ncmCardAssets: NcmCardAssets | null;
   }>();
   let currentHistoryIndex = Number(window.history.state?.__skyHistIdx ?? 0);
   let rollingBackPopstate = false;
@@ -471,9 +496,15 @@ export function initNavigation(adapters: NavigationAdapters = {}): Swup {
     }), resolveUrl: (url) => resolveCanonicalVisitUrl(url, window.location.origin), plugins: [{
       name: 'SkyHeadSanitizerPlugin', isSwupPlugin: true as const, mount() {
         this.swup.hooks.before('content:replace', (visit: any) => {
+          if (visit?.meta?.ncmMusic === true)
+            return;
           const incomingHead: HTMLHeadElement | null | undefined = visit?.to?.document?.head;
           if (!incomingHead)
             return;
+          const meta = visitMeta.get(visit);
+          if (meta) {
+            meta.ncmCardAssets = readNcmCardAssets(visit.to.document);
+          }
           incomingHead.querySelectorAll('#shell-core-style, [data-app-css], [data-app-script], [data-initial-app-script], [data-shell-core-preload], [data-docsme-layout-preference], link[rel="modulepreload"]').forEach((node) => node.remove());
           incomingHead.querySelectorAll('script').forEach((script) => {
             if (script.id !== 'theme-seo-fallback-config' && script.getAttribute('type') !== 'application/ld+json') {
@@ -514,8 +545,9 @@ export function initNavigation(adapters: NavigationAdapters = {}): Swup {
     }
     const targetIdx = typeof event.state?.__skyHistIdx === 'number' ? event.state.__skyHistIdx : currentHistoryIndex;
     const delta = currentHistoryIndex - targetIdx;
+    const commentPageHistory = isCommentPageOnlyNavigation(lastAcceptedUrl, window.location.href);
     const verdict = browserLeaveGuards.evaluateSyncIfPossible({
-      fromUrl: new URL(lastAcceptedUrl), toUrl: new URL(window.location.href), trigger: 'popstate'
+      fromUrl: new URL(lastAcceptedUrl), toUrl: new URL(window.location.href), trigger: 'popstate', commentPageHistory
     });
     const handleVerdict = (allowed: boolean) => {
       if (!allowed) {
@@ -553,7 +585,7 @@ export function initNavigation(adapters: NavigationAdapters = {}): Swup {
     const fromUrl = new URL(lastAcceptedUrl || window.location.href);
     const toUrl = new URL(visit.to.url, window.location.origin);
     void cancelActivePhotosViewTransition();
-    visitMeta.set(visit, { fromUrl, scope: 'window', containers: ['#window-frame-root'], preservePhotosDetailTitlebar: false, photosContext: null, abortedToNative: false });
+    visitMeta.set(visit, { fromUrl, scope: 'window', containers: ['#window-frame-root'], preservePhotosDetailTitlebar: false, photosContext: null, abortedToNative: false, ncmCardAssets: null });
     setDocumentNavigationBusyState(true, 'window');
     const hintedAppId = runtimeAdapters.inferAppId?.(toUrl.href, visit.trigger?.el || null) || '';
     if (hintedAppId) {
@@ -566,6 +598,8 @@ export function initNavigation(adapters: NavigationAdapters = {}): Swup {
     });
   });
   swup.hooks.before('content:replace', async (visit: any) => {
+    if (visit?.meta?.ncmMusic === true)
+      return;
     const incomingDoc: Document | undefined = visit.to.document;
     const meta = visitMeta.get(visit);
     const toUrl = new URL(visit.to.url, window.location.origin);
@@ -618,6 +652,18 @@ export function initNavigation(adapters: NavigationAdapters = {}): Swup {
     }
   });
   swup.hooks.replace('content:replace', async (visit: any, args: any, defaultHandler: any) => {
+    if (visit?.meta?.ncmMusic === true) {
+      defaultHandler?.(visit, args);
+      if (!visit.history.popstate) {
+        currentHistoryIndex += 1;
+        try {
+          window.history.replaceState({ ...(window.history.state || {}), __skyHistIdx: currentHistoryIndex }, '', window.location.href);
+        }
+        catch { }
+      }
+      lastAcceptedUrl = window.location.href;
+      return;
+    }
     const incomingDoc: Document | undefined = visit.to.document;
     const meta = visitMeta.get(visit);
     if (!incomingDoc || meta?.abortedToNative)
@@ -659,7 +705,9 @@ export function initNavigation(adapters: NavigationAdapters = {}): Swup {
     }
     ensureHistoryScrollKey();
     lastAcceptedUrl = window.location.href;
-    const signal = browserLifecycle.beginPageSession(incomingDoc, document);
+    const signal = browserLifecycle.beginPageSession(incomingDoc, document, {
+      ncmCardAssets: meta?.ncmCardAssets ?? null
+    });
     runtimeAdapters.activateCurrentPageApp?.(document, {
       reason: scope === 'window' ? 'swup-window' : 'swup-content', signal
     });
@@ -669,6 +717,11 @@ export function initNavigation(adapters: NavigationAdapters = {}): Swup {
     };
     runtimeAdapters.onAfterSwap?.(detail);
     dispatchSkyEvent(SKY_VISIT_READY_EVENT, detail);
+  });
+  swup.hooks.on('page:view', (visit: any) => {
+    if (typeof document !== 'undefined') {
+      document.dispatchEvent(new CustomEvent('swup:page:view', { detail: { visit } }));
+    }
   });
   swup.hooks.on('visit:end', (visit: any) => {
     const meta = visitMeta.get(visit);
@@ -704,6 +757,7 @@ export function initNavigation(adapters: NavigationAdapters = {}): Swup {
     });
   });
   activeSwup = swup;
+  installNcmSwupBridge(swup, document);
   bindNavigationEngine({
     isReady: () => activeSwup !== null, registerLeaveGuard: (guard) => browserLeaveGuards.register(guard),
     updateLocalHistory: (urlLike, extraState, mode) => updateLocalHistory(urlLike, extraState, mode), navigate: (urlLike, opts) => navigate(urlLike, opts),

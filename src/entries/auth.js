@@ -30,7 +30,7 @@ function applyTheme(theme, root = document.documentElement) {
   root.classList.remove('dark', 'light', 'system', 'color-scheme-auto', 'color-scheme-dark', 'color-scheme-light');
   root.classList.add(nextTheme === 'system' ? 'color-scheme-auto' : `color-scheme-${nextTheme}`);
   root.classList.add(nextTheme);
-  root.setAttribute('data-color-scheme', nextTheme);
+  root.setAttribute('data-color-scheme', nextTheme === 'system' ? 'auto' : nextTheme);
   root.setAttribute('data-theme', dark ? 'dark' : 'light');
   root.style.colorScheme = dark ? 'dark' : 'light';
   if (dark) root.classList.add('dark');

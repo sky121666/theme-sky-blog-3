@@ -60,7 +60,8 @@ const EXTRA_COMMANDS = [
   'node scripts/verify-widgets-config-schema.mjs',
   'node scripts/verify-widget-bangumis.mjs',
   'node scripts/verify-widget-photos.mjs',
-  'node scripts/verify-widget-steam.mjs'
+  'node scripts/verify-widget-steam.mjs',
+  'node --test scripts/verify-ncm-and-plugin-parity.test.mjs'
 ];
 
 function expandGroup(name, seen = new Set()) {

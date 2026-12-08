@@ -2176,6 +2176,17 @@
   object-fit: cover;
 }
 
+.moment-detail-avatar--placeholder {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--wc-text) 10%, transparent);
+  color: var(--wc-text-secondary);
+  font-size: 15px;
+  font-weight: 600;
+  user-select: none;
+}
+
 .moment-detail-main {
   flex: 1;
   min-width: 0;
@@ -3019,7 +3030,7 @@
 
 @container windowframe (max-width: 719px) {
   .moments-feed-shell {
-    padding-inline: 12px;
+    padding-inline: 0;
     max-width: 100%;
     overflow-x: hidden;
   }

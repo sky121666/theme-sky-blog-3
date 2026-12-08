@@ -1,6 +1,9 @@
 <!-- plugin-contract: PluginMoments; surface: detail; contract-version: 1.16.0; status: confirmed; source: docs/插件适配契约.md#pc-moments-detail -->
-<!-- plugin-contract: PluginCommentWidget; surface: moments-comments; contract-version: 3.4.0; status: confirmed; source: docs/插件适配契约.md#pc-comment-moments -->
+<!-- plugin-contract: PluginCommentWidget; surface: moments-comments; contract-version: 3.5.1; status: confirmed; source: docs/插件适配契约.md#pc-comment-moments -->
 <!-- plugin-contract: shiki; surface: moments-rich-content; contract-version: 1.4.1; status: confirmed; source: docs/插件适配契约.md#pc-shiki-moments -->
+<!--/* @halo-contract plugin=PluginMoments surface=route,template,rest-api contract=1.16.0 */-->
+<!--/* @halo-contract plugin=PluginCommentWidget surface=template-tag,permalink contract=3.5.1 */-->
+<!--/* @halo-contract plugin=shiki surface=code-dom,script-injection,color-scheme contract=1.4.1 */-->
 <th:block th:fragment="content"
           th:with="momentText=${(moment.spec.content != null and (!#strings.isEmpty(moment.spec.content.raw) or !#strings.isEmpty(moment.spec.content.html))) ? ((!#strings.isEmpty(moment.spec.content.raw) ? moment.spec.content.raw : moment.spec.content.html).replaceAll('(?s)&#96;{3}.*$', ' ').replaceAll('&lt;[^&gt;]+&gt;', ' ').replaceAll('&amp;nbsp;', ' ').replaceAll('\s+', ' ').trim()) : ''},
                    momentLabel=${!#strings.isEmpty(momentText) ? #strings.abbreviate(momentText, 42) : ((moment.spec.content != null and moment.spec.content.medium != null and !#lists.isEmpty(moment.spec.content.medium)) ? '图片瞬间' : '瞬间记录')},
@@ -19,10 +22,15 @@
         <!-- 主帖 -->
         <div class="moment-detail-post">
           <img class="moment-detail-avatar"
-               th:src="${moment.owner != null and moment.owner.avatar != null ? moment.owner.avatar : ''}"
+               th:if="${moment.owner != null and !#strings.isEmpty(moment.owner.avatar)}"
+               th:src="${moment.owner.avatar}"
                loading="lazy"
                decoding="async"
-               th:alt="${moment.owner != null and moment.owner.displayName != null ? moment.owner.displayName : '匿名'}" />
+               th:alt="${moment.owner.displayName != null ? moment.owner.displayName : '匿名'}" />
+          <div class="moment-detail-avatar moment-detail-avatar--placeholder"
+               th:if="${moment.owner == null or #strings.isEmpty(moment.owner.avatar)}"
+               aria-hidden="true"
+               th:text="${(moment.owner != null and !#strings.isEmpty(moment.owner.displayName)) ? #strings.substring(moment.owner.displayName, 0, 1) : '匿'}"></div>
           <div class="moment-detail-main">
             <div class="moment-detail-nickname" th:text="${moment.owner != null and moment.owner.displayName != null ? moment.owner.displayName : '匿名'}"></div>
             <!-- 正文 -->

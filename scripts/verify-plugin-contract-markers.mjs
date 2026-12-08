@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { THEME_PLUGIN_MANIFEST, resolvePluginId } from './audit-plugin-inventory.mjs';
+import { THEME_PLUGIN_EXCLUDED_ADDITIONS, THEME_PLUGIN_MANIFEST, resolvePluginId } from './audit-plugin-inventory.mjs';
 
 export const CONTRACT_DOCUMENT = 'docs/插件适配契约.md';
 export const TARGET_MANIFEST = 'scripts/audit-plugin-inventory.mjs';
@@ -61,7 +61,7 @@ function targetTable(document, title) {
   return table(section, columns);
 }
 
-export function parseContract(document, targetsDocument, manifest = THEME_PLUGIN_MANIFEST) {
+export function parseContract(document, targetsDocument, manifest = THEME_PLUGIN_MANIFEST, extraExclusions = manifest === THEME_PLUGIN_MANIFEST ? THEME_PLUGIN_EXCLUDED_ADDITIONS : []) {
   const current = region(document, 'current');
   const rows = table(current, CURRENT_COLUMNS).map((row) => {
     const id = row.ID.match(/^<a id="([a-z0-9-]+)"><\/a>`([^`]+)`$/);
@@ -71,10 +71,11 @@ export function parseContract(document, targetsDocument, manifest = THEME_PLUGIN
   const tests = table(region(current, 'tests'), TEST_COLUMNS);
   const exclusions = table(region(current, 'exclusions'), EXCLUSION_COLUMNS);
   const targets = manifest.map((entry) => ({ plugin: entry.id, version: entry.expectedVersion }));
-  const excludedTargets = [
-    ...targetTable(targetsDocument, '## 已安装但不进入本主题契约的 21 个插件'),
-    ...targetTable(targetsDocument, '## 未安装但历史契约或决策中出现的插件')
-  ].map((row) => row['插件']);
+  const excludedTargets = Array.from(new Set([
+    ...targetTable(targetsDocument, '## 已安装但不进入本主题契约的 21 个插件').map((row) => row['插件']),
+    ...targetTable(targetsDocument, '## 未安装但历史契约或决策中出现的插件').map((row) => row['插件']),
+    ...(extraExclusions || [])
+  ]));
   return { rows, tests, exclusions, targets, excludedTargets };
 }
 
@@ -90,13 +91,13 @@ export function suggestedMarkers(rows) {
   return result;
 }
 
-export function validateContract(provider, { matrixOnly = false, expectedTargetCount = 24, manifest = THEME_PLUGIN_MANIFEST } = {}) {
+export function validateContract(provider, { matrixOnly = false, expectedTargetCount = 25, manifest = THEME_PLUGIN_MANIFEST, extraExclusions } = {}) {
   const errors = [];
   const report = (code, location, detail) => errors.push({ code, location, detail });
   const document = provider.read(CONTRACT_DOCUMENT);
   let parsed;
   try {
-    parsed = parseContract(document, provider.read(TARGET_DOCUMENT), manifest);
+    parsed = parseContract(document, provider.read(TARGET_DOCUMENT), manifest, extraExclusions);
   } catch (error) {
     return { ok: false, mode: matrixOnly ? 'matrix-only' : 'complete', errors: [{ code: 'SCHEMA', location: CONTRACT_DOCUMENT, detail: error.message }] };
   }

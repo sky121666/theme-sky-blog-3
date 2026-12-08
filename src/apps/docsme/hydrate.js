@@ -1,12 +1,16 @@
+/* @halo-contract plugin=PluginCommentWidget surface=permalink contract=3.5.1 */
 import { invokeAlpineDestroyHooks } from '../../shared/alpine-destroy.js';
+import { scrollCommentContainer, watchCommentPermalink } from '../../shared/comment-permalink.js';
 import { queuePageAppRegistrar, registerPageAppLifecycle } from '../../shared/page-app-bridge.js';
 import { resolveDocsmeAppProtocol } from './protocol.js';
 import { registerDocsmeApp } from './runtime.js';
 queuePageAppRegistrar((Alpine) => { registerDocsmeApp(Alpine); });
 const showcaseCleanups = new WeakMap();
+const commentPermalinkCleanups = new WeakMap();
 registerPageAppLifecycle('docsme', {
   resolveProtocol: resolveDocsmeAppProtocol, hydrate(root) {
     showcaseCleanups.get(root)?.abort();
+    commentPermalinkCleanups.get(root)?.();
     if (root?.querySelector?.('[data-showcase="book-card"], [data-book-card]')) {
       const ac = new AbortController();
       showcaseCleanups.set(root, ac);
@@ -17,8 +21,27 @@ registerPageAppLifecycle('docsme', {
           mod.mountBookCards(root, { signal: ac.signal });
       });
     }
-    return null;
-  }, dispose(root) { showcaseCleanups.get(root)?.abort(); showcaseCleanups.delete(root); invokeAlpineDestroyHooks(root, '[x-data="docsmeApp"]'); }, getDocumentState(root, context) {
+    const cleanupPermalink = watchCommentPermalink(root, (target) => {
+      if (!target)
+        return;
+      const section = root?.querySelector?.('#comment');
+      if (!section)
+        return;
+      return scrollCommentContainer(section, root);
+    });
+    commentPermalinkCleanups.set(root, cleanupPermalink);
+    return () => {
+      cleanupPermalink();
+      if (commentPermalinkCleanups.get(root) === cleanupPermalink)
+        commentPermalinkCleanups.delete(root);
+    };
+  }, dispose(root) {
+    showcaseCleanups.get(root)?.abort();
+    showcaseCleanups.delete(root);
+    commentPermalinkCleanups.get(root)?.();
+    commentPermalinkCleanups.delete(root);
+    invokeAlpineDestroyHooks(root, '[x-data="docsmeApp"]');
+  }, getDocumentState(root, context) {
     const app = root?.querySelector('[data-app-root="docsme"]');
     const chromeTitle = app?.dataset.docsmeChromeTitle || '';
     const chromeSubtitle = app?.dataset.docsmeChromeSubtitle || '';

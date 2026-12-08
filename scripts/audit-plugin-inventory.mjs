@@ -9,7 +9,7 @@ const root = process.cwd();
 // optional plugins remain optional unless --strict-theme is explicitly enabled.
 export const THEME_PLUGIN_MANIFEST = Object.freeze([
   { id: 'plugin-bilibili-bangumi', expectedVersion: '1.4.1', aliases: [] },
-  { id: 'plugin-docsme', expectedVersion: '1.10.2', aliases: [] },
+  { id: 'plugin-docsme', expectedVersion: '1.10.3', aliases: [] },
   { id: 'PluginPhotos', expectedVersion: '2.1.2', aliases: [] },
   { id: 'PluginMoments', expectedVersion: '1.19.0', aliases: [] },
   { id: 'PluginLinks', expectedVersion: '2.5.0', aliases: ['plugin-links'] },
@@ -31,11 +31,17 @@ export const THEME_PLUGIN_MANIFEST = Object.freeze([
   { id: 'lottery', expectedVersion: '1.0.2', aliases: ['plugin-lottery'] },
   { id: 'restricted-reading', expectedVersion: '1.9.4', aliases: ['plugin-restricted-reading'] },
   { id: 'vote', expectedVersion: '1.1.3', aliases: ['plugin-vote'] },
-  { id: 'ai-assistant', expectedVersion: '3.1.0', aliases: ['plugin-ai-assistant'] }
+  { id: 'ai-assistant', expectedVersion: '3.1.0', aliases: ['plugin-ai-assistant'] },
+  { id: 'plugin-ncm', expectedVersion: '0.1.1', aliases: ['halo-plugin-ncm'] }
 ].map((entry) => Object.freeze({
   ...entry,
   aliases: Object.freeze([...entry.aliases])
 })));
+
+// Non-theme plugins installed after the 2026-09-25 historical inventory snapshot.
+export const THEME_PLUGIN_EXCLUDED_ADDITIONS = Object.freeze([
+  'log-viewer'
+]);
 
 const COMPATIBILITY_PINS = new Map([
   ['PluginLinks', '2.5.0']

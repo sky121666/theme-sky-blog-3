@@ -79,7 +79,7 @@ export function applyRootThemeState(mode, mediaQuery) {
   root.classList.remove('dark', 'light', 'system', 'color-scheme-auto', 'color-scheme-dark', 'color-scheme-light');
   root.classList.add(themeMode === 'system' ? 'color-scheme-auto' : `color-scheme-${themeMode}`);
   root.classList.add(themeMode);
-  root.setAttribute('data-color-scheme', themeMode);
+  root.setAttribute('data-color-scheme', themeMode === 'system' ? 'auto' : themeMode);
   root.setAttribute('data-theme', isDark ? 'dark' : 'light');
   root.style.colorScheme = isDark ? 'dark' : 'light';
 

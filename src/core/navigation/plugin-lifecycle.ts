@@ -1,3 +1,5 @@
+/* @halo-contract plugin=shiki surface=code-dom,script-injection contract=1.4.1 */
+/* @halo-contract plugin=plugin-ncm surface=script-injection,custom:music-card contract=0.1.1 */
 const WECHAT_SDK_URL = 'https://res.wx.qq.com/open/js/jweixin-1.6.0.js';
 const WECHAT_DATA_SLOT = '__SIGNED_SHARE_DATA__';
 const WECHAT_SHARE_ENVELOPE = `(function () {
@@ -28,8 +30,104 @@ interface ShikiDescriptor {
   renderConfig: string;
   key: string;
 }
+export interface NcmCardAssets {
+  styles: string[];
+  scripts: Array<{
+    src: string;
+    endpoint: string;
+  }>;
+}
 const UPSTREAM_PLUGIN_SCRIPT_SELECTOR = 'script[data-' + 'pjax]';
 const SAFE_SHIKI_IMPORT_RE = /^\/plugins\/shiki\/[A-Za-z0-9._/-]+\.js(?:\?[A-Za-z0-9._=&%-]*)?$/;
+const SAFE_NCM_STYLE_RE = /^\/plugins\/plugin-ncm\/assets\/static\/[A-Za-z0-9._/-]+\.css(?:\?[A-Za-z0-9._=&%-]*)?$/;
+const SAFE_NCM_SCRIPT_RE = /^\/plugins\/plugin-ncm\/assets\/static\/[A-Za-z0-9._/-]+\.js(?:\?[A-Za-z0-9._=&%-]*)?$/;
+const SAFE_NCM_ENDPOINT_RE = /^\/[A-Za-z0-9._/-]*$/;
+
+function normalizeSameOriginPluginPath(raw: string | null | undefined, pattern: RegExp): string {
+  const value = String(raw || '').trim();
+  if (!value)
+    return '';
+  if (pattern.test(value))
+    return value;
+  if (typeof window === 'undefined')
+    return '';
+  try {
+    const parsed = new URL(value, window.location.origin);
+    if (parsed.origin !== window.location.origin)
+      return '';
+    const rel = `${parsed.pathname}${parsed.search}`;
+    return pattern.test(rel) ? rel : '';
+  }
+  catch {
+    return '';
+  }
+}
+
+export function readNcmCardAssets(doc: Document | null | undefined): NcmCardAssets | null {
+  if (!doc?.querySelectorAll)
+    return null;
+  const styles = Array.from(doc.querySelectorAll('link[rel~="stylesheet"][href]'))
+    .filter((link) => link.hasAttribute('data-ncm-card-css') || /\/plugins\/plugin-ncm\/assets\/static\/card\.css/i.test(link.getAttribute('href') || ''))
+    .map((link) => normalizeSameOriginPluginPath(link.getAttribute('href'), SAFE_NCM_STYLE_RE))
+    .filter(Boolean);
+  const scripts = Array.from(doc.querySelectorAll('script[src]'))
+    .filter((script) => script.hasAttribute('data-ncm-card-js') || /\/plugins\/plugin-ncm\/assets\/static\/card\.js/i.test(script.getAttribute('src') || ''))
+    .map((script) => {
+      const src = normalizeSameOriginPluginPath(script.getAttribute('src'), SAFE_NCM_SCRIPT_RE);
+      if (!src)
+        return null;
+      const rawEndpoint = String(script.getAttribute('data-endpoint') || '').trim();
+      const endpoint = rawEndpoint && SAFE_NCM_ENDPOINT_RE.test(rawEndpoint) ? rawEndpoint : '/music/card/';
+      return { src, endpoint };
+    })
+    .filter((entry): entry is { src: string; endpoint: string } => Boolean(entry));
+  const uniqueStyles = Array.from(new Set(styles));
+  const seenScripts = new Set<string>();
+  const uniqueScripts = scripts.filter((entry) => {
+    if (seenScripts.has(entry.src))
+      return false;
+    seenScripts.add(entry.src);
+    return true;
+  });
+  return uniqueStyles.length || uniqueScripts.length ? { styles: uniqueStyles, scripts: uniqueScripts } : null;
+}
+
+export function ensureNcmCardAssets(assets: NcmCardAssets | null | undefined, targetDoc: Document | undefined = typeof document !== 'undefined' ? document : undefined): boolean {
+  if (!assets || !targetDoc?.head)
+    return false;
+  let injected = false;
+  for (const href of assets.styles) {
+    const exists = Array.from(targetDoc.querySelectorAll('link[rel~="stylesheet"][href]'))
+      .some((node) => normalizeSameOriginPluginPath(node.getAttribute('href'), SAFE_NCM_STYLE_RE) === href);
+    if (exists)
+      continue;
+    const link = targetDoc.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = href;
+    link.setAttribute('data-ncm-card-css', '');
+    link.setAttribute('data-theme-plugin-compat', 'ncm-card');
+    targetDoc.head.appendChild(link);
+    injected = true;
+  }
+  const alreadyBooted = typeof window !== 'undefined' && Boolean((window as Window & { __ncmCard?: boolean }).__ncmCard);
+  if (!alreadyBooted) {
+    for (const entry of assets.scripts) {
+      const exists = Array.from(targetDoc.querySelectorAll('script[src]'))
+        .some((node) => normalizeSameOriginPluginPath(node.getAttribute('src'), SAFE_NCM_SCRIPT_RE) === entry.src);
+      if (exists)
+        continue;
+      const script = targetDoc.createElement('script');
+      script.src = entry.src;
+      script.defer = true;
+      script.setAttribute('data-ncm-card-js', '');
+      script.setAttribute('data-endpoint', entry.endpoint);
+      script.setAttribute('data-theme-plugin-compat', 'ncm-card');
+      targetDoc.head.appendChild(script);
+      injected = true;
+    }
+  }
+  return injected;
+}
 function extractBalancedObjectLiteral(source: string, openBraceIndex: number): string | null {
   if (source[openBraceIndex] !== '{') return null;
   let depth = 0;
@@ -185,7 +283,7 @@ export function readSignedWechatShareData(doc: Document): Record<string, any> | 
   return found;
 }
 export interface PluginLifecycleManager {
-  beginPageSession(incomingDoc?: Document, root?: ParentNode): AbortSignal;
+  beginPageSession(incomingDoc?: Document, root?: ParentNode, options?: { ncmCardAssets?: NcmCardAssets | null }): AbortSignal;
   abortCurrentSession(): void;
   getCurrentSignal(): AbortSignal;
   requiresNativeWechatFallback(incomingDoc: Document): boolean;
@@ -224,13 +322,14 @@ export function createPluginLifecycleManager(): PluginLifecycleManager {
       if (!isWechatShareBrowser() || !hasActiveWechatCustomShare)
         return false; return readSignedWechatShareData(incomingDoc) === null;
     },
-    beginPageSession(incomingDoc?: Document, root?: ParentNode): AbortSignal {
+    beginPageSession(incomingDoc?: Document, root?: ParentNode, options?: { ncmCardAssets?: NcmCardAssets | null }): AbortSignal {
       this.abortCurrentSession();
       currentController = new AbortController();
       const { signal } = currentController;
       if (incomingDoc && typeof document !== 'undefined') {
         ensureMomentsFeedShikiListener();
         renderShikiForDocument(incomingDoc, root || document);
+        ensureNcmCardAssets(options?.ncmCardAssets ?? readNcmCardAssets(incomingDoc), document);
         if (isWechatShareBrowser()) {
           const share = readSignedWechatShareData(incomingDoc);
           if (share) {
