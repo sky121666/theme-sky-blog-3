@@ -24,7 +24,7 @@
      </div>
 </th:block>
 <th:block th:fragment="titlebarContent (titleText, maximizable, windowScene)">
-              <div class="window-titlebar-leading photos-titlebar-leading flex items-center gap-3 md:gap-4 w-[120px] md:w-[180px]"
+              <div class="window-titlebar-leading photos-titlebar-leading flex items-center gap-3 md:gap-4 w-[120px] md:w-[196px]"
                    th:classappend="${windowScene == 'detail' ? ' photos-titlebar-leading--detail' : ''}">
                 <th:block th:replace="~{modules/shell/window-titlebar-leading :: trafficLightsOnly(maximizable=${maximizable})}"></th:block>
                 <a th:if="${windowScene == 'detail'}"
@@ -38,7 +38,7 @@
               <div class="window-titlebar-center photos-titlebar-center flex-1 flex justify-center items-center overflow-hidden px-2">
                 <th:block th:replace="~{::titlebarCenter(titleText=${titleText})}"></th:block>
               </div>
-              <div class="window-titlebar-trailing photos-titlebar-trailing flex items-center justify-end gap-2 w-[120px] md:w-[180px] pr-0"
+              <div class="window-titlebar-trailing photos-titlebar-trailing flex items-center justify-end gap-2 w-[120px] md:w-[196px] pr-0"
                    th:classappend="${windowScene == 'detail' ? ' photos-titlebar-trailing--detail' : ''}">
                 <th:block th:replace="~{::titlebarTrailing(windowScene=${windowScene})}"></th:block>
               </div>
@@ -74,6 +74,14 @@
                               aria-label="瀑布流布局"
                               title="瀑布流">
                           <span class="icon-[lucide--columns-2] w-[15px] h-[15px]" aria-hidden="true"></span>
+                      </button>
+                      <button type="button"
+                              class="photos-titlebar-btn photos-titlebar-segment"
+                              data-photos-coverflow-toggle
+                              aria-label="Cover Flow 3D 视图"
+                              aria-pressed="false"
+                              title="Cover Flow">
+                          <span class="icon-[lucide--gallery-horizontal-end] w-[15px] h-[15px]" aria-hidden="true"></span>
                       </button>
                   </div>
                   <div class="photos-titlebar-group photos-titlebar-group--density" data-photos-density-group>

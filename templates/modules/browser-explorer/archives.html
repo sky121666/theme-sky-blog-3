@@ -67,6 +67,18 @@
             <span>年份索引暂时不完整。</span>
             <button type="button" @click="loadArchiveCatalog({ force: true })">重试</button>
           </div>
+          <div class="archive-sidebar-footer">
+            <button type="button"
+                    class="archive-tm-toggle"
+                    data-archive-tm-toggle
+                    aria-pressed="false"
+                    aria-expanded="false"
+                    title="切换到三维时光机归档视图">
+              <span class="archive-tm-toggle-icon icon-[lucide--history]" aria-hidden="true"></span>
+              <span class="archive-tm-toggle-label">时光机</span>
+              <span class="archive-tm-toggle-badge" aria-hidden="true">3D</span>
+            </button>
+          </div>
         </aside>
         <section class="archive-columns">
           <section class="archive-column archive-column--months">
@@ -222,6 +234,11 @@
             </div>
           </aside>
         </section>
+        <section class="archive-tm-stage"
+                 data-archive-tm-container
+                 hidden
+                 aria-label="时光机归档视图"
+                 tabindex="-1"></section>
       </div>
       <div class="archive-empty"
            th:if="${archiveIndex == null or #lists.isEmpty(archiveIndex.items) or activeArchive == null or activeMonth == null}">

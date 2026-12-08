@@ -63,7 +63,8 @@ const EXTRA_COMMANDS = [
   'node scripts/verify-widget-steam.mjs',
   'node --test scripts/verify-ncm-and-plugin-parity.test.mjs',
   'node --test scripts/verify-liquid-glass-010.test.mjs',
-  'node --test scripts/verify-motion-and-ncm-menubar.test.mjs'
+  'node --test scripts/verify-motion-and-ncm-menubar.test.mjs',
+  'node --test scripts/verify-opt-in-showcases.test.mjs'
 ];
 
 function expandGroup(name, seen = new Set()) {

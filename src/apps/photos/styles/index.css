@@ -272,6 +272,17 @@
 .photos-window .photos-titlebar-group--density {
   background: var(--photos-action-group-bg);
   border-color: var(--photos-action-group-border);
+  transition: opacity 160ms ease;
+}
+
+.photos-window .photos-titlebar-group--density[data-coverflow-suspended="true"] {
+  opacity: 0.36;
+  pointer-events: none;
+}
+
+.photos-cf-stage[hidden],
+.photos-grid-scroll[hidden] {
+  display: none !important;
 }
 
 .photos-window .photos-titlebar-group > .photos-titlebar-btn {

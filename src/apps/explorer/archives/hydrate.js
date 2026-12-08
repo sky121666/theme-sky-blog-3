@@ -2,26 +2,561 @@ import { registerArchiveExplorer, initArchiveSidebar } from './runtime.js';
 import { resolveExplorerArchivesProtocol } from './protocol.js';
 import { queuePageAppRegistrar, registerPageAppLifecycle } from '../../../shared/page-app-bridge.js';
 import { invokeAlpineDestroyHooks } from '../../../shared/alpine-destroy.js';
+
 queuePageAppRegistrar((Alpine) => { registerArchiveExplorer(Alpine); });
-const showcaseCleanups = new WeakMap();
+
+const YEAR_LABEL = 'content.halo.run/archive-year';
+const MONTH_LABEL = 'content.halo.run/archive-month';
+const CACHE_TTL_MS = 5 * 60 * 1000;
+const MAX_CACHE_ENTRIES = 8;
+const SAFE_URL_RE = /^(?:https?:\/\/|\/(?!\/))/i;
+
+const lifecycleStates = new WeakMap();
+const snapshotCache = new Map();
+
+export function isSafeShowcaseUrl(raw) {
+  if (typeof raw !== 'string') return false;
+  const trimmed = raw.trim();
+  return trimmed.length > 0 && SAFE_URL_RE.test(trimmed);
+}
+
+function normalizeYearMonth(post) {
+  const labels = post?.metadata?.labels || {};
+  const labelYear = String(labels[YEAR_LABEL] || post?.year || '').trim();
+  const labelMonth = String(labels[MONTH_LABEL] || post?.month || '').trim().padStart(2, '0');
+  if (/^\d{4}$/.test(labelYear) && /^(0[1-9]|1[0-2])$/.test(labelMonth)) {
+    return { year: labelYear, month: labelMonth };
+  }
+  const rawDate = String(post?.spec?.publishTime || post?.date || '').trim();
+  const match = rawDate.match(/^(\d{4})[-./](\d{1,2})(?:[-./](\d{1,2}))?/);
+  if (match) {
+    const year = match[1];
+    const month = match[2].padStart(2, '0');
+    if (/^(0[1-9]|1[0-2])$/.test(month)) {
+      return { year, month };
+    }
+  }
+  const parsed = Date.parse(rawDate);
+  if (Number.isFinite(parsed)) {
+    const dt = new Date(parsed);
+    return {
+      year: String(dt.getFullYear()),
+      month: String(dt.getMonth() + 1).padStart(2, '0')
+    };
+  }
+  return null;
+}
+
+function formatPostDate(raw) {
+  const value = String(raw || '').trim();
+  if (!value) return '';
+  if (/^\d{4}\.\d{2}\.\d{2}$/.test(value)) return value;
+  const match = value.match(/^(\d{4})[-./](\d{1,2})[-./](\d{1,2})/);
+  if (match) {
+    return `${match[1]}.${match[2].padStart(2, '0')}.${match[3].padStart(2, '0')}`;
+  }
+  const parsed = Date.parse(value);
+  if (!Number.isFinite(parsed)) return '';
+  const dt = new Date(parsed);
+  return `${dt.getFullYear()}.${String(dt.getMonth() + 1).padStart(2, '0')}.${String(dt.getDate()).padStart(2, '0')}`;
+}
+
+export function groupPostsIntoTimeMachineSnapshots(posts = []) {
+  if (!Array.isArray(posts) || posts.length === 0) return [];
+  const groups = new Map();
+  const seen = new Set();
+
+  for (const post of posts) {
+    if (!post || typeof post !== 'object') continue;
+    const ym = normalizeYearMonth(post);
+    if (!ym) continue;
+
+    const rawTitle = String(post?.spec?.title ?? post?.title ?? '').trim();
+    const rawHref = String(post?.status?.permalink ?? post?.href ?? '').trim();
+    const safeHref = isSafeShowcaseUrl(rawHref) ? rawHref : '';
+    const uniqueKey = String(post?.metadata?.name || post?.key || `${ym.year}-${ym.month}:${safeHref || rawHref}:${rawTitle}`);
+    if (seen.has(uniqueKey)) continue;
+    seen.add(uniqueKey);
+
+    const rawDate = String(post?.spec?.publishTime ?? post?.date ?? '').trim();
+    const parsedTime = Date.parse(rawDate);
+    const sortTime = Number.isFinite(parsedTime) ? parsedTime : 0;
+    const date = formatPostDate(rawDate) || `${ym.year}.${ym.month}`;
+    const excerpt = String(post?.status?.excerpt ?? post?.excerpt ?? '').trim();
+    const title = rawTitle || '未命名文章';
+
+    const key = `${ym.year}-${ym.month}`;
+    let bucket = groups.get(key);
+    if (!bucket) {
+      bucket = {
+        key,
+        year: ym.year,
+        month: ym.month,
+        label: `${ym.year} 年 ${ym.month} 月`,
+        shortLabel: `${ym.year}.${ym.month}`,
+        posts: []
+      };
+      groups.set(key, bucket);
+    }
+    bucket.posts.push({ title, href: safeHref, date, excerpt, _sortTime: sortTime });
+  }
+
+  return [...groups.values()]
+    .sort((a, b) => b.key.localeCompare(a.key))
+    .map((group) => ({
+      ...group,
+      posts: group.posts
+        .sort((a, b) => (b._sortTime - a._sortTime) || b.date.localeCompare(a.date))
+        .map(({ _sortTime, ...item }) => item)
+    }));
+}
+
+function readCachedSnapshots(cacheKey) {
+  const entry = snapshotCache.get(cacheKey);
+  if (!entry) return null;
+  if (Date.now() - entry.at > CACHE_TTL_MS) {
+    snapshotCache.delete(cacheKey);
+    return null;
+  }
+  return entry.snapshots;
+}
+
+function writeCachedSnapshots(cacheKey, snapshots) {
+  if (snapshotCache.size >= MAX_CACHE_ENTRIES) {
+    const oldest = snapshotCache.keys().next().value;
+    if (oldest !== undefined) snapshotCache.delete(oldest);
+  }
+  snapshotCache.set(cacheKey, { at: Date.now(), snapshots });
+}
+
+function collectFallbackDomPosts(workspace) {
+  const nodes = Array.from(workspace?.querySelectorAll?.('[data-archive-post-option]') || []);
+  return nodes.map((node) => {
+    const monthKey = String(node.dataset?.parentMonthKey || '');
+    const [year = '', month = ''] = monthKey.split('-');
+    return {
+      key: node.dataset?.postKey || '',
+      year,
+      month,
+      title: node.dataset?.postTitle || node.querySelector?.('.archive-entry-title')?.textContent?.trim() || '',
+      href: node.getAttribute?.('href') || '',
+      date: node.dataset?.postDate || '',
+      excerpt: node.dataset?.postExcerpt || ''
+    };
+  });
+}
+
+async function loadTimeMachineSnapshots(workspace, signal) {
+  const catalogUrl = workspace?.dataset?.archiveCatalogUrl || '';
+  const catalogScope = workspace?.dataset?.archiveCatalogScope || 'anonymous';
+  if (catalogUrl && typeof fetch === 'function' && typeof window !== 'undefined') {
+    const cacheKey = `${catalogScope}|${catalogUrl}`;
+    const cached = readCachedSnapshots(cacheKey);
+    if (cached) return cached;
+    try {
+      const endpoint = new URL(catalogUrl, window.location.origin);
+      endpoint.searchParams.set('page', '1');
+      endpoint.searchParams.set('size', '100');
+      endpoint.searchParams.set('sort', 'spec.publishTime,desc');
+      const res = await fetch(endpoint.toString(), {
+        signal,
+        credentials: 'same-origin',
+        headers: { Accept: 'application/json' }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const grouped = groupPostsIntoTimeMachineSnapshots(data?.items || []);
+        if (grouped.length > 0) {
+          writeCachedSnapshots(cacheKey, grouped);
+          return grouped;
+        }
+      }
+    } catch (error) {
+      if (error?.name === 'AbortError' || signal?.aborted) throw error;
+    }
+  }
+  return groupPostsIntoTimeMachineSnapshots(collectFallbackDomPosts(workspace));
+}
+
+function makeIcon(className) {
+  const span = document.createElement('span');
+  span.className = className;
+  span.setAttribute('aria-hidden', 'true');
+  return span;
+}
+
+function renderStatusMessage(stage, text, onExit) {
+  stage.replaceChildren();
+  const bar = document.createElement('div');
+  bar.className = 'archive-tm-bar';
+
+  const heading = document.createElement('div');
+  heading.className = 'archive-tm-heading';
+  heading.append(makeIcon('icon-[lucide--history]'), Object.assign(document.createElement('span'), { textContent: '时光机' }));
+
+  const exitBtn = document.createElement('button');
+  exitBtn.type = 'button';
+  exitBtn.className = 'archive-tm-btn';
+  exitBtn.setAttribute('data-archive-tm-exit', '');
+  exitBtn.append(makeIcon('icon-[lucide--x]'), Object.assign(document.createElement('span'), { textContent: '退出' }));
+  exitBtn.addEventListener('click', () => onExit({ restoreFocus: true }));
+
+  bar.append(heading, exitBtn);
+
+  const msg = document.createElement('p');
+  msg.className = 'archive-tm-status';
+  msg.textContent = text;
+
+  stage.append(bar, msg);
+}
+
+function syncSidebarYearHighlight(workspace, year) {
+  const items = Array.from(workspace?.querySelectorAll?.('[data-archive-year-option]') || []);
+  for (const item of items) {
+    const matched = Boolean(year) && item.dataset?.year === year;
+    item.classList.toggle('is-active', matched);
+    if (matched) item.setAttribute('aria-current', 'page');
+    else item.removeAttribute('aria-current');
+  }
+}
+
+function buildTimeMachineStage(stage, snapshots, onExit) {
+  stage.replaceChildren();
+
+  const bar = document.createElement('header');
+  bar.className = 'archive-tm-bar';
+
+  const heading = document.createElement('div');
+  heading.className = 'archive-tm-heading';
+  const activeLabelEl = document.createElement('span');
+  activeLabelEl.className = 'archive-tm-active-label';
+  activeLabelEl.textContent = snapshots[0].label;
+  const counterEl = document.createElement('span');
+  counterEl.className = 'archive-tm-counter';
+  counterEl.textContent = `1 / ${snapshots.length}`;
+  heading.append(makeIcon('icon-[lucide--history]'), activeLabelEl, counterEl);
+
+  const actions = document.createElement('div');
+  actions.className = 'archive-tm-actions';
+
+  const prevBtn = document.createElement('button');
+  prevBtn.type = 'button';
+  prevBtn.className = 'archive-tm-btn';
+  prevBtn.setAttribute('aria-label', '更晚月份');
+  prevBtn.append(
+    makeIcon('icon-[lucide--chevron-up]'),
+    Object.assign(document.createElement('span'), { className: 'archive-tm-btn-label', textContent: '更晚' })
+  );
+
+  const nextBtn = document.createElement('button');
+  nextBtn.type = 'button';
+  nextBtn.className = 'archive-tm-btn';
+  nextBtn.setAttribute('aria-label', '更早月份');
+  nextBtn.append(
+    makeIcon('icon-[lucide--chevron-down]'),
+    Object.assign(document.createElement('span'), { className: 'archive-tm-btn-label', textContent: '更早' })
+  );
+
+  const exitBtn = document.createElement('button');
+  exitBtn.type = 'button';
+  exitBtn.className = 'archive-tm-btn';
+  exitBtn.setAttribute('data-archive-tm-exit', '');
+  exitBtn.setAttribute('aria-label', '退出时光机视图');
+  exitBtn.append(
+    makeIcon('icon-[lucide--x]'),
+    Object.assign(document.createElement('span'), { className: 'archive-tm-btn-label', textContent: '退出' })
+  );
+
+  actions.append(prevBtn, nextBtn, exitBtn);
+  bar.append(heading, actions);
+
+  const body = document.createElement('div');
+  body.className = 'archive-tm-body';
+
+  const deck = document.createElement('div');
+  deck.className = 'archive-tm-deck';
+
+  for (const snapshot of snapshots) {
+    const card = document.createElement('article');
+    card.setAttribute('data-time-machine-layer', '');
+    card.setAttribute('data-year', snapshot.year);
+    card.setAttribute('data-month-key', snapshot.key);
+
+    const head = document.createElement('header');
+    head.className = 'archive-tm-card-head';
+
+    const titleWrap = document.createElement('div');
+    titleWrap.className = 'archive-tm-card-title';
+    const dots = document.createElement('span');
+    dots.className = 'archive-tm-card-dots';
+    dots.setAttribute('aria-hidden', 'true');
+    dots.append(document.createElement('i'), document.createElement('i'), document.createElement('i'));
+    const titleText = document.createElement('span');
+    titleText.textContent = snapshot.label;
+    titleWrap.append(dots, titleText);
+
+    const count = document.createElement('span');
+    count.className = 'archive-tm-card-count';
+    count.textContent = `${snapshot.posts.length} 篇`;
+
+    head.append(titleWrap, count);
+
+    const list = document.createElement('div');
+    list.className = 'archive-tm-card-list';
+    list.setAttribute('data-tm-card-scroll', '');
+
+    for (const post of snapshot.posts) {
+      const row = post.href ? document.createElement('a') : document.createElement('div');
+      row.className = 'archive-tm-post';
+      if (post.href) row.setAttribute('href', post.href);
+
+      const copy = document.createElement('div');
+      copy.className = 'archive-tm-post-copy';
+
+      const postTitle = document.createElement('span');
+      postTitle.className = 'archive-tm-post-title';
+      postTitle.textContent = post.title;
+      copy.append(postTitle);
+
+      if (post.excerpt) {
+        const excerpt = document.createElement('span');
+        excerpt.className = 'archive-tm-post-excerpt';
+        excerpt.textContent = post.excerpt;
+        copy.append(excerpt);
+      }
+
+      const time = document.createElement('time');
+      time.className = 'archive-tm-post-date';
+      time.textContent = post.date;
+
+      row.append(copy, time);
+      list.append(row);
+    }
+
+    card.append(head, list);
+    deck.append(card);
+  }
+
+  const rail = document.createElement('nav');
+  rail.className = 'archive-tm-rail';
+  rail.setAttribute('aria-label', '归档月份刻度');
+
+  const ticks = snapshots.map((snapshot, index) => {
+    const tick = document.createElement('button');
+    tick.type = 'button';
+    tick.className = 'archive-tm-tick';
+    tick.textContent = snapshot.shortLabel;
+    tick.setAttribute('data-tm-tick-index', String(index));
+    tick.setAttribute('aria-label', `跳转到 ${snapshot.label}`);
+    rail.append(tick);
+    return tick;
+  });
+
+  body.append(deck, rail);
+
+  const hint = document.createElement('p');
+  hint.className = 'archive-tm-hint';
+  hint.textContent = '滚轮或 ↑ / ↓ 切换月份 · Esc 退出时光机';
+
+  stage.append(bar, body, hint);
+  exitBtn.addEventListener('click', () => onExit({ restoreFocus: true }));
+
+  return { activeLabelEl, counterEl, prevBtn, nextBtn, ticks };
+}
+
+function attachOptInTimeMachine(root, state) {
+  const workspace = root?.querySelector?.('.archive-workspace');
+  const toggleBtn = workspace?.querySelector?.('[data-archive-tm-toggle]');
+  const columns = workspace?.querySelector?.('.archive-columns');
+  const stage = workspace?.querySelector?.('[data-archive-tm-container]');
+  if (!workspace || !toggleBtn || !columns || !stage) return;
+
+  let isOpen = false;
+  let openSeq = 0;
+  let activeHandle = null;
+  let activeSnapshots = [];
+  let savedSidebarYear = '';
+
+  const close = ({ restoreFocus = false, restoreSidebar = true } = {}) => {
+    openSeq += 1;
+    state.stageAc?.abort();
+    state.stageAc = null;
+    activeHandle = null;
+    activeSnapshots = [];
+    if (isOpen || !stage.hidden) {
+      stage.removeAttribute('data-time-machine-stage');
+      stage.hidden = true;
+      stage.replaceChildren();
+      columns.hidden = false;
+      toggleBtn.classList.remove('is-active');
+      toggleBtn.setAttribute('aria-pressed', 'false');
+      toggleBtn.setAttribute('aria-expanded', 'false');
+      if (restoreSidebar && savedSidebarYear) {
+        syncSidebarYearHighlight(workspace, savedSidebarYear);
+      }
+    }
+    savedSidebarYear = '';
+    isOpen = false;
+    if (restoreFocus && toggleBtn.isConnected) {
+      toggleBtn.focus({ preventScroll: true });
+    }
+  };
+
+  state.close = close;
+
+  const open = async () => {
+    if (isOpen) {
+      close({ restoreFocus: true });
+      return;
+    }
+    const seq = ++openSeq;
+    const ac = new AbortController();
+    state.stageAc?.abort();
+    state.stageAc = ac;
+    isOpen = true;
+    savedSidebarYear = workspace.querySelector?.('[data-archive-year-option].is-active')?.dataset?.year
+      || workspace.dataset?.activeYear
+      || '';
+
+    toggleBtn.classList.add('is-active');
+    toggleBtn.setAttribute('aria-pressed', 'true');
+    toggleBtn.setAttribute('aria-expanded', 'true');
+    columns.hidden = true;
+    stage.hidden = false;
+    renderStatusMessage(stage, '正在准备时光机归档…', close);
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && isOpen) {
+        event.preventDefault();
+        close({ restoreFocus: true });
+      }
+    }, { signal: ac.signal });
+
+    try {
+      const [mod, , snapshots] = await Promise.all([
+        import('../../../core/showcase/time-machine.ts'),
+        typeof document !== 'undefined' ? import('../../../core/showcase/time-machine.css') : null,
+        loadTimeMachineSnapshots(workspace, ac.signal)
+      ]);
+      if (ac.signal.aborted || state.lifecycleAc.signal.aborted || seq !== openSeq) return;
+      if (!snapshots.length) {
+        renderStatusMessage(stage, '当前暂无可展示的归档快照。', close);
+        return;
+      }
+
+      activeSnapshots = snapshots;
+      const activeMonthKey = workspace.dataset?.activeMonthKey || '';
+      const matchedIdx = activeMonthKey
+        ? snapshots.findIndex((item) => item.key === activeMonthKey)
+        : -1;
+      const initialIndex = matchedIdx >= 0 ? matchedIdx : 0;
+
+      const ui = buildTimeMachineStage(stage, snapshots, close);
+      stage.setAttribute('data-time-machine-stage', '');
+
+      const syncUi = (index) => {
+        const current = snapshots[index];
+        if (!current) return;
+        ui.activeLabelEl.textContent = current.label;
+        ui.counterEl.textContent = `${index + 1} / ${snapshots.length}`;
+        ui.prevBtn.disabled = index <= 0;
+        ui.nextBtn.disabled = index >= snapshots.length - 1;
+        for (let i = 0; i < ui.ticks.length; i += 1) {
+          const tick = ui.ticks[i];
+          const active = i === index;
+          tick.classList.toggle('is-active', active);
+          if (active) {
+            tick.setAttribute('aria-current', 'true');
+            tick.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+          } else {
+            tick.removeAttribute('aria-current');
+          }
+        }
+        syncSidebarYearHighlight(workspace, current.year);
+      };
+
+      const handle = mod.mountTimeMachineArchive(stage, {
+        signal: ac.signal,
+        initialIndex,
+        wheelCooldownMs: 140,
+        onChange: syncUi
+      });
+      activeHandle = handle;
+
+      ui.prevBtn.addEventListener('click', () => handle.setActiveIndex(handle.getActiveIndex() - 1), { signal: ac.signal });
+      ui.nextBtn.addEventListener('click', () => handle.setActiveIndex(handle.getActiveIndex() + 1), { signal: ac.signal });
+      ui.ticks.forEach((tick, index) => {
+        tick.addEventListener('click', () => handle.setActiveIndex(index), { signal: ac.signal });
+      });
+
+      stage.focus({ preventScroll: true });
+    } catch (error) {
+      if (error?.name === 'AbortError' || ac.signal.aborted || seq !== openSeq) return;
+      renderStatusMessage(stage, '时光机视图加载失败，请重试。', close);
+    }
+  };
+
+  toggleBtn.addEventListener('click', () => { void open(); }, { signal: state.lifecycleAc.signal });
+
+  workspace.addEventListener('click', (event) => {
+    if (!isOpen || !activeHandle) return;
+    const yearLink = event.target?.closest?.('[data-archive-year-option]');
+    if (!yearLink) return;
+    const targetYear = yearLink.dataset?.year || '';
+    const idx = activeSnapshots.findIndex((item) => item.year === targetYear);
+    if (idx >= 0) {
+      event.preventDefault();
+      event.stopPropagation();
+      activeHandle.setActiveIndex(idx);
+    } else {
+      close({ restoreFocus: false, restoreSidebar: false });
+    }
+  }, { signal: state.lifecycleAc.signal, capture: true });
+}
+
+function cleanupRoot(root) {
+  const prev = lifecycleStates.get(root);
+  if (!prev) return;
+  prev.close?.({ restoreFocus: false, restoreSidebar: false });
+  prev.stageAc?.abort();
+  prev.lifecycleAc?.abort();
+  lifecycleStates.delete(root);
+}
+
 registerPageAppLifecycle('explorer-archives', {
-  resolveProtocol: resolveExplorerArchivesProtocol, hydrate(root) {
-    showcaseCleanups.get(root)?.abort();
+  resolveProtocol: resolveExplorerArchivesProtocol,
+  hydrate(root) {
+    cleanupRoot(root);
+    const state = { lifecycleAc: new AbortController(), stageAc: null, close: null };
+    lifecycleStates.set(root, state);
+
     if (root?.querySelector?.('[data-time-machine-active="true"], [data-time-machine-stage]')) {
       const ac = new AbortController();
-      showcaseCleanups.set(root, ac);
+      state.stageAc = ac;
       void Promise.all([
-        import('../../../core/showcase/time-machine.ts'), typeof document !== 'undefined' ? import('../../../core/showcase/time-machine.css') : null
+        import('../../../core/showcase/time-machine.ts'),
+        typeof document !== 'undefined' ? import('../../../core/showcase/time-machine.css') : null
       ]).then(([mod]) => {
         const stage = root.querySelector('[data-time-machine-stage]') || root;
-        if (!ac.signal.aborted)
+        if (!ac.signal.aborted) {
           mod.mountTimeMachineArchive(stage, { signal: ac.signal });
+        }
       });
+    } else {
+      attachOptInTimeMachine(root, state);
     }
+
     return initArchiveSidebar(root);
-  }, dispose(root) { showcaseCleanups.get(root)?.abort(); showcaseCleanups.delete(root); invokeAlpineDestroyHooks(root, '[x-data="archiveExplorer"]'); }, getDocumentState(_root, context) {
+  },
+  dispose(root) {
+    cleanupRoot(root);
+    invokeAlpineDestroyHooks(root, '[x-data="archiveExplorer"]');
+  },
+  getDocumentState(_root, context) {
     return {
-      title: context.documentTitle || document.title, windowTitle: context.documentTitle || document.title, windowVariant: 'browser'
+      title: context.documentTitle || document.title,
+      windowTitle: context.documentTitle || document.title,
+      windowVariant: 'browser'
     };
   }
 });

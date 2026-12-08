@@ -1325,3 +1325,21 @@
     grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
   }
 }
+
+::view-transition-group(sky-douban-quicklook-card) {
+  animation-duration: 280ms;
+  animation-timing-function: var(--ease-overshoot, cubic-bezier(0.34, 1.32, 0.64, 1));
+}
+
+::view-transition-old(sky-douban-quicklook-card),
+::view-transition-new(sky-douban-quicklook-card) {
+  height: 100%;
+  border-radius: 12px;
+  overflow: clip;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(sky-douban-quicklook-card) {
+    animation-duration: 0.01ms;
+  }
+}

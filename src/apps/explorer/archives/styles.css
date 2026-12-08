@@ -116,6 +116,78 @@
   text-decoration: underline;
 }
 
+.archive-sidebar-footer {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--explorer-divider);
+}
+
+.archive-tm-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  border: 1px solid color-mix(in srgb, var(--explorer-border-soft) 92%, transparent);
+  background: color-mix(in srgb, var(--explorer-overview) 62%, transparent);
+  color: var(--explorer-text);
+  font-size: 12.5px;
+  font-weight: 590;
+  cursor: pointer;
+  text-align: left;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 120ms ease;
+}
+
+.archive-tm-toggle:hover {
+  background: color-mix(in srgb, var(--explorer-accent) 10%, var(--explorer-overview));
+  border-color: color-mix(in srgb, var(--explorer-accent) 28%, var(--explorer-border-soft));
+}
+
+.archive-tm-toggle:active {
+  transform: scale(0.98);
+}
+
+.archive-tm-toggle:focus-visible {
+  outline: 2px solid var(--explorer-accent);
+  outline-offset: 2px;
+}
+
+.archive-tm-toggle.is-active {
+  background: var(--explorer-sidebar-active-bg);
+  border-color: var(--explorer-sidebar-active-border);
+  box-shadow: var(--explorer-sidebar-active-shadow);
+  color: var(--explorer-text);
+}
+
+.archive-tm-toggle-icon {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  color: var(--explorer-accent);
+}
+
+.archive-tm-toggle-label {
+  flex: 1;
+  min-width: 0;
+}
+
+.archive-tm-toggle-badge {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--explorer-accent) 14%, transparent);
+  color: var(--explorer-accent);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.archive-tm-stage[hidden],
+.archive-columns[hidden] {
+  display: none !important;
+}
+
 .archive-sidebar-item:hover {
   color: var(--explorer-text);
   background: color-mix(in srgb, var(--explorer-accent) 4%, var(--explorer-row-hover));
@@ -557,6 +629,13 @@
   }
   .archive-sidebar-item, .archive-entry, .archive-load-more {
     min-height: 44px;
+  }
+  .archive-sidebar-footer {
+    margin-top: 8px;
+    padding-top: 8px;
+  }
+  .archive-tm-toggle {
+    min-height: 40px;
   }
   .archive-pagination {
     gap: 8px;
