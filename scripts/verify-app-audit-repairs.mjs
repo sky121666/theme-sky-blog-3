@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { isCompleteHtmlDocument, isHtmlDocumentResponse } from '../src/shared/html-document.js';
+import { createCatalogController } from '../src/core/catalog/index.ts';
 const read = (file) => fs.readFileSync(file, 'utf8');
 const strip = (source) => source.replace(/^import[\s\S]*?;\n/gm, '').replace(/^export \{[^\n]*\} from [^\n]*;\n/gm, '').replace(/\bexport /g, '');
 const flush = async () => {
@@ -17,7 +18,7 @@ function environment(extra = {}) {
   const timers = new Map();
   let sequence = 0;
   const context = vm.createContext({
-    URL, URLSearchParams, AbortController, DOMException, console, isCompleteHtmlDocument, isHtmlDocumentResponse,
+    URL, URLSearchParams, AbortController, DOMException, console, isCompleteHtmlDocument, isHtmlDocumentResponse, createCatalogController,
     setTimeout(fn, ms) { const id = ++sequence; timers.set(id, { fn, ms }); return id; }, clearTimeout(id) { timers.delete(id); }, warnApiCall() { }, registerPageAppLifecycle() { }, resolveMomentsAppProtocol() { },
     IntersectionObserver: class {
       observe() { }

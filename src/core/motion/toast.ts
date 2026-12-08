@@ -88,6 +88,7 @@ export function createToastManager(env?: {
         return true;
       };
       const timer = setTimer(() => { settle('commit'); }, durationMs);
+      (timer as { unref?: () => void } | null)?.unref?.();
       active.set(id, { timer, settled: false, domNode, opts });
       const handle: ToastHandle = {
         id, undo() { return settle('undo'); },

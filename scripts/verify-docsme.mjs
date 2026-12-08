@@ -678,9 +678,8 @@ async function navigateWithPjax(page, target) {
     let timer = 0;
     const cleanup = () => {
       window.clearTimeout(timer);
-      document.removeEventListener('pjax:complete', onComplete);
-      document.removeEventListener('pjax:same-variant-complete', onComplete);
-      document.removeEventListener('pjax:error', onError);
+      document.removeEventListener('sky:visit:ready', onComplete);
+      document.removeEventListener('sky:visit:abort', onError);
     };
     const onComplete = () => {
       cleanup();
@@ -688,23 +687,22 @@ async function navigateWithPjax(page, target) {
     };
     const onError = (event) => {
       cleanup();
-      reject(new Error(event?.detail?.error?.message || `PJAX navigation failed: ${url}`));
+      reject(new Error(event?.detail?.error?.message || `Swup navigation aborted: ${url}`));
     };
 
-    document.addEventListener('pjax:complete', onComplete);
-    document.addEventListener('pjax:same-variant-complete', onComplete);
-    document.addEventListener('pjax:error', onError);
+    document.addEventListener('sky:visit:ready', onComplete);
+    document.addEventListener('sky:visit:abort', onError);
     timer = window.setTimeout(() => {
       cleanup();
-      reject(new Error(`PJAX navigation timeout: ${url}`));
+      reject(new Error(`Swup navigation timeout: ${url}`));
     }, 15_000);
 
-    if (!window.pjax?.loadUrl) {
+    if (typeof window.__SKY_NAVIGATE__ !== 'function' || window.pjax !== undefined) {
       cleanup();
-      reject(new Error('window.pjax.loadUrl is unavailable'));
+      reject(new Error('window.__SKY_NAVIGATE__ is unavailable or legacy window.pjax is still defined'));
       return;
     }
-    Promise.resolve(window.pjax.loadUrl(url)).catch(onError);
+    Promise.resolve(window.__SKY_NAVIGATE__(url)).catch(onError);
   }), targetUrl);
   await page.waitForTimeout(500);
 }

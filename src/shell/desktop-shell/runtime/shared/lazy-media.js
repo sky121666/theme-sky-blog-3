@@ -8,6 +8,8 @@
  * Safe to call multiple times (e.g. after pjax re-render).
  */
 
+import { bindOpticalMediaReveal } from '../../../../design-system/primitives/index.ts';
+
 const OBSERVER_OPTIONS = { rootMargin: '200px 0px' };
 const IMAGE_SELECTOR = 'img:not([data-no-lazy])';
 const LAZY_IMAGE_SELECTOR = [
@@ -93,6 +95,7 @@ export function initLazyImages(root = document) {
     allImages.unshift(root);
   }
   allImages.forEach(prepareLazyImage);
+  bindOpticalMediaReveal(root);
 
   const lazyImages = allImages.filter((img) => img.matches?.(LAZY_IMAGE_SELECTOR)
     || img.dataset.src

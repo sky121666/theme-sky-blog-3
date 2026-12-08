@@ -56,15 +56,15 @@ async function navigateWithPjax(page, target) {
   const targetUrl = absoluteUrl(target);
   const expectedUrl = new URL(targetUrl);
   const expectedPath = `${expectedUrl.pathname}${expectedUrl.search}`;
-  const pjaxAvailable = await page.evaluate(() => typeof window.pjax?.loadUrl === 'function');
-  assert.equal(pjaxAvailable, true, 'window.pjax.loadUrl is unavailable');
+  const navAvailable = await page.evaluate(() => typeof window.__SKY_NAVIGATE__ === 'function' && window.pjax === undefined);
+  assert.equal(navAvailable, true, 'window.__SKY_NAVIGATE__ is unavailable or legacy window.pjax is still defined');
 
-  // Do not return the loadUrl promise into Playwright. A legitimate hard
+  // Do not return the navigate promise into Playwright. A legitimate hard
   // fallback or runtime self-heal can replace the execution context while the
   // navigation is settling; wait on the observable URL in the new context and
   // let the lifecycle assertions below decide whether state was preserved.
   await page.evaluate((url) => {
-    window.pjax.loadUrl(url);
+    void window.__SKY_NAVIGATE__(url);
   }, targetUrl);
   await page.waitForFunction(
     (path) => `${window.location.pathname}${window.location.search}` === path,

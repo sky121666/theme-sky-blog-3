@@ -16,6 +16,7 @@ import { flattenCategoryTree } from '../../../../../widgets/shared/data.js';
 import { cloneJsonValue } from '../../shared/utils.js';
 import { markStartupRecoveryReload } from '../../../../../shared/startup-signals.js';
 import { withRequestDeadline } from '../../../../../shared/request-deadline.js';
+import { showToast } from '../../../../../core/motion/index.ts';
 
 const PHOTO_GROUPS_API = '/apis/api.photo.halo.run/v1alpha1/photogroups';
 
@@ -353,15 +354,37 @@ export const editModeMethods = {
 
   resetLayout() {
     /* 清空所有组件（仅修改本地状态，需点击「保存」持久化） */
+    const previouslyVisibleKeys = new Set(
+      this.widgets.filter((w) => !w.hidden).map((w) => w.key)
+    );
     this.widgets.forEach((w) => { w.hidden = true; });
     this.previewPlacement = null;
     this.invalidateWidgetCache();
     this.syncGridMetrics();
     this.syncWidgetRuntimes();
     this.markDesktopLayoutDirty('组件已清空，保存后生效');
+    if (previouslyVisibleKeys.size > 0) {
+      showToast({
+        message: '已清空所有组件',
+        tone: 'warning',
+        undoLabel: '撤销',
+        durationMs: 5000,
+        onUndo: () => {
+          this.widgets.forEach((w) => {
+            if (previouslyVisibleKeys.has(w.key)) w.hidden = false;
+          });
+          this.invalidateWidgetCache();
+          this.syncGridMetrics();
+          this.syncWidgetRuntimes();
+          this.markDesktopLayoutDirty('已撤销清空组件，保存后生效');
+        }
+      });
+    }
   },
 
   clearAllIcons() {
+    const previousIcons = cloneJsonValue(this.icons);
+    const previousTombstones = cloneJsonValue(this.iconTombstones);
     this.icons.forEach((icon) => {
       if (!this.iconTombstones.some(i => i.key === icon.key)) {
         this.iconTombstones.push({ key: icon.key, deleted: true });
@@ -372,6 +395,20 @@ export const editModeMethods = {
     this.selectedDesktopKey = null;
     this.syncResponsiveVisibility();
     this.markDesktopLayoutDirty('图标已清空，保存后生效');
+    if (previousIcons.length > 0) {
+      showToast({
+        message: '已清空所有图标',
+        tone: 'warning',
+        undoLabel: '撤销',
+        durationMs: 5000,
+        onUndo: () => {
+          this.icons = cloneJsonValue(previousIcons);
+          this.iconTombstones = cloneJsonValue(previousTombstones);
+          this.syncResponsiveVisibility();
+          this.markDesktopLayoutDirty('已撤销清空图标，保存后生效');
+        }
+      });
+    }
   },
 
   async applyRecommendedWidgetLayout() {
@@ -824,5 +861,17 @@ export const editModeMethods = {
     this.syncResponsiveVisibility();
     this.syncWidgetRuntimes();
     this.markDesktopLayoutDirty('组件已移除，保存后生效');
+    showToast({
+      message: `已移除「${widget.title || '小组件'}」`,
+      tone: 'info',
+      undoLabel: '撤销',
+      durationMs: 5000,
+      onUndo: () => {
+        widget.hidden = false;
+        this.syncResponsiveVisibility();
+        this.syncWidgetRuntimes();
+        this.markDesktopLayoutDirty('已撤销移除，保存后生效');
+      }
+    });
   }
 };

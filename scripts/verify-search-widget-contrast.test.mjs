@@ -220,13 +220,13 @@ test('真实 SearchWidget 结果接入统一导航，保留历史、取消与原
             localStorage.setItem('halo:search-widgets:history:hits', JSON.stringify([
               { id: 'other', title: '其他文章', permalink: '/other' }, hit]));
             window.__searchBridgeTest = { mode, calls: [], document, hit };
-            if (mode !== 'native') window.pjax = { loadUrl(href) {
+            if (mode !== 'native') window.__SKY_NAVIGATE__ = (href) => {
               const state = window.__searchBridgeTest;
               state.calls.push(href);
               if (state.mode === 'cancelled') return Promise.resolve(false);
-              document.dispatchEvent(new CustomEvent('theme:navigation-accepted', { detail: { url: href, intentId: state.calls.length } }));
+              document.dispatchEvent(new CustomEvent('sky:visit:start', { detail: { toUrl: href, intentId: state.calls.length } }));
               return Promise.resolve(state.mode !== 'failed-retry');
-            } };
+            };
           }, mode);
           await page.addScriptTag({ content: plugin });
           if (mode === 'unknown') await page.evaluate(() => {

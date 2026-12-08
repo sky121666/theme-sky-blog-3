@@ -15,7 +15,10 @@ import { enhanceDoubanShowcaseWidgets } from '../../../../widgets/plugin/douban-
 import { withRequestDeadline } from '../../../../shared/request-deadline.js';
 import { classifyLinkClick } from '../../../../shared/navigation-link-policy.js';
 import { isNavigationReady, navigate, SKY_VISIT_READY_EVENT, SKY_VISIT_START_EVENT } from '../../../../core/navigation/client.js';
+import { computeAnchoredPosition, createHoverDelayGroup, isPointerInsideSafeTriangle, openOverlay } from '../../../../core/overlay/index.ts';
+import { createFlipReorderController, morphRectToWindow, morphWidgetToWindow } from '../../../../core/motion/index.ts';
 const { log: wmLog } = createLogger('window');
+const menubarHoverGroup = createHoverDelayGroup({ openDelayMs: 0, warmWindowMs: 320 });
 const HEADER_MOBILE_BREAKPOINT = 640;
 const MENUBAR_RUNTIME_SYNC_EVENT = 'theme:menubar-settings-change';
 const LOCAL_NOTIFICATION_WIDGETS = new Set(['system.clock', 'system.calendar', 'system.weather']);
@@ -338,9 +341,28 @@ export function registerWindowManager(Alpine) {
   });
   Alpine.data('desktopMenu', () => ({
     open: false,
-    hoverOpened: false, focusGeneration: 0, typeahead: '', typeaheadAt: 0, menuItems() {
+    hoverOpened: false,
+    focusGeneration: 0,
+    typeahead: '',
+    typeaheadAt: 0,
+    _overlayHandle: null,
+    _hoverOpenTimer: null,
+    _safeLeaveTimer: null,
+    _lastPointer: null,
+    _lastPointerAt: 0,
+    menuItems() {
       return Array.from(this.$el.querySelectorAll('.menubar-dropdown-item')).filter((item) => (item.getAttribute('aria-disabled') !== 'true' && item.getClientRects().length > 0));
-    }, openMenu({ focus = '' } = {}) {
+    },
+    openMenu({ focus = '' } = {}) {
+      if (this._hoverOpenTimer) {
+        window.clearTimeout(this._hoverOpenTimer);
+        this._hoverOpenTimer = null;
+      }
+      if (this._safeLeaveTimer) {
+        window.clearTimeout(this._safeLeaveTimer);
+        this._safeLeaveTimer = null;
+      }
+      const wasOpen = this.open;
       const generation = ++this.focusGeneration;
       const siblings = this.$el.parentElement?.querySelectorAll('.menubar-menu-group') || [];
       for (const group of siblings) {
@@ -348,6 +370,44 @@ export function registerWindowManager(Alpine) {
           Alpine.$data(group)?.closeMenu();
       }
       this.open = true;
+      if (!wasOpen) {
+        menubarHoverGroup.notifyOpened();
+      }
+      const panel = this.$el.querySelector?.('.menubar-dropdown') || null;
+      if (!this._overlayHandle?.isOpen?.()) {
+        this._overlayHandle = openOverlay({
+          id: 'desktop-menu',
+          triggerEl: this.$refs.trigger || null,
+          panelEl: panel,
+          staggerItemsSelector: '.menubar-dropdown-item',
+          restoreFocus: true,
+          onClose: () => {
+            if (this.open)
+              this.closeMenu({ restoreFocus: false });
+          }
+        });
+      }
+      if (panel?.getBoundingClientRect && this.$refs.trigger?.getBoundingClientRect && typeof window.innerWidth === 'number') {
+        this.$nextTick(() => {
+          if (!this.open || generation !== this.focusGeneration)
+            return;
+          const triggerRect = this.$refs.trigger.getBoundingClientRect();
+          const panelRect = panel.getBoundingClientRect();
+          if (panelRect.width <= 0 || panelRect.height <= 0)
+            return;
+          const anchored = computeAnchoredPosition({
+            triggerRect,
+            floatingSize: { width: panelRect.width, height: panelRect.height },
+            viewport: { width: window.innerWidth, height: window.innerHeight || 900 },
+            preferredPlacement: 'bottom-start',
+            offsetPx: 4,
+            marginPx: 8
+          });
+          panel.style.transformOrigin = anchored.transformOrigin;
+          const overflowShift = anchored.x - Math.round(triggerRect.left);
+          panel.style.left = overflowShift !== 0 ? `${overflowShift}px` : '';
+        });
+      }
       if (!focus)
         return;
       this.hoverOpened = false;
@@ -357,23 +417,87 @@ export function registerWindowManager(Alpine) {
         const items = this.menuItems();
         (focus === 'last' ? items.at(-1) : items[0])?.focus({ preventScroll: true });
       });
-    }, closeMenu({ restoreFocus = false } = {}) {
+    },
+    closeMenu({ restoreFocus = false } = {}) {
+      if (this._hoverOpenTimer) {
+        window.clearTimeout(this._hoverOpenTimer);
+        this._hoverOpenTimer = null;
+      }
+      if (this._safeLeaveTimer) {
+        window.clearTimeout(this._safeLeaveTimer);
+        this._safeLeaveTimer = null;
+      }
+      const wasOpen = this.open;
       this.focusGeneration += 1;
       this.open = false;
       this.hoverOpened = false;
       this.typeahead = '';
+      const handle = this._overlayHandle;
+      this._overlayHandle = null;
+      handle?.close({ restoreFocus: false });
+      if (wasOpen) {
+        menubarHoverGroup.notifyClosed();
+      }
       if (restoreFocus)
         this.$refs.trigger?.focus({ preventScroll: true });
-    }, openOnHover(event) {
+    },
+    openOnHover(event) {
       if (event.pointerType !== 'mouse' || !window.matchMedia?.('(hover: hover) and (pointer: fine)').matches)
         return;
+      if (typeof event.clientX === 'number' && typeof event.clientY === 'number') {
+        this._lastPointer = { x: event.clientX, y: event.clientY };
+        this._lastPointerAt = Date.now();
+      }
+      if (this._safeLeaveTimer) {
+        window.clearTimeout(this._safeLeaveTimer);
+        this._safeLeaveTimer = null;
+      }
       if (!this.$refs.trigger || this.open)
         return;
-      this.hoverOpened = true;
-      this.openMenu();
-    }, closeOnLeave() {
-      if (!this.$el.contains(document.activeElement))
-        this.closeMenu();
+      const delay = menubarHoverGroup.resolveDelay();
+      if (delay <= 0) {
+        this.hoverOpened = true;
+        this.openMenu();
+        return;
+      }
+      if (this._hoverOpenTimer) {
+        window.clearTimeout(this._hoverOpenTimer);
+      }
+      this._hoverOpenTimer = window.setTimeout(() => {
+        this._hoverOpenTimer = null;
+        if (!this.$refs.trigger || this.open)
+          return;
+        this.hoverOpened = true;
+        this.openMenu();
+      }, delay);
+    },
+    closeOnLeave(event) {
+      if (this._hoverOpenTimer) {
+        window.clearTimeout(this._hoverOpenTimer);
+        this._hoverOpenTimer = null;
+      }
+      if (this.$el.contains(document.activeElement))
+        return;
+      const panel = this.$el.querySelector?.('.menubar-dropdown') || null;
+      if (this.open && this._lastPointer && typeof event?.clientX === 'number' && typeof event?.clientY === 'number' && panel?.getBoundingClientRect) {
+        const rect = panel.getBoundingClientRect();
+        const curr = { x: event.clientX, y: event.clientY };
+        const insideSafe = isPointerInsideSafeTriangle(this._lastPointer, curr, rect, Date.now() - this._lastPointerAt, 180);
+        this._lastPointer = curr;
+        this._lastPointerAt = Date.now();
+        if (insideSafe) {
+          if (this._safeLeaveTimer)
+            window.clearTimeout(this._safeLeaveTimer);
+          this._safeLeaveTimer = window.setTimeout(() => {
+            this._safeLeaveTimer = null;
+            if (this.open && !this.$el.matches?.(':hover') && !this.$el.contains(document.activeElement)) {
+              this.closeMenu();
+            }
+          }, 180);
+          return;
+        }
+      }
+      this.closeMenu();
     }, toggleMenu(event) {
       if (this.open && this.hoverOpened && event.detail > 0) {
         this.hoverOpened = false;
@@ -711,6 +835,19 @@ export function registerWindowManager(Alpine) {
       this.notificationGroupConfirmKey = '';
       this.notificationOpenScrollPending = true;
       this.notificationCenterVisible = true;
+      if (!this._notificationOverlayHandle?.isOpen?.()) {
+        this._notificationOverlayHandle = openOverlay({
+          id: 'notification-center',
+          triggerEl: this.notificationCenterRestoreFocusEl || null,
+          panelEl: this.$refs.notificationCenterPanel || null,
+          restoreFocus: false,
+          onClose: () => {
+            if (this.notificationCenterOpen || this.notificationCenterVisible) {
+              void this.closeNotificationCenter({ restoreFocus: true });
+            }
+          }
+        });
+      }
       this.scheduleNotificationWeatherRefresh();
       this.notificationCenterAnimating = true;
       this.notificationCenterMotionPhase = 'opening';
@@ -751,6 +888,9 @@ export function registerWindowManager(Alpine) {
       this.notificationGroupMenuKey = '';
       this.notificationGroupConfirmKey = '';
       this.notificationCenterOpen = false;
+      const overlayHandle = this._notificationOverlayHandle;
+      this._notificationOverlayHandle = null;
+      overlayHandle?.close({ restoreFocus: false });
       this.notificationCenterAnimating = true;
       this.notificationCenterMotionPhase = 'closing';
       await this.$nextTick();
@@ -1351,8 +1491,14 @@ export function registerWindowManager(Alpine) {
         };
         const cleanupTimer = globalThis.setTimeout(cleanup, 120);
         navigationDocument.addEventListener(SKY_VISIT_START_EVENT, onAccepted);
-        if (!anchor)
-          void navigate(href, { sourceEl: event?.currentTarget || null });
+        if (!anchor) {
+          const sourceEl = event?.currentTarget || null;
+          void morphWidgetToWindow({
+            widgetEl: sourceEl,
+            navigateFn: () => navigate(href, { sourceEl }),
+            onInteractingChange: (active) => window.__SKY_REFRACTION_POOL__?.setWindowInteracting?.(active)
+          });
+        }
         return;
       }
       if (anchor) {
@@ -1369,29 +1515,22 @@ export function registerWindowManager(Alpine) {
       const panel = this.$refs?.notificationCenterPanel || document.getElementById('notification-center-panel');
       if (!panel)
         return new Map();
-      return new Map(Array.from(panel.querySelectorAll('[data-notification-widget-card]'))
-        .map((card) => { const key = card.dataset.notificationWidgetKey; return key ? [key, card.getBoundingClientRect()] : null; }).filter(Boolean));
+      const cards = Array.from(panel.querySelectorAll('[data-notification-widget-card]'));
+      if (!this._notificationFlip) {
+        this._notificationFlip = createFlipReorderController({ durationMs: 220 });
+      }
+      this._notificationFlip.capturePositions(cards);
+      return new Map(cards.map((card) => {
+        const key = card.dataset.notificationWidgetKey;
+        return key ? [key, card.getBoundingClientRect()] : null;
+      }).filter(Boolean));
     }, animateNotificationWidgetRects(beforeRects) {
       if (!beforeRects?.size || window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches)
         return;
       const panel = this.$refs?.notificationCenterPanel || document.getElementById('notification-center-panel');
-      if (!panel)
+      if (!panel || !this._notificationFlip)
         return;
-      panel.querySelectorAll('[data-notification-widget-card]').forEach((card) => {
-        const key = card.dataset.notificationWidgetKey;
-        const before = beforeRects.get(key);
-        if (!before)
-          return;
-        const after = card.getBoundingClientRect();
-        const deltaX = before.left - after.left;
-        const deltaY = before.top - after.top;
-        if (Math.abs(deltaX) < 0.5 && Math.abs(deltaY) < 0.5)
-          return;
-        card.animate([
-          { transform: `translate(${deltaX}px, ${deltaY}px)`, opacity: 0.92 },
-          { transform: 'translate(0, 0)', opacity: 1 }
-        ], { duration: 220, easing: 'cubic-bezier(0.25, 1, 0.5, 1)' });
-      });
+      this._notificationFlip.playReflow(panel.querySelectorAll('[data-notification-widget-card]'));
     }, notificationWidgetNeedsHomeData(widget) {
       const widgetType = String(widget?.widget || '').trim();
       return !!widgetType && !LOCAL_NOTIFICATION_WIDGETS.has(widgetType);
@@ -1844,8 +1983,20 @@ export function registerWindowManager(Alpine) {
       this.invalidateAnimation();
       this.show = true;
       this.minimized = false;
-      this.restoreWindowSurface();
+      const winEl = this.restoreWindowSurface();
       this.sync();
+      const sourceRect = window.__SKY_LAST_LAUNCH_RECT__ || null;
+      if (sourceRect) {
+        window.__SKY_LAST_LAUNCH_RECT__ = null;
+        if (winEl && typeof winEl.animate === 'function') {
+          morphRectToWindow({
+            sourceRect,
+            windowEl: winEl,
+            direction: 'open',
+            onInteractingChange: (active) => window.__SKY_REFRACTION_POOL__?.setWindowInteracting?.(active)
+          });
+        }
+      }
     }, showDesktop() { wmLog('showDesktop'); this.show = false; this.minimized = false; this.invalidateAnimation(); this.sync(); }, open(title) {
       wmLog('open', { title, show: this.show, minimized: this.minimized, isAnimating: this.isAnimating });
       if (title)

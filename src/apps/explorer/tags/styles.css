@@ -1,89 +1,13 @@
-@import "../shared/skeleton.css";
-[x-cloak] {
-  display: none !important;
-}
-
-[data-window-content-variant]:has(> .tags-shell), [data-window-content-variant]:has(> .tag-shell) {
-  display: flex;
-  height: 100%;
-  min-height: 0;
-  overflow: hidden;
-}
+@import "../shared/styles.css";
 
 .tags-shell, .tag-shell {
-  --tags-surface: rgba(255, 255, 255, 0.74);
-  --tags-surface-strong: rgba(250, 251, 252, 0.88);
-  --tags-toolbar: rgba(236, 238, 241, 0.84);
-  --tags-sidebar: rgba(238, 241, 245, 0.86);
-  --tags-sidebar-surface: color-mix(in srgb, var(--theme-accent, var(--mac-accent, #2e5fbd)) 4%, rgba(240, 243, 247, 0.94));
-  --tags-sidebar-edge-glow: color-mix(in srgb, var(--theme-accent, var(--mac-accent, #2e5fbd)) 12%, transparent);
-  --tags-sidebar-bottom-glow: color-mix(in srgb, var(--theme-accent, var(--mac-accent, #2e5fbd)) 8%, transparent);
-  --tags-column-bg: rgba(247, 248, 250, 0.28);
-  --tags-column-bg-soft: rgba(250, 251, 252, 0.14);
-  --tags-border: rgba(15, 23, 42, 0.075);
-  --tags-border-soft: rgba(15, 23, 42, 0.05);
-  --tags-divider: rgba(15, 23, 42, 0.11);
-  --tags-divider-shadow: rgba(255, 255, 255, 0.18);
-  --tags-highlight: rgba(255, 255, 255, 0.52);
-  --tags-text: #111827;
-  --tags-text-soft: rgba(17, 24, 39, 0.72);
-  --tags-text-muted: rgba(17, 24, 39, 0.48);
-  --tags-row-hover: rgba(15, 23, 42, 0.032);
-  --tags-accent: var(--theme-accent, var(--mac-accent, #2e5fbd));
-  --tags-selection: var(--theme-selection, var(--mac-selection, #244d9b));
-  --tags-selection-fill: color-mix(in srgb, var(--tags-accent) 18%, var(--tags-surface-strong));
-  --tags-selection-border: color-mix(in srgb, var(--tags-accent) 18%, rgba(0, 0, 0, 0.08));
-  --tags-sidebar-active-bg: linear-gradient(180deg, color-mix(in srgb, var(--tags-accent) 10%, rgba(255, 255, 255, 0.18)), color-mix(in srgb, var(--tags-accent) 7%, rgba(255, 255, 255, 0.08)));
-  --tags-sidebar-active-border: color-mix(in srgb, var(--tags-accent) 14%, rgba(15, 23, 42, 0.08));
-  --tags-sidebar-active-shadow: 0 1px 2px rgba(15, 23, 42, 0.035);
-  --tags-folder-icon: var(--theme-folder1, var(--mac-folder1, #4a90e2));
-  --tags-folder-icon-soft: var(--theme-folder2, var(--mac-folder2, #64b5f6));
-  --tags-scrollbar-thumb: rgba(156, 163, 175, 0.48);
-  --tags-scrollbar-thumb-hover: rgba(156, 163, 175, 0.68);
-  --tags-sidebar-width: 220px;
-  --tags-posts-min: 420px;
-  --tags-preview-min: 300px;
-  --tags-preview-max: 340px;
-  --window-skeleton-base: color-mix(in srgb, var(--tags-row-hover) 96%, var(--tags-surface-strong));
-  --window-skeleton-mid: color-mix(in srgb, var(--tags-highlight) 88%, var(--tags-row-hover));
-  --window-skeleton-border: color-mix(in srgb, var(--tags-border) 72%, transparent);
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
+  --explorer-sidebar-active-bg: linear-gradient(180deg, color-mix(in srgb, var(--explorer-accent) 10%, rgba(255, 255, 255, 0.18)), color-mix(in srgb, var(--explorer-accent) 7%, rgba(255, 255, 255, 0.08)));
+  --tags-selection-fill: var(--explorer-selection-fill);
+  --tags-selection-border: var(--explorer-selection-border);
 }
 
 .dark .tags-shell, .dark .tag-shell {
-  --tags-surface: rgba(26, 31, 30, 0.78);
-  --tags-surface-strong: rgba(30, 37, 36, 0.86);
-  --tags-toolbar: rgba(43, 50, 48, 0.82);
-  --tags-sidebar: rgba(28, 31, 35, 0.92);
-  --tags-sidebar-surface: color-mix(in srgb, var(--theme-accent, var(--mac-accent, #2e5fbd)) 6%, rgba(28, 32, 36, 0.96));
-  --tags-sidebar-edge-glow: color-mix(in srgb, var(--theme-accent, var(--mac-accent, #2e5fbd)) 18%, transparent);
-  --tags-sidebar-bottom-glow: color-mix(in srgb, var(--theme-accent, var(--mac-accent, #2e5fbd)) 12%, transparent);
-  --tags-column-bg: rgba(255, 255, 255, 0.016);
-  --tags-column-bg-soft: rgba(255, 255, 255, 0.01);
-  --tags-border: rgba(255, 255, 255, 0.075);
-  --tags-border-soft: rgba(255, 255, 255, 0.045);
-  --tags-divider: rgba(255, 255, 255, 0.075);
-  --tags-divider-shadow: rgba(0, 0, 0, 0.14);
-  --tags-highlight: rgba(255, 255, 255, 0.04);
-  --tags-text: #f5f5f7;
-  --tags-text-soft: rgba(245, 245, 247, 0.72);
-  --tags-text-muted: rgba(245, 245, 247, 0.48);
-  --tags-row-hover: rgba(255, 255, 255, 0.042);
-  --tags-selection-fill: color-mix(in srgb, var(--tags-accent) 24%, rgba(255, 255, 255, 0.02));
-  --tags-selection-border: color-mix(in srgb, var(--tags-accent) 24%, rgba(255, 255, 255, 0.12));
-  --tags-sidebar-active-bg: linear-gradient(180deg, color-mix(in srgb, var(--tags-accent) 16%, rgba(255, 255, 255, 0.03)), color-mix(in srgb, var(--tags-accent) 11%, rgba(255, 255, 255, 0.015)));
-  --tags-sidebar-active-border: color-mix(in srgb, var(--tags-accent) 18%, rgba(255, 255, 255, 0.1));
-  --tags-sidebar-active-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
-  --tags-scrollbar-thumb: rgba(203, 213, 225, 0.26);
-  --tags-scrollbar-thumb-hover: rgba(203, 213, 225, 0.38);
-  --window-skeleton-base: color-mix(in srgb, var(--tags-row-hover) 92%, rgba(255, 255, 255, 0.03));
-  --window-skeleton-mid: color-mix(in srgb, var(--tags-highlight) 72%, rgba(255, 255, 255, 0.08));
-  --window-skeleton-border: color-mix(in srgb, var(--tags-border) 84%, transparent);
+  --explorer-sidebar-active-bg: linear-gradient(180deg, color-mix(in srgb, var(--explorer-accent) 16%, rgba(255, 255, 255, 0.03)), color-mix(in srgb, var(--explorer-accent) 11%, rgba(255, 255, 255, 0.015)));
 }
 
 .tags-workspace {
@@ -102,8 +26,8 @@
   min-height: 0;
   position: relative;
   padding: 14px 12px 14px 14px;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--tags-sidebar-surface) 98%, transparent), color-mix(in srgb, var(--tags-sidebar) 96%, transparent));
-  border-right: 1px solid var(--tags-divider);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--explorer-sidebar-surface) 98%, transparent), color-mix(in srgb, var(--explorer-sidebar) 96%, transparent));
+  border-right: 1px solid var(--explorer-divider);
   box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.03);
   isolation: isolate;
 }
@@ -117,62 +41,18 @@
 }
 
 .tags-sidebar::before, .tag-folder-pane::before {
-  background: radial-gradient(140% 90% at 0% 0%, var(--tags-sidebar-edge-glow), transparent 52%), linear-gradient(90deg, color-mix(in srgb, var(--tags-accent) 4%, transparent), transparent 24%);
+  background: radial-gradient(140% 90% at 0% 0%, var(--explorer-sidebar-edge-glow), transparent 52%), linear-gradient(90deg, color-mix(in srgb, var(--explorer-accent) 4%, transparent), transparent 24%);
   opacity: 0.9;
 }
 
 .tags-sidebar::after, .tag-folder-pane::after {
-  background: radial-gradient(110% 62% at 12% 100%, var(--tags-sidebar-bottom-glow), transparent 54%), linear-gradient(180deg, transparent 0%, rgba(255, 255, 255, 0.015) 100%);
+  background: radial-gradient(110% 62% at 12% 100%, var(--explorer-sidebar-bottom-glow), transparent 54%), linear-gradient(180deg, transparent 0%, rgba(255, 255, 255, 0.015) 100%);
   opacity: 0.85;
 }
 
 .tags-sidebar > *, .tag-folder-pane > * {
   position: relative;
   z-index: 1;
-}
-
-.tags-sidebar-title, .tag-folder-kicker {
-  margin: 0 0 10px;
-  padding: 0 10px;
-  color: var(--tags-text-muted);
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
-.tags-sidebar-nav {
-  --floating-scrollbar-thumb: var(--tags-scrollbar-thumb);
-  --floating-scrollbar-thumb-hover: var(--tags-scrollbar-thumb-hover);
-  display: grid;
-  gap: 2px;
-  align-content: start;
-  grid-auto-rows: max-content;
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-  padding: 2px 4px 2px 2px;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: transparent transparent;
-  transition: scrollbar-color 0.18s ease;
-}
-
-.tags-sidebar-item, .tag-folder-card {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  min-height: 29px;
-  padding: 0 9px;
-  border: 1px solid transparent;
-  border-radius: 7px;
-  color: var(--tags-text-soft);
-  background: transparent;
-  text-align: left;
-  text-decoration: none;
-  cursor: pointer;
-  transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
 }
 
 .tags-sidebar-item--all {
@@ -187,42 +67,27 @@
   right: 8px;
   bottom: -4px;
   height: 1px;
-  background: var(--tags-border-soft);
+  background: var(--explorer-border-soft);
   pointer-events: none;
 }
 
-.tags-sidebar-count {
-  flex: none;
-  margin-left: auto;
-  color: var(--tags-text-muted);
-  font-size: 10.5px;
-  font-variant-numeric: tabular-nums;
-}
-
-.tags-sidebar-empty {
-  margin: 8px 10px 0;
-  color: var(--tags-text-muted);
-  font-size: 11.5px;
-  line-height: 1.6;
-}
-
 .tags-sidebar-item:hover, .tag-folder-card:hover {
-  color: var(--tags-text);
-  background: color-mix(in srgb, var(--tags-accent) 4%, var(--tags-row-hover));
-  border-color: color-mix(in srgb, var(--tags-accent) 6%, var(--tags-border-soft));
+  color: var(--explorer-text);
+  background: color-mix(in srgb, var(--explorer-accent) 4%, var(--explorer-row-hover));
+  border-color: color-mix(in srgb, var(--explorer-accent) 6%, var(--explorer-border-soft));
 }
 
 .tags-sidebar-item.is-active, .tag-folder-card.is-active {
-  color: var(--tags-text);
-  background: var(--tags-sidebar-active-bg);
-  border-color: var(--tags-sidebar-active-border);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 0 0 1px color-mix(in srgb, var(--tags-accent) 5%, transparent), var(--tags-sidebar-active-shadow);
+  color: var(--explorer-text);
+  background: var(--explorer-sidebar-active-bg);
+  border-color: var(--explorer-sidebar-active-border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 0 0 1px color-mix(in srgb, var(--explorer-accent) 5%, transparent), var(--explorer-sidebar-active-shadow);
 }
 
 .tags-sidebar-label, .tag-folder-title, .tags-folder-title, .tag-post-row-title {
   margin: 0;
   min-width: 0;
-  color: var(--tags-text);
+  color: var(--explorer-text);
   font-size: 12.8px;
   font-weight: 590;
   line-height: 1.35;
@@ -238,7 +103,7 @@
 
 .tags-folder-icon {
   flex: none;
-  color: var(--tag-item-color, var(--tags-folder-icon));
+  color: var(--tag-item-color, var(--explorer-folder-icon));
 }
 
 .tags-folder-icon--sidebar {
@@ -258,12 +123,8 @@
   height: 100%;
 }
 
-.tags-sidebar-item[data-tag-color]:not([data-tag-color=""]) .tags-folder-icon {
-  filter: drop-shadow(0 0 0.45px rgba(15, 23, 42, 0.68)) drop-shadow(0 1px 0.75px rgba(15, 23, 42, 0.22));
-}
-
 html:not(.dark) :is(.tags-shell, .tag-shell) .tags-sidebar-item:is( [data-tag-color="#fff" i], [data-tag-color="#ffff" i], [data-tag-color="#ffffff" i], [data-tag-color="#ffffffff" i] ) .tags-folder-icon {
-  color: var(--tags-text);
+  color: var(--explorer-text);
 }
 
 .tags-folder-icon--card, .tags-folder-icon--detail {
@@ -277,7 +138,7 @@ html:not(.dark) :is(.tags-shell, .tag-shell) .tags-sidebar-item:is( [data-tag-co
 }
 
 .tags-sidebar-item.is-active .tags-folder-icon, .tag-folder-card.is-active .tags-folder-icon, .tags-folder-card.is-active .tags-folder-icon {
-  color: var(--tag-item-color, var(--tags-folder-icon-soft));
+  color: var(--tag-item-color, var(--explorer-folder-icon-soft));
 }
 
 .tags-content, .tag-workspace {
@@ -286,44 +147,20 @@ html:not(.dark) :is(.tags-shell, .tag-shell) .tags-sidebar-item:is( [data-tag-co
   min-width: 0;
   min-height: 0;
   height: 100%;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--tags-column-bg) 78%, transparent), color-mix(in srgb, var(--tags-column-bg-soft) 52%, transparent));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--explorer-column-bg) 78%, transparent), color-mix(in srgb, var(--explorer-column-bg-soft) 52%, transparent));
 }
 
 .tag-workspace {
-  grid-template-columns: var(--tags-sidebar-width) minmax(var(--tags-posts-min), 1fr) minmax(var(--tags-preview-min), var(--tags-preview-max));
+  grid-template-columns: var(--explorer-sidebar-width) minmax(var(--explorer-posts-min), 1fr) minmax(var(--explorer-preview-min), var(--explorer-preview-max));
   flex: 1;
   height: 100%;
   min-height: 0;
   overflow: hidden;
 }
 
-.tags-pane, .tag-posts-pane, .tag-preview-pane {
-  min-width: 0;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-.tags-pane + .tags-pane, .tag-posts-pane, .tag-preview-pane {
-  border-left: 1px solid var(--tags-divider);
-  box-shadow: -1px 0 0 color-mix(in srgb, var(--tags-divider-shadow) 70%, transparent);
-}
-
-.tags-pane-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  min-height: 38px;
-  padding: 0 12px;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--tags-toolbar) 92%, transparent), color-mix(in srgb, var(--tags-toolbar) 82%, transparent));
-  border-bottom: 1px solid var(--tags-divider);
-}
-
 .tags-pane-title {
   flex: none;
-  color: var(--tags-text);
+  color: var(--explorer-text);
   font-size: 11.5px;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -334,7 +171,7 @@ html:not(.dark) :is(.tags-shell, .tag-shell) .tags-sidebar-item:is( [data-tag-co
 .tags-pane-path, .tag-folder-back {
   min-width: 0;
   flex: 1;
-  color: var(--tags-text-muted);
+  color: var(--explorer-text-muted);
   font-size: 11px;
   white-space: nowrap;
   overflow: hidden;
@@ -344,14 +181,7 @@ html:not(.dark) :is(.tags-shell, .tag-shell) .tags-sidebar-item:is( [data-tag-co
 }
 
 .tag-folder-back:hover {
-  color: var(--tags-text);
-}
-
-.tags-folder-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
-  gap: 10px;
-  padding: 14px;
+  color: var(--explorer-text);
 }
 
 .tags-folder-card {
@@ -368,21 +198,9 @@ html:not(.dark) :is(.tags-shell, .tag-shell) .tags-sidebar-item:is( [data-tag-co
 
 .tags-folder-meta, .tag-folder-meta {
   margin: 4px 0 0;
-  color: var(--tags-text-muted);
+  color: var(--explorer-text-muted);
   font-size: 11.5px;
   line-height: 1.5;
-}
-
-.tags-preview-scroll, .tag-posts-scroll, .tag-preview-scroll {
-  --floating-scrollbar-thumb: var(--tags-scrollbar-thumb);
-  --floating-scrollbar-thumb-hover: var(--tags-scrollbar-thumb-hover);
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: transparent transparent;
-  transition: scrollbar-color 0.18s ease;
 }
 
 .tags-preview-scroll, .tag-preview-scroll {
@@ -390,7 +208,7 @@ html:not(.dark) :is(.tags-shell, .tag-shell) .tags-sidebar-item:is( [data-tag-co
 }
 
 :is(.tags-sidebar-nav, .tags-preview-scroll, .tag-posts-scroll, .tag-preview-scroll):is(:hover, :active, :focus-within, [data-scrollbar-active="true"]) {
-  scrollbar-color: var(--tags-scrollbar-thumb) transparent;
+  scrollbar-color: var(--explorer-scrollbar-thumb) transparent;
 }
 
 .tags-sidebar-nav::-webkit-scrollbar, .tags-preview-scroll::-webkit-scrollbar, .tag-posts-scroll::-webkit-scrollbar, .tag-preview-scroll::-webkit-scrollbar {
@@ -411,131 +229,24 @@ html:not(.dark) :is(.tags-shell, .tag-shell) .tags-sidebar-item:is( [data-tag-co
 }
 
 :is(.tags-sidebar-nav, .tags-preview-scroll, .tag-posts-scroll, .tag-preview-scroll):is(:hover, :active, :focus-within, [data-scrollbar-active="true"])::-webkit-scrollbar-thumb {
-  background: var(--tags-scrollbar-thumb);
+  background: var(--explorer-scrollbar-thumb);
   background-clip: padding-box;
 }
 
 :is(.tags-sidebar-nav, .tags-preview-scroll, .tag-posts-scroll, .tag-preview-scroll):is(:hover, :active, :focus-within, [data-scrollbar-active="true"])::-webkit-scrollbar-thumb:hover {
-  background: var(--tags-scrollbar-thumb-hover);
+  background: var(--explorer-scrollbar-thumb-hover);
   background-clip: padding-box;
-}
-
-.tags-preview-panel, .tag-preview-panel {
-  display: grid;
-  align-content: start;
-  gap: 18px;
-  min-height: 100%;
-}
-
-.tags-preview-cover {
-  aspect-ratio: 16 / 8;
-  border-radius: 14px;
-  background-size: cover;
-  background-position: center;
-  border: 1px solid var(--tags-border-soft);
-}
-
-.tags-preview-header, .tag-preview-header {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: start;
-  gap: 14px;
-}
-
-.tags-preview-icon, .tag-preview-icon, .tag-folder-icon-wrap {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 38px;
-  height: 38px;
-  border-radius: 9px;
-  background: color-mix(in srgb, var(--tags-row-hover) 75%, transparent);
-  border: 1px solid var(--tags-border-soft);
 }
 
 .tags-preview-heading, .tag-preview-heading {
   min-width: 0;
 }
 
-.tags-preview-title, .tag-preview-title {
-  margin: 0;
-  color: var(--tags-text);
-  font-size: 1.02rem;
-  font-weight: 650;
-  line-height: 1.34;
-  letter-spacing: -0.03em;
-}
-
-.tags-preview-path, .tag-preview-path {
-  margin: 6px 0 0;
-  color: var(--tags-text-muted);
-  font-size: 11.5px;
-  line-height: 1.55;
-}
-
-.tags-preview-meta, .tag-folder-meta-list, .tag-preview-meta {
-  margin: 0;
-  display: grid;
-  gap: 12px;
-  padding-top: 16px;
-  border-top: 1px solid var(--tags-divider);
-}
-
-.tags-preview-meta dt, .tag-folder-meta-list dt, .tag-preview-meta dt {
-  color: var(--tags-text-muted);
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
 .tags-preview-meta dd, .tag-folder-meta-list dd, .tag-preview-meta dd {
   margin: 4px 0 0;
-  color: var(--tags-text);
+  color: var(--explorer-text);
   font-size: 12.5px;
   line-height: 1.45;
-}
-
-.tags-preview-color {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.tags-color-chip {
-  width: 10px;
-  height: 10px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.06);
-}
-
-.tags-preview-action, .tag-preview-action {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: fit-content;
-  justify-self: start;
-  min-height: 30px;
-  margin-top: 2px;
-  padding: 0 11px;
-  border-radius: 999px;
-  background: var(--tags-selection-fill);
-  border: 1px solid var(--tags-selection-border);
-  color: var(--tags-text);
-  text-decoration: none;
-  font-size: 11.5px;
-  font-weight: 630;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
-}
-
-.tags-preview-empty, .tag-preview-empty, .tags-post-empty, .tags-empty, .tag-empty {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 240px;
-  color: var(--tags-text-muted);
-  text-align: center;
 }
 
 .tags-post-empty {
@@ -552,35 +263,6 @@ html:not(.dark) :is(.tags-shell, .tag-shell) .tags-sidebar-item:is( [data-tag-co
   width: min(100%, 420px);
 }
 
-.tags-empty, .tag-empty {
-  flex-direction: column;
-  gap: 14px;
-}
-
-.tags-empty-title {
-  margin: 0;
-  color: var(--tags-text);
-  font-size: 1.18rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-
-.tags-empty-text {
-  margin: 0;
-  color: var(--tags-text-soft);
-  font-size: 14px;
-  line-height: 1.72;
-}
-
-.tag-folder-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 12px;
-  padding: 0 2px;
-}
-
 .tag-folder-card {
   min-height: 92px;
   padding: 14px;
@@ -591,47 +273,16 @@ html:not(.dark) :is(.tags-shell, .tag-shell) .tags-sidebar-item:is( [data-tag-co
   padding: 5px 6px 6px;
 }
 
-.tag-post-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  width: 100%;
-  min-height: 33px;
-  padding: 0 9px;
-  border: 1px solid transparent;
-  border-radius: 7px;
-  color: inherit;
-  background: transparent;
-  text-decoration: none;
-  cursor: pointer;
-  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
-}
-
 .tag-post-row:hover {
-  background: color-mix(in srgb, var(--tags-accent) 3%, var(--tags-row-hover));
-  border-color: color-mix(in srgb, var(--tags-accent) 4%, var(--tags-border-soft));
+  background: color-mix(in srgb, var(--explorer-accent) 3%, var(--explorer-row-hover));
+  border-color: color-mix(in srgb, var(--explorer-accent) 4%, var(--explorer-border-soft));
 }
 
 .tag-post-row.is-active {
-  color: var(--tags-text);
+  color: var(--explorer-text);
   background: var(--tags-selection-fill);
   border-color: var(--tags-selection-border);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
-}
-
-.tag-post-row-main {
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.tag-post-file-icon {
-  width: 14px;
-  height: 14px;
-  flex: none;
-  color: var(--tags-text-muted);
 }
 
 .tag-post-file-icon--preview {
@@ -640,7 +291,7 @@ html:not(.dark) :is(.tags-shell, .tag-shell) .tags-sidebar-item:is( [data-tag-co
 }
 
 .tag-post-row.is-active .tag-post-file-icon, .tag-post-row.is-active .tag-post-row-title, .tag-post-row.is-active .tag-post-row-meta {
-  color: var(--tags-text);
+  color: var(--explorer-text);
 }
 
 .tag-post-row-meta {
@@ -648,7 +299,7 @@ html:not(.dark) :is(.tags-shell, .tag-shell) .tags-sidebar-item:is( [data-tag-co
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  color: var(--tags-text-muted);
+  color: var(--explorer-text-muted);
   font-size: 11.5px;
   line-height: 1.35;
   white-space: nowrap;
@@ -657,52 +308,13 @@ html:not(.dark) :is(.tags-shell, .tag-shell) .tags-sidebar-item:is( [data-tag-co
 .tag-post-row-meta span + span::before, .tag-post-row-meta time + span::before {
   content: "•";
   margin-right: 10px;
-  color: color-mix(in srgb, var(--tags-text-muted) 60%, transparent);
-}
-
-.tag-preview-excerpt {
-  margin: 0;
-  color: var(--tags-text-soft);
-  font-size: 12.5px;
-  line-height: 1.76;
-}
-
-.tags-post-overflow {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 12px 0 16px;
-}
-
-.tags-post-viewmore {
-  display: inline-flex;
-  align-items: center;
-  min-height: 36px;
-  padding: 0 14px;
-  border-radius: 999px;
-  border: 1px solid var(--tags-border);
-  background: var(--tags-surface-strong);
-  color: var(--tags-text-soft);
-  font-size: 11.5px;
-  font-weight: 580;
-  text-decoration: none;
-  transition: background 0.18s, color 0.18s, border-color 0.18s;
+  color: color-mix(in srgb, var(--explorer-text-muted) 60%, transparent);
 }
 
 .tags-post-viewmore:hover {
-  color: var(--tags-text);
-  background: color-mix(in srgb, var(--tags-accent) 6%, var(--tags-surface-strong));
-  border-color: color-mix(in srgb, var(--tags-accent) 12%, var(--tags-border));
-}
-
-.tag-pagination {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  margin: 18px 0 0;
-  padding-bottom: 18px;
+  color: var(--explorer-text);
+  background: color-mix(in srgb, var(--explorer-accent) 6%, var(--explorer-surface-strong));
+  border-color: color-mix(in srgb, var(--explorer-accent) 12%, var(--explorer-border));
 }
 
 .tag-page-btn, .tag-page-indicator {
@@ -712,35 +324,23 @@ html:not(.dark) :is(.tags-shell, .tag-shell) .tags-sidebar-item:is( [data-tag-co
   min-height: 34px;
   padding: 0 12px;
   border-radius: 999px;
-  border: 1px solid var(--tags-border);
-  background: var(--tags-surface-strong);
-  color: var(--tags-text);
+  border: 1px solid var(--explorer-border);
+  background: var(--explorer-surface-strong);
+  color: var(--explorer-text);
   font-size: 12px;
   font-weight: 620;
   text-decoration: none;
 }
 
-.tag-page-btn {
-  appearance: none;
-  cursor: pointer;
-  font: inherit;
-  transition: opacity 0.18s, color 0.18s, background-color 0.18s, border-color 0.18s;
-}
-
 .tag-page-btn:not(.is-disabled):hover {
-  background: color-mix(in srgb, var(--tags-accent) 6%, var(--tags-surface-strong));
-  border-color: color-mix(in srgb, var(--tags-accent) 12%, var(--tags-border));
-}
-
-.tag-page-btn.is-disabled {
-  pointer-events: none;
-  opacity: 0.42;
+  background: color-mix(in srgb, var(--explorer-accent) 6%, var(--explorer-surface-strong));
+  border-color: color-mix(in srgb, var(--explorer-accent) 12%, var(--explorer-border));
 }
 
 :is(.tags-shell, .tag-shell:not(.author-shell)) :is( .tags-sidebar-item, .tag-folder-back, .tag-post-row, .tag-preview-action, .tags-post-viewmore, .tag-page-btn ):focus-visible {
   position: relative;
   z-index: 2;
-  outline: 2px solid color-mix(in srgb, var(--tags-accent) 72%, white 12%);
+  outline: 2px solid color-mix(in srgb, var(--explorer-accent) 72%, white 12%);
   outline-offset: 2px;
 }
 
@@ -776,7 +376,7 @@ html:not(.dark) :is(.tags-shell, .tag-shell) .tags-sidebar-item:is( [data-tag-co
   .tags-sidebar, .tag-folder-pane {
     min-height: auto;
     border-right: 0;
-    border-bottom: 1px solid var(--tags-divider);
+    border-bottom: 1px solid var(--explorer-divider);
     overflow: visible;
   }
   .tags-sidebar-nav {
@@ -797,8 +397,8 @@ html:not(.dark) :is(.tags-shell, .tag-shell) .tags-sidebar-item:is( [data-tag-co
   }
   .tags-pane + .tags-pane, .tag-posts-pane, .tag-preview-pane {
     border-left: 0;
-    border-top: 1px solid var(--tags-divider);
-    box-shadow: 0 -1px 0 var(--tags-divider-shadow);
+    border-top: 1px solid var(--explorer-divider);
+    box-shadow: 0 -1px 0 var(--explorer-divider-shadow);
   }
   .tag-preview-pane {
     display: none !important;

@@ -8,6 +8,9 @@ const root = process.cwd();
 const outputDir = path.join(root, 'output', 'playwright');
 const localAssetManifestFile = path.join(root, 'templates', 'assets', 'asset-manifest.json');
 const baseUrl = (process.env.SMOKE_BASE_URL || '').trim();
+const previewTheme = /^(?:1|true)$/i.test(String(process.env.HALO_THEME_PREVIEW || '').trim())
+  ? (String(process.env.HALO_THEME_NAME || '').trim() || 'theme-sky-blog-3')
+  : '';
 const requirePluginRoutes = /^(?:1|true)$/i.test(String(process.env.SMOKE_REQUIRE_PLUGIN_ROUTES || '').trim());
 const knownStaleContentUrls = new Set([
   'http://192.168.1.23:8090/upload/5BB751C4-JdQx.JPEG',
@@ -18,6 +21,15 @@ const knownStaleContentUrls = new Set([
 
 function toAbsoluteUrl(target) {
   return new URL(target, baseUrl).toString();
+}
+
+function withPreviewQuery(target) {
+  const url = new URL(target, baseUrl);
+  if (previewTheme && url.origin === new URL(baseUrl).origin && !url.searchParams.has('preview-theme')
+    && !/^\/(?:themes|plugins|upload|apis)\//.test(url.pathname)) {
+    url.searchParams.set('preview-theme', previewTheme);
+  }
+  return url.toString();
 }
 
 function realChromeUserAgent(browser) {
@@ -81,7 +93,7 @@ async function verifyServedAssetRevision() {
   }
   // A mounted theme's assets can be current while another theme renders the site.
   // This suite follows normal navigation, so require the target theme at its entry.
-  const homeResponse = await fetch(toAbsoluteUrl('/'), {
+  const homeResponse = await fetch(withPreviewQuery('/'), {
     headers: { Accept: 'text/html', 'Cache-Control': 'no-cache' },
     signal: AbortSignal.timeout(10_000)
   });
@@ -241,7 +253,7 @@ async function main() {
   }
 
   const assetRevision = await verifyServedAssetRevision();
-  const buildContext = await readLiveBuildContext(baseUrl);
+  const buildContext = await readLiveBuildContext(baseUrl, { previewTheme });
   const expectedRuntimeErrors = [];
   console.log(`Assets revision 已对齐: ${assetRevision.version}/${assetRevision.revision}`);
 
@@ -416,6 +428,18 @@ async function main() {
     // to ordinary Chrome. Keep the engine headless but use a real-user UA.
     userAgent: realChromeUserAgent(browser)
   });
+  if (previewTheme) {
+    const baseOrigin = new URL(baseUrl).origin;
+    await context.route(
+      (u) => u.origin === baseOrigin && !u.searchParams.has('preview-theme')
+        && !/^\/(?:themes|plugins|upload|apis)\//.test(u.pathname),
+      async (route) => {
+        const u = new URL(route.request().url());
+        u.searchParams.set('preview-theme', previewTheme);
+        await route.continue({ url: u.toString() });
+      }
+    );
+  }
   page = await context.newPage();
   cdp = await context.newCDPSession(page);
   await cdp.send('Network.enable');
@@ -1066,7 +1090,7 @@ async function main() {
   }
 
   async function validateBangumiInvalidPage() {
-    const baseResponse = await context.request.get(toAbsoluteUrl('/bangumis'), {
+    const baseResponse = await context.request.get(withPreviewQuery('/bangumis'), {
       failOnStatusCode: false
     });
     if (baseResponse.status() === 404) {
@@ -1078,7 +1102,7 @@ async function main() {
     }
 
     const invalidPath = '/bangumis/page/not-a-number';
-    const invalidResponse = await context.request.get(toAbsoluteUrl(invalidPath), {
+    const invalidResponse = await context.request.get(withPreviewQuery(invalidPath), {
       failOnStatusCode: false,
       maxRedirects: 0
     });

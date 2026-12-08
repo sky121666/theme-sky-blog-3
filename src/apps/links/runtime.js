@@ -668,10 +668,33 @@ export function registerLinksExplorer(Alpine) {
     canManageLinks: false, unreadCount: 0, feedStatus: 'unknown', feedStatusMessage: '', feedItemCount: 0, feedHasNext: false, feedNextPublishedAt: '', feedNextId: '', feedLoading: false, feedReplacing: false, feedLoadedKey: 'all',
     feedItems: [], selectedFeedItemId: '', selectedFeedItem: null, feedActionControllers: {}, feedActionUncertain: {}, feedActionGeneration: 0, feedActionMessage: '', feedRequestController: null, unreadSummaryController: null,
     capabilityController: null, feedGeneration: 0, destroyed: false, _showBoardHandler: null, _popstateHandler: null, _commentPermalinkCleanup: null, _windowResizeHandler: null, _documentClickHandler: null, _documentKeydownHandler: null,
-    _windowTransitionTimer: 0, _detailWasOpen: false, _detailTrigger: null, init() {
+    _windowTransitionTimer: 0, _detailWasOpen: false, _detailTrigger: null,
+    _linkByKey: new Map(), _feedSourceByKey: new Map(), _feedSourcesHydrated: false,
+    _sortedCacheKey: '', _sortedCacheList: [], _orderByKey: new Map(), _avatarErrorHandler: null,
+    init() {
       this.destroyed = false;
       this.readDataset();
       this.applyLocationState(true);
+      const listScroll = this.$root.querySelector?.('.links-list-scroll');
+      if (listScroll) {
+        this._avatarErrorHandler = (event) => {
+          const img = event.target;
+          if (!img || img.tagName !== 'IMG' || !img.closest?.('.links-row-avatar'))
+            return;
+          img.hidden = true;
+          if (img.nextElementSibling)
+            img.nextElementSibling.hidden = false;
+        };
+        listScroll.addEventListener('error', this._avatarErrorHandler, true);
+      }
+      if (typeof this.$watch === 'function') {
+        this.$watch('activeView', (view) => {
+          if (view === 'friends')
+            this._ensureFeedSourceButtons();
+        });
+      }
+      if (this.activeView === 'friends')
+        this._ensureFeedSourceButtons();
       this._showBoardHandler = () => this.showBoard(true);
       this._popstateHandler = () => { this.applyLocationState(false); this.watchLocationPermalink(); };
       this._windowResizeHandler = () => this.syncWindowLayout();
@@ -717,6 +740,10 @@ export function registerLinksExplorer(Alpine) {
         document.removeEventListener('click', this._documentClickHandler);
       if (this._documentKeydownHandler)
         document.removeEventListener('keydown', this._documentKeydownHandler);
+      const listScroll = this.$root?.querySelector?.('.links-list-scroll');
+      if (listScroll && this._avatarErrorHandler)
+        listScroll.removeEventListener('error', this._avatarErrorHandler, true);
+      this._avatarErrorHandler = null;
       window.clearTimeout(this._windowTransitionTimer);
     }, closeFeedMenus(options = {}) {
       closeFeedOverflowMenus(this.$root, options);
@@ -731,33 +758,92 @@ export function registerLinksExplorer(Alpine) {
         key: node.dataset.groupKey || '',
         label: node.dataset.groupLabel || '', synthetic: node.dataset.groupSynthetic === 'true'
       }));
-      this.feedGroups = feedGroupNodes.map((node) => ({ key: node.dataset.feedGroupKey || '', label: node.dataset.feedGroupLabel || '' }));
-      this.feedSources = feedSourceNodes.map((node) => {
-        const description = sanitizePlainText(node.dataset.feedLinkDescription || '');
-        const descriptionNode = node.querySelector('.links-row-preview');
-        if (descriptionNode)
-          descriptionNode.textContent = description || '查看该来源的 RSS 动态';
-        node.dataset.feedLinkDescription = description;
-        return {
-          key: node.dataset.feedLinkKey || '',
-          label: sanitizePlainText(node.dataset.feedLinkLabel || ''), description, logo: normalizeUrl(node.dataset.feedLinkLogo || ''), url: normalizeUrl(node.dataset.feedLinkUrl || '')
-        };
-      });
+      const groupLabelByKey = new Map(this.groups.map((group) => [group.key, group.label]));
       this.links = linkNodes.map((node) => {
-        const description = sanitizePlainText(node.dataset.linkDescription || '');
-        const descriptionNode = node.querySelector('.link-card-desc');
+        const descriptionNode = node.querySelector?.('.link-card-desc');
+        const rawDescription = node.dataset.linkDescription !== undefined
+          ? node.dataset.linkDescription
+          : (node.dataset.hasDesc === '1' ? (descriptionNode?.textContent || '') : '');
+        const description = sanitizePlainText(rawDescription);
         if (descriptionNode)
           descriptionNode.textContent = description || '这个站点还没有填写简介。';
-        node.dataset.linkDescription = description;
+        if (node.dataset.linkDescription !== undefined)
+          node.dataset.linkDescription = description;
+        const groupKey = node.dataset.groupKey || '';
+        const rawGroupLabel = node.dataset.groupLabel || groupLabelByKey.get(groupKey) || '';
+        const rawName = node.dataset.linkName || node.querySelector?.('.links-row-title')?.textContent || '';
+        const rawLogo = node.dataset.linkLogo !== undefined
+          ? node.dataset.linkLogo
+          : (node.querySelector?.('.links-row-avatar img')?.getAttribute('src') || '');
         return {
-          key: node.dataset.linkKey || '', groupKey: node.dataset.groupKey || '', groupLabel: sanitizePlainText(node.dataset.groupLabel || ''),
-          name: sanitizePlainText(node.dataset.linkName || ''), description, url: node.dataset.linkUrl || '', logo: normalizeUrl(node.dataset.linkLogo || ''), priority: Number(node.dataset.linkPriority || 0),
+          key: node.dataset.linkKey || '',
+          groupKey,
+          groupLabel: sanitizePlainText(rawGroupLabel),
+          name: sanitizePlainText(rawName),
+          description,
+          url: node.dataset.linkUrl || '',
+          logo: normalizeUrl(rawLogo),
+          priority: Number(node.dataset.linkPriority || 0),
           createdAt: node.dataset.linkCreated || ''
         };
       });
+      this._linkByKey = new Map(this.links.map((link) => [link.key, link]));
+      this._sortedCacheKey = '';
+      this._orderByKey = new Map();
+      this.feedGroups = feedGroupNodes.map((node) => ({
+        key: node.dataset.feedGroupKey || '',
+        label: node.dataset.feedGroupLabel || '',
+        keys: node.dataset.feedGroupKeys ? node.dataset.feedGroupKeys.split(',').filter(Boolean) : []
+      }));
+      if (feedSourceNodes.length > 0) {
+        this._feedSourcesHydrated = true;
+        this.feedSources = feedSourceNodes.map((node) => {
+          const descriptionNode = node.querySelector?.('.links-row-preview');
+          const rawDescription = node.dataset.feedLinkDescription !== undefined
+            ? node.dataset.feedLinkDescription
+            : (node.dataset.hasDesc === '1' ? (descriptionNode?.textContent || '') : '');
+          const description = sanitizePlainText(rawDescription);
+          if (descriptionNode)
+            descriptionNode.textContent = description || '查看该来源的 RSS 动态';
+          if (node.dataset.feedLinkDescription !== undefined)
+            node.dataset.feedLinkDescription = description;
+          const key = node.dataset.feedLinkKey || '';
+          const rawLabel = node.dataset.feedLinkLabel || node.querySelector?.('.links-row-title')?.textContent || '';
+          const rawLogo = node.dataset.feedLinkLogo !== undefined
+            ? node.dataset.feedLinkLogo
+            : (node.querySelector?.('.links-row-avatar img')?.getAttribute('src') || '');
+          return {
+            key,
+            label: sanitizePlainText(rawLabel),
+            description,
+            logo: normalizeUrl(rawLogo),
+            url: normalizeUrl(node.dataset.feedLinkUrl || '')
+          };
+        });
+      }
+      else {
+        this._feedSourcesHydrated = false;
+        const derivedSources = [];
+        for (const group of this.feedGroups) {
+          for (const key of group.keys) {
+            const link = this._linkByKey.get(key);
+            if (!link)
+              continue;
+            derivedSources.push({
+              key: link.key,
+              label: link.name,
+              description: link.description,
+              logo: link.logo,
+              url: normalizeUrl(link.url)
+            });
+          }
+        }
+        this.feedSources = derivedSources;
+      }
+      this._feedSourceByKey = new Map(this.feedSources.map((source) => [source.key, source]));
       this.totalLinks = this.links.length;
       this.selectedLinkKey = this.$root.dataset.linksInitialLink || '';
-      this.selectedLink = this.links.find((link) => link.key === this.selectedLinkKey) || null;
+      this.selectedLink = this._linkByKey.get(this.selectedLinkKey) || null;
       if (!this.selectedLink)
         this.selectedLinkKey = '';
       this.feedScope = ['all', 'unread', 'favorite', 'later'].includes(this.$root.dataset.linksInitialFeedScope)
@@ -770,6 +856,72 @@ export function registerLinksExplorer(Alpine) {
       this.feedLoadedKey = currentFilterKey(this.$root.dataset.linksInitialFeedGroup || '', this.$root.dataset.linksInitialFeedLink || '', this.feedScope, false);
       const hasPublicSources = this.$root.dataset.feedPublicSources === 'true';
       this.feedStatus = this.feedItemCount > 0 ? 'ready' : hasPublicSources ? 'unknown' : 'empty';
+    }, _ensureFeedSourceButtons() {
+      if (this._feedSourcesHydrated || !this.$root?.querySelectorAll || typeof document === 'undefined' || typeof document.createElement !== 'function')
+        return;
+      this._feedSourcesHydrated = true;
+      const groupNodes = Array.from(this.$root.querySelectorAll('[data-feed-group]'));
+      for (const groupNode of groupNodes) {
+        const rawKeys = groupNode.dataset.feedGroupKeys || '';
+        if (!rawKeys)
+          continue;
+        const fragment = document.createDocumentFragment();
+        const created = [];
+        for (const key of rawKeys.split(',')) {
+          const source = this._feedSourceByKey.get(key);
+          if (!source)
+            continue;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'links-chat-row links-source-row';
+          btn.setAttribute('data-feed-source', '');
+          btn.setAttribute('x-show', 'matchesFeedSource($el)');
+          btn.setAttribute(':class', "{ 'is-active': isFeedLinkActive($el.dataset.feedLinkKey) }");
+          btn.setAttribute('@click', 'showFeedSource($el.dataset.feedLinkKey)');
+          btn.dataset.feedLinkKey = source.key;
+          btn.dataset.feedLinkUrl = source.url || '';
+          const avatar = document.createElement('span');
+          avatar.className = 'links-row-avatar';
+          avatar.setAttribute('aria-hidden', 'true');
+          if (source.logo) {
+            const img = document.createElement('img');
+            img.src = source.logo;
+            img.alt = '';
+            img.loading = 'lazy';
+            img.decoding = 'async';
+            avatar.appendChild(img);
+            const fallback = document.createElement('span');
+            fallback.className = 'icon-[lucide--rss]';
+            fallback.hidden = true;
+            avatar.appendChild(fallback);
+          }
+          else {
+            const icon = document.createElement('span');
+            icon.className = 'icon-[lucide--rss]';
+            avatar.appendChild(icon);
+          }
+          const copy = document.createElement('span');
+          copy.className = 'links-row-copy';
+          const top = document.createElement('span');
+          top.className = 'links-row-topline';
+          const title = document.createElement('strong');
+          title.className = 'links-row-title';
+          title.textContent = source.label || source.key;
+          top.appendChild(title);
+          const preview = document.createElement('span');
+          preview.className = 'links-row-preview';
+          preview.textContent = source.description || '查看该来源的 RSS 动态';
+          copy.append(top, preview);
+          btn.append(avatar, copy);
+          fragment.appendChild(btn);
+          created.push(btn);
+        }
+        groupNode.after(fragment);
+        if (window.Alpine?.initTree) {
+          for (const btn of created)
+            window.Alpine.initTree(btn);
+        }
+      }
     }, async ensureLinkCapabilities() {
       this.capabilityController?.abort();
       const controller = new AbortController();
@@ -868,7 +1020,8 @@ export function registerLinksExplorer(Alpine) {
       this.selectedLink = null;
       this.commitNavigation();
     }, clearSearch() { this.searchQuery = ''; this.$root.querySelector('.links-search')?.focus({ preventScroll: true }); }, selectLink(key) {
-      const link = this.links.find((item) => item.key === String(key || ''));
+      const normalizedKey = String(key || '');
+      const link = this._linkByKey.get(normalizedKey) || this.links.find((item) => item.key === normalizedKey);
       if (!link)
         return;
       this.activeView = 'links';
@@ -1489,7 +1642,11 @@ export function registerLinksExplorer(Alpine) {
       const query = normalizeText(this.searchQuery);
       if (!query)
         return true;
-      return [el?.dataset?.feedLinkLabel || el?.label || '', el?.dataset?.feedLinkDescription || el?.description || ''].map(normalizeText).join(' ').includes(query);
+      const key = el?.dataset?.feedLinkKey || '';
+      const indexed = key ? this._feedSourceByKey.get(key) : null;
+      const label = el?.dataset?.feedLinkLabel || indexed?.label || el?.label || '';
+      const desc = el?.dataset?.feedLinkDescription || indexed?.description || el?.description || '';
+      return [label, desc].map(normalizeText).join(' ').includes(query);
     }, visibleFeedSourceCount() { return this.feedSources.filter((source) => this.matchesFeedSource(source)).length; }, readableLinkHost(url) { return readableHost(url || ''); }, feedPublishedLabel(value) { return formatFeedTime(value); },
     detailTitle() {
       if (this.activeView === 'apply')
@@ -1523,13 +1680,20 @@ export function registerLinksExplorer(Alpine) {
       if (!query)
         return true;
       return [link.name, link.description, link.url].map(normalizeText).join(' ').includes(query);
-    }, shouldShowLink(el) { const key = el?.dataset?.linkKey || ''; return this.matchesLink(this.links.find((item) => item.key === key)); },
+    }, shouldShowLink(el) {
+      const key = el?.dataset?.linkKey || '';
+      const link = this._linkByKey.get(key) || this.links.find((item) => item.key === key);
+      return this.matchesLink(link);
+    },
     hasVisibleGroup(groupKey) { return this.links.some((link) => link.groupKey === groupKey && this.matchesLink(link)); }, groupVisibleCount(groupKey) {
       return this.links.filter((link) => link.groupKey === groupKey && this.matchesLink(link)).length;
     }, visibleCount() { return this.links.filter((link) => this.matchesLink(link)).length; }, linkHost(el) {
       return readableHost(el?.dataset?.linkUrl || '');
     }, sortedVisibleLinks() {
-      return this.links.filter((link) => this.matchesLink(link)).slice().sort((left, right) => {
+      const cacheKey = `${this.activeView}|${this.selectedGroup}|${this.sortMode}|${this.searchQuery}|${this.links.length}`;
+      if (this._sortedCacheKey === cacheKey)
+        return this._sortedCacheList;
+      const sorted = this.links.filter((link) => this.matchesLink(link)).slice().sort((left, right) => {
         if (this.sortMode === 'name')
           return normalizeText(left.name).localeCompare(normalizeText(right.name), 'zh-CN');
         if (this.sortMode === 'recent') {
@@ -1543,6 +1707,13 @@ export function registerLinksExplorer(Alpine) {
           return Number(right.priority || 0) - Number(left.priority || 0);
         return normalizeText(left.name).localeCompare(normalizeText(right.name), 'zh-CN');
       });
+      const orderMap = new Map();
+      for (let i = 0; i < sorted.length; i += 1)
+        orderMap.set(sorted[i].key, i);
+      this._sortedCacheKey = cacheKey;
+      this._sortedCacheList = sorted;
+      this._orderByKey = orderMap;
+      return sorted;
     }, activeGroupLabel() {
       if (!this.selectedGroup)
         return this.allLinksTitle;
@@ -1646,8 +1817,8 @@ export function registerLinksExplorer(Alpine) {
       const key = el?.dataset?.linkKey || '';
       if (!key)
         return 0;
-      const index = this.sortedVisibleLinks().findIndex((link) => link.key === key);
-      return index >= 0 ? index : 0;
+      this.sortedVisibleLinks();
+      return this._orderByKey.get(key) ?? 0;
     }
   }));
 }

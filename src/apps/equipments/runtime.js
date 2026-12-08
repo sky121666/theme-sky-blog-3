@@ -1,4 +1,5 @@
 import { withRequestDeadline } from '../../shared/request-deadline.js';
+import { createCatalogController } from '../../core/catalog/index.ts';
 import { warnApiCall } from '../../shell/desktop-shell/runtime/shared/debug.js';
 
 function readPaginationPage(doc, html, requestUrl, response) {
@@ -42,7 +43,7 @@ export function registerEquipmentsExplorer(Alpine) {
     _stageScrollFrame: null,
     _observer: null,
     _fallbackScrollHandler: null,
-    _paginationController: null,
+    _catalog: null,
     _paginationGeneration: 0,
     _destroyed: false,
 
@@ -61,8 +62,8 @@ export function registerEquipmentsExplorer(Alpine) {
     destroy() {
       this._destroyed = true;
       this._paginationGeneration += 1;
-      this._paginationController?.abort();
-      this._paginationController = null;
+      this._catalog?.destroy();
+      this._catalog = null;
       this.loading = false;
       this._observer?.disconnect();
       this._observer = null;
@@ -130,6 +131,84 @@ export function registerEquipmentsExplorer(Alpine) {
       this.nextUrl = trigger?.dataset.nextUrl || '';
       this.hasMore = Boolean(this.nextUrl);
       this.loadError = false;
+      this._catalog?.destroy();
+      this._catalog = null;
+    },
+
+    _ensureCatalogController() {
+      if (this._catalog && this._catalog.getState().hasNext === this.hasMore) {
+        return this._catalog;
+      }
+      this._catalog?.destroy();
+      let pendingDoc = null;
+      let pendingRequestUrl = '';
+      let pendingGeneration = 0;
+      const ownerRoot = this.$root;
+      const isCurrent = () => !this._destroyed
+        && pendingGeneration === this._paginationGeneration
+        && this.$root === ownerRoot
+        && this.nextUrl === pendingRequestUrl;
+
+      this._catalog = createCatalogController({
+        initialPage: 1,
+        initialHasNext: this.hasMore,
+        fetchPage: async ({ signal }) => {
+          pendingRequestUrl = this.nextUrl;
+          pendingGeneration = ++this._paginationGeneration;
+          pendingDoc = null;
+          const requestUrl = pendingRequestUrl;
+          try {
+            const { response, html } = await withRequestDeadline(async (deadlineSignal) => {
+              const res = await fetch(requestUrl, {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                signal: deadlineSignal
+              });
+              if (res.status !== 200) {
+                throw new Error(`HTTP ${res.status}`);
+              }
+              return { response: res, html: await res.text() };
+            }, { signal });
+            if (!isCurrent()) {
+              return { items: [], hasNext: this.hasMore };
+            }
+            const doc = new DOMParser().parseFromString(html, 'text/html');
+            const cards = readPaginationPage(doc, html, requestUrl, response);
+            pendingDoc = doc;
+            const nextTrigger = doc.querySelector?.('[data-equipments-loadmore]')
+              ?? doc.body?.querySelector?.('[data-equipments-loadmore]')
+              ?? null;
+            return { items: cards, hasNext: Boolean(nextTrigger?.dataset?.nextUrl) };
+          } catch (error) {
+            if (error?.name !== 'AbortError' && isCurrent()) {
+              warnApiCall('equipments', '装备下一页加载失败', {
+                url: requestUrl,
+                message: error?.message || String(error || ''),
+                action: 'show-load-error',
+                hint: '检查装备页面分页链接、HTML 片段中的 data-equipment-card 和接口返回状态。'
+              });
+            }
+            throw error;
+          }
+        },
+        onAppendItems: (cards, meta) => {
+          if (!isCurrent() || !pendingDoc) return;
+          const doc = pendingDoc;
+          const generation = pendingGeneration;
+          pendingDoc = null;
+          this.appendCards(cards, meta.staggerDelaysMs);
+          this.updatePaginationFrom(doc);
+          this.$nextTick(() => {
+            if (this._destroyed || generation !== this._paginationGeneration) return;
+            this.checkScrollFallback();
+          });
+        },
+        onStateChange: (state) => {
+          if (this._destroyed || this.$root !== ownerRoot) return;
+          this.loading = state.kind === 'loading-more' || state.kind === 'filtering';
+          this.loadError = state.kind === 'error';
+        }
+      });
+      return this._catalog;
     },
 
     installInfiniteLoader() {
@@ -183,12 +262,16 @@ export function registerEquipmentsExplorer(Alpine) {
       this._fallbackScrollHandler = null;
     },
 
-    appendCards(cards) {
+    appendCards(cards, staggerDelaysMs = []) {
       const loader = this.$root.querySelector('[data-equipments-loadmore]');
       if (!loader || !cards.length) return;
 
-      cards.forEach((card) => {
+      cards.forEach((card, index) => {
         card.classList.add('equipment-hero-card--injected');
+        const delayMs = staggerDelaysMs[index];
+        if (typeof delayMs === 'number' && delayMs > 0 && card.style) {
+          card.style.animationDelay = `${delayMs}ms`;
+        }
         loader.before(card);
         window.Alpine?.initTree?.(card);
       });
@@ -214,57 +297,11 @@ export function registerEquipmentsExplorer(Alpine) {
 
     async loadNext() {
       if (this._destroyed || this.loading || !this.hasMore || !this.nextUrl) return;
-
-      this.loading = true;
-      this.loadError = false;
-      const requestUrl = this.nextUrl;
-      const requestRoot = this.$root;
-      const generation = ++this._paginationGeneration;
-      const controller = new AbortController();
-      this._paginationController = controller;
-
-      const isCurrentRequest = () => !this._destroyed
-        && generation === this._paginationGeneration
-        && this._paginationController === controller
-        && this.$root === requestRoot
-        && this.nextUrl === requestUrl;
-
-      try {
-        const { response, html } = await withRequestDeadline(async (signal) => {
-          const response = await fetch(requestUrl, {
-            headers: { 'X-Requested-With': 'XMLHttpRequest' },
-            signal
-          });
-          if (response.status !== 200) {
-            throw new Error(`HTTP ${response.status}`);
-          }
-
-          return { response, html: await response.text() };
-        }, { signal: controller.signal });
-        if (!isCurrentRequest()) return;
-        const doc = new DOMParser().parseFromString(html, 'text/html');
-        const cards = readPaginationPage(doc, html, requestUrl, response);
-
-        this.appendCards(cards);
-        this.updatePaginationFrom(doc);
-        this.$nextTick(() => {
-          if (this._destroyed || generation !== this._paginationGeneration) return;
-          this.checkScrollFallback();
-        });
-      } catch (error) {
-        if (error?.name === 'AbortError' || !isCurrentRequest()) return;
-        this.loadError = true;
-        warnApiCall('equipments', '装备下一页加载失败', {
-          url: requestUrl,
-          message: error?.message || String(error || ''),
-          action: 'show-load-error',
-          hint: '检查装备页面分页链接、HTML 片段中的 data-equipment-card 和接口返回状态。'
-        });
-      } finally {
-        if (this._paginationController === controller) {
-          this._paginationController = null;
-          this.loading = false;
-        }
+      const catalog = this._ensureCatalogController();
+      if (this.loadError) {
+        await catalog.retry();
+      } else {
+        await catalog.loadNextPage();
       }
     }
   }));

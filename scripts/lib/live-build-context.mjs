@@ -11,7 +11,8 @@ function envValues(text) {
   }));
 }
 
-export async function readLiveBuildContext(base) {
+export async function readLiveBuildContext(base, options = {}) {
+  const previewTheme = String(options?.previewTheme || '').trim();
   const root = process.cwd();
   const site = new URL(base);
   assert.ok(['http:', 'https:'].includes(site.protocol) && !site.username && !site.password,
@@ -34,8 +35,9 @@ export async function readLiveBuildContext(base) {
     assert.ok(response.ok, `${target}: HTTP ${response.status}; live environment identity is required`);
     return json ? response.json() : response.text();
   };
+  const homeTarget = previewTheme ? `/?preview-theme=${encodeURIComponent(previewTheme)}` : '/';
   const [remote, html, info, inventory] = await Promise.all([
-    read(`${assets}asset-manifest.json`), read('/', false),
+    read(`${assets}asset-manifest.json`), read(homeTarget, false),
     read('/actuator/info', true, true), read('/apis/plugin.halo.run/v1alpha1/plugins?size=100', true, true)
   ]);
   assert.deepEqual(remote.__meta, local.__meta, 'served assets must match the current local build');

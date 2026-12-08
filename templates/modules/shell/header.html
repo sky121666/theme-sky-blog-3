@@ -50,7 +50,7 @@
              class="menubar-menu-group"
              x-data="desktopMenu"
              @pointerenter="openOnHover($event)"
-             @pointerleave="closeOnLeave()"
+             @pointerleave="closeOnLeave($event)"
              @focusout="if (!$el.contains($event.relatedTarget)) closeMenu()"
              @keydown="handleMenuKeydown($event)"
              @click.outside="closeMenu()"

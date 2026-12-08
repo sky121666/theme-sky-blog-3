@@ -1,5 +1,18 @@
 import { disposeLazyImages, initLazyImages } from './lazy-media.js';
 import { disposeLazyComments, initLazyComments } from './lazy-comment.js';
+import { bindCollapsibleSubheader } from '../../../../design-system/primitives/index.ts';
+
+function bindAppCollapsibleSubheaders(root, signal) {
+  if (!root || typeof root.querySelectorAll !== 'function') return;
+  const headers = root.querySelectorAll('[data-collapsible-subheader]');
+  for (const header of headers) {
+    const scroller = header.closest?.('[data-window-scroll], .window-body')
+      || document.querySelector?.('[data-window-scroll], .window-body');
+    if (scroller) {
+      bindCollapsibleSubheader(scroller, header, signal);
+    }
+  }
+}
 
 const PAGE_APP_REGISTRY_KEY = '__THEME_PAGE_APP_REGISTRY__';
 
@@ -139,6 +152,7 @@ export function deactivateCurrentPageApp() {
   registry.activeApp = null;
   try {
     runAllLifecycleSteps([
+      () => activeApp.subheaderAbort?.abort?.(),
       () => { if (typeof activeApp.cleanup === 'function') activeApp.cleanup(); },
       () => activeApp.lifecycle?.dispose?.(activeApp.root, activeApp.context),
       () => disposeLazyImages(activeApp.root || document),
@@ -159,15 +173,21 @@ export function activatePageApp(appId, root = document, extra = {}) {
     deactivateCurrentPageApp();
   }
 
+  const subheaderAbort = typeof AbortController === 'function' ? new AbortController() : null;
+
   if (!normalized || !lifecycle) {
     registry.activeApp = {
       appId: normalized,
       root,
       cleanup: null,
+      subheaderAbort,
       context: null,
       protocol: null
     };
-    try { runPageInitializers(root); } catch (error) {
+    try {
+      runPageInitializers(root);
+      bindAppCollapsibleSubheaders(root, subheaderAbort?.signal);
+    } catch (error) {
       deactivateCurrentPageApp();
       throw error;
     }
@@ -183,6 +203,7 @@ export function activatePageApp(appId, root = document, extra = {}) {
     appId: normalized,
     root: appRoot,
     cleanup: null,
+    subheaderAbort,
     lifecycle,
     context,
     protocol,
@@ -199,6 +220,7 @@ export function activatePageApp(appId, root = document, extra = {}) {
       context
     );
     runPageInitializers(appRoot);
+    bindAppCollapsibleSubheaders(appRoot, subheaderAbort?.signal);
     syncDocumentStateToShell(registry.activeApp.documentState);
   } catch (error) {
     deactivateCurrentPageApp();
@@ -210,21 +232,6 @@ export function activatePageApp(appId, root = document, extra = {}) {
 export function activateCurrentPageApp(root = document, extra = {}) {
   const appId = document.body?.dataset.appId || document.body?.dataset.pageApp || '';
   return activatePageApp(appId, root, extra);
-}
-
-export function ensureCurrentPageAppActive(root = document, extra = {}) {
-  const registry = getPageAppRegistry();
-  const appId = document.body?.dataset.appId || document.body?.dataset.pageApp || '';
-  const activeApp = registry.activeApp;
-  const activeRootConnected = activeApp?.root === document || activeApp?.root?.isConnected !== false;
-  if (activeApp && activeApp.appId === appId && activeRootConnected) {
-    return activeApp;
-  }
-  return activatePageApp(appId, root, extra);
-}
-
-export function getActivePageAppDocumentState() {
-  return getPageAppRegistry().activeApp?.documentState || null;
 }
 
 /** @theme-navigation-contract v1 — optional, synchronous app-local view plan. */

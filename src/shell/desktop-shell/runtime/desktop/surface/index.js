@@ -20,6 +20,7 @@ import {
   registerLeaveGuard,
   SKY_VISIT_READY_EVENT
 } from '../../../../../core/navigation/client.js';
+import { computeAnchoredPosition, openOverlay } from '../../../../../core/overlay/index.ts';
 import { inferPageAppFromUrl } from '../../../../../shell-core/runtime/route-manifest.js';
 import { initLazyImages } from '../../shared/lazy-media.js';
 import { initLazyComments } from '../../shared/lazy-comment.js';
@@ -1195,11 +1196,23 @@ export function registerDesktopSurface(Alpine) {
     get desktopContextMenuPositionStyle() {
       const menuWidth = 188;
       const menuHeight = this.desktopContextMenu.targetKind === 'desktop' ? 210 : 252;
-      const x = Math.min(this.desktopContextMenu.x, Math.max(16, window.innerWidth - menuWidth - 18));
-      const y = Math.min(this.desktopContextMenu.y, Math.max(44, window.innerHeight - menuHeight - 18));
+      const anchored = computeAnchoredPosition({
+        triggerRect: {
+          left: this.desktopContextMenu.x,
+          top: this.desktopContextMenu.y,
+          width: 0,
+          height: 0
+        },
+        floatingSize: { width: menuWidth, height: menuHeight },
+        viewport: { width: window.innerWidth, height: window.innerHeight },
+        preferredPlacement: 'bottom-start',
+        offsetPx: 0,
+        marginPx: 16
+      });
       return {
-        left: `${x}px`,
-        top: `${y}px`
+        left: `${anchored.x}px`,
+        top: `${Math.max(44, anchored.y)}px`,
+        transformOrigin: anchored.transformOrigin
       };
     },
 
@@ -1281,6 +1294,23 @@ export function registerDesktopSurface(Alpine) {
       void this.openWidgetEditorContextMenu(event.clientX, event.clientY);
     },
 
+    _openDesktopContextMenu(nextState) {
+      this.desktopContextMenu = {
+        open: true,
+        isEditing: this.isEditing,
+        ...nextState
+      };
+      this._contextMenuOverlayHandle = openOverlay({
+        id: 'desktop-context-menu',
+        restoreFocus: false,
+        onClose: () => {
+          if (this.desktopContextMenu.open) {
+            this.closeDesktopContextMenu();
+          }
+        }
+      });
+    },
+
     async openWidgetEditorContextMenu(x, y) {
       await this.ensureEditingRuntime();
       const canManage = this.serverLayoutAccessReady
@@ -1288,15 +1318,13 @@ export function registerDesktopSurface(Alpine) {
         : await this.probeServerLayoutConfigAccess();
       if (!canManage) return;
       this.selectedDesktopKey = null;
-      this.desktopContextMenu = {
-        open: true,
+      this._openDesktopContextMenu({
         x,
         y,
-        isEditing: this.isEditing,
         targetKind: 'desktop',
         targetKey: '',
         sourceSurface: 'desktop'
-      };
+      });
     },
 
     async openDesktopNodeContextMenu(node, event) {
@@ -1310,15 +1338,13 @@ export function registerDesktopSurface(Alpine) {
       if (!canManage) return;
 
       this.selectedDesktopKey = node.key;
-      this.desktopContextMenu = {
-        open: true,
+      this._openDesktopContextMenu({
         x: event?.clientX || 96,
         y: event?.clientY || 96,
-        isEditing: this.isEditing,
         targetKind: this.isWidgetNode(node) ? 'widget' : 'icon',
         targetKey: node.key,
         sourceSurface: node.surface || 'desktop'
-      };
+      });
     },
 
     async openWidgetContextMenuFromEvent(detail = {}) {
@@ -1333,19 +1359,20 @@ export function registerDesktopSurface(Alpine) {
       if (!canManage) return;
 
       this.selectedDesktopKey = key;
-      this.desktopContextMenu = {
-        open: true,
+      this._openDesktopContextMenu({
         x: detail.x || window.innerWidth - 220,
         y: detail.y || 160,
-        isEditing: this.isEditing,
         targetKind: 'widget',
         targetKey: key,
         sourceSurface: detail.source || node.surface || 'desktop'
-      };
+      });
     },
 
     closeDesktopContextMenu() {
       this.desktopContextMenu.open = false;
+      const handle = this._contextMenuOverlayHandle;
+      this._contextMenuOverlayHandle = null;
+      handle?.close({ restoreFocus: false });
     },
 
     desktopContextTargetNode() {

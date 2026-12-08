@@ -297,6 +297,18 @@ export function registerShellComponents(Alpine) {
       }
     });
   }
+  document.addEventListener('click', (event) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+      return;
+    const launcher = event.target?.closest?.('.desktop-widget-card a[href], .desktop-node-slot a[href], .dock-item[href]');
+    if (!launcher || typeof launcher.getBoundingClientRect !== 'function')
+      return;
+    const hostCard = launcher.closest('.desktop-widget-card, .desktop-node-slot') || launcher;
+    const rect = hostCard.getBoundingClientRect();
+    if (rect.width > 0 && rect.height > 0) {
+      window.__SKY_LAST_LAUNCH_RECT__ = { left: rect.left, top: rect.top, width: rect.width, height: rect.height };
+    }
+  }, true);
   window.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && globalOverlayStack.size() > 0) {
       if (globalOverlayStack.handleEscape()) {

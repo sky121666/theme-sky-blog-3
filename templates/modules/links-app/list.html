@@ -118,41 +118,7 @@
         </div>
         <div class="links-list-scroll">
           <div class="links-chat-list" x-show="activeView !== 'friends'">
-            <th:block th:each="group : ${groupsData}"
-              th:with="resolvedGroupLabel=${!#strings.isEmpty(group.spec.displayName) ? group.spec.displayName : (group.metadata.name == 'ungrouped' ? '未分组' : group.metadata.name)}">
-              <button type="button" class="links-chat-row" th:each="link : ${group.links}"
-                data-link-card
-                x-show="shouldShowLink($el)"
-                :class="{ 'is-active': isLinkActive($el.dataset.linkKey) }"
-                :style="{ order: cardOrder($el) }"
-                @click="selectLink($el.dataset.linkKey)"
-                th:attr="data-link-key=${link.metadata.name},
-                         data-group-key=${group.metadata.name},
-                         data-group-label=${resolvedGroupLabel},
-                         data-link-name=${link.spec.displayName},
-                         data-link-description=${link.spec.description ?: ''},
-                         data-link-url=${link.spec.url},
-                         data-link-logo=${link.spec.logo ?: ''},
-                         data-link-priority=${link.spec.priority ?: 0},
-                         data-link-created=${link.metadata.creationTimestamp}">
-                <span class="links-row-avatar" aria-hidden="true">
-                  <img th:if="${!#strings.isEmpty(link.spec.logo)}" th:src="${link.spec.logo}" alt=""
-                    loading="lazy" decoding="async"
-                    onerror="this.hidden=true;this.nextElementSibling.hidden=false" />
-                  <span class="links-row-avatar-fallback icon-[lucide--globe]"
-                    th:attr="hidden=${!#strings.isEmpty(link.spec.logo)}"></span>
-                </span>
-                <span class="links-row-copy">
-                  <span class="links-row-topline">
-                    <strong class="links-row-title" th:text="${link.spec.displayName}">站点</strong>
-                    <time class="links-row-time" th:if="${link.metadata.creationTimestamp != null}"
-                      th:text="${#temporals.format(link.metadata.creationTimestamp, 'MM/dd')}">01/01</time>
-                  </span>
-                  <span class="link-card-desc links-row-preview"
-                    th:text="${!#strings.isEmpty(link.spec.description) ? link.spec.description : link.spec.url}">简介</span>
-                </span>
-              </button>
-            </th:block>
+            <th:block th:each="group : ${groupsData}"><button type="button" class="links-chat-row" th:each="link : ${group.links}" data-link-card x-show="shouldShowLink($el)" :class="{ 'is-active': isLinkActive($el.dataset.linkKey) }" :style="{ order: cardOrder($el) }" @click="selectLink($el.dataset.linkKey)" th:attr="data-link-key=${link.metadata.name},data-group-key=${group.metadata.name},data-link-name=${link.spec.displayName},data-has-desc=${!#strings.isEmpty(link.spec.description) ? '1' : null},data-link-url=${link.spec.url},data-link-priority=${link.spec.priority != null and link.spec.priority != 0 ? link.spec.priority : null},data-link-created=${link.metadata.creationTimestamp}"><span class="links-row-avatar" aria-hidden="true"><img th:if="${!#strings.isEmpty(link.spec.logo)}" th:src="${link.spec.logo}" alt="" loading="lazy" decoding="async" /><span class="links-row-avatar-fallback icon-[lucide--globe]" th:attr="hidden=${!#strings.isEmpty(link.spec.logo)}"></span></span><span class="links-row-copy"><span class="links-row-topline"><strong class="links-row-title" th:text="${link.spec.displayName}">站点</strong><time class="links-row-time" th:if="${link.metadata.creationTimestamp != null}" th:text="${#temporals.format(link.metadata.creationTimestamp, 'MM/dd')}">01/01</time></span><span class="link-card-desc links-row-preview" th:text="${!#strings.isEmpty(link.spec.description) ? link.spec.description : link.spec.url}">简介</span></span></button></th:block>
             <section class="links-list-empty" th:if="${groupsData == null or #lists.isEmpty(groupsData)}">
               <span class="icon-[lucide--link-2-off]" aria-hidden="true"></span>
               <strong>还没有友情链接</strong>
@@ -228,31 +194,9 @@
             <th:block th:each="feedGroup : ${feedGroupsData}"
               th:with="feedGroupLabel=${!#strings.isEmpty(feedGroup.spec.displayName) ? feedGroup.spec.displayName : (feedGroup.metadata.name == 'ungrouped' ? '未分组' : feedGroup.metadata.name)}">
               <span class="links-list-section" data-feed-group
-                th:attr="data-feed-group-key=${feedGroup.metadata.name},data-feed-group-label=${feedGroupLabel}"
+                th:attr="data-feed-group-key=${feedGroup.metadata.name},data-feed-group-label=${feedGroupLabel},data-feed-group-keys=${currentView != 'friends' and feedGroup.links != null and !#lists.isEmpty(feedGroup.links) ? #strings.listJoin(feedGroup.links.![metadata.name], ',') : null}"
                 th:text="${feedGroupLabel}">分组</span>
-              <button type="button" class="links-chat-row links-source-row"
-                data-feed-source th:each="feedSource : ${feedGroup.links}"
-                x-show="matchesFeedSource($el)"
-                :class="{ 'is-active': isFeedLinkActive($el.dataset.feedLinkKey) }"
-                @click="showFeedSource($el.dataset.feedLinkKey)"
-                th:attr="data-feed-link-key=${feedSource.metadata.name},
-                         data-feed-link-label=${feedSource.spec.displayName},
-                         data-feed-link-description=${feedSource.spec.description ?: ''},
-                         data-feed-link-logo=${feedSource.spec.logo ?: ''},
-                         data-feed-link-url=${feedSource.spec.url ?: ''}">
-                <span class="links-row-avatar" aria-hidden="true">
-                  <img th:if="${!#strings.isEmpty(feedSource.spec.logo)}" th:src="${feedSource.spec.logo}" alt=""
-                    loading="lazy" decoding="async" />
-                  <span th:if="${#strings.isEmpty(feedSource.spec.logo)}" class="icon-[lucide--rss]"></span>
-                </span>
-                <span class="links-row-copy">
-                  <span class="links-row-topline">
-                    <strong class="links-row-title" th:text="${feedSource.spec.displayName}">来源</strong>
-                  </span>
-                  <span class="links-row-preview"
-                    th:text="${!#strings.isEmpty(feedSource.spec.description) ? feedSource.spec.description : '查看该来源的 RSS 动态'}">RSS 动态</span>
-                </span>
-              </button>
+              <th:block th:if="${currentView == 'friends'}"><button type="button" class="links-chat-row links-source-row" data-feed-source th:each="feedSource : ${feedGroup.links}" x-show="matchesFeedSource($el)" :class="{ 'is-active': isFeedLinkActive($el.dataset.feedLinkKey) }" @click="showFeedSource($el.dataset.feedLinkKey)" th:attr="data-feed-link-key=${feedSource.metadata.name},data-feed-link-url=${feedSource.spec.url ?: ''},data-has-desc=${!#strings.isEmpty(feedSource.spec.description) ? '1' : null}"><span class="links-row-avatar" aria-hidden="true"><img th:if="${!#strings.isEmpty(feedSource.spec.logo)}" th:src="${feedSource.spec.logo}" alt="" loading="lazy" decoding="async" /><span th:if="${#strings.isEmpty(feedSource.spec.logo)}" class="icon-[lucide--rss]"></span></span><span class="links-row-copy"><span class="links-row-topline"><strong class="links-row-title" th:text="${feedSource.spec.displayName}">来源</strong></span><span class="links-row-preview" th:text="${!#strings.isEmpty(feedSource.spec.description) ? feedSource.spec.description : '查看该来源的 RSS 动态'}">RSS 动态</span></span></button></th:block>
             </th:block>
             <section class="links-list-empty" x-show="searchQuery && feedSources.length > 0 && visibleFeedSourceCount() === 0" aria-live="polite">
               <span class="icon-[lucide--search-x]" aria-hidden="true"></span>

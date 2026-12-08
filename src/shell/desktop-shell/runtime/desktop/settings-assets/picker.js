@@ -1,4 +1,5 @@
 import { isThemeImageUrl, cloneThemeSettingsValue, THEME_SETTINGS_ICON_FIELDS, THEME_SETTINGS_IMAGE_FIELDS } from '../theme-settings-core.js';
+import * as iconSvg from './icon-svg.js';
 
 // The dialog owns temporary selections; the settings store owns persistence.
 // Async operation identity stays outside Alpine's reactive Proxy.
@@ -8,7 +9,7 @@ export function createSettingsAssetPicker({
   getActiveElement = () => document.activeElement,
   loadAttachmentClient = () => import('./attachment-client.js'),
   loadIconClient = () => import('./icon-catalog.js'),
-  loadIconFormatter = () => import('./icon-svg.js')
+  loadIconFormatter = () => Promise.resolve(iconSvg)
 }) {
   let operation = null;
   let generation = 0;

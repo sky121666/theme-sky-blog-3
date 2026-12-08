@@ -416,7 +416,8 @@ export default defineConfig({
           ],
         }
       : null,
-    rollupOptions: {
+    rolldownOptions: {
+      checks: { invalidAnnotation: false },
       input: Object.fromEntries(Object.entries(getAppEntryPaths()).map(([name, source]) => [name, path.resolve(import.meta.dirname, source)])),
       output: {
         format: "es",
@@ -435,6 +436,7 @@ export default defineConfig({
         codeSplitting: {
           groups: [
             {
+              debugName: "swup-preload",
               priority: 110,
               includeDependenciesRecursively: false,
               name(id: string) {
@@ -445,6 +447,7 @@ export default defineConfig({
               }
             },
             {
+              debugName: "core-shared",
               // Consolidate only modules actually shared across >=2 bundles into core-shared;
               // never drag app-only or lazy modules into cold-start shell-core.
               priority: 100,
@@ -478,6 +481,7 @@ export default defineConfig({
                 if (
                   rel.startsWith("src/shared/") ||
                   rel.startsWith("src/core/") ||
+                  rel.startsWith("src/design-system/") ||
                   rel === "src/shell/desktop-shell/runtime/widgets/debug-core.js" ||
                   rel.startsWith("src/shell/desktop-shell/runtime/shared/")
                 ) {
@@ -486,7 +490,7 @@ export default defineConfig({
                 return null;
               }
             },
-            { name: deriveNamedChunk }
+            { debugName: "named-chunk", name: deriveNamedChunk }
           ]
         },
         assetFileNames: (assetInfo) => {

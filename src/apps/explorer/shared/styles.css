@@ -1,0 +1,512 @@
+@import "./skeleton.css";
+
+[x-cloak] {
+  display: none !important;
+}
+
+[data-window-content-variant]:has(> .categories-shell),
+[data-window-content-variant]:has(> .category-shell),
+[data-window-content-variant]:has(> .tags-shell),
+[data-window-content-variant]:has(> .tag-shell),
+[data-window-content-variant]:has(> .archive-shell) {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.categories-shell,
+.category-shell,
+.tags-shell,
+.tag-shell,
+.archive-shell {
+  --explorer-surface: rgba(255, 255, 255, 0.74);
+  --explorer-surface-strong: rgba(250, 251, 252, 0.88);
+  --explorer-toolbar: rgba(236, 238, 241, 0.84);
+  --explorer-sidebar: rgba(238, 241, 245, 0.86);
+  --explorer-accent: var(--theme-accent, var(--mac-accent, #2e5fbd));
+  --explorer-selection: var(--theme-selection, var(--mac-selection, #244d9b));
+  --explorer-sidebar-surface: color-mix(in srgb, var(--explorer-accent) 4%, rgba(240, 243, 247, 0.94));
+  --explorer-sidebar-edge-glow: color-mix(in srgb, var(--explorer-accent) 12%, transparent);
+  --explorer-sidebar-bottom-glow: color-mix(in srgb, var(--explorer-accent) 8%, transparent);
+  --explorer-column-bg: rgba(247, 248, 250, 0.28);
+  --explorer-column-bg-soft: rgba(250, 251, 252, 0.14);
+  --explorer-border: rgba(15, 23, 42, 0.075);
+  --explorer-border-soft: rgba(15, 23, 42, 0.05);
+  --explorer-divider: rgba(15, 23, 42, 0.11);
+  --explorer-divider-shadow: rgba(255, 255, 255, 0.18);
+  --explorer-highlight: rgba(255, 255, 255, 0.52);
+  --explorer-text: #111827;
+  --explorer-text-soft: rgba(17, 24, 39, 0.72);
+  --explorer-text-muted: rgba(17, 24, 39, 0.48);
+  --explorer-row-hover: rgba(15, 23, 42, 0.032);
+  --explorer-selection-fill: color-mix(in srgb, var(--explorer-accent) 18%, var(--explorer-surface-strong));
+  --explorer-selection-border: color-mix(in srgb, var(--explorer-accent) 18%, rgba(0, 0, 0, 0.08));
+  --explorer-sidebar-active-border: color-mix(in srgb, var(--explorer-accent) 14%, rgba(15, 23, 42, 0.08));
+  --explorer-sidebar-active-shadow: 0 1px 2px rgba(15, 23, 42, 0.035);
+  --explorer-folder-icon: var(--theme-folder1, var(--mac-folder1, #4a90e2));
+  --explorer-folder-icon-soft: var(--theme-folder2, var(--mac-folder2, #64b5f6));
+  --explorer-scrollbar-thumb: rgba(156, 163, 175, 0.48);
+  --explorer-scrollbar-thumb-hover: rgba(156, 163, 175, 0.68);
+  --explorer-sidebar-width: 220px;
+  --explorer-posts-min: 420px;
+  --explorer-preview-min: 300px;
+  --explorer-preview-max: 340px;
+  --window-skeleton-base: color-mix(in srgb, var(--explorer-row-hover) 96%, var(--explorer-surface-strong));
+  --window-skeleton-mid: color-mix(in srgb, var(--explorer-highlight) 88%, var(--explorer-row-hover));
+  --window-skeleton-border: color-mix(in srgb, var(--explorer-border) 72%, transparent);
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.dark .categories-shell,
+.dark .category-shell,
+.dark .tags-shell,
+.dark .tag-shell,
+.dark .archive-shell {
+  --explorer-surface: rgba(26, 31, 30, 0.78);
+  --explorer-surface-strong: rgba(30, 37, 36, 0.86);
+  --explorer-toolbar: rgba(43, 50, 48, 0.82);
+  --explorer-sidebar: rgba(28, 31, 35, 0.92);
+  --explorer-sidebar-surface: color-mix(in srgb, var(--explorer-accent) 6%, rgba(28, 32, 36, 0.96));
+  --explorer-sidebar-edge-glow: color-mix(in srgb, var(--explorer-accent) 18%, transparent);
+  --explorer-sidebar-bottom-glow: color-mix(in srgb, var(--explorer-accent) 12%, transparent);
+  --explorer-column-bg: rgba(255, 255, 255, 0.016);
+  --explorer-column-bg-soft: rgba(255, 255, 255, 0.01);
+  --explorer-border: rgba(255, 255, 255, 0.075);
+  --explorer-border-soft: rgba(255, 255, 255, 0.045);
+  --explorer-divider: rgba(255, 255, 255, 0.075);
+  --explorer-divider-shadow: rgba(0, 0, 0, 0.14);
+  --explorer-highlight: rgba(255, 255, 255, 0.04);
+  --explorer-text: #f5f5f7;
+  --explorer-text-soft: rgba(245, 245, 247, 0.72);
+  --explorer-text-muted: rgba(245, 245, 247, 0.48);
+  --explorer-row-hover: rgba(255, 255, 255, 0.042);
+  --explorer-selection-fill: color-mix(in srgb, var(--explorer-accent) 24%, rgba(255, 255, 255, 0.02));
+  --explorer-selection-border: color-mix(in srgb, var(--explorer-accent) 24%, rgba(255, 255, 255, 0.12));
+  --explorer-sidebar-active-border: color-mix(in srgb, var(--explorer-accent) 18%, rgba(255, 255, 255, 0.1));
+  --explorer-sidebar-active-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+  --explorer-scrollbar-thumb: rgba(203, 213, 225, 0.26);
+  --explorer-scrollbar-thumb-hover: rgba(203, 213, 225, 0.38);
+  --window-skeleton-base: color-mix(in srgb, var(--explorer-row-hover) 92%, rgba(255, 255, 255, 0.03));
+  --window-skeleton-mid: color-mix(in srgb, var(--explorer-highlight) 72%, rgba(255, 255, 255, 0.08));
+  --window-skeleton-border: color-mix(in srgb, var(--explorer-border) 84%, transparent);
+}
+
+.categories-sidebar-nav,
+.tags-sidebar-nav {
+  --floating-scrollbar-thumb: var(--explorer-scrollbar-thumb);
+  --floating-scrollbar-thumb-hover: var(--explorer-scrollbar-thumb-hover);
+  display: grid;
+  gap: 2px;
+  align-content: start;
+  grid-auto-rows: max-content;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 2px 4px 2px 2px;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  transition: scrollbar-color 0.18s ease;
+}
+
+.categories-sidebar-count,
+.tags-sidebar-count {
+  flex: none;
+  margin-left: auto;
+  color: var(--explorer-text-muted);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.categories-sidebar-empty,
+.tags-sidebar-empty {
+  margin: 8px 10px 0;
+  color: var(--explorer-text-muted);
+  font-size: 11.5px;
+  line-height: 1.6;
+}
+
+.categories-sidebar-item[data-category-color]:not([data-category-color=""]) .categories-folder-icon,
+.tags-sidebar-item[data-tag-color]:not([data-tag-color=""]) .tags-folder-icon {
+  filter: drop-shadow(0 0 0.45px rgba(15, 23, 42, 0.68)) drop-shadow(0 1px 0.75px rgba(15, 23, 42, 0.22));
+}
+
+.categories-pane,
+.category-posts-pane,
+.category-preview-pane,
+.tags-pane,
+.tag-posts-pane,
+.tag-preview-pane,
+.archive-column {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.categories-pane + .categories-pane,
+.category-posts-pane,
+.category-preview-pane,
+.tags-pane + .tags-pane,
+.tag-posts-pane,
+.tag-preview-pane,
+.archive-column + .archive-column {
+  border-left: 1px solid var(--explorer-divider);
+  box-shadow: -1px 0 0 color-mix(in srgb, var(--explorer-divider-shadow) 70%, transparent);
+}
+
+.categories-folder-grid,
+.tags-folder-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+  gap: 10px;
+  padding: 14px;
+}
+
+.categories-preview-scroll,
+.category-posts-scroll,
+.category-preview-scroll,
+.tags-preview-scroll,
+.tag-posts-scroll,
+.tag-preview-scroll {
+  --floating-scrollbar-thumb: var(--explorer-scrollbar-thumb);
+  --floating-scrollbar-thumb-hover: var(--explorer-scrollbar-thumb-hover);
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  transition: scrollbar-color 0.18s ease;
+}
+
+.categories-preview-panel,
+.category-preview-panel,
+.tags-preview-panel,
+.tag-preview-panel,
+.archive-preview-panel {
+  display: grid;
+  align-content: start;
+  gap: 18px;
+  min-height: 100%;
+}
+
+.categories-preview-cover,
+.tags-preview-cover {
+  aspect-ratio: 16 / 8;
+  border-radius: 14px;
+  background-size: cover;
+  background-position: center;
+  border: 1px solid var(--explorer-border-soft);
+}
+
+.categories-preview-header,
+.category-preview-header,
+.tags-preview-header,
+.tag-preview-header,
+.archive-preview-header {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 14px;
+}
+
+.categories-preview-icon,
+.category-preview-icon,
+.category-folder-icon-wrap,
+.tags-preview-icon,
+.tag-preview-icon,
+.tag-folder-icon-wrap,
+.archive-preview-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--explorer-row-hover) 75%, transparent);
+  border: 1px solid var(--explorer-border-soft);
+}
+
+.categories-preview-title,
+.category-preview-title,
+.tags-preview-title,
+.tag-preview-title {
+  margin: 0;
+  color: var(--explorer-text);
+  font-size: 1.02rem;
+  font-weight: 650;
+  line-height: 1.34;
+  letter-spacing: -0.03em;
+}
+
+.categories-preview-path,
+.category-preview-path,
+.tags-preview-path,
+.tag-preview-path,
+.archive-preview-path {
+  margin: 6px 0 0;
+  color: var(--explorer-text-muted);
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+
+.categories-preview-meta,
+.category-folder-meta-list,
+.category-preview-meta,
+.tags-preview-meta,
+.tag-folder-meta-list,
+.tag-preview-meta,
+.archive-preview-meta {
+  margin: 0;
+  display: grid;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--explorer-divider);
+}
+
+.categories-preview-color,
+.tags-preview-color {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.categories-color-chip,
+.tags-color-chip {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.06);
+}
+
+.categories-preview-empty,
+.category-preview-empty,
+.categories-post-empty,
+.categories-empty,
+.category-empty,
+.tags-preview-empty,
+.tag-preview-empty,
+.tags-post-empty,
+.tags-empty,
+.tag-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 240px;
+  color: var(--explorer-text-muted);
+  text-align: center;
+}
+
+.categories-empty,
+.category-empty,
+.tags-empty,
+.tag-empty {
+  flex-direction: column;
+  gap: 14px;
+}
+
+.categories-empty-title,
+.tags-empty-title,
+.archive-empty-title {
+  margin: 0;
+  color: var(--explorer-text);
+  font-size: 1.18rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.categories-empty-text,
+.tags-empty-text {
+  margin: 0;
+  color: var(--explorer-text-soft);
+  font-size: 14px;
+  line-height: 1.72;
+}
+
+.category-folder-header,
+.tag-folder-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 0 2px;
+}
+
+.category-post-row,
+.tag-post-row,
+.archive-entry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 33px;
+  padding: 0 9px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  color: inherit;
+  background: transparent;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.category-post-row-main,
+.tag-post-row-main,
+.archive-entry-main {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.category-post-file-icon,
+.tag-post-file-icon {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  color: var(--explorer-text-muted);
+}
+
+.category-preview-excerpt,
+.tag-preview-excerpt,
+.archive-preview-excerpt {
+  margin: 0;
+  color: var(--explorer-text-soft);
+  font-size: 12.5px;
+  line-height: 1.76;
+}
+
+.categories-post-overflow,
+.tags-post-overflow {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 0 16px;
+}
+
+.categories-post-viewmore,
+.tags-post-viewmore {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--explorer-border);
+  background: var(--explorer-surface-strong);
+  color: var(--explorer-text-soft);
+  font-size: 11.5px;
+  font-weight: 580;
+  text-decoration: none;
+  transition: background 0.18s, color 0.18s, border-color 0.18s;
+}
+
+.category-pagination,
+.tag-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 18px 0 0;
+  padding-bottom: 18px;
+}
+
+.category-page-btn,
+.tag-page-btn {
+  appearance: none;
+  cursor: pointer;
+  font: inherit;
+  transition: opacity 0.18s, color 0.18s, background-color 0.18s, border-color 0.18s;
+}
+
+.category-page-btn.is-disabled,
+.tag-page-btn.is-disabled {
+  pointer-events: none;
+  opacity: 0.42;
+}
+
+.tags-sidebar-title,
+.tag-folder-kicker,
+.archive-sidebar-title {
+  margin: 0 0 10px;
+  padding: 0 10px;
+  color: var(--explorer-text-muted);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.tags-sidebar-item,
+.tag-folder-card,
+.archive-sidebar-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 29px;
+  padding: 0 9px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  color: var(--explorer-text-soft);
+  background: transparent;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.tags-pane-header,
+.archive-pane-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 38px;
+  padding: 0 12px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--explorer-toolbar) 92%, transparent), color-mix(in srgb, var(--explorer-toolbar) 82%, transparent));
+  border-bottom: 1px solid var(--explorer-divider);
+}
+
+.tags-preview-meta dt,
+.tag-folder-meta-list dt,
+.tag-preview-meta dt,
+.archive-preview-meta dt {
+  color: var(--explorer-text-muted);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.tags-preview-action,
+.tag-preview-action,
+.archive-preview-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  justify-self: start;
+  min-height: 30px;
+  margin-top: 2px;
+  padding: 0 11px;
+  border-radius: 999px;
+  background: var(--explorer-selection-fill);
+  border: 1px solid var(--explorer-selection-border);
+  color: var(--explorer-text);
+  text-decoration: none;
+  font-size: 11.5px;
+  font-weight: 630;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}

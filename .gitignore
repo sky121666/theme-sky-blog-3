@@ -3,7 +3,7 @@ node_modules/
 .pnpm-store/
 
 # Build and package output
-dist/
+/dist/
 
 # Tool caches
 .vite/
