@@ -267,8 +267,11 @@
 
 .docsme-library-sources .docsme-sidebar-link :first-child {
   flex: none;
-  color: var(--docsme-accent-strong);
   font-size: 16px;
+}
+
+.docsme-library-sources .docsme-sidebar-link :first-child:not([class*="sky-sidebar-icon--"]) {
+  color: var(--docsme-accent-strong);
 }
 
 .docsme-source-project span:last-child {

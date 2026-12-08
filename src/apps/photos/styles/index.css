@@ -425,6 +425,11 @@
   opacity: 1;
 }
 
+html.dark .surface-vibrancy-sidebar .photos-sidebar-item.is-active .photos-sidebar-icon {
+  color: currentColor;
+  opacity: 1;
+}
+
 .photos-sidebar-item.is-active .photos-sidebar-badge {
   color: var(--photos-badge-active-text);
   background: var(--photos-badge-active-bg);

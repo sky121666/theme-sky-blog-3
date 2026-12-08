@@ -80,7 +80,8 @@ label.theme-settings-group-row:has(.theme-settings-switch-input) {
   gap: 12px;
 }
 
-.theme-settings-row-heading > strong {
+.theme-settings-row-heading > strong,
+.theme-settings-row-heading .ts-title-with-tip > strong {
   font-size: 13px;
   font-weight: 400;
 }

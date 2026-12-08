@@ -175,7 +175,9 @@
   color: color-mix(in srgb, var(--bangumi-accent) 72%, var(--bangumi-text-soft));
 }
 
-.bangumis-sidebar-item.is-active .bangumis-sidebar-icon {
+.bangumis-sidebar-item.is-active .bangumis-sidebar-icon,
+html.dark .surface-vibrancy-sidebar .bangumis-sidebar-item.is-active .bangumis-sidebar-icon,
+[data-color-scheme="dark"] .surface-vibrancy-sidebar .bangumis-sidebar-item.is-active .bangumis-sidebar-icon {
   color: currentColor;
 }
 

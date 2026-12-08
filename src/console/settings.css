@@ -171,7 +171,7 @@
 
 /* --- Live range readout pill & glass clarity stage --- */
 .formkit-inner:has(> [data-sky-range-pill]) {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 10px;
   width: 100%;
@@ -298,10 +298,16 @@
 /* --- Equipment 3D optical foil swatch cards --- */
 .sky-foil-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  grid-template-columns: repeat(7, minmax(68px, 1fr));
   gap: 8px;
-  max-width: 38rem;
+  max-width: 42rem;
   margin-top: 10px;
+}
+
+@media (max-width: 640px) {
+  .sky-foil-grid {
+    grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
+  }
 }
 
 .sky-foil-card {
@@ -388,10 +394,11 @@
 
 /* --- CJK typography spacing specimen pill --- */
 .sky-cjk-specimen {
-  display: inline-flex;
+  display: flex;
+  width: fit-content;
   align-items: center;
   gap: 10px;
-  margin-top: 6px;
+  margin-top: 8px;
   padding: 5px 11px;
   border-radius: 9999px;
   border: 1px solid rgb(15 23 42 / 0.1);
@@ -403,23 +410,23 @@
 
 .sky-cjk-sample {
   display: inline-flex;
-  align-items: baseline;
+  align-items: center;
   font-weight: 500;
 }
 
 .sky-cjk-gap {
   display: inline-block;
   width: 0;
-  height: 10px;
+  height: 12px;
   border-radius: 2px;
-  background: rgb(37 99 235 / 0.22);
-  transition: width 160ms ease, opacity 160ms ease;
+  background: rgb(37 99 235 / 0.24);
+  transition: width 160ms ease, opacity 160ms ease, margin 160ms ease;
   opacity: 0;
 }
 
 .sky-cjk-specimen[data-spaced='true'] .sky-cjk-gap {
   width: 4px;
-  margin-inline: 0.5px;
+  margin-inline: 1.5px;
   opacity: 1;
 }
 

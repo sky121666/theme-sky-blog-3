@@ -398,6 +398,14 @@
 }
 .ts-slider-ends > input {
   flex: 1;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--ts-accent);
+  cursor: pointer;
+}
+.ts-slider-ends > input:focus-visible {
+  outline: 0;
+  filter: drop-shadow(0 0 3px var(--ts-focus));
 }
 
 .ts-dock-stage {
