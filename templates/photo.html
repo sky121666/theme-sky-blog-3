@@ -116,12 +116,17 @@
                  th:classappend="${neighbor.metadata.name == photo.metadata.name ? ' is-current' : ''}"
                  th:href="${photoUrl.detail(neighbor)}"
                  th:title="${neighbor.spec.displayName}"
-                 th:attr="data-photo-name=${neighbor.metadata.name}, aria-current=${neighbor.metadata.name == photo.metadata.name ? 'true' : null}">
+                 th:attr="data-photo-name=${neighbor.metadata.name}, aria-label=${neighbor.spec.displayName}, aria-current=${neighbor.metadata.name == photo.metadata.name ? 'true' : null}">
                 <img th:src="${nearby ? thumb : null}" th:srcset="${nearby ? thumb + ' 1x' : null}"
                      th:data-photos-thumb="${nearby ? null : thumb}"
+                     data-fallback-sibling="true"
+                     data-fallback-sibling-display="grid"
                      th:attr="loading=${nearby ? 'eager' : 'lazy'}, fetchpriority=${nearby ? 'auto' : 'low'}"
-                     th:alt="${neighbor.spec.displayName}"
+                     alt=""
                      decoding="async" />
+                <span class="photos-detail-neighbor-fallback" style="display:none;" aria-hidden="true">
+                  <span class="icon-[lucide--image-off]" aria-hidden="true"></span>
+                </span>
               </a>
             </div>
           </nav>

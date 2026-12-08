@@ -1065,12 +1065,20 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(255, 255, 255, 0.15);
-  color: rgba(255, 255, 255, 0.7);
+  background: linear-gradient(145deg, #f3f4f6, #e5e7eb);
+  color: #1f2937;
+  border: 2px solid rgba(255, 255, 255, 0.88);
   font-size: 24px;
-  font-weight: 600;
+  font-weight: 650;
+  text-transform: uppercase;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
+}
+
+.dark .moments-cover-avatar--placeholder {
+  background: linear-gradient(145deg, #323640, #23262e);
+  color: #f3f4f6;
+  border-color: rgba(255, 255, 255, 0.16);
 }
 
 .moments-cover-wrapper--empty .moments-cover {
@@ -1160,6 +1168,25 @@
 
 .moment-feed-avatar-link .moment-feed-avatar {
   display: block;
+}
+
+.moment-feed-avatar--placeholder,
+.moment-feed-avatar-link .moment-feed-avatar--placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(145deg, rgba(15, 23, 42, 0.08), rgba(15, 23, 42, 0.14));
+  color: var(--wc-text-primary, #1f2937);
+  font-size: 15px;
+  font-weight: 640;
+  text-transform: uppercase;
+  user-select: none;
+}
+
+.dark .moment-feed-avatar--placeholder,
+.dark .moment-feed-avatar-link .moment-feed-avatar--placeholder {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.08));
+  color: #f3f4f6;
 }
 
 .moment-feed-gallery-item-wrapper {

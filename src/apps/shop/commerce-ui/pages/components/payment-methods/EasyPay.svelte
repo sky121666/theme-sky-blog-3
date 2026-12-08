@@ -3,6 +3,20 @@ import i18n from "../../../i18n";
 let { paymentResponse } = $props();
 let responseType = $derived(paymentResponse.payload?.responseType);
 let easyPay = $derived(paymentResponse.payload?.payload?.easyPay);
+
+function safeHttpUrl(raw) {
+  if (typeof raw !== 'string') return '';
+  const value = raw.trim();
+  if (!value) return '';
+  try {
+    const url = new URL(value, typeof window !== 'undefined' ? window.location.origin : 'https://example.invalid');
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : '';
+  } catch {
+    return '';
+  }
+}
+
+let safeRedirectUrl = $derived(safeHttpUrl(easyPay?.redirectUrl));
 </script>
 
 {#if easyPay}
@@ -32,9 +46,9 @@ let easyPay = $derived(paymentResponse.payload?.payload?.easyPay);
         </div>
       </div>
     </div>
-  {:else if responseType === 'REDIRECT_URL'}
+  {:else if responseType === 'REDIRECT_URL' && safeRedirectUrl}
     <div class="shop-redirect-container">
-      <a href={easyPay.redirectUrl} target="_blank" class="shop-redirect-link">
+      <a href={safeRedirectUrl} target="_blank" rel="noopener noreferrer" class="shop-redirect-link">
         {$i18n.t('paymentMethods.redirectToProvider', {
           provider:
             easyPay?.type === 'ALIPAY'

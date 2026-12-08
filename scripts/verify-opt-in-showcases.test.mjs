@@ -259,4 +259,50 @@ test('douban Quick Look guards shared-element View Transition cleanly with reduc
 
   const doubanCss = fs.readFileSync('src/apps/douban/styles/index.css', 'utf8');
   assert.match(doubanCss, /::view-transition-group\(sky-douban-quicklook-card\)/, 'douban CSS must define view-transition-group styling');
+  assert.match(doubanCss, /--douban-bg:\s*#f6f7f8;/, 'douban light canvas must stay opaque to prevent desktop ghosting');
+  assert.match(doubanCss, /--douban-bg:\s*#141518;/, 'douban dark canvas must stay opaque to prevent desktop ghosting');
+  assert.match(doubanCss, /\.douban-mobile-lights\s*\{\s*display:\s*none;\s*\}/, 'mobile douban header should hide traffic lights consistently');
+});
+
+test('audit regression guards: docsme vibrancy blur, CSP broken-image fallbacks, payment rel=noopener, moments thumb scheme, widget a11y, and coverflow data-no-swup', () => {
+  // Docsme sidebar must not kill .surface-vibrancy-sidebar backdrop blur
+  const docsmeCss = fs.readFileSync('src/apps/docsme/styles/index.css', 'utf8');
+  const sidebarBlock = docsmeCss.match(/\.docsme-sidebar\s*\{[^}]*\}/)?.[0] || '';
+  assert.ok(sidebarBlock.length > 0, '.docsme-sidebar rule must exist');
+  assert.equal(/backdrop-filter\s*:\s*none/i.test(sidebarBlock), false, '.docsme-sidebar must not override .surface-vibrancy-sidebar blur');
+
+  // CSP-safe broken-image sibling fallbacks on moments, links rail, and photo detail filmstrip
+  const momentsList = fs.readFileSync('templates/modules/moments-app/list.html', 'utf8');
+  assert.match(momentsList, /moments-cover-avatar[\s\S]*?data-fallback-sibling="true"/);
+  assert.match(momentsList, /moment-feed-avatar[\s\S]*?data-fallback-sibling="true"/);
+  const momentsDetail = fs.readFileSync('templates/modules/moments-app/detail.html', 'utf8');
+  assert.match(momentsDetail, /moment-detail-avatar[\s\S]*?data-fallback-sibling="true"/);
+  const linksList = fs.readFileSync('templates/modules/links-app/list.html', 'utf8');
+  assert.match(linksList, /links-rail-avatar[\s\S]*?data-fallback-sibling="true"/);
+  const photoHtml = fs.readFileSync('templates/photo.html', 'utf8');
+  assert.match(photoHtml, /photos-detail-neighbor[\s\S]*?data-fallback-sibling="true"/);
+  assert.match(photoHtml, /photos-detail-neighbor-fallback/);
+
+  // Shop payment redirect links enforce rel="noopener noreferrer" and http(s) URL check
+  for (const rel of [
+    'src/apps/shop/commerce-ui/pages/components/payment-methods/EasyPay.svelte',
+    'src/apps/shop/commerce-ui/pages/components/payment-methods/Stripe.svelte'
+  ]) {
+    const svelte = fs.readFileSync(rel, 'utf8');
+    assert.match(svelte, /target="_blank"\s+rel="noopener noreferrer"/, `${rel} must include rel="noopener noreferrer"`);
+    assert.match(svelte, /safeHttpUrl/, `${rel} must validate payment redirect protocol`);
+  }
+
+  // Moments notification thumbnail uses normalizeMomentHref
+  const momentsHydrate = fs.readFileSync('src/apps/moments/hydrate.js', 'utf8');
+  assert.match(momentsHydrate, /function firstImageFromHtml[\s\S]*?normalizeMomentHref\(/);
+
+  // Latest-posts medium widget cover link provides aria-label
+  const latestPostsRender = fs.readFileSync('src/widgets/halo/latest-posts/render.js', 'utf8');
+  assert.match(latestPostsRender, /className:\s*'wg-news-md-cover'[\s\S]*?aria-label=/);
+
+  // Cover Flow toggles data-no-swup on non-active side slides
+  const photosHydrate = fs.readFileSync('src/apps/photos/hydrate.js', 'utf8');
+  assert.match(photosHydrate, /toggleAttribute\('data-no-swup',\s*i !== index\)/);
+  assert.match(photosHydrate, /event\.stopPropagation\(\)/);
 });

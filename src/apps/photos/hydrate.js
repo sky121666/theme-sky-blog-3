@@ -341,6 +341,9 @@ function attachOptInCoverFlow(root, state) {
           ui.detailLink.hidden = true;
           ui.detailLink.removeAttribute('href');
         }
+        for (let i = 0; i < ui.slides.length; i += 1) {
+          ui.slides[i].toggleAttribute('data-no-swup', i !== index);
+        }
         hydrateAdjacentImages(ui.images, index);
       };
 
@@ -354,6 +357,7 @@ function attachOptInCoverFlow(root, state) {
         slide.addEventListener('click', (event) => {
           if (index !== handle.getActiveIndex()) {
             event.preventDefault();
+            event.stopPropagation();
             handle.setActiveIndex(index);
           }
         }, { signal: ac.signal });

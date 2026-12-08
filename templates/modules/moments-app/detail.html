@@ -24,12 +24,14 @@
           <img class="moment-detail-avatar"
                th:if="${moment.owner != null and !#strings.isEmpty(moment.owner.avatar)}"
                th:src="${moment.owner.avatar}"
+               data-fallback-sibling="true"
+               data-fallback-sibling-display="flex"
                loading="lazy"
                decoding="async"
                th:alt="${moment.owner.displayName != null ? moment.owner.displayName : '匿名'}" />
           <div class="moment-detail-avatar moment-detail-avatar--placeholder"
-               th:if="${moment.owner == null or #strings.isEmpty(moment.owner.avatar)}"
                aria-hidden="true"
+               th:style="${(moment.owner != null and !#strings.isEmpty(moment.owner.avatar)) ? 'display:none;' : null}"
                th:text="${(moment.owner != null and !#strings.isEmpty(moment.owner.displayName)) ? #strings.substring(moment.owner.displayName, 0, 1) : '匿'}"></div>
           <div class="moment-detail-main">
             <div class="moment-detail-nickname" th:text="${moment.owner != null and moment.owner.displayName != null ? moment.owner.displayName : '匿名'}"></div>

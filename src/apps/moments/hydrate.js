@@ -77,7 +77,12 @@ function timeAgo(value) {
     return `${Math.floor(diff / day)}天前`;
   return new Date(timestamp).toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' });
 }
-function firstImageFromHtml(value = '') { const template = document.createElement('template'); template.innerHTML = String(value || ''); return template.content.querySelector('img')?.getAttribute('src') || ''; }
+function firstImageFromHtml(value = '', baseOrigin = '') {
+  const template = document.createElement('template');
+  template.innerHTML = String(value || '');
+  const raw = template.content.querySelector('img')?.getAttribute('src') || '';
+  return normalizeMomentHref(raw, baseOrigin);
+}
 function firstLinkFromHtml(value = '') { const template = document.createElement('template'); template.innerHTML = String(value || ''); return template.content.querySelector('a[href]')?.getAttribute('href') || ''; }
 function resolveMomentBaseOrigin(baseOrigin = '') {
   try {

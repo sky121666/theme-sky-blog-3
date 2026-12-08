@@ -73,6 +73,30 @@ function collectDuplicateHeadTagWarning(head, pattern, label, routePath) {
   return '';
 }
 
+function collectDuplicateRssAlternateWarning(head, routePath) {
+  const tags = [...head.matchAll(/<link\b(?=[^>]*\brel=["']alternate["'])(?=[^>]*\btype=["']application\/rss\+xml["'])[^>]*>/gi)]
+    .map((match) => match[0]);
+  if (tags.length <= 1) return '';
+  const counts = new Map();
+  for (const tag of tags) {
+    const rawHref = tag.match(/\bhref=["']([^"']+)["']/i)?.[1]?.trim() || '';
+    let key = rawHref;
+    if (rawHref) {
+      try {
+        const parsed = new URL(rawHref, 'http://theme.local/');
+        key = `${parsed.pathname}${parsed.search}`;
+      } catch {
+        key = rawHref;
+      }
+    }
+    counts.set(key, (counts.get(key) || 0) + 1);
+  }
+  const duplicated = [...counts.entries()].filter(([, count]) => count > 1);
+  if (duplicated.length === 0) return '';
+  const detail = duplicated.map(([href, count]) => `${href || 'empty'} x${count}`).join(', ');
+  return `${routePath} SEO 标签重复: rss alternate (${detail})`;
+}
+
 function verifySeoHead(text, routePath) {
   const head = text.match(/<head[^>]*>([\s\S]*?)<\/head>/i)?.[1] || '';
   return [
@@ -83,7 +107,7 @@ function verifySeoHead(text, routePath) {
     collectDuplicateHeadTagWarning(head, /<meta\b(?=[^>]*\bproperty=["']og:url["'])[^>]*>/gi, 'og:url', routePath),
     collectDuplicateHeadTagWarning(head, /<meta\b(?=[^>]*\bname=["']twitter:title["'])[^>]*>/gi, 'twitter:title', routePath),
     collectDuplicateHeadTagWarning(head, /<meta\b(?=[^>]*\bname=["']twitter:description["'])[^>]*>/gi, 'twitter:description', routePath),
-    collectDuplicateHeadTagWarning(head, /<link\b(?=[^>]*\brel=["']alternate["'])(?=[^>]*\btype=["']application\/rss\+xml["'])[^>]*>/gi, 'rss alternate', routePath)
+    collectDuplicateRssAlternateWarning(head, routePath)
   ].filter(Boolean);
 }
 

@@ -48,8 +48,13 @@
           <th:block th:replace="~{modules/shell/window-controls :: trafficLights(maximizable=false)}"></th:block>
         </div>
         <div class="links-rail-avatar" aria-hidden="true">
-          <img th:if="${!#strings.isEmpty(site.logo)}" th:src="${site.logo}" alt="" />
-          <span th:if="${#strings.isEmpty(site.logo)}" class="icon-[lucide--link-2]"></span>
+          <img th:if="${!#strings.isEmpty(site.logo)}"
+               th:src="${site.logo}"
+               data-fallback-sibling="true"
+               data-fallback-sibling-display="inline-flex"
+               alt="" />
+          <span class="icon-[lucide--link-2]"
+                th:style="${!#strings.isEmpty(site.logo) ? 'display:none;' : null}"></span>
         </div>
         <nav class="links-rail-nav" aria-label="主要视图">
           <button type="button" class="links-rail-button"

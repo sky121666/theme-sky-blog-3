@@ -34,17 +34,22 @@
                   th:if="${!#strings.isEmpty(momentsConf?.profile?.subtitle) or !#strings.isEmpty(site.subtitle)}"
                   th:text="${!#strings.isEmpty(momentsConf?.profile?.subtitle) ? momentsConf.profile.subtitle : site.subtitle}"></span>
           </div>
-          <img class="moments-cover-avatar"
-               th:if="${site.logo != null and !#strings.isEmpty(site.logo)}"
-               th:src="${thumbnail.gen(site.logo, 's')}"
-               loading="lazy"
-               decoding="async"
-               fetchpriority="low"
-               alt="" />
-          <div class="moments-cover-avatar moments-cover-avatar--placeholder"
-               th:if="${site.logo == null or #strings.isEmpty(site.logo)}"
-               th:with="initial=${!#strings.isEmpty(momentsConf?.profile?.display_name) ? #strings.substring(momentsConf.profile.display_name, 0, 1) : (!#strings.isEmpty(site.title) ? #strings.substring(site.title, 0, 1) : 'M')}"
-               th:text="${initial}"></div>
+          <th:block th:with="hasCoverLogo=${site.logo != null and !#strings.isEmpty(site.logo)},
+                             coverInitial=${!#strings.isEmpty(momentsConf?.profile?.display_name) ? #strings.substring(momentsConf.profile.display_name, 0, 1) : (!#strings.isEmpty(site.title) ? #strings.substring(site.title, 0, 1) : 'M')}">
+            <img class="moments-cover-avatar"
+                 th:if="${hasCoverLogo}"
+                 th:src="${thumbnail.gen(site.logo, 's')}"
+                 data-fallback-sibling="true"
+                 data-fallback-sibling-display="flex"
+                 loading="lazy"
+                 decoding="async"
+                 fetchpriority="low"
+                 alt="" />
+            <div class="moments-cover-avatar moments-cover-avatar--placeholder"
+                 aria-hidden="true"
+                 th:style="${hasCoverLogo ? 'display:none;' : null}"
+                 th:text="${coverInitial}"></div>
+          </th:block>
         </div>
       </div>
       <!-- 标签区 -->
@@ -78,25 +83,44 @@
                           data-comment-count=${officialComments ? commentCount : 0},
                           data-detail-url=${momentDetailUrl}">
           <!-- 头像列 -->
-          <div class="moment-feed-avatar-col">
+          <div class="moment-feed-avatar-col"
+               th:with="ownerLabel=${moment.owner != null and !#strings.isEmpty(moment.owner.displayName) ? moment.owner.displayName : (!#strings.isEmpty(ownerName) ? ownerName : site.title)},
+                        ownerInitial=${!#strings.isEmpty(ownerLabel) ? #strings.substring(ownerLabel, 0, 1) : 'M'},
+                        hasOwnerAvatar=${moment.owner != null and !#strings.isEmpty(moment.owner.avatar)}">
             <a class="moment-feed-avatar-link"
-               th:if="${!#strings.isEmpty(ownerUrl) and moment.owner != null and !#strings.isEmpty(moment.owner.avatar)}"
+               th:if="${!#strings.isEmpty(ownerUrl)}"
                th:href="${ownerUrl}"
-               th:title="${moment.owner.displayName != null ? moment.owner.displayName : ownerName}">
+               th:title="${ownerLabel}"
+               th:attr="aria-label=${ownerLabel}">
               <img class="moment-feed-avatar"
+                   th:if="${hasOwnerAvatar}"
                    th:src="${thumbnail.gen(moment.owner.avatar, 's')}"
+                   data-fallback-sibling="true"
+                   data-fallback-sibling-display="flex"
                    loading="lazy"
                    decoding="async"
                    fetchpriority="low"
                    alt="" />
+              <span class="moment-feed-avatar moment-feed-avatar--placeholder"
+                    aria-hidden="true"
+                    th:style="${hasOwnerAvatar ? 'display:none;' : null}"
+                    th:text="${ownerInitial}"></span>
             </a>
-            <img class="moment-feed-avatar"
-                 th:if="${#strings.isEmpty(ownerUrl) and moment.owner != null and !#strings.isEmpty(moment.owner.avatar)}"
-                 th:src="${thumbnail.gen(moment.owner.avatar, 's')}"
-                 loading="lazy"
-                 decoding="async"
-                 fetchpriority="low"
-                 alt="" />
+            <th:block th:if="${#strings.isEmpty(ownerUrl)}">
+              <img class="moment-feed-avatar"
+                   th:if="${hasOwnerAvatar}"
+                   th:src="${thumbnail.gen(moment.owner.avatar, 's')}"
+                   data-fallback-sibling="true"
+                   data-fallback-sibling-display="flex"
+                   loading="lazy"
+                   decoding="async"
+                   fetchpriority="low"
+                   alt="" />
+              <span class="moment-feed-avatar moment-feed-avatar--placeholder"
+                    aria-hidden="true"
+                    th:style="${hasOwnerAvatar ? 'display:none;' : null}"
+                    th:text="${ownerInitial}"></span>
+            </th:block>
           </div>
           <!-- 内容列 -->
           <div class="moment-feed-content-col">

@@ -10,9 +10,14 @@
 .desktop-widget-card.widget--plugin-links-feed.is-large {
   padding: 0;
   gap: 0;
-  background: #000;
-  border-color: rgba(255, 255, 255, 0.08);
-  box-shadow: 0 16px 32px rgba(0, 0, 0, 0.4), 0 2px 8px rgba(0, 0, 0, 0.2);
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.02) 100%),
+    rgba(24, 25, 32, 0.64);
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow:
+    0 16px 32px rgba(0, 0, 0, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.05);
 }
 
 .desktop-widget-card.widget--plugin-links-feed > .desktop-widget-body {
@@ -30,7 +35,7 @@
   overflow: hidden;
   color: #fff;
   text-decoration: none;
-  background: #000;
+  background: transparent;
   isolation: isolate;
 }
 
@@ -53,8 +58,8 @@
 
 .wg-friends-bg.is-fallback {
   background:
-    radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.16), transparent 30%),
-    linear-gradient(135deg, #1c1c1e, #050505 62%, #000);
+    radial-gradient(circle at 26% 18%, rgba(255, 255, 255, 0.12), transparent 46%),
+    linear-gradient(145deg, rgba(42, 44, 54, 0.24), rgba(18, 20, 26, 0.34));
 }
 
 .wg-friends-bg.is-broken {
@@ -73,10 +78,9 @@
   pointer-events: none;
   background: linear-gradient(
     to bottom,
-    rgba(0, 0, 0, 0.15) 0%,
-    rgba(0, 0, 0, 0.65) 45%,
-    rgba(0, 0, 0, 0.85) 75%,
-    rgba(0, 0, 0, 0.98) 100%
+    rgba(16, 18, 24, 0.08) 0%,
+    rgba(16, 18, 24, 0.24) 48%,
+    rgba(14, 16, 22, 0.42) 100%
   );
 }
 

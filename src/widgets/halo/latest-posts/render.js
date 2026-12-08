@@ -97,6 +97,7 @@ export function renderWidget({ sources, escapeHtml, mode }, widget, options = {}
         href: escapeHtml(post?.status?.permalink || '#'),
         app: 'reader',
         className: 'wg-news-md-cover',
+        attrs: `aria-label="${title}"`,
         disabled: mode === 'preview',
         innerHtml: `
           ${coverImg}

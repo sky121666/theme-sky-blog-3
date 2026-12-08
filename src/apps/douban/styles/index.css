@@ -18,9 +18,9 @@
   --douban-accent: #2e7d5b;
   --douban-accent-hover: #246347;
   --douban-accent-soft: rgba(46, 125, 91, 0.11);
-  --douban-bg: rgba(246, 247, 248, 0.96);
-  --douban-titlebar-bg: rgba(255, 255, 255, 0.98);
-  --douban-panel-bg: rgba(255, 255, 255, 0.96);
+  --douban-bg: #f6f7f8;
+  --douban-titlebar-bg: #ffffff;
+  --douban-panel-bg: #ffffff;
   --douban-card-bg: #ffffff;
   --douban-card-hover: #ffffff;
   --douban-modal-bg: #ffffff;
@@ -42,9 +42,9 @@
   --douban-accent: #3b8f6f;
   --douban-accent-hover: #4fa881;
   --douban-accent-soft: rgba(59, 143, 111, 0.16);
-  --douban-bg: rgba(18, 18, 20, 0.94);
-  --douban-titlebar-bg: rgba(22, 22, 24, 0.98);
-  --douban-panel-bg: rgba(28, 29, 33, 0.96);
+  --douban-bg: #141518;
+  --douban-titlebar-bg: #18191d;
+  --douban-panel-bg: #1c1d21;
   --douban-card-bg: #222429;
   --douban-card-hover: #2b2e34;
   --douban-modal-bg: #202229;
@@ -1053,9 +1053,7 @@
     gap: 10px;
   }
   .douban-mobile-lights {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
+    display: none;
   }
   .douban-mobile-lights span {
     width: 12px;
