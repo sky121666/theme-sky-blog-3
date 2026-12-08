@@ -73,7 +73,7 @@ function collectDuplicateHeadTagWarning(head, pattern, label, routePath) {
   return '';
 }
 
-function collectDuplicateRssAlternateWarning(head, routePath) {
+function collectDuplicateRssAlternateWarning(head, routePath, pageUrl = 'http://theme.local/') {
   const tags = [...head.matchAll(/<link\b(?=[^>]*\brel=["']alternate["'])(?=[^>]*\btype=["']application\/rss\+xml["'])[^>]*>/gi)]
     .map((match) => match[0]);
   if (tags.length <= 1) return '';
@@ -83,8 +83,8 @@ function collectDuplicateRssAlternateWarning(head, routePath) {
     let key = rawHref;
     if (rawHref) {
       try {
-        const parsed = new URL(rawHref, 'http://theme.local/');
-        key = `${parsed.pathname}${parsed.search}`;
+        const parsed = new URL(rawHref, pageUrl);
+        key = `${parsed.origin}${parsed.pathname}${parsed.search}`;
       } catch {
         key = rawHref;
       }
@@ -97,7 +97,7 @@ function collectDuplicateRssAlternateWarning(head, routePath) {
   return `${routePath} SEO 标签重复: rss alternate (${detail})`;
 }
 
-function verifySeoHead(text, routePath) {
+function verifySeoHead(text, routePath, pageUrl = 'http://theme.local/') {
   const head = text.match(/<head[^>]*>([\s\S]*?)<\/head>/i)?.[1] || '';
   return [
     collectDuplicateHeadTagWarning(head, /<link\b(?=[^>]*\brel=["']canonical["'])[^>]*>/gi, 'canonical', routePath),
@@ -107,7 +107,7 @@ function verifySeoHead(text, routePath) {
     collectDuplicateHeadTagWarning(head, /<meta\b(?=[^>]*\bproperty=["']og:url["'])[^>]*>/gi, 'og:url', routePath),
     collectDuplicateHeadTagWarning(head, /<meta\b(?=[^>]*\bname=["']twitter:title["'])[^>]*>/gi, 'twitter:title', routePath),
     collectDuplicateHeadTagWarning(head, /<meta\b(?=[^>]*\bname=["']twitter:description["'])[^>]*>/gi, 'twitter:description', routePath),
-    collectDuplicateRssAlternateWarning(head, routePath)
+    collectDuplicateRssAlternateWarning(head, routePath, pageUrl)
   ].filter(Boolean);
 }
 
@@ -159,7 +159,7 @@ async function verifyRoute(baseUrl, route) {
     assertIncludes(text, `data-app-id="${route.appId}"`, route.path);
   }
 
-  const seoWarnings = verifySeoHead(text, route.path);
+  const seoWarnings = verifySeoHead(text, route.path, response.url || verifyUrl.toString());
   if (route.requireH1) {
     assertIncludes(text, '<h1', route.path);
   }

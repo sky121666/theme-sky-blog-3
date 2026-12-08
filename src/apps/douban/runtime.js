@@ -5,11 +5,25 @@ const API_BASE = '/apis/api.douban.moony.la/v1alpha1/doubanmovies';
 const PAGE_SIZE = 20;
 const METADATA_TTL_MS = 60_000;
 const DOUBAN_VT_NAME = 'sky-douban-quicklook-card';
+const activeDoubanVtTokens = new WeakMap();
+let doubanVtTokenSeq = 0;
 
-function clearDoubanViewTransitionName(...els) {
-  for (const el of els) {
-    if (el?.style?.viewTransitionName === DOUBAN_VT_NAME) {
+function setDoubanViewTransitionName(el, token) {
+  if (!el?.style) return;
+  activeDoubanVtTokens.set(el, token);
+  el.style.viewTransitionName = DOUBAN_VT_NAME;
+}
+
+function clearDoubanViewTransitionName(...args) {
+  const maybeToken = typeof args[args.length - 1] === 'number' ? args.pop() : undefined;
+  for (const el of args) {
+    if (!el?.style) continue;
+    if (maybeToken !== undefined && activeDoubanVtTokens.get(el) !== maybeToken) continue;
+    if (el.style.viewTransitionName === DOUBAN_VT_NAME) {
       el.style.viewTransitionName = '';
+    }
+    if (activeDoubanVtTokens.get(el) === maybeToken || maybeToken === undefined) {
+      activeDoubanVtTokens.delete(el);
     }
   }
 }
@@ -29,40 +43,57 @@ function canUseDoubanViewTransition() {
   }
 }
 
-function runDoubanPosterViewTransition(fromEl, toEl, mutate, onAfterMutate = null) {
+function runDoubanPosterViewTransition(fromEl, toEl, mutate, options = {}) {
+  const onAfterMutate = typeof options === 'function' ? options : options?.onAfterMutate || null;
+  const isCurrent = typeof options === 'object' && typeof options?.isCurrent === 'function'
+    ? options.isCurrent
+    : () => true;
   if (!canUseDoubanViewTransition() || !isVisibleDoubanPoster(fromEl) || !toEl) {
-    mutate();
-    onAfterMutate?.();
+    if (isCurrent()) {
+      mutate();
+      onAfterMutate?.();
+    }
     return;
   }
+  const token = ++doubanVtTokenSeq;
   clearDoubanViewTransitionName(fromEl, toEl);
-  fromEl.style.viewTransitionName = DOUBAN_VT_NAME;
+  setDoubanViewTransitionName(fromEl, token);
   let transition = null;
   let mutated = false;
   const safeMutate = () => {
     if (mutated) return;
     mutated = true;
-    clearDoubanViewTransitionName(fromEl);
+    clearDoubanViewTransitionName(fromEl, token);
+    if (!isCurrent()) {
+      clearDoubanViewTransitionName(toEl, token);
+      return;
+    }
     mutate();
-    if (isVisibleDoubanPoster(toEl)) {
-      toEl.style.viewTransitionName = DOUBAN_VT_NAME;
+    if (isCurrent() && isVisibleDoubanPoster(toEl)) {
+      setDoubanViewTransitionName(toEl, token);
     }
   };
   try {
     transition = document.startViewTransition(safeMutate);
   } catch {
-    clearDoubanViewTransitionName(fromEl, toEl);
-    safeMutate();
-    onAfterMutate?.();
+    clearDoubanViewTransitionName(fromEl, toEl, token);
+    if (!mutated && isCurrent()) {
+      mutated = true;
+      mutate();
+    }
+    clearDoubanViewTransitionName(fromEl, toEl, token);
+    if (isCurrent()) onAfterMutate?.();
     return;
   }
   Promise.resolve(transition?.updateCallbackDone)
     .catch(() => {})
-    .finally(() => { onAfterMutate?.(); });
+    .finally(() => {
+      if (isCurrent()) onAfterMutate?.();
+    });
   Promise.resolve(transition?.finished)
     .catch(() => {})
     .finally(() => {
-      clearDoubanViewTransitionName(fromEl, toEl);
+      clearDoubanViewTransitionName(fromEl, toEl, token);
     });
 }
 
@@ -1064,21 +1095,27 @@ export class DoubanApp {
     }
 
     const quicklook = this.query('[data-douban-quicklook]');
+    const seq = (this.quickLookSeq = (this.quickLookSeq || 0) + 1);
+    const isCurrent = () => !this.destroyed && this.quickLookSeq === seq;
+    const prevSource = this.quickLookSourcePoster || null;
     const sourcePoster = trigger?.closest?.('.douban-card, .douban-row')
       ?.querySelector?.('.douban-card-poster, .douban-row-poster') || null;
     const targetPoster = quicklook?.querySelector?.('.douban-quicklook-poster') || null;
+    clearDoubanViewTransitionName(prevSource, targetPoster);
     this.quickLookSourcePoster = sourcePoster;
     this.quickLookPreviousFocus = trigger instanceof HTMLElement ? (trigger.querySelector('button') || trigger) : document.activeElement;
-    this.quickLookInertTargets = Array.from(this.root.children).filter((child) => child !== quicklook);
+    const inertTargets = Array.from(this.root.children).filter((child) => child !== quicklook);
+    this.quickLookInertTargets = inertTargets;
     const applyOpen = () => {
-      this.quickLookInertTargets.forEach((child) => { child.inert = true; });
+      if (!isCurrent()) return;
+      inertTargets.forEach((child) => { child.inert = true; });
       quicklook?.classList.add('is-open');
       quicklook?.setAttribute('aria-hidden', 'false');
       quicklook?.removeAttribute('inert');
     };
     const focusClose = () => {
       requestAnimationFrame(() => {
-        if (quicklook?.classList.contains('is-open') && !this.destroyed) {
+        if (isCurrent() && quicklook?.classList.contains('is-open')) {
           const dialog = quicklook.querySelector('[role="dialog"]');
           const close = dialog?.querySelector('.douban-quicklook-close')
             || dialog?.querySelector('[data-douban-close-preview]');
@@ -1086,29 +1123,31 @@ export class DoubanApp {
         }
       });
     };
-    runDoubanPosterViewTransition(sourcePoster, targetPoster, applyOpen, focusClose);
+    runDoubanPosterViewTransition(sourcePoster, targetPoster, applyOpen, { onAfterMutate: focusClose, isCurrent });
   }
 
   closePreview({ restoreFocus = true } = {}) {
     const quicklook = this.query('[data-douban-quicklook]');
+    const seq = (this.quickLookSeq = (this.quickLookSeq || 0) + 1);
+    const isCurrent = () => !this.destroyed && this.quickLookSeq === seq;
     const fromPoster = quicklook?.querySelector?.('.douban-quicklook-poster') || null;
     const toPoster = this.quickLookSourcePoster || null;
     this.quickLookSourcePoster = null;
     const previousFocus = this.quickLookPreviousFocus;
     this.quickLookPreviousFocus = null;
-    const inertTargets = this.quickLookInertTargets;
+    const inertTargets = Array.isArray(this.quickLookInertTargets) ? this.quickLookInertTargets : [];
     this.quickLookInertTargets = [];
     const applyClose = () => {
       quicklook?.classList.remove('is-open');
       quicklook?.setAttribute('aria-hidden', 'true');
       quicklook?.setAttribute('inert', '');
       inertTargets.forEach((child) => { child.inert = false; });
-      if (restoreFocus && previousFocus?.isConnected) {
+      if (restoreFocus && !this.destroyed && previousFocus?.isConnected) {
         previousFocus.focus({ preventScroll: true });
       }
     };
     if (restoreFocus && !this.destroyed && quicklook?.classList?.contains('is-open')) {
-      runDoubanPosterViewTransition(fromPoster, toPoster, applyClose);
+      runDoubanPosterViewTransition(fromPoster, toPoster, applyClose, { isCurrent });
     } else {
       clearDoubanViewTransitionName(fromPoster, toPoster);
       applyClose();

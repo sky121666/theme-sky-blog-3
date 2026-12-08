@@ -18,12 +18,17 @@ export function mountTimeMachineArchive(root: any, options: {
     root.dataset.timeMachineActive = 'true';
   }
   const syncDepth = () => {
+    const activeEl = typeof document !== 'undefined' ? document.activeElement : null;
+    let shouldReclaimFocus = false;
     for (let i = 0; i < layers.length; i += 1) {
       const layer = layers[i];
       const delta = i - activeIndex;
       if (!layer?.dataset)
         continue;
       if (delta < 0) {
+        if (activeEl && layer.contains?.(activeEl)) {
+          shouldReclaimFocus = true;
+        }
         layer.dataset.depthState = 'past-foreground';
         layer.style?.setProperty?.('--tm-z', '60px');
         layer.style?.setProperty?.('--tm-y', '48px');
@@ -31,6 +36,8 @@ export function mountTimeMachineArchive(root: any, options: {
         layer.style?.setProperty?.('--tm-opacity', '0');
         layer.style?.setProperty?.('--tm-index', String(layers.length + 2));
         layer.setAttribute?.('aria-hidden', 'true');
+        layer.setAttribute?.('inert', '');
+        if ('inert' in layer) layer.inert = true;
       }
       else if (delta === 0) {
         layer.dataset.depthState = 'active';
@@ -40,8 +47,13 @@ export function mountTimeMachineArchive(root: any, options: {
         layer.style?.setProperty?.('--tm-opacity', '1');
         layer.style?.setProperty?.('--tm-index', String(layers.length + 1));
         layer.setAttribute?.('aria-hidden', 'false');
+        layer.removeAttribute?.('inert');
+        if ('inert' in layer) layer.inert = false;
       }
       else {
+        if (activeEl && layer.contains?.(activeEl)) {
+          shouldReclaimFocus = true;
+        }
         layer.dataset.depthState = 'stacked';
         const visibleDelta = Math.min(delta, 7);
         layer.style?.setProperty?.('--tm-z', `${-delta * 48}px`);
@@ -50,7 +62,14 @@ export function mountTimeMachineArchive(root: any, options: {
         layer.style?.setProperty?.('--tm-opacity', delta > 6 ? '0' : String(Number(Math.max(0.15, 1 - delta * 0.16).toFixed(3))));
         layer.style?.setProperty?.('--tm-index', String(Math.max(1, layers.length - delta)));
         layer.setAttribute?.('aria-hidden', 'true');
+        layer.setAttribute?.('inert', '');
+        if ('inert' in layer) layer.inert = true;
       }
+    }
+    if (shouldReclaimFocus) {
+      const nextLayer = layers[activeIndex];
+      const focusTarget = nextLayer?.querySelector?.('a[href], button:not(:disabled)') || root;
+      focusTarget?.focus?.({ preventScroll: true });
     }
     options.onChange?.(activeIndex, layers[activeIndex] ?? null);
   };
@@ -73,6 +92,8 @@ export function mountTimeMachineArchive(root: any, options: {
         delete layer.dataset.depthState;
       }
       layer?.removeAttribute?.('aria-hidden');
+      layer?.removeAttribute?.('inert');
+      if (layer && 'inert' in layer) layer.inert = false;
     }
   }, { once: true });
   syncDepth();

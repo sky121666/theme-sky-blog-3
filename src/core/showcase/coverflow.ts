@@ -15,19 +15,26 @@ export function mountCoverFlowStage(root: any, options: {
     activeIndex = Math.max(0, Math.min(slides.length - 1, Math.trunc(options.initialIndex!)));
   }
   const syncSlides = () => {
+    const activeEl = typeof document !== 'undefined' ? document.activeElement : null;
+    let shouldReclaimFocus = false;
     for (let i = 0; i < slides.length; i += 1) {
       const slide = slides[i];
       const offset = i - activeIndex;
       const abs = Math.abs(offset);
+      const isActive = offset === 0;
+      const isHidden = abs > 5;
       if (!slide?.dataset)
         continue;
+      if (!isActive && activeEl && (slide === activeEl || slide.contains?.(activeEl))) {
+        shouldReclaimFocus = true;
+      }
       slide.dataset.coverflowOffset = String(offset);
       const sign = offset < 0 ? -1 : 1;
-      const angle = offset === 0 ? 0 : offset < 0 ? (abs === 1 ? 46 : 56) : (abs === 1 ? -46 : -56);
-      const shiftX = offset === 0 ? 0 : sign * (172 + Math.max(0, abs - 1) * 74);
-      const shiftZ = offset === 0 ? 48 : -Math.min(260, 70 + (abs - 1) * 34);
-      const scale = offset === 0 ? 1 : Number(Math.max(0.62, 0.82 - (abs - 1) * 0.045).toFixed(3));
-      const opacity = abs > 5 ? 0 : offset === 0 ? 1 : Number(Math.max(0.24, 0.9 - (abs - 1) * 0.16).toFixed(3));
+      const angle = isActive ? 0 : offset < 0 ? (abs === 1 ? 46 : 56) : (abs === 1 ? -46 : -56);
+      const shiftX = isActive ? 0 : sign * (172 + Math.max(0, abs - 1) * 74);
+      const shiftZ = isActive ? 48 : -Math.min(260, 70 + (abs - 1) * 34);
+      const scale = isActive ? 1 : Number(Math.max(0.62, 0.82 - (abs - 1) * 0.045).toFixed(3));
+      const opacity = isHidden ? 0 : isActive ? 1 : Number(Math.max(0.24, 0.9 - (abs - 1) * 0.16).toFixed(3));
       const zIndex = Math.max(1, 50 - abs);
       slide.style?.setProperty?.('--cf-x', `${shiftX}px`);
       slide.style?.setProperty?.('--cf-z', `${shiftZ}px`);
@@ -35,7 +42,22 @@ export function mountCoverFlowStage(root: any, options: {
       slide.style?.setProperty?.('--cf-scale', String(scale));
       slide.style?.setProperty?.('--cf-opacity', String(opacity));
       slide.style?.setProperty?.('--cf-index', String(zIndex));
-      slide.setAttribute?.('aria-current', offset === 0 ? 'true' : 'false');
+      slide.setAttribute?.('aria-current', isActive ? 'true' : 'false');
+      slide.setAttribute?.('tabindex', isActive ? '0' : '-1');
+      if (isHidden) {
+        slide.setAttribute?.('aria-hidden', 'true');
+        slide.setAttribute?.('inert', '');
+        if ('inert' in slide) slide.inert = true;
+      }
+      else {
+        slide.removeAttribute?.('aria-hidden');
+        slide.removeAttribute?.('inert');
+        if ('inert' in slide) slide.inert = false;
+      }
+    }
+    if (shouldReclaimFocus) {
+      const nextSlide = slides[activeIndex];
+      (nextSlide?.focus ? nextSlide : root)?.focus?.({ preventScroll: true });
     }
     options.onChange?.(activeIndex, slides[activeIndex] ?? null);
   };
@@ -48,6 +70,15 @@ export function mountCoverFlowStage(root: any, options: {
     activeIndex = clamped;
     syncSlides();
   };
+  options.signal.addEventListener('abort', () => {
+    for (const slide of slides) {
+      slide?.removeAttribute?.('aria-current');
+      slide?.removeAttribute?.('aria-hidden');
+      slide?.removeAttribute?.('inert');
+      slide?.removeAttribute?.('tabindex');
+      if (slide && 'inert' in slide) slide.inert = false;
+    }
+  }, { once: true });
   syncSlides();
   root?.addEventListener?.('keydown', (event: {
     key: string;

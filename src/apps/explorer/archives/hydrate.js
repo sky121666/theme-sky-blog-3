@@ -9,10 +9,39 @@ const YEAR_LABEL = 'content.halo.run/archive-year';
 const MONTH_LABEL = 'content.halo.run/archive-month';
 const CACHE_TTL_MS = 5 * 60 * 1000;
 const MAX_CACHE_ENTRIES = 8;
+const ARCHIVE_PAGE_SIZE = 100;
+const ARCHIVE_MAX_PAGES = 20;
+const ARCHIVE_FETCH_CONCURRENCY = 3;
 const SAFE_URL_RE = /^(?:https?:\/\/|\/(?!\/))/i;
+const TOP_OVERLAY_SELECTOR = [
+  '.menubar-dropdown',
+  '.menubar-mobile-dropdown',
+  '.menubar-ncm-popover',
+  '#notification-center-panel',
+  '.desktop-context-menu',
+  '.desktop-widget-center',
+  '[data-douban-quicklook].is-open',
+  '[role="dialog"]:not([hidden]):not([aria-hidden="true"]):not([inert])'
+].join(', ');
 
 const lifecycleStates = new WeakMap();
 const snapshotCache = new Map();
+
+export function clearTimeMachineSnapshotCache() {
+  snapshotCache.clear();
+}
+
+function hasOpenTopLayerOverlay(doc) {
+  const candidates = doc?.querySelectorAll?.(TOP_OVERLAY_SELECTOR) || [];
+  for (const el of candidates) {
+    if (!el || el.hidden || el.getAttribute?.('aria-hidden') === 'true') continue;
+    const style = typeof getComputedStyle === 'function' ? getComputedStyle(el) : null;
+    if (style && (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0')) continue;
+    const rect = el.getBoundingClientRect?.();
+    if (rect && rect.width > 0 && rect.height > 0) return true;
+  }
+  return false;
+}
 
 export function isSafeShowcaseUrl(raw) {
   if (typeof raw !== 'string') return false;
@@ -146,36 +175,151 @@ function collectFallbackDomPosts(workspace) {
   });
 }
 
-async function loadTimeMachineSnapshots(workspace, signal) {
+function validateArchivePagePayload(data, { page, pageSize, expectedTotal }) {
+  if (!data || typeof data !== 'object') return null;
+  if (data.total === 0 && data.page === 0 && data.size === 0 && Array.isArray(data.items)
+    && data.items.length === 0 && (expectedTotal == null || expectedTotal === 0)) {
+    return { items: [], total: 0, totalPages: 0 };
+  }
+  if (!Array.isArray(data.items)) return null;
+  if (Number.isSafeInteger(data.total) && data.total >= 0) {
+    if (expectedTotal != null && data.total !== expectedTotal) return null;
+    if (Number.isSafeInteger(data.page) && data.page !== page) return null;
+    if (Number.isSafeInteger(data.size) && data.size !== pageSize) return null;
+    const totalPages = Math.ceil(data.total / pageSize);
+    if (Number.isSafeInteger(data.totalPages) && data.totalPages !== totalPages) return null;
+    const expectedCount = Math.max(0, Math.min(pageSize, data.total - (page - 1) * pageSize));
+    if (data.items.length !== expectedCount) return null;
+    if (typeof data.hasNext === 'boolean' && data.hasNext !== (page < totalPages)) return null;
+    return { items: data.items, total: data.total, totalPages };
+  }
+  return {
+    items: data.items,
+    total: null,
+    totalPages: data.hasNext ? page + 1 : page
+  };
+}
+
+export async function loadAllArchivePosts(catalogUrl, {
+  signal,
+  fetchImpl = typeof fetch === 'function' ? fetch : null,
+  pageSize = ARCHIVE_PAGE_SIZE,
+  maxPages = ARCHIVE_MAX_PAGES,
+  concurrency = ARCHIVE_FETCH_CONCURRENCY,
+  baseOrigin = typeof window !== 'undefined' ? window.location.origin : 'http://localhost'
+} = {}) {
+  if (!catalogUrl || typeof fetchImpl !== 'function') {
+    return { items: [], complete: false, truncated: false, total: 0 };
+  }
+  const fetchPage = async (page) => {
+    const endpoint = new URL(catalogUrl, baseOrigin);
+    endpoint.searchParams.set('page', String(page));
+    endpoint.searchParams.set('size', String(pageSize));
+    endpoint.searchParams.set('sort', 'spec.publishTime,desc');
+    const res = await fetchImpl(endpoint.toString(), {
+      signal,
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json' }
+    });
+    if (!res?.ok) throw new Error(`archive catalog HTTP ${res?.status ?? 0}`);
+    return res.json();
+  };
+
+  const firstRaw = await fetchPage(1);
+  const first = validateArchivePagePayload(firstRaw, { page: 1, pageSize, expectedTotal: null });
+  if (!first) return { items: [], complete: false, truncated: false, total: 0 };
+  if (first.total === 0 || first.totalPages === 0) {
+    return { items: [], complete: true, truncated: false, total: 0 };
+  }
+
+  // Fallback sequential crawl when backend omits numeric total count
+  if (first.total === null) {
+    const items = [...first.items];
+    let page = 1;
+    let hasMore = Boolean(firstRaw?.hasNext);
+    while (hasMore && page < maxPages) {
+      page += 1;
+      const raw = await fetchPage(page);
+      const parsed = validateArchivePagePayload(raw, { page, pageSize, expectedTotal: null });
+      if (!parsed) return { items, complete: false, truncated: false, total: items.length };
+      items.push(...parsed.items);
+      hasMore = Boolean(raw?.hasNext) && parsed.items.length > 0;
+    }
+    return { items, complete: !hasMore, truncated: hasMore, total: items.length };
+  }
+
+  const targetPages = Math.min(first.totalPages, maxPages);
+  const truncated = first.totalPages > maxPages;
+  const pages = new Array(targetPages);
+  pages[0] = first.items;
+
+  if (targetPages > 1) {
+    let nextPage = 2;
+    let failed = false;
+    const workerCount = Math.min(concurrency, targetPages - 1);
+    await Promise.all(Array.from({ length: workerCount }, async () => {
+      while (!failed && nextPage <= targetPages) {
+        if (signal?.aborted) throw signal.reason || new DOMException('Aborted', 'AbortError');
+        const currentPage = nextPage++;
+        const raw = await fetchPage(currentPage);
+        const parsed = validateArchivePagePayload(raw, {
+          page: currentPage,
+          pageSize,
+          expectedTotal: first.total
+        });
+        if (!parsed) {
+          failed = true;
+          return;
+        }
+        pages[currentPage - 1] = parsed.items;
+      }
+    }));
+    if (failed || pages.some((bucket) => !Array.isArray(bucket))) {
+      return {
+        items: pages.flat().filter(Boolean),
+        complete: false,
+        truncated: false,
+        total: first.total
+      };
+    }
+  }
+
+  return {
+    items: pages.flat(),
+    complete: !truncated,
+    truncated,
+    total: first.total
+  };
+}
+
+export async function loadTimeMachineSnapshots(workspace, signal, options = {}) {
   const catalogUrl = workspace?.dataset?.archiveCatalogUrl || '';
   const catalogScope = workspace?.dataset?.archiveCatalogScope || 'anonymous';
-  if (catalogUrl && typeof fetch === 'function' && typeof window !== 'undefined') {
-    const cacheKey = `${catalogScope}|${catalogUrl}`;
+  const cacheKey = `${catalogScope}|${catalogUrl}`;
+  if (catalogUrl && (options.fetchImpl || typeof fetch === 'function')) {
     const cached = readCachedSnapshots(cacheKey);
-    if (cached) return cached;
+    if (cached) return { snapshots: cached, complete: true, truncated: false, total: cached.reduce((sum, g) => sum + g.posts.length, 0), partial: false };
     try {
-      const endpoint = new URL(catalogUrl, window.location.origin);
-      endpoint.searchParams.set('page', '1');
-      endpoint.searchParams.set('size', '100');
-      endpoint.searchParams.set('sort', 'spec.publishTime,desc');
-      const res = await fetch(endpoint.toString(), {
-        signal,
-        credentials: 'same-origin',
-        headers: { Accept: 'application/json' }
-      });
-      if (res.ok) {
-        const data = await res.json();
-        const grouped = groupPostsIntoTimeMachineSnapshots(data?.items || []);
-        if (grouped.length > 0) {
-          writeCachedSnapshots(cacheKey, grouped);
-          return grouped;
-        }
+      const result = await loadAllArchivePosts(catalogUrl, { signal, ...options });
+      const grouped = groupPostsIntoTimeMachineSnapshots(result.items);
+      if (result.complete && grouped.length > 0) {
+        writeCachedSnapshots(cacheKey, grouped);
+      }
+      if (grouped.length > 0) {
+        return {
+          snapshots: grouped,
+          complete: result.complete,
+          truncated: result.truncated,
+          total: result.total || result.items.length,
+          partial: !result.complete && !result.truncated
+        };
       }
     } catch (error) {
       if (error?.name === 'AbortError' || signal?.aborted) throw error;
     }
   }
-  return groupPostsIntoTimeMachineSnapshots(collectFallbackDomPosts(workspace));
+  const fallback = groupPostsIntoTimeMachineSnapshots(collectFallbackDomPosts(workspace));
+  return { snapshots: fallback, complete: false, truncated: false, total: fallback.reduce((sum, g) => sum + g.posts.length, 0), partial: true };
 }
 
 function makeIcon(className) {
@@ -361,7 +505,7 @@ function buildTimeMachineStage(stage, snapshots, onExit) {
   stage.append(bar, body, hint);
   exitBtn.addEventListener('click', () => onExit({ restoreFocus: true }));
 
-  return { activeLabelEl, counterEl, prevBtn, nextBtn, ticks };
+  return { activeLabelEl, counterEl, prevBtn, nextBtn, ticks, hint };
 }
 
 function attachOptInTimeMachine(root, state) {
@@ -425,20 +569,21 @@ function attachOptInTimeMachine(root, state) {
     stage.hidden = false;
     renderStatusMessage(stage, '正在准备时光机归档…', close);
 
-    document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape' && isOpen) {
-        event.preventDefault();
-        close({ restoreFocus: true });
-      }
+    workspace.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' || !isOpen || event.defaultPrevented) return;
+      if (hasOpenTopLayerOverlay(document)) return;
+      event.preventDefault();
+      close({ restoreFocus: true });
     }, { signal: ac.signal });
 
     try {
-      const [mod, , snapshots] = await Promise.all([
+      const [mod, , loaded] = await Promise.all([
         import('../../../core/showcase/time-machine.ts'),
         typeof document !== 'undefined' ? import('../../../core/showcase/time-machine.css') : null,
         loadTimeMachineSnapshots(workspace, ac.signal)
       ]);
       if (ac.signal.aborted || state.lifecycleAc.signal.aborted || seq !== openSeq) return;
+      const snapshots = loaded?.snapshots || [];
       if (!snapshots.length) {
         renderStatusMessage(stage, '当前暂无可展示的归档快照。', close);
         return;
@@ -452,6 +597,12 @@ function attachOptInTimeMachine(root, state) {
       const initialIndex = matchedIdx >= 0 ? matchedIdx : 0;
 
       const ui = buildTimeMachineStage(stage, snapshots, close);
+      const loadedPostCount = snapshots.reduce((sum, group) => sum + group.posts.length, 0);
+      if (loaded.truncated) {
+        ui.hint.textContent = `已展示最近 ${loadedPostCount} / ${loaded.total} 篇文章 · 滚轮或 ↑ / ↓ 切换月份 · Esc 退出`;
+      } else if (loaded.partial) {
+        ui.hint.textContent = '部分历史归档暂未加载完整 · 滚轮或 ↑ / ↓ 切换月份 · Esc 退出';
+      }
       stage.setAttribute('data-time-machine-stage', '');
 
       const syncUi = (index) => {

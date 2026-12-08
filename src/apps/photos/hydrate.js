@@ -8,8 +8,44 @@ queuePageAppRegistrar((Alpine) => { registerPhotosExplorer(Alpine); });
 const SAFE_URL_RE = /^(?:https?:\/\/|\/(?!\/))/i;
 const PLACEHOLDER_RE = /(?:^|\/)transparent\.svg(?:[?#]|$)/i;
 const ADJACENT_PRELOAD_RADIUS = 5;
+const TOP_OVERLAY_SELECTOR = [
+  '.menubar-dropdown',
+  '.menubar-mobile-dropdown',
+  '.menubar-ncm-popover',
+  '#notification-center-panel',
+  '.desktop-context-menu',
+  '.desktop-widget-center',
+  '[data-douban-quicklook].is-open',
+  '[role="dialog"]:not([hidden]):not([aria-hidden="true"]):not([inert])'
+].join(', ');
 
 const lifecycleStates = new WeakMap();
+
+function hasOpenTopLayerOverlay(doc) {
+  const candidates = doc?.querySelectorAll?.(TOP_OVERLAY_SELECTOR) || [];
+  for (const el of candidates) {
+    if (!el || el.hidden || el.getAttribute?.('aria-hidden') === 'true') continue;
+    const style = typeof getComputedStyle === 'function' ? getComputedStyle(el) : null;
+    if (style && (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0')) continue;
+    const rect = el.getBoundingClientRect?.();
+    if (rect && rect.width > 0 && rect.height > 0) return true;
+  }
+  return false;
+}
+
+export function syncPhotosModeButtons(modeButtons, toggleBtn, activeMode) {
+  const isCoverFlow = activeMode === 'coverflow';
+  if (toggleBtn) {
+    toggleBtn.classList?.toggle?.('is-active', isCoverFlow);
+    toggleBtn.setAttribute?.('aria-pressed', isCoverFlow ? 'true' : 'false');
+  }
+  for (const btn of modeButtons || []) {
+    const mode = btn?.dataset?.photosModeBtn || btn?.getAttribute?.('data-photos-mode-btn') || '';
+    const matched = !isCoverFlow && Boolean(activeMode) && mode === activeMode;
+    btn?.classList?.toggle?.('is-active', matched);
+    btn?.setAttribute?.('aria-pressed', matched ? 'true' : 'false');
+  }
+}
 
 function isSafePhotoUrl(raw) {
   if (typeof raw !== 'string') return false;
@@ -34,9 +70,20 @@ function resolvePhotoSrc(img) {
 }
 
 export function collectCoverFlowItems(root) {
-  const cards = Array.from(root?.querySelectorAll?.('.photos-grid .photo-card') || []);
+  const rawCards = Array.from(root?.querySelectorAll?.('.photos-grid .photo-card:not([data-skeleton="1"])') || []);
+  const indexed = rawCards.map((card, domIndex) => {
+    const rawOrder = card?.dataset?.photoOrder;
+    const parsedOrder = rawOrder !== undefined && rawOrder !== '' ? Number(rawOrder) : Number.NaN;
+    return { card, domIndex, order: Number.isFinite(parsedOrder) ? parsedOrder : null };
+  });
+  indexed.sort((a, b) => {
+    if (a.order !== null && b.order !== null && a.order !== b.order) return a.order - b.order;
+    if (a.order !== null && b.order === null) return -1;
+    if (a.order === null && b.order !== null) return 1;
+    return a.domIndex - b.domIndex;
+  });
   const items = [];
-  for (const card of cards) {
+  for (const { card } of indexed) {
     const rawHref = card.getAttribute?.('href') || '';
     const href = isSafePhotoUrl(rawHref) ? rawHref.trim() : '';
     const img = card.querySelector?.('img');
@@ -259,24 +306,37 @@ function attachOptInCoverFlow(root, state) {
   let isOpen = false;
   let openSeq = 0;
   let savedActiveMode = '';
+  let loadedCoverFlowMod = null;
+  let activeHandle = null;
+  let activeItems = [];
+  let renderAc = null;
 
-  const close = ({ restoreFocus = false, restoreModeClass = true } = {}) => {
+  const resolveCurrentGridMode = () => {
+    const activeBtn = modeButtons.find(
+      (btn) => btn.classList.contains('is-active') || btn.getAttribute('aria-pressed') === 'true'
+    );
+    if (activeBtn?.dataset?.photosModeBtn) return activeBtn.dataset.photosModeBtn;
+    const grid = gridView.querySelector('.photos-grid');
+    if (grid?.classList?.contains('photos-grid--masonry')) return 'aspect';
+    return 'square';
+  };
+
+  const close = ({ restoreFocus = false, nextMode = '' } = {}) => {
     openSeq += 1;
+    renderAc?.abort();
+    renderAc = null;
     state.stageAc?.abort();
     state.stageAc = null;
+    activeHandle = null;
+    activeItems = [];
+    const targetMode = nextMode || savedActiveMode || resolveCurrentGridMode();
     if (isOpen || !stage.hidden) {
       stage.removeAttribute('data-coverflow-stage');
       stage.hidden = true;
       stage.replaceChildren();
       gridScroll.hidden = false;
-      toggleBtn.classList.remove('is-active');
-      toggleBtn.setAttribute('aria-pressed', 'false');
       setDensitySuspended(false);
-      if (restoreModeClass && savedActiveMode) {
-        for (const btn of modeButtons) {
-          btn.classList.toggle('is-active', btn.dataset?.photosModeBtn === savedActiveMode);
-        }
-      }
+      syncPhotosModeButtons(modeButtons, toggleBtn, targetMode);
     }
     savedActiveMode = '';
     isOpen = false;
@@ -286,6 +346,68 @@ function attachOptInCoverFlow(root, state) {
   };
 
   state.close = close;
+
+  const renderStageItems = (mod, items, { initialIndex = 0, focusStage = false } = {}) => {
+    renderAc?.abort();
+    const localAc = new AbortController();
+    renderAc = localAc;
+    activeItems = items;
+    activeHandle = null;
+
+    const ui = buildCoverFlowDom(stage, items, close);
+    if (!ui) {
+      stage.removeAttribute('data-coverflow-stage');
+      return;
+    }
+
+    stage.setAttribute('data-coverflow-stage', '');
+    const syncUi = (index) => {
+      const current = items[index];
+      if (!current) return;
+      ui.titleEl.textContent = current.title;
+      ui.counterEl.textContent = `${index + 1} / ${items.length}`;
+      ui.prevBtn.disabled = index <= 0;
+      ui.nextBtn.disabled = index >= items.length - 1;
+      ui.scrubber.value = String(index);
+      if (current.href) {
+        ui.detailLink.hidden = false;
+        ui.detailLink.setAttribute('href', current.href);
+      } else {
+        ui.detailLink.hidden = true;
+        ui.detailLink.removeAttribute('href');
+      }
+      for (let i = 0; i < ui.slides.length; i += 1) {
+        ui.slides[i].toggleAttribute('data-no-swup', i !== index);
+      }
+      hydrateAdjacentImages(ui.images, index);
+    };
+
+    const handle = mod.mountCoverFlowStage(stage, {
+      signal: localAc.signal,
+      initialIndex,
+      wheelCooldownMs: 120,
+      onChange: syncUi
+    });
+    activeHandle = handle;
+
+    ui.slides.forEach((slide, index) => {
+      slide.addEventListener('click', (event) => {
+        if (index !== handle.getActiveIndex()) {
+          event.preventDefault();
+          event.stopPropagation();
+          handle.setActiveIndex(index);
+        }
+      }, { signal: localAc.signal });
+    });
+
+    ui.prevBtn.addEventListener('click', () => handle.setActiveIndex(handle.getActiveIndex() - 1), { signal: localAc.signal });
+    ui.nextBtn.addEventListener('click', () => handle.setActiveIndex(handle.getActiveIndex() + 1), { signal: localAc.signal });
+    ui.scrubber.addEventListener('input', () => handle.setActiveIndex(Number(ui.scrubber.value)), { signal: localAc.signal });
+
+    if (focusStage) {
+      stage.focus({ preventScroll: true });
+    }
+  };
 
   const open = async () => {
     if (isOpen) {
@@ -298,20 +420,18 @@ function attachOptInCoverFlow(root, state) {
     state.stageAc = ac;
     isOpen = true;
 
-    savedActiveMode = modeButtons.find((btn) => btn.classList.contains('is-active'))?.dataset?.photosModeBtn || '';
-    for (const btn of modeButtons) btn.classList.remove('is-active');
-    toggleBtn.classList.add('is-active');
-    toggleBtn.setAttribute('aria-pressed', 'true');
+    savedActiveMode = resolveCurrentGridMode();
+    syncPhotosModeButtons(modeButtons, toggleBtn, 'coverflow');
     setDensitySuspended(true);
 
     gridScroll.hidden = true;
     stage.hidden = false;
 
-    document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape' && isOpen) {
-        event.preventDefault();
-        close({ restoreFocus: true });
-      }
+    win.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' || !isOpen || event.defaultPrevented) return;
+      if (hasOpenTopLayerOverlay(document)) return;
+      event.preventDefault();
+      close({ restoreFocus: true });
     }, { signal: ac.signal });
 
     try {
@@ -320,54 +440,10 @@ function attachOptInCoverFlow(root, state) {
         typeof document !== 'undefined' ? import('../../core/showcase/coverflow.css') : null
       ]);
       if (ac.signal.aborted || state.lifecycleAc.signal.aborted || seq !== openSeq) return;
+      loadedCoverFlowMod = mod;
 
       const items = collectCoverFlowItems(root);
-      const ui = buildCoverFlowDom(stage, items, close);
-      if (!ui) return;
-
-      stage.setAttribute('data-coverflow-stage', '');
-      const syncUi = (index) => {
-        const current = items[index];
-        if (!current) return;
-        ui.titleEl.textContent = current.title;
-        ui.counterEl.textContent = `${index + 1} / ${items.length}`;
-        ui.prevBtn.disabled = index <= 0;
-        ui.nextBtn.disabled = index >= items.length - 1;
-        ui.scrubber.value = String(index);
-        if (current.href) {
-          ui.detailLink.hidden = false;
-          ui.detailLink.setAttribute('href', current.href);
-        } else {
-          ui.detailLink.hidden = true;
-          ui.detailLink.removeAttribute('href');
-        }
-        for (let i = 0; i < ui.slides.length; i += 1) {
-          ui.slides[i].toggleAttribute('data-no-swup', i !== index);
-        }
-        hydrateAdjacentImages(ui.images, index);
-      };
-
-      const handle = mod.mountCoverFlowStage(stage, {
-        signal: ac.signal,
-        wheelCooldownMs: 120,
-        onChange: syncUi
-      });
-
-      ui.slides.forEach((slide, index) => {
-        slide.addEventListener('click', (event) => {
-          if (index !== handle.getActiveIndex()) {
-            event.preventDefault();
-            event.stopPropagation();
-            handle.setActiveIndex(index);
-          }
-        }, { signal: ac.signal });
-      });
-
-      ui.prevBtn.addEventListener('click', () => handle.setActiveIndex(handle.getActiveIndex() - 1), { signal: ac.signal });
-      ui.nextBtn.addEventListener('click', () => handle.setActiveIndex(handle.getActiveIndex() + 1), { signal: ac.signal });
-      ui.scrubber.addEventListener('input', () => handle.setActiveIndex(Number(ui.scrubber.value)), { signal: ac.signal });
-
-      stage.focus({ preventScroll: true });
+      renderStageItems(mod, items, { initialIndex: 0, focusStage: true });
     } catch {
       if (!ac.signal.aborted && seq === openSeq) {
         close({ restoreFocus: false });
@@ -380,16 +456,31 @@ function attachOptInCoverFlow(root, state) {
   for (const btn of modeButtons) {
     btn.addEventListener('click', () => {
       if (isOpen) {
-        close({ restoreFocus: false, restoreModeClass: false });
+        const clickedMode = btn.dataset?.photosModeBtn || savedActiveMode || 'square';
+        close({ restoreFocus: false, nextMode: clickedMode });
       }
     }, { signal: state.lifecycleAc.signal });
   }
+
+  root.addEventListener('photos:cards-updated', () => {
+    if (!isOpen || !loadedCoverFlowMod) return;
+    const prevIdx = activeHandle?.getActiveIndex?.() ?? 0;
+    const prevItem = activeItems[prevIdx] || null;
+    const prevKey = prevItem ? (prevItem.name || prevItem.href || '') : '';
+    const nextItems = collectCoverFlowItems(root);
+    const preservedIdx = prevKey
+      ? nextItems.findIndex((item) => (item.name || item.href || '') === prevKey)
+      : -1;
+    const initialIndex = preservedIdx >= 0 ? preservedIdx : Math.min(prevIdx, Math.max(0, nextItems.length - 1));
+    const hadFocusInside = Boolean(typeof document !== 'undefined' && stage.contains(document.activeElement));
+    renderStageItems(loadedCoverFlowMod, nextItems, { initialIndex, focusStage: hadFocusInside });
+  }, { signal: state.lifecycleAc.signal });
 }
 
 function cleanupRoot(root) {
   const prev = lifecycleStates.get(root);
   if (!prev) return;
-  prev.close?.({ restoreFocus: false, restoreModeClass: true });
+  prev.close?.({ restoreFocus: false });
   prev.stageAc?.abort();
   prev.lifecycleAc?.abort();
   lifecycleStates.delete(root);

@@ -1003,9 +1003,11 @@ export function registerPhotosExplorer(Alpine) {
         densityGroup.classList.toggle('hidden', !densityAdjustable);
       }
 
+      const coverFlowToggle = surface.querySelector('[data-photos-coverflow-toggle]');
+      const coverFlowActive = coverFlowToggle?.getAttribute('aria-pressed') === 'true' && !coverFlowToggle.hidden;
       surface.querySelectorAll('[data-photos-mode-btn]').forEach((button) => {
         const mode = button.getAttribute('data-photos-mode-btn');
-        const isActive = mode === this.layoutMode;
+        const isActive = !coverFlowActive && mode === this.layoutMode;
         button.classList.toggle('is-active', isActive);
         button.setAttribute('aria-pressed', isActive ? 'true' : 'false');
       });
@@ -1090,6 +1092,9 @@ export function registerPhotosExplorer(Alpine) {
       const engine = this._getEngine();
       const cards = Array.from(grid.querySelectorAll('.photo-card:not([data-skeleton="1"])'));
       if (cards.length) {
+        cards.forEach((card, index) => {
+          card.dataset.photoOrder = String(index);
+        });
         engine.cards = cards;
       }
     },
@@ -1365,6 +1370,10 @@ export function registerPhotosExplorer(Alpine) {
       const grid = this._getGrid();
       if (!grid || !cards.length) return;
 
+      const baseOrder = engine.cards.length;
+      cards.forEach((card, index) => {
+        card.dataset.photoOrder = String(baseOrder + index);
+      });
       engine.cards.push(...cards);
       this._clearLoadingSkeletons(true);
 
@@ -1393,6 +1402,7 @@ export function registerPhotosExplorer(Alpine) {
       this.hydrateGridImages(grid);
       this.syncChromeControls();
       this._scheduleHeightSync();
+      this.$el?.dispatchEvent?.(new CustomEvent('photos:cards-updated', { bubbles: false }));
     },
 
     _initInfiniteScroll() {
