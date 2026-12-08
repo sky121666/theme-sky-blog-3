@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { mergeDesktopIconLayout, normalizeDesktopIconHref, serializeDesktopIconInstance } from '../src/shell/desktop-shell/runtime/icons/bootstrap.js';
 import { registerDesktopSurface } from '../src/shell/desktop-shell/runtime/desktop/surface/index.js';
+import { computeRightAlignedIconPlacements, projectDesktopLayout } from '../src/shell/desktop-shell/runtime/desktop/surface/layout-projection.js';
 import { dragMethods } from '../src/shell/desktop-shell/runtime/desktop/surface/drag.js';
 import { editModeMethods } from '../src/shell/desktop-shell/runtime/desktop/surface/edit-mode.js';
 import { desktopLayoutNeedsDataReload, serverLoadedWidgetTypes } from '../src/shell/desktop-shell/runtime/desktop/surface/data-reload.js';
@@ -308,6 +309,124 @@ try {
   dragMethods.onDragEnd.call(clickOnlyDrag, { pointerId: 7 });
   assert.equal(dragEnded, 1, 'a pointerup without movement should end the gesture');
   assert.equal(reordered, 0, 'a pointerup without movement must not reorder notification widgets');
+
+  // --- macOS right-column reArrangeIcons, widget anchor priority, no base-coord pollution & Cmd+A guard ---
+  let surfaceFactory;
+  registerDesktopSurface({ data(_name, create) { surfaceFactory = create; } });
+  const arrangeSurface = surfaceFactory();
+  arrangeSurface.isHome = true;
+  arrangeSurface.isEditing = false;
+  arrangeSurface.canManageDefaultDesktopLayout = true;
+  arrangeSurface.columns = 21;
+  arrangeSurface.currentColumns = 16;
+  arrangeSurface.maxVisibleRows = 4;
+  arrangeSurface.serverLayoutPayload = { columns: 21 };
+  arrangeSurface.syncDesktopBodyState = () => {};
+  arrangeSurface.closeDesktopContextMenu = () => {};
+  arrangeSurface.endCenterSheetDrag = () => {};
+  arrangeSurface.ensureWidgetCenterSelections = () => {};
+  arrangeSurface.widgets = [
+    { key: 'w-desktop-right', kind: 'widget', x: 15, y: 1, baseX: 19, baseY: 1, w: 2, h: 2, hidden: false, surface: 'desktop' },
+    { key: 'w-desktop-left', kind: 'widget', x: 3, y: 1, baseX: 3, baseY: 1, w: 2, h: 2, hidden: false, surface: 'desktop' },
+    // Notification-center & hidden widgets occupy col 16/21 stale coords and MUST NOT act as ghost desktop obstacles
+    { key: 'w-notif-ghost', kind: 'widget', x: 16, y: 3, baseX: 21, baseY: 1, w: 1, h: 2, hidden: false, surface: 'notification-center' },
+    { key: 'w-hidden-ghost', kind: 'widget', x: 16, y: 4, baseX: 21, baseY: 3, w: 1, h: 1, hidden: true, surface: 'desktop' }
+  ];
+  arrangeSurface.icons = [
+    { key: 'i-1', kind: 'icon', x: 1, y: 1, baseX: 1, baseY: 1, w: 1, h: 1 },
+    { key: 'i-2', kind: 'icon', x: 1, y: 2, baseX: 1, baseY: 2, w: 1, h: 1 },
+    { key: 'i-3', kind: 'icon', x: 2, y: 1, baseX: 2, baseY: 1, w: 1, h: 1 }
+  ];
+  const widgetsBeforeArrange = structuredClone(arrangeSurface.widgets);
+  arrangeSurface.reArrangeIcons();
+  assert.equal(arrangeSurface.isEditing, true, 'non-editing reArrangeIcons must auto-enter decorate edit mode');
+  assert.equal(arrangeSurface.editStage, 'decorate');
+  assert.deepEqual(arrangeSurface.widgets, widgetsBeforeArrange, 'reArrangeIcons must never mutate any widget position or base anchor');
+  // On 16 cols with w-desktop-right occupying (15..16, 1..2), icons fill (16,3), (16,4), (15,3) — ignoring ghost notif/hidden widgets!
+  assert.deepEqual(
+    arrangeSurface.icons.map((i) => [i.x, i.y]),
+    [[16, 3], [16, 4], [15, 3]],
+    'icons must pack right-to-left column-first around desktop-only visible widgets'
+  );
+  // Wide-screen base slots avoid baseX=19..20,1..2 on 21 cols -> col 21 is completely free!
+  assert.deepEqual(
+    arrangeSurface.icons.map((i) => [i.baseX, i.baseY]),
+    [[21, 1], [21, 2], [21, 3]],
+    'wide-screen icon base coords must align to right edge of savedColumns without hitting widget base coords'
+  );
+
+  // Wide-screen _restoreBaseCoordinates locks widgets ahead of colliding icons
+  const wideRestored = projectDesktopLayout({
+    savedColumns: 16,
+    currentColumns: 16,
+    maxVisibleRows: 6,
+    icons: [{ key: 'ic-collide', kind: 'icon', x: 3, y: 1, baseX: 3, baseY: 1, w: 1, h: 1 }],
+    widgets: [{ key: 'wg-anchor', kind: 'widget', x: 3, y: 1, baseX: 3, baseY: 1, w: 2, h: 2, hidden: false, surface: 'desktop' }]
+  });
+  const anchoredWidget = wideRestored.find((n) => n.key === 'wg-anchor');
+  const yieldedIcon = wideRestored.find((n) => n.key === 'ic-collide');
+  assert.deepEqual([anchoredWidget.x, anchoredWidget.y], [3, 1], 'widget must keep its saved base slot when sharing coords with an icon');
+  assert.ok(yieldedIcon.x < 3 || yieldedIcon.x > 4 || yieldedIcon.y > 2, 'icon must yield to colliding widget');
+
+  // Dragging an icon onto a widget snaps the icon around the widget and NEVER moves or pollutes unmoved widget base coords
+  const dropPrev = new Map([...arrangeSurface.widgets, ...arrangeSurface.icons].map((n) => [n.key, { x: n.x, y: n.y }]));
+  const dropResult = arrangeSurface.resolvePlacementsForDrop('i-1', { x: 15, y: 1, w: 1, h: 1 });
+  const movedRightWidget = dropResult.find((n) => n.key === 'w-desktop-right');
+  const droppedIcon = dropResult.find((n) => n.key === 'i-1');
+  assert.deepEqual([movedRightWidget.x, movedRightWidget.y], [15, 1], 'dropping an icon onto a widget must never displace the widget');
+  assert.ok(droppedIcon.x < 15 || droppedIcon.y > 2, 'dropped icon must snap to a free slot outside the widget');
+  arrangeSurface.applyResolvedPlacements(dropResult);
+  arrangeSurface.syncBasePlacements(dropResult, dropPrev);
+  assert.equal(arrangeSurface.widgets.find((w) => w.key === 'w-desktop-right').baseX, 19, 'unmoved widget must keep its wide-screen baseX=19');
+
+  // Cmd+A / Ctrl+A inside editable inputs must NOT trigger reArrangeIcons
+  let arrangedCount = 0;
+  arrangeSurface.reArrangeIcons = () => { arrangedCount += 1; };
+  let prevented = false;
+  arrangeSurface.handleDesktopKeydown({ metaKey: true, shiftKey: false, key: 'a', target: { tagName: 'INPUT' }, preventDefault() { prevented = true; } });
+  assert.equal(arrangedCount, 0, 'Cmd+A inside INPUT must not rearrange icons');
+  assert.equal(prevented, false);
+  arrangeSurface.handleDesktopKeydown({ metaKey: true, shiftKey: false, key: 'a', target: { tagName: 'DIV', isContentEditable: false }, preventDefault() { prevented = true; } });
+  assert.equal(arrangedCount, 1, 'Cmd+A on non-editable desktop surface triggers reArrangeIcons');
+  assert.equal(prevented, true);
+
+  // Property-based test: 50 random grids — strict bounds, pairwise disjoint icons, zero overlap with visible desktop widgets
+  let rng = 0x51a7f3;
+  const nextRand = (max) => { rng = (Math.imul(rng, 1664525) + 1013904223) >>> 0; return rng % max; };
+  for (let trial = 0; trial < 50; trial += 1) {
+    const cols = 6 + nextRand(19);
+    const rows = 4 + nextRand(7);
+    const widgetCount = nextRand(7);
+    const iconCount = 1 + nextRand(28);
+    const randWidgets = Array.from({ length: widgetCount }, (_, idx) => ({
+      key: `rw-${idx}`,
+      w: Math.min(cols, 1 + nextRand(4)),
+      h: 1 + nextRand(3),
+      x: 1 + nextRand(cols),
+      y: 1 + nextRand(rows),
+      hidden: nextRand(5) === 0,
+      surface: nextRand(3) === 0 ? 'notification-center' : 'desktop'
+    }));
+    const randIcons = Array.from({ length: iconCount }, (_, idx) => ({ key: `ri-${idx}` }));
+    const widgetsSnap = structuredClone(randWidgets);
+    const slots = computeRightAlignedIconPlacements({ icons: randIcons, widgets: randWidgets, columns: cols, rows });
+    assert.deepEqual(randWidgets, widgetsSnap);
+    assert.equal(slots.length, iconCount);
+    const seen = new Set();
+    for (const slot of slots) {
+      assert.ok(slot.x >= 1 && slot.x <= cols, `trial ${trial}: x=${slot.x} out of 1..${cols}`);
+      assert.ok(slot.y >= 1, `trial ${trial}: y=${slot.y} < 1`);
+      const cell = `${slot.x},${slot.y}`;
+      assert.equal(seen.has(cell), false, `trial ${trial}: duplicate icon cell ${cell}`);
+      seen.add(cell);
+      for (const w of randWidgets) {
+        if (w.hidden || w.surface === 'notification-center') continue;
+        const wx = Math.min(w.x, Math.max(1, cols - w.w + 1));
+        const overlaps = slot.x >= wx && slot.x <= wx + w.w - 1 && slot.y >= w.y && slot.y <= w.y + w.h - 1;
+        assert.equal(overlaps, false, `trial ${trial}: icon (${slot.x},${slot.y}) overlaps visible widget ${w.key}`);
+      }
+    }
+  }
 }
 finally {
   previousGlobals.forEach((descriptor, key) => {

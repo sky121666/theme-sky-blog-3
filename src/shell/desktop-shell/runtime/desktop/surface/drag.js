@@ -206,9 +206,11 @@ export const dragMethods = {
   },
 
   updatePreviewForPointer(clientX, clientY, widget) {
-    const panel = document.getElementById('notification-center-panel');
+    const isWidgetDrag = this.dragState.kind === 'widget';
+    const panel = isWidgetDrag ? document.getElementById('notification-center-panel') : null;
     const panelRect = panel?.getBoundingClientRect();
-    const isOverPanel = panel
+    const isOverPanel = isWidgetDrag
+      && panel
       && window.getComputedStyle(panel).display !== 'none'
       && panelRect
       && clientX >= panelRect.left
@@ -444,9 +446,11 @@ export const dragMethods = {
     }
 
     const clientX = this.dragState.pointerX;
-    const panel = document.getElementById('notification-center-panel');
+    const isWidgetDrag = this.dragState.kind === 'widget';
+    const panel = isWidgetDrag ? document.getElementById('notification-center-panel') : null;
     const panelRect = panel?.getBoundingClientRect();
-    const isOverPanel = panel
+    const isOverPanel = isWidgetDrag
+      && panel
       && window.getComputedStyle(panel).display !== 'none'
       && panelRect
       && clientX >= panelRect.left
@@ -458,7 +462,7 @@ export const dragMethods = {
 
     if (isOverPanel) {
       if (this.applyNotificationWidgetOrder(this.dragState.key, this.dragState.notificationDropIndex)) {
-        this.markDesktopLayoutDirty('组件已拖入通知中心');
+        this.markDesktopLayoutDirty('组件已拖入通知中心，保存后生效');
         this.dispatchNotificationWidgetsChange();
         this.syncResponsiveVisibility();
         this.syncWidgetRuntimes();
@@ -466,16 +470,33 @@ export const dragMethods = {
     } else {
       const node = this.findDesktopNode(this.dragState.key);
       if (node) {
-        node.surface = 'desktop';
-        if (this.previewPlacement) {
-          const placements = this.resolvePlacementsForDrop(node.key, this.previewPlacement);
-          this.applyResolvedPlacements(placements);
-          this.syncBasePlacements(placements);
-          this.syncResponsiveVisibility();
-          this.markDesktopLayoutDirty('组件已移至桌面');
+        const isIcon = node.kind === 'icon';
+        const wasInNotification = !isIcon && node.surface === 'notification-center';
+        if (!isIcon) {
+          node.surface = 'desktop';
         }
-        this.dispatchNotificationWidgetsChange();
-        this.syncWidgetRuntimes();
+        if (this.previewPlacement) {
+          const previousPositions = new Map(
+            [...this.widgets, ...this.icons].map((item) => [item.key, { x: item.x, y: item.y }])
+          );
+          const placements = this.resolvePlacementsForDrop(node.key, this.previewPlacement);
+          const nextSelf = placements.find((item) => item.key === node.key);
+          const prevSelf = previousPositions.get(node.key);
+          const selfMoved = wasInNotification || !prevSelf || !nextSelf || prevSelf.x !== nextSelf.x || prevSelf.y !== nextSelf.y;
+          this.applyResolvedPlacements(placements);
+          this.syncBasePlacements(placements, previousPositions, wasInNotification ? node.key : '');
+          this.syncResponsiveVisibility();
+          if (selfMoved) {
+            const label = isIcon
+              ? '图标位置已更新，保存后生效'
+              : (wasInNotification ? '组件已移至桌面，保存后生效' : '组件位置已更新，保存后生效');
+            this.markDesktopLayoutDirty(label);
+          }
+        }
+        if (!isIcon) {
+          this.dispatchNotificationWidgetsChange();
+          this.syncWidgetRuntimes();
+        }
       }
     }
 

@@ -72,7 +72,8 @@ const projectionMethods = {
       });
     }
 
-    /* ── Phase 2: 组件平移放置 ── */
+    /* ── Phase 2: 组件锚定放置（<=8 列或右半屏组件保持距右缘距离，左半屏组件保持左锚定） ── */
+    const rightAnchorThreshold = Math.ceil(savedCols / 2);
     widgets.forEach((widget) => {
       const base = clampBasePlacement(widget, savedCols);
       const baseX = base.x;
@@ -82,8 +83,8 @@ const projectionMethods = {
       const w = Math.min(widget.w, widgetAvailCols);
       const h = widget.h;
 
-      /* 平移：保持组件间相对位置 */
-      let targetX = baseX + offset;
+      const preserveRightMargin = shouldReserveIconRail || baseX > rightAnchorThreshold;
+      let targetX = preserveRightMargin ? (baseX + offset) : baseX;
       targetX = Math.max(widgetMinX, Math.min(targetX, curCols - w + 1));
 
       /* Y 保持原值 */
@@ -103,13 +104,29 @@ const projectionMethods = {
       });
     });
 
-    /* ── Phase 3: 无独占列时图标按左锚定网格混排 ── */
+    /* ── Phase 3: 无独占列时图标绕开组件（右半屏图标保持贴右缘，左半屏图标保持左锚定） ── */
     if (iconCols === 0 && hasIcons) {
-      icons.forEach((icon) => {
+      const orderedIcons = icons.slice().sort((left, right) => {
+        const lx = clampBasePlacement(left, savedCols).x;
+        const rx = clampBasePlacement(right, savedCols).x;
+        const leftIsRight = lx > rightAnchorThreshold;
+        const rightIsRight = rx > rightAnchorThreshold;
+        if (leftIsRight !== rightIsRight) return leftIsRight ? -1 : 1;
+        if (leftIsRight) {
+          if (rx !== lx) return rx - lx;
+          return (left.baseY ?? left.y) - (right.baseY ?? right.y);
+        }
+        const ly = left.baseY ?? left.y;
+        const ry = right.baseY ?? right.y;
+        return ly !== ry ? ly - ry : lx - rx;
+      });
+      orderedIcons.forEach((icon) => {
         const base = clampBasePlacement(icon, savedCols);
         const baseX = base.x;
         const baseY = base.y;
-        const targetX = Math.max(1, Math.min(baseX, curCols));
+        const targetX = baseX > rightAnchorThreshold
+          ? Math.max(1, Math.min(curCols, curCols - (savedCols - baseX)))
+          : Math.max(1, Math.min(baseX, curCols));
         const placement = this.findNearestAvailablePlacementInPlacements(
           icon, targetX, Math.max(1, baseY), resolved, icon.key
         );
@@ -148,38 +165,100 @@ const projectionMethods = {
   },
 
   /**
-   * 宽屏还原
+   * 宽屏还原：始终先锚定桌面组件，再让图标绕开组件，杜绝 1×1 图标挤动组件。
    */
   _restoreBaseCoordinates() {
     const savedCols = this.serverLayoutPayload?.columns || this.columns || this.currentColumns || 12;
+    const byBasePosition = (left, right) => {
+      const leftBase = clampBasePlacement(left, savedCols);
+      const rightBase = clampBasePlacement(right, savedCols);
+      return leftBase.y !== rightBase.y ? leftBase.y - rightBase.y : leftBase.x - rightBase.x;
+    };
     const placements = [];
-    [...this.placedIcons, ...this.placedWidgets]
-      .slice()
-      .sort((left, right) => {
-        const leftBase = clampBasePlacement(left, savedCols);
-        const rightBase = clampBasePlacement(right, savedCols);
-        return leftBase.y !== rightBase.y ? leftBase.y - rightBase.y : leftBase.x - rightBase.x;
-      })
-      .forEach((node) => {
-        const base = clampBasePlacement(node, savedCols);
-        const placement = this.findNearestAvailablePlacementInPlacements(
-          node,
-          base.x,
-          base.y,
-          placements,
-          node.key
-        );
-        placements.push({
-          key: node.key,
-          x: placement.x,
-          y: placement.y,
-          w: placement.w,
-          h: placement.h
-        });
+    const placeNode = (node) => {
+      const base = clampBasePlacement(node, savedCols);
+      const placement = this.findNearestAvailablePlacementInPlacements(
+        node,
+        base.x,
+        base.y,
+        placements,
+        node.key
+      );
+      placements.push({
+        key: node.key,
+        x: placement.x,
+        y: placement.y,
+        w: placement.w,
+        h: placement.h
       });
+    };
+    this.placedWidgets.slice().sort(byBasePosition).forEach(placeNode);
+    this.placedIcons.slice().sort(byBasePosition).forEach(placeNode);
     this.applyResolvedPlacements(placements);
   }
 };
+
+/**
+ * 原生 macOS 风格右侧列优先整理图标：
+ * 仅将桌面可见组件（排除 hidden 与 notification-center）视为障碍，
+ * 从最右列 (columns, 1) 向下、向左逐列填入空位，满屏后在 1..columns 内向下延展。
+ * 纯函数，绝不修改任何 widget 或 icon 对象。
+ */
+export function computeRightAlignedIconPlacements({
+  icons = [],
+  widgets = [],
+  columns = 12,
+  rows = 8,
+  useBaseCoords = false
+}) {
+  const cols = Math.max(1, Number(columns) || 12);
+  const visibleRows = Math.max(1, Number(rows) || 8);
+  const occupied = new Set();
+
+  for (const widget of widgets) {
+    if (!widget || widget.hidden || widget.surface === 'notification-center') continue;
+    const width = Math.max(1, Number(widget.w) || 1);
+    const height = Math.max(1, Number(widget.h) || 1);
+    const rawX = Number(useBaseCoords ? (widget.baseX ?? widget.x) : widget.x);
+    const rawY = Number(useBaseCoords ? (widget.baseY ?? widget.y) : widget.y);
+    const wx = Math.min(Math.max(1, Number.isFinite(rawX) ? rawX : 1), Math.max(1, cols - width + 1));
+    const wy = Math.max(1, Number.isFinite(rawY) ? rawY : 1);
+    for (let dx = 0; dx < width; dx += 1) {
+      for (let dy = 0; dy < height; dy += 1) {
+        occupied.add(`${wx + dx},${wy + dy}`);
+      }
+    }
+  }
+
+  const slots = [];
+  for (let col = cols; col >= 1 && slots.length < icons.length; col -= 1) {
+    for (let row = 1; row <= visibleRows && slots.length < icons.length; row += 1) {
+      const cellKey = `${col},${row}`;
+      if (!occupied.has(cellKey)) {
+        occupied.add(cellKey);
+        slots.push({ x: col, y: row });
+      }
+    }
+  }
+
+  let extraRow = visibleRows + 1;
+  while (slots.length < icons.length && extraRow <= visibleRows + 200) {
+    for (let col = cols; col >= 1 && slots.length < icons.length; col -= 1) {
+      const cellKey = `${col},${extraRow}`;
+      if (!occupied.has(cellKey)) {
+        occupied.add(cellKey);
+        slots.push({ x: col, y: extraRow });
+      }
+    }
+    extraRow += 1;
+  }
+
+  return icons.map((icon, index) => ({
+    key: icon.key,
+    x: slots[index]?.x ?? cols,
+    y: slots[index]?.y ?? (extraRow + index)
+  }));
+}
 
 export function projectDesktopLayout({ icons = [], widgets = [], savedColumns = 12, currentColumns = 12, maxVisibleRows = 1, suppressWidgets = false }) {
   let resolved = [];

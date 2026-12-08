@@ -21,6 +21,8 @@ import {
   SKY_VISIT_READY_EVENT
 } from '../../../../../core/navigation/client.js';
 import { computeAnchoredPosition, openOverlay } from '../../../../../core/overlay/index.ts';
+import { showToast } from '../../../../../core/motion/index.ts';
+import { computeRightAlignedIconPlacements } from './layout-projection.js';
 import { inferPageAppFromUrl } from '../../../../../shell-core/runtime/route-manifest.js';
 import { initLazyImages } from '../../shared/lazy-media.js';
 import { initLazyComments } from '../../shared/lazy-comment.js';
@@ -1270,9 +1272,18 @@ export function registerDesktopSurface(Alpine) {
           this.saveDesktopEditing();
         }
       }
-      /* ⌘+A / Ctrl+A → rearrange icons */
+      /* ⌘+A / Ctrl+A → rearrange icons (放行输入框/文本域原生全选) */
       if ((event.metaKey || event.ctrlKey) && !event.shiftKey && event.key.toLowerCase() === 'a') {
-        if (this.isEditing) {
+        const target = event.target;
+        const isEditableTarget = Boolean(
+          target
+          && (target.tagName === 'INPUT'
+            || target.tagName === 'TEXTAREA'
+            || target.tagName === 'SELECT'
+            || target.isContentEditable
+            || target.closest?.('[contenteditable="true"], [role="textbox"]'))
+        );
+        if (this.isEditing && !this.addIconForm?.open && !isEditableTarget) {
           event.preventDefault();
           this.reArrangeIcons();
         }
@@ -1850,7 +1861,16 @@ export function registerDesktopSurface(Alpine) {
       };
       // 将 tombstone 合并到 icons 数组末尾，写入 JSON 防止被删图标复活
       const iconsWithTombstones = [...snapshot.icons, ...snapshot.tombstones];
-      const layoutJson = buildDesktopLayoutJsonString(this.layoutVersion, snapshot.widgets, iconsWithTombstones, this.currentColumns);
+      // 保留宽屏列数基线，防止在较窄屏幕微调单个图标后将未动宽屏组件判定为越界损坏
+      const persistedColumns = Math.max(
+        Number(this.currentColumns) || 12,
+        Number(this.serverLayoutPayload?.columns) || 0,
+        ...snapshot.widgets
+          .filter((w) => w && !w.hidden && w.surface !== 'notification-center')
+          .map((w) => (Number(w.baseX ?? w.x) || 1) + Math.max(1, Number(w.w) || 1) - 1),
+        ...snapshot.icons.map((i) => Number(i.baseX ?? i.x) || 1)
+      );
+      const layoutJson = buildDesktopLayoutJsonString(this.layoutVersion, snapshot.widgets, iconsWithTombstones, persistedColumns);
       return this.saveLayoutJsonToServer(layoutJson, snapshot);
     },
 
@@ -2117,39 +2137,139 @@ export function registerDesktopSurface(Alpine) {
     },
 
     /**
-     * 一键整理桌面图标：按当前顺序从 (1,1) 开始列优先重排。
+     * 一键整理桌面图标（原生 macOS 风格）：
+     * - 从右上角开始右侧列优先排列，严格限定在可视列 1..cols 内；
+     * - 仅避让桌面可见组件（忽略 hidden 与 notification-center），绝不移动任何组件；
+     * - 非编辑态触发时自动进入 decorate 编辑态以展示保存/取消入口，并提供撤销 Toast。
      */
     reArrangeIcons() {
-      const cols = this.currentColumns || this.columns || 12;
-      const rows = this.maxVisibleRows || 8;
+      if (!this.icons.length) {
+        this.serverLayoutSaveMessage = '当前没有可整理的桌面图标';
+        return;
+      }
 
-      // 收集所有可见 widget 占用的格子
-      const occupied = new Set();
-      for (const w of this.widgets.filter(w => !w.hidden)) {
-        for (let dx = 0; dx < (w.w || 1); dx++) {
-          for (let dy = 0; dy < (w.h || 1); dy++) {
-            occupied.add(`${w.x + dx},${w.y + dy}`);
+      const canUseDom = typeof document !== 'undefined' && typeof document.createElement === 'function';
+      const curCols = Math.max(1, Number(this.currentColumns || this.columns) || 12);
+      const savedCols = Math.max(curCols, Number(this.serverLayoutPayload?.columns || this.columns) || curCols);
+      const rows = Math.max(1, Number(this.maxVisibleRows) || 8);
+      const desktopWidgets = this.widgets.filter((w) => w && !w.hidden && w.surface !== 'notification-center');
+
+      const previousIcons = this.icons.map((icon) => ({
+        key: icon.key,
+        x: icon.x,
+        y: icon.y,
+        baseX: icon.baseX,
+        baseY: icon.baseY
+      }));
+
+      const viewSlots = computeRightAlignedIconPlacements({
+        icons: this.icons,
+        widgets: desktopWidgets,
+        columns: curCols,
+        rows,
+        useBaseCoords: false
+      });
+      const baseSlots = curCols >= savedCols
+        ? viewSlots
+        : computeRightAlignedIconPlacements({
+            icons: this.icons,
+            widgets: desktopWidgets,
+            columns: savedCols,
+            rows,
+            useBaseCoords: true
+          });
+
+      let changed = false;
+      this.icons.forEach((icon, index) => {
+        const nextView = viewSlots[index];
+        const nextBase = baseSlots[index];
+        if (!nextView || !nextBase) return;
+        if (
+          icon.x !== nextView.x
+          || icon.y !== nextView.y
+          || icon.baseX !== nextBase.x
+          || icon.baseY !== nextBase.y
+        ) {
+          changed = true;
+        }
+      });
+
+      if (!changed) {
+        this.serverLayoutSaveMessage = '图标已按右侧整齐排列';
+        if (canUseDom && !this.isEditing) {
+          showToast({
+            message: '图标已按右侧整齐排列',
+            durationMs: 2400
+          });
+        }
+        return;
+      }
+
+      const prevMutationVersion = this.serverLayoutMutationVersion;
+      const enteredEditMode = !this.isEditing && this.canManageDefaultDesktopLayout && this.isHome;
+      if (enteredEditMode) {
+        if (typeof this.enterEditMode === 'function') {
+          this.enterEditMode('decorate');
+        } else {
+          this.closeDesktopContextMenu?.();
+          this.endCenterSheetDrag?.(true);
+          this.isEditing = true;
+          this.editStage = 'decorate';
+          this.syncDesktopBodyState?.();
+          if (canUseDom && typeof this.ensureEditingRuntime === 'function') {
+            void this.ensureEditingRuntime()
+              .then(() => {
+                this.ensureWidgetCenterSelections?.();
+              })
+              .catch(() => {});
           }
         }
       }
 
-      // 按列优先顺序找空位放置图标
-      let placed = 0;
-      for (let col = 1; placed < this.icons.length && col <= 100; col++) {
-        for (let row = 1; placed < this.icons.length && row <= rows; row++) {
-          if (!occupied.has(`${col},${row}`)) {
-            const icon = this.icons[placed];
-            icon.x = icon.baseX = col;
-            icon.y = icon.baseY = row;
-            placed++;
-          }
-        }
-      }
+      this.icons.forEach((icon, index) => {
+        const nextView = viewSlots[index];
+        const nextBase = baseSlots[index];
+        if (!nextView || !nextBase) return;
+        icon.x = nextView.x;
+        icon.y = nextView.y;
+        icon.baseX = nextBase.x;
+        icon.baseY = nextBase.y;
+      });
 
-      this.normalizeVisibleLayout();
       this.syncResponsiveVisibility();
       this.markDesktopLayoutDirty('图标已整理，保存后生效');
-      desktopDebug('icons rearranged', { count: this.icons.length });
+      const arrangedMutationVersion = this.serverLayoutMutationVersion;
+      desktopDebug('icons rearranged', { count: this.icons.length, columns: curCols, savedCols, align: 'right' });
+
+      if (canUseDom) {
+        const prevMap = new Map(previousIcons.map((item) => [item.key, item]));
+        showToast({
+          message: '已按右侧列优先整理图标',
+          undoLabel: '撤销',
+          durationMs: 5000,
+          onUndo: () => {
+            this.icons.forEach((icon) => {
+              const prev = prevMap.get(icon.key);
+              if (!prev) return;
+              icon.x = prev.x;
+              icon.y = prev.y;
+              icon.baseX = prev.baseX;
+              icon.baseY = prev.baseY;
+            });
+            this.syncResponsiveVisibility();
+            if (
+              this.serverLayoutMutationVersion === arrangedMutationVersion
+              && prevMutationVersion === this.serverLayoutSavedMutationVersion
+            ) {
+              this.serverLayoutMutationVersion = prevMutationVersion;
+              this.serverLayoutSaveState = 'idle';
+              this.serverLayoutSaveMessage = '已撤销整理图标';
+            } else {
+              this.markDesktopLayoutDirty('已撤销整理图标，保存后生效');
+            }
+          }
+        });
+      }
     },
 
     /* ═══ Layout integrity ═══ */

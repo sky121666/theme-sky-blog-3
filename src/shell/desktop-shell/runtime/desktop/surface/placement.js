@@ -142,17 +142,52 @@ export const placementMethods = {
   },
 
   resolvePlacementsForDrop(dragKey, desiredPlacement) {
-    const placed = [{ key: dragKey, ...desiredPlacement }];
-    const visible = this.placedDesktopNodes
-      .filter((node) => node.key !== dragKey)
-      .sort((left, right) => {
-        if (left.y === right.y) return left.x - right.x;
-        return left.y - right.y;
+    const byPosition = (left, right) => (left.y === right.y ? left.x - right.x : left.y - right.y);
+    const nodes = this.placedDesktopNodes || [];
+    const dragNode = nodes.find((node) => node.key === dragKey);
+    const isIconDrag = dragNode
+      ? (typeof this.isIconNode === 'function' ? this.isIconNode(dragNode) : dragNode.kind === 'icon')
+      : false;
+    const others = nodes.filter((node) => node.key !== dragKey);
+    const isIconItem = (node) => (typeof this.isIconNode === 'function' ? this.isIconNode(node) : node.kind === 'icon');
+    const otherWidgets = others.filter((node) => !isIconItem(node)).sort(byPosition);
+    const otherIcons = others.filter((node) => isIconItem(node)).sort(byPosition);
+
+    if (isIconDrag) {
+      // 铁律：拖拽图标绝不挤动任何桌面组件；若落点与组件重叠，自动吸附到最近空位。
+      const placed = otherWidgets.map((widget) => ({
+        key: widget.key,
+        x: widget.x,
+        y: widget.y,
+        w: widget.w,
+        h: widget.h
+      }));
+      const iconSpot = this.findNearestAvailablePlacementInPlacements(
+        { w: desiredPlacement.w || 1, h: desiredPlacement.h || 1 },
+        desiredPlacement.x,
+        desiredPlacement.y,
+        placed,
+        dragKey
+      );
+      placed.push({ key: dragKey, ...iconSpot });
+
+      otherIcons.forEach((icon) => {
+        const placement = this.findNearestAvailablePlacementInPlacements(icon, icon.x, icon.y, placed, icon.key);
+        placed.push({ key: icon.key, ...placement });
       });
 
-    visible.forEach((node) => {
-      const placement = this.findNearestAvailablePlacementInPlacements(node, node.x, node.y, placed, node.key);
-      placed.push({ key: node.key, ...placement });
+      return placed;
+    }
+
+    // 拖拽组件：先放当前组件，再依次避让其他组件，最后由图标绕行。
+    const placed = [{ key: dragKey, ...desiredPlacement }];
+    otherWidgets.forEach((widget) => {
+      const placement = this.findNearestAvailablePlacementInPlacements(widget, widget.x, widget.y, placed, widget.key);
+      placed.push({ key: widget.key, ...placement });
+    });
+    otherIcons.forEach((icon) => {
+      const placement = this.findNearestAvailablePlacementInPlacements(icon, icon.x, icon.y, placed, icon.key);
+      placed.push({ key: icon.key, ...placement });
     });
 
     return placed;
@@ -170,11 +205,20 @@ export const placementMethods = {
     });
   },
 
-  syncBasePlacements(placements) {
+  /**
+   * 将落点写回 baseX/baseY。传入 previousPositions / activeKey 时，
+   * 仅更新真正发生位移的节点或被拖动节点，避免窄屏编辑污染未动组件的宽屏基准坐标。
+   */
+  syncBasePlacements(placements, previousPositions = null, activeKey = '') {
     const placementMap = new Map(placements.map((placement) => [placement.key, placement]));
     [...this.widgets, ...this.icons].forEach((node) => {
       const placement = placementMap.get(node.key);
       if (!placement) return;
+      if (previousPositions instanceof Map) {
+        const prev = previousPositions.get(node.key);
+        const moved = !prev || prev.x !== placement.x || prev.y !== placement.y;
+        if (node.key !== activeKey && !moved) return;
+      }
       node.baseX = placement.x;
       node.baseY = placement.y;
     });
