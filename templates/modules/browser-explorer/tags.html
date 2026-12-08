@@ -49,14 +49,14 @@
                     data-tag-total-pages=${allPosts != null ? allPosts.totalPages : 0},
                     data-tag-total-posts=${allPosts != null ? allPosts.total : 0},
                     data-tag-page-size=${tagPageSize}">
-        <aside class="tags-sidebar">
+        <aside class="tags-sidebar surface-vibrancy-sidebar">
           <p class="tags-sidebar-title">标签</p>
           <nav class="tags-sidebar-nav" aria-label="标签导航">
             <a class="tags-sidebar-item tags-sidebar-item--all is-active"
                data-tag-all-link
                aria-current="page"
                th:href="${tagsRootUri}">
-              <span class="tags-folder-icon tags-folder-icon--sidebar icon-[lucide--tags]" aria-hidden="true"></span>
+              <span class="tags-folder-icon tags-folder-icon--sidebar sky-sidebar-icon--purple icon-[lucide--tags]" aria-hidden="true"></span>
               <span class="tags-sidebar-label">全部标签</span>
               <span class="tags-sidebar-count" th:text="${allPosts != null ? allPosts.total : 0}">0</span>
             </a>

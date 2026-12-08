@@ -44,7 +44,7 @@
                     data-current-page=${archives.page},
                     data-page-size=${archivePageSize}"
            x-data="archiveExplorer">
-        <aside class="archive-sidebar">
+        <aside class="archive-sidebar surface-vibrancy-sidebar">
           <p class="archive-sidebar-title">年份</p>
           <nav class="archive-sidebar-nav" aria-label="归档年份">
             <a class="archive-sidebar-item"
@@ -55,7 +55,7 @@
                th:attr="data-year=${archive.year},
                         data-year-label=${archive.year + ' 年'},
                         aria-current=${archive.year == activeArchive.year ? 'page' : null}">
-              <span class="archive-folder-icon archive-folder-icon--sidebar icon-[lucide--folder]" aria-hidden="true"></span>
+              <span class="archive-folder-icon archive-folder-icon--sidebar sky-sidebar-icon--blue icon-[lucide--folder]" aria-hidden="true"></span>
               <span class="archive-sidebar-label" th:text="${archive.year} + ' 年'">2026 年</span>
             </a>
           </nav>

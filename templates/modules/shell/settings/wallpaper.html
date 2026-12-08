@@ -116,7 +116,12 @@
     </div>
   </section>
   <section class="theme-settings-section" data-setting-path="desktop.background.image_url">
-    <h3 class="theme-settings-section-title">你的图片</h3>
+    <div class="theme-settings-section-heading">
+      <h3 class="theme-settings-section-title ts-title-with-tip">
+        <span>你的图片</span>
+        <span class="ts-help-tip" tabindex="0" role="note" data-tip="移除仅解除引用，原附件保留">?</span>
+      </h3>
+    </div>
     <div class="theme-settings-photo-library">
       <button type="button" class="theme-settings-add-photo" @click="$store.themeAssets.openImage('desktop.background.image_url')">
         <span class="icon-[lucide--image-plus]" aria-hidden="true"></span><span>添加图片…</span>
@@ -130,6 +135,5 @@
         <button type="button" class="theme-settings-text-button" @click="$store.themeSettings.clearImage('desktop.background.image_url')">移除图片</button>
       </div>
     </div>
-    <p class="theme-settings-section-note">从附件库选择或上传图片。移除图片仅解除墙纸引用，原附件仍保留。</p>
   </section>
 </section>

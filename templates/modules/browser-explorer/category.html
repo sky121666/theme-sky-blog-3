@@ -135,13 +135,13 @@
                     data-category-total-pages=${posts != null ? posts.totalPages : 0},
                     data-category-total-posts=${posts != null ? posts.total : 0},
                     data-category-page-size=${site.post?.categoryPageSize ?: 10}">
-        <aside class="category-folder-pane">
+        <aside class="category-folder-pane surface-vibrancy-sidebar">
           <p class="categories-sidebar-title">分类</p>
           <nav class="categories-sidebar-nav" aria-label="分类导航">
             <a class="categories-sidebar-item categories-sidebar-item--all"
                data-category-all-link
                th:href="${categoriesRootUri}">
-              <span class="categories-folder-icon categories-folder-icon--sidebar icon-[lucide--folders]" aria-hidden="true"></span>
+              <span class="categories-folder-icon categories-folder-icon--sidebar sky-sidebar-icon--blue icon-[lucide--folders]" aria-hidden="true"></span>
               <span class="categories-sidebar-label">全部分类</span>
             </a>
             <th:block th:if="${categoryTree != null and !#lists.isEmpty(categoryTree)}"

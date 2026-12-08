@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 const helpersMod = await import('../src/console/settings-dom.ts').catch(() => null);
+const visualMod = await import('../src/console/settings-visual.ts').catch(() => null);
 function createMiniDom() {
   const elementsById = new Map();
   class MiniElement {
@@ -12,6 +13,9 @@ function createMiniDom() {
       this.id = '';
       this.className = '';
       this.textContent = '';
+      this.type = '';
+      this.value = '';
+      this.checked = false;
       this.tabIndex = -1;
       this.open = false;
       this.hidden = false;
@@ -29,6 +33,12 @@ function createMiniDom() {
         this.id = str;
         this.ownerDocument._registerId(str, this);
       }
+      if (name === 'class') {
+        this.className = str;
+      }
+      if (name === 'type') {
+        this.type = str;
+      }
       if (name.startsWith('data-')) {
         const camel = name.slice(5).replace(/-([a-z])/g, (_, ch) => ch.toUpperCase());
         this.dataset[camel] = str;
@@ -36,7 +46,10 @@ function createMiniDom() {
     }
     getAttribute(name) {
       if (name === 'id')
-        return this.id || null; return this.attributes.has(name) ? this.attributes.get(name) : null;
+        return this.id || null;
+      if (name === 'type')
+        return this.type || this.attributes.get('type') || null;
+      return this.attributes.has(name) ? this.attributes.get(name) : null;
     }
     hasAttribute(name) { return this.attributes.has(name) || (name === 'id' && Boolean(this.id)); }
     removeAttribute(name) { this.attributes.delete(name); }
@@ -52,6 +65,20 @@ function createMiniDom() {
         this.children.push(node);
       }
     }
+    insertBefore(newNode, refNode) {
+      newNode.parentElement = this;
+      if (!refNode) {
+        this.children.push(newNode);
+        return newNode;
+      }
+      const idx = this.children.indexOf(refNode);
+      if (idx < 0)
+        this.children.push(newNode);
+      else
+        this.children.splice(idx, 0, newNode);
+      return newNode;
+    }
+    get nextSibling() { return this.nextElementSibling; }
     remove() {
       if (!this.parentElement)
         return; const idx = this.parentElement.children.indexOf(this); if (idx >= 0)
@@ -85,14 +112,24 @@ function createMiniDom() {
           return this.tagName === 'SPAN';
         if (s.startsWith('#'))
           return this.id === s.slice(1);
-        if (s.startsWith('[') && s.endsWith(']')) {
-          const inner = s.slice(1, -1);
-          const eqIdx = inner.indexOf('=');
-          if (eqIdx < 0)
-            return this.hasAttribute(inner);
-          const attr = inner.slice(0, eqIdx);
-          const expected = inner.slice(eqIdx + 1).replace(/^['"]|['"]$/g, '');
-          return this.getAttribute(attr) === expected;
+        if (s.startsWith('.'))
+          return this.className.split(/\s+/).includes(s.slice(1));
+        if (s.includes('[')) {
+          const tagMatch = /^([a-zA-Z0-9-]+)/.exec(s);
+          if (tagMatch && this.tagName !== tagMatch[1].toUpperCase())
+            return false;
+          const attrMatches = [...s.matchAll(/\[([^\]]+)\]/g)];
+          if (!attrMatches.length)
+            return false;
+          return attrMatches.every((m) => {
+            const inner = m[1];
+            const eqIdx = inner.indexOf('=');
+            if (eqIdx < 0)
+              return this.hasAttribute(inner);
+            const attr = inner.slice(0, eqIdx);
+            const expected = inner.slice(eqIdx + 1).replace(/^['"]|['"]$/g, '');
+            return this.getAttribute(attr) === expected;
+          });
         }
         return false;
       });
@@ -129,8 +166,34 @@ function createMiniDom() {
         this.listeners.set(type, new Set()); this.listeners.get(type).add(fn);
     }
     removeEventListener(type, fn) { this.listeners.get(type)?.delete(fn); }
+    dispatchEvent(event) {
+      const ev = { target: this, preventDefault() {}, stopPropagation() {}, ...event };
+      for (const fn of this.listeners.get(ev.type) || []) {
+        fn(ev);
+      }
+      return true;
+    }
   }
-  const doc = { activeElement: null, body: null, _registerId(id, el) { elementsById.set(id, el); }, createElement(tag) { return new MiniElement(tag, doc); }, getElementById(id) { return elementsById.get(id) || null; } };
+  const docListeners = new Map();
+  const doc = {
+    activeElement: null,
+    body: null,
+    _registerId(id, el) { elementsById.set(id, el); },
+    createElement(tag) { return new MiniElement(tag, doc); },
+    getElementById(id) { return elementsById.get(id) || null; },
+    addEventListener(type, fn) {
+      if (!docListeners.has(type))
+        docListeners.set(type, new Set());
+      docListeners.get(type).add(fn);
+    },
+    removeEventListener(type, fn) { docListeners.get(type)?.delete(fn); },
+    dispatchEvent(event) {
+      for (const fn of docListeners.get(event.type) || []) {
+        fn(event);
+      }
+      return true;
+    },
+  };
   doc.body = new MiniElement('body', doc);
   return { doc, MiniElement };
 }
@@ -223,4 +286,108 @@ test('builds ui-plugin/dist/ui-plugin.json cleanly without leaking vue or src/co
     const content = fs.readFileSync(jsFile, 'utf8');
     assert.ok(!content.includes('SkyBlogSettingsFeedback'), `Console ui-plugin leaked into frontend visitor bundle: ${jsFile}`);
   }
+});
+
+test('mountVisualSettingsPolish enhances help tooltips, range pills, glass stage, 7 foil swatches, and CJK specimen without hiding validation messages', () => {
+  assert.ok(visualMod, 'src/console/settings-visual.ts must exist');
+  const { EQUIPMENT_FOIL_FINISHES, mountVisualSettingsPolish } = visualMod;
+  assert.equal(EQUIPMENT_FOIL_FINISHES.length, 7);
+
+  const { doc } = createMiniDom();
+  const form = doc.createElement('form');
+  doc.body.append(form);
+
+  // 1. Glass clarity range with help + validation message
+  const glassOuter = doc.createElement('div');
+  glassOuter.className = 'formkit-outer';
+  const glassLabel = doc.createElement('label');
+  glassLabel.className = 'formkit-label';
+  glassLabel.textContent = '玻璃通透度';
+  const glassInner = doc.createElement('div');
+  glassInner.className = 'formkit-inner';
+  const glassRange = doc.createElement('input');
+  glassRange.setAttribute('id', 'visual_glass_clarity');
+  glassRange.setAttribute('type', 'range');
+  glassRange.value = '50';
+  glassInner.append(glassRange);
+  const glassHelp = doc.createElement('div');
+  glassHelp.className = 'formkit-help';
+  glassHelp.textContent = '兼容系统降低透明度偏好';
+  const glassErr = doc.createElement('li');
+  glassErr.className = 'formkit-message';
+  glassErr.textContent = '请输入有效数值';
+  glassOuter.append(glassLabel, glassInner, glassHelp, glassErr);
+  form.append(glassOuter);
+
+  // 2. Equipment foil select
+  const foilOuter = doc.createElement('div');
+  foilOuter.className = 'formkit-outer';
+  const foilInner = doc.createElement('div');
+  foilInner.className = 'formkit-inner';
+  const foilSelect = doc.createElement('select');
+  foilSelect.setAttribute('id', 'plugins_equipments_default_card_finish');
+  foilSelect.value = 'holo-iridescent';
+  foilInner.append(foilSelect);
+  foilOuter.append(foilInner);
+  form.append(foilOuter);
+
+  // 3. CJK autospace switch
+  const cjkOuter = doc.createElement('div');
+  cjkOuter.className = 'formkit-outer';
+  const cjkSwitch = doc.createElement('input');
+  cjkSwitch.setAttribute('id', 'visual_typography_cjk_autospace');
+  cjkSwitch.setAttribute('type', 'checkbox');
+  cjkSwitch.checked = true;
+  cjkOuter.append(cjkSwitch);
+  form.append(cjkOuter);
+
+  const foilNode = {
+    value: 'holo-iridescent',
+    input(val) { this.value = val; },
+  };
+  const dispose = mountVisualSettingsPolish(form, (id) => (id === 'plugins_equipments_default_card_finish' ? foilNode : null));
+
+  // Tooltip collapsed help, kept validation error untouched, toggles on click & Escape
+  assert.equal(glassHelp.hasAttribute('data-sky-help-collapsed'), true);
+  assert.equal(glassErr.hasAttribute('data-sky-help-collapsed'), false);
+  const trigger = glassLabel.querySelector('[data-sky-help-trigger]');
+  const wrap = glassLabel.querySelector('[data-sky-help-wrap]');
+  assert.ok(trigger && wrap);
+  trigger.dispatchEvent({ type: 'click' });
+  assert.equal(wrap.getAttribute('data-open'), 'true');
+  assert.equal(trigger.getAttribute('aria-expanded'), 'true');
+  doc.dispatchEvent({ type: 'keydown', key: 'Escape' });
+  assert.equal(wrap.getAttribute('data-open'), null);
+
+  // Range readout pill & glass stage react to input
+  const pill = glassOuter.querySelector('[data-sky-range-pill]');
+  const previewWin = glassOuter.querySelector('[data-sky-glass-preview-win]');
+  assert.equal(pill.textContent, '50%');
+  assert.equal(previewWin.getAttribute('data-clarity'), '0.50');
+  glassRange.value = '80';
+  glassRange.dispatchEvent({ type: 'input' });
+  assert.equal(pill.textContent, '80%');
+  assert.equal(previewWin.getAttribute('data-clarity'), '0.80');
+
+  // 7 foil swatch cards sync bidirectionally
+  const foilCards = foilOuter.querySelectorAll('[data-foil]');
+  assert.equal(foilCards.length, 7);
+  const chromeBtn = foilOuter.querySelector('[data-foil="chrome"]');
+  chromeBtn.dispatchEvent({ type: 'click' });
+  assert.equal(foilNode.value, 'chrome');
+  assert.equal(foilSelect.value, 'chrome');
+  assert.equal(chromeBtn.getAttribute('aria-checked'), 'true');
+  foilNode.value = 'etched';
+  foilSelect.value = 'etched';
+  foilSelect.dispatchEvent({ type: 'change' });
+  assert.equal(foilOuter.querySelector('[data-foil="etched"]').getAttribute('aria-checked'), 'true');
+
+  // CJK specimen toggles with switch
+  const specimen = cjkOuter.querySelector('[data-sky-cjk-specimen]');
+  assert.equal(specimen.getAttribute('data-spaced'), 'true');
+  cjkSwitch.checked = false;
+  cjkSwitch.dispatchEvent({ type: 'change' });
+  assert.equal(specimen.getAttribute('data-spaced'), 'false');
+
+  dispose();
 });

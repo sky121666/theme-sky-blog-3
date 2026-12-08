@@ -1,9 +1,10 @@
 /* macOS 27 Tier L2: Tinted Vibrancy Sidebar + Colorful Semantic Icons */
 .surface-vibrancy-sidebar {
   background-color: var(--sky-sidebar-bg);
-  -webkit-backdrop-filter: blur(22px) saturate(140%);
-  backdrop-filter: blur(22px) saturate(140%);
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
+  backdrop-filter: blur(22px) saturate(145%);
   border-right: 1px solid var(--sky-canvas-border);
+  box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.08);
 }
 
 @media (prefers-reduced-transparency: reduce) {
@@ -14,21 +15,39 @@
   }
 }
 
-.sky-sidebar-icon--blue { color: #007aff; }
-.sky-sidebar-icon--purple { color: #af52de; }
-.sky-sidebar-icon--pink { color: #ff2d55; }
-.sky-sidebar-icon--orange { color: #ff9500; }
-.sky-sidebar-icon--green { color: #34c759; }
-.sky-sidebar-icon--teal { color: #30b0c7; }
-.sky-sidebar-icon--amber { color: #ffcc00; }
-.sky-sidebar-icon--slate { color: #8e8e93; }
+.sky-sidebar-icon--blue,
+.surface-vibrancy-sidebar .sky-sidebar-icon--blue { color: #007aff; }
+.sky-sidebar-icon--purple,
+.surface-vibrancy-sidebar .sky-sidebar-icon--purple { color: #af52de; }
+.sky-sidebar-icon--pink,
+.surface-vibrancy-sidebar .sky-sidebar-icon--pink { color: #ff2d55; }
+.sky-sidebar-icon--orange,
+.surface-vibrancy-sidebar .sky-sidebar-icon--orange { color: #ff9500; }
+.sky-sidebar-icon--green,
+.surface-vibrancy-sidebar .sky-sidebar-icon--green { color: #34c759; }
+.sky-sidebar-icon--teal,
+.surface-vibrancy-sidebar .sky-sidebar-icon--teal { color: #30b0c7; }
+.sky-sidebar-icon--amber,
+.surface-vibrancy-sidebar .sky-sidebar-icon--amber { color: #d99b00; }
+.sky-sidebar-icon--slate,
+.surface-vibrancy-sidebar .sky-sidebar-icon--slate { color: #8e8e93; }
 
-html.dark .sky-sidebar-icon--blue { color: #0a84ff; }
-html.dark .sky-sidebar-icon--purple { color: #bf5af2; }
-html.dark .sky-sidebar-icon--pink { color: #ff375f; }
-html.dark .sky-sidebar-icon--orange { color: #ff9f0a; }
-html.dark .sky-sidebar-icon--green { color: #30d158; }
-html.dark .sky-sidebar-icon--teal { color: #40c8e0; }
+html.dark .sky-sidebar-icon--blue,
+html.dark .surface-vibrancy-sidebar .sky-sidebar-icon--blue { color: #0a84ff; }
+html.dark .sky-sidebar-icon--purple,
+html.dark .surface-vibrancy-sidebar .sky-sidebar-icon--purple { color: #bf5af2; }
+html.dark .sky-sidebar-icon--pink,
+html.dark .surface-vibrancy-sidebar .sky-sidebar-icon--pink { color: #ff375f; }
+html.dark .sky-sidebar-icon--orange,
+html.dark .surface-vibrancy-sidebar .sky-sidebar-icon--orange { color: #ff9f0a; }
+html.dark .sky-sidebar-icon--green,
+html.dark .surface-vibrancy-sidebar .sky-sidebar-icon--green { color: #30d158; }
+html.dark .sky-sidebar-icon--teal,
+html.dark .surface-vibrancy-sidebar .sky-sidebar-icon--teal { color: #40c8e0; }
+html.dark .sky-sidebar-icon--amber,
+html.dark .surface-vibrancy-sidebar .sky-sidebar-icon--amber { color: #ffd60a; }
+html.dark .sky-sidebar-icon--slate,
+html.dark .surface-vibrancy-sidebar .sky-sidebar-icon--slate { color: #98989d; }
 
 /* macOS 27 Tier L3: 100% Opaque Grounded Reading & Catalog Canvas */
 .surface-grounded-canvas {

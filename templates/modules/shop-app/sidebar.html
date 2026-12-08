@@ -1,6 +1,6 @@
 <th:block th:fragment="sidebar (categories, scene, currentKeyword, currentCategory, currentSort, currentView)"
           th:with="rawSidebarCategories=${theme.config.plugins?.shop?.navigation?.sidebar_categories != null ? theme.config.plugins.shop.navigation.sidebar_categories : theme.config.shop?.navigation?.sidebar_categories},sidebarCategories=${rawSidebarCategories instanceof T(java.util.List) ? rawSidebarCategories : {}},sidebarCategoryValues=${sidebarCategories.![#this instanceof T(java.util.Map) ? (#this['id'] ?: #this['name'] ?: #this['value']) : #this]},sidebarCategoryIds=${sidebarCategoryValues.![#this == null ? '' : (#this instanceof T(java.lang.Number) ? #numbers.formatInteger(#this,1,'NONE') : #strings.trim(#strings.toString(#this)))]},fallbackCategoryPage=${categories == null and !#lists.isEmpty(sidebarCategories) and productCategoryFinder != null ? productCategoryFinder.list({'page':1,'size':999}) : null}">
-  <aside class="shop-sidebar" id="shop-sidebar" aria-label="商店导航">
+  <aside class="shop-sidebar surface-vibrancy-sidebar" id="shop-sidebar" aria-label="商店导航">
     <div class="shop-dragbar"
          @pointerdown="$dispatch('theme-window-drag-start', { surface: $el.closest('[data-window-surface]'), sourceEvent: $event })">
       <th:block th:replace="~{modules/shell/window-controls :: trafficLights(maximizable=true)}"></th:block>
@@ -17,16 +17,16 @@
     <nav class="shop-nav" aria-label="浏览商品">
       <a class="shop-nav-link" href="/shop/products" data-shop-browse data-shop-view="explore" data-shop-category=""
          th:attr="aria-current=${scene == 'products' and currentView != 'all' and currentView != 'categories' and #strings.isEmpty(currentCategory) and #strings.isEmpty(currentKeyword) and #strings.isEmpty(currentSort) ? 'page' : null}">
-        <span class="shop-nav-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"></circle><path d="m16 8-3 5-5 3 3-5Z"></path></svg></span><span>探索</span>
+        <span class="shop-nav-icon sky-sidebar-icon--blue" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"></circle><path d="m16 8-3 5-5 3 3-5Z"></path></svg></span><span>探索</span>
       </a>
       <a class="shop-nav-link" data-shop-browse data-shop-view="all" data-shop-category="" data-shop-keyword="" data-shop-sort=""
          href="/shop/products?view=all"
          th:attr="aria-current=${scene == 'products' and currentView == 'all' and #strings.isEmpty(currentCategory) ? 'page' : null}">
-        <span class="shop-nav-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg></span><span>商品</span>
+        <span class="shop-nav-icon sky-sidebar-icon--purple" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg></span><span>商品</span>
       </a>
       <a class="shop-nav-link" href="/shop/products?view=categories" data-shop-browse data-shop-view="categories" data-shop-category=""
          th:attr="aria-current=${scene == 'products' and (currentView == 'categories' or (!#strings.isEmpty(currentCategory) and !#lists.contains(sidebarCategoryIds,currentCategory))) ? 'page' : null}">
-        <span class="shop-nav-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"></path><path d="M7 12h10M7 16h6"></path></svg></span><span>类别</span>
+        <span class="shop-nav-icon sky-sidebar-icon--orange" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"></path><path d="M7 12h10M7 16h6"></path></svg></span><span>类别</span>
       </a>
       <th:block th:each="selection : ${sidebarCategories}"
                 th:with="selectedValue=${selection instanceof T(java.util.Map) ? (selection['id'] ?: selection['name'] ?: selection['value']) : selection},selectedCategoryId=${selectedValue == null ? '' : (selectedValue instanceof T(java.lang.Number) ? #numbers.formatInteger(selectedValue,1,'NONE') : #strings.trim(#strings.toString(selectedValue)))}">
@@ -38,7 +38,7 @@
         </th:block>
       </th:block>
       <a class="shop-nav-link" href="/shop/cart" th:attr="aria-current=${scene == 'cart' ? 'page' : null}">
-        <span class="shop-nav-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m3 3 2 2 3 12h11l2-10H6"></path><circle cx="9" cy="21" r="1"></circle><circle cx="18" cy="21" r="1"></circle></svg></span><span>购物车</span>
+        <span class="shop-nav-icon sky-sidebar-icon--green" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m3 3 2 2 3 12h11l2-10H6"></path><circle cx="9" cy="21" r="1"></circle><circle cx="18" cy="21" r="1"></circle></svg></span><span>购物车</span>
       </a>
     </nav>
     <div class="shop-sidebar-footer" th:with="

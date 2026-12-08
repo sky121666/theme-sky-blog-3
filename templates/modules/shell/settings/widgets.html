@@ -47,7 +47,7 @@
     <div class="theme-settings-group">
       <div class="theme-settings-group-row theme-settings-image-row" data-setting-path="widgets.behavior.fallback_cover">
         <img class="theme-settings-image-thumbnail" x-show="$store.themeSettings.value('widgets.behavior.fallback_cover')" :src="$store.themeSettings.value('widgets.behavior.fallback_cover') || null" alt="回退封面" loading="lazy" referrerpolicy="no-referrer" />
-        <span class="theme-settings-copy"><strong>回退封面</strong><small>文章没有封面时使用；留空时显示纯色。</small></span>
+        <span class="theme-settings-copy"><span class="ts-title-with-tip"><strong>回退封面</strong><span class="ts-help-tip" tabindex="0" role="note" data-tip="文章无封面时使用，留空显示纯色">?</span></span></span>
         <div class="theme-settings-inline-actions">
           <button type="button" class="theme-settings-secondary-button" @click="$store.themeAssets.openImage('widgets.behavior.fallback_cover')">选择图片…</button>
           <button type="button" class="theme-settings-text-button" x-show="$store.themeSettings.value('widgets.behavior.fallback_cover')" @click="$store.themeSettings.clearImage('widgets.behavior.fallback_cover')">移除</button>
@@ -60,11 +60,10 @@
     <h3 class="theme-settings-section-title">桌面管理</h3>
     <div class="theme-settings-group">
       <div class="theme-settings-group-row" data-setting-path="default_layout.layout_json">
-        <span class="theme-settings-copy"><strong>编辑桌面布局</strong></span>
+        <span class="theme-settings-copy"><span class="ts-title-with-tip"><strong>桌面布局</strong><span class="ts-help-tip" tabindex="0" role="note" data-tip="拖拽摆放并保存为全站默认布局">?</span></span></span>
         <button type="button" class="theme-settings-secondary-button" @click="$store.themeSettings.openLayoutEditor()">打开布局编辑器…</button>
       </div>
     </div>
-    <p class="theme-settings-section-note">在桌面编辑器中摆放小组件，并单独保存为全站默认布局。</p>
   </section>
 
   <section class="theme-settings-section">
@@ -131,11 +130,14 @@
         </div>
       </details>
     </div>
-    <p class="theme-settings-section-note">勾选要显示在桌面上的内容；取消勾选只会移除桌面入口。</p>
   </section>
   <section class="theme-settings-section">
-    <h3 class="theme-settings-section-title">自定义图标</h3>
-    <p class="theme-settings-section-note theme-settings-app-unavailable">已有图标名称用于保留桌面位置。显示标题可在桌面编辑器中调整。</p>
+    <div class="theme-settings-section-heading">
+      <h3 class="theme-settings-section-title ts-title-with-tip">
+        <span>自定义图标</span>
+        <span class="ts-help-tip" tabindex="0" role="note" data-tip="已有名称用于保留位置，标题在编辑器中调整">?</span>
+      </h3>
+    </div>
     <div class="theme-settings-group">
       <div class="theme-settings-custom-icon-list" data-setting-path="desktop.icons.custom_icons">
         <template x-for="(item, index) in ($store.themeSettings.value('desktop.icons.custom_icons') || [])" :key="index">
@@ -143,7 +145,20 @@
             <div class="theme-settings-row-heading"><strong x-text="item.name || '新图标'"></strong><button type="button" class="theme-settings-text-button is-danger" @click="$store.themeSettings.removeCustomIcon(index)">移除图标</button></div>
             <label class="theme-settings-input-row"><span>名称</span><input type="text" :value="item.name" :readonly="$store.themeSettings.customIconNameLocked(index)" @input="$store.themeSettings.updateCustomIcon(index, 'name', $event.target.value)" /></label>
             <label class="theme-settings-input-row"><span>链接</span><input type="text" placeholder="/about 或 https://…" :value="item.href" @input="$store.themeSettings.updateCustomIcon(index, 'href', $event.target.value)" /></label>
-            <label class="theme-settings-input-row"><span>图标样式</span><select :value="item.type" @change="$store.themeSettings.updateCustomIcon(index, 'type', $event.target.value)"><option value="folder">文件夹</option><option value="document">文稿</option><option value="link">链接</option></select></label>
+            <div class="theme-settings-group-row ts-icon-style-row">
+              <span>图标样式</span>
+              <div class="ts-schematic-choices" role="radiogroup" aria-label="图标样式">
+                <button type="button" role="radio" class="ts-schematic-card" :class="{ 'is-selected': (item.type || 'folder') === 'folder' }" :aria-checked="((item.type || 'folder') === 'folder').toString()" @click="$store.themeSettings.updateCustomIcon(index, 'type', 'folder')">
+                  <span class="ts-mini-glyph is-folder" aria-hidden="true"></span><span>文件夹</span>
+                </button>
+                <button type="button" role="radio" class="ts-schematic-card" :class="{ 'is-selected': item.type === 'document' }" :aria-checked="(item.type === 'document').toString()" @click="$store.themeSettings.updateCustomIcon(index, 'type', 'document')">
+                  <span class="ts-mini-glyph is-doc" aria-hidden="true"></span><span>文稿</span>
+                </button>
+                <button type="button" role="radio" class="ts-schematic-card" :class="{ 'is-selected': item.type === 'link' }" :aria-checked="(item.type === 'link').toString()" @click="$store.themeSettings.updateCustomIcon(index, 'type', 'link')">
+                  <span class="ts-mini-glyph is-link" aria-hidden="true"><span class="icon-[lucide--globe]"></span></span><span>链接</span>
+                </button>
+              </div>
+            </div>
             <label class="theme-settings-group-row"><span>在新窗口打开</span><input type="checkbox" class="theme-settings-switch-input" :checked="item.external" @change="$store.themeSettings.updateCustomIcon(index, 'external', $event.target.checked)" /><span class="theme-settings-switch" aria-hidden="true"></span></label>
           </div>
         </template>

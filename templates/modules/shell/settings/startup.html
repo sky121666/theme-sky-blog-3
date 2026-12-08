@@ -30,7 +30,12 @@
   <section class="theme-settings-section">
     <div class="theme-settings-group">
       <div class="theme-settings-group-row theme-settings-appearance-row theme-settings-startup-mode-row">
-        <span class="theme-settings-copy"><strong>显示方式</strong><small>选择进入页面的方式</small></span>
+        <span class="theme-settings-copy">
+          <span class="ts-title-with-tip">
+            <strong>显示方式</strong>
+            <span class="ts-help-tip" tabindex="0" role="note" data-tip="减少动态效果开启时直接显示">?</span>
+          </span>
+        </span>
         <div class="theme-settings-appearance-choices theme-settings-startup-choices" role="radiogroup" aria-label="显示方式" data-setting-path="desktop.startup.mode">
           <button type="button" role="radio" :aria-checked="($store.themeSettings.value('desktop.startup.mode') === 'direct').toString()"
                   :class="{ 'is-selected': $store.themeSettings.value('desktop.startup.mode') === 'direct' }" @click="$store.themeSettings.update('desktop.startup.mode', 'direct')">
@@ -73,7 +78,6 @@
         </div>
       </div>
     </div>
-    <p class="theme-settings-section-note">应用后按所选频率生效。减少动态效果开启时直接显示页面。</p>
   </section>
   <section class="theme-settings-section" x-show="$store.themeSettings.value('desktop.startup.mode') === 'boot'">
     <h3 class="theme-settings-section-title">开机选项</h3>

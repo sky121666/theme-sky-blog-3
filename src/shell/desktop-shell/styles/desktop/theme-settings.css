@@ -15,7 +15,7 @@
   --ts-text-tertiary: rgba(60, 60, 67, 0.52);
   --ts-window: #f6f6f8;
   --ts-titlebar: #f6f6f8;
-  --ts-sidebar: #eaeaec;
+  --ts-sidebar: var(--sky-sidebar-bg, rgba(244, 245, 248, 0.88));
   --ts-group: #ffffff;
   --ts-group-border: rgba(0, 0, 0, 0.075);
   --ts-group-hover: rgba(0, 0, 0, 0.035);
@@ -64,7 +64,7 @@
   --ts-text-tertiary: rgba(255, 255, 255, 0.4);
   --ts-window: #202020;
   --ts-titlebar: #202020;
-  --ts-sidebar: #2d2d2f;
+  --ts-sidebar: var(--sky-sidebar-bg, rgba(30, 31, 36, 0.88));
   --ts-group: #2b2b2b;
   --ts-group-border: rgba(255, 255, 255, 0.015);
   --ts-group-hover: rgba(255, 255, 255, 0.05);

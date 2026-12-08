@@ -1,19 +1,19 @@
 <th:block xmlns:th="https://www.thymeleaf.org"
           th:fragment="sidebar (groups, activeGroup, view, photoUrl)">
-  <aside class="photos-sidebar" aria-label="图库导航">
+  <aside class="photos-sidebar surface-vibrancy-sidebar" aria-label="图库导航">
     <nav class="photos-sidebar-section" aria-label="图库视图">
       <a class="photos-sidebar-item"
          th:href="${photoUrl != null ? photoUrl.list() : '/photos'}"
          th:attr="aria-current=${view == 'library' ? 'page' : null}"
          th:classappend="${view == 'library' ? 'is-active' : ''}">
-        <span class="photos-sidebar-icon icon-[lucide--images]" aria-hidden="true"></span>
+        <span class="photos-sidebar-icon sky-sidebar-icon--pink icon-[lucide--images]" aria-hidden="true"></span>
         <span class="photos-sidebar-label">图库</span>
       </a>
       <a class="photos-sidebar-item"
          href="/photos?view=albums"
          th:attr="aria-current=${view == 'albums' ? 'page' : null}"
          th:classappend="${view == 'albums' ? 'is-active' : ''}">
-        <span class="photos-sidebar-icon icon-[lucide--folder]" aria-hidden="true"></span>
+        <span class="photos-sidebar-icon sky-sidebar-icon--purple icon-[lucide--folder]" aria-hidden="true"></span>
         <span class="photos-sidebar-label">精选集</span>
       </a>
     </nav>
@@ -31,7 +31,7 @@
                 class="photos-sidebar-custom-icon"
                 th:utext="${groupIcon}"></span>
           <span th:unless="${!#strings.isEmpty(groupIcon)}"
-                class="photos-sidebar-icon icon-[lucide--folder]"
+                class="photos-sidebar-icon sky-sidebar-icon--blue icon-[lucide--folder]"
                 aria-hidden="true"></span>
           <span class="photos-sidebar-label" th:text="${groupItem.spec.displayName}">相册</span>
           <span class="photos-sidebar-badge"

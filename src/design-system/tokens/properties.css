@@ -22,12 +22,12 @@
   --sky-canvas-muted: #636369;
   --sky-canvas-border: rgba(15, 23, 42, 0.09);
 
-  /* L1 & L2 Optical Glass parameters (Light mode) */
+  /* L1 & L2 Optical Glass parameters (Light mode — macOS 27 crisp rim & specular edge) */
   --sky-glass-rgb: 255, 255, 255;
-  --sky-glass-rim-outer: rgba(0, 0, 0, 0.14);
-  --sky-glass-specular-top: rgba(255, 255, 255, calc(0.72 - var(--sky-glass-clarity) * 0.22));
-  --sky-glass-specular-inner: rgba(255, 255, 255, 0.24);
-  --sky-sidebar-bg: rgba(244, 245, 248, calc(0.78 + var(--sky-glass-clarity) * 0.18));
+  --sky-glass-rim-outer: rgba(15, 23, 42, 0.16);
+  --sky-glass-specular-top: rgba(255, 255, 255, calc(0.84 - var(--sky-glass-clarity) * 0.24));
+  --sky-glass-specular-inner: rgba(255, 255, 255, 0.34);
+  --sky-sidebar-bg: rgba(244, 245, 248, calc(0.8 + var(--sky-glass-clarity) * 0.16));
 
   /* Elevation shadows */
   --sky-shadow-floating: 0 14px 36px -8px rgba(0, 0, 0, 0.18), 0 3px 10px -2px rgba(0, 0, 0, 0.08);

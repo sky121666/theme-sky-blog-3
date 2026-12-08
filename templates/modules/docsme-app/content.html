@@ -14,12 +14,12 @@
        th:attr="data-docsme-site-title=${site.title},data-docsme-chrome-title='文档中心',data-docsme-chrome-subtitle='Docsme'">
     <script type="application/json" data-app-props="docsme">{"version":1,"appId":"docsme","data":{"scene":"projects"}}</script>
     <div class="docsme-shell">
-      <aside class="docsme-sidebar docsme-sidebar--library">
+      <aside class="docsme-sidebar docsme-sidebar--library surface-vibrancy-sidebar">
         <th:block th:replace="~{modules/docsme-app/content :: sidebarChrome}" />
         <nav class="docsme-sidebar-nav docsme-library-sources" aria-label="资料库导航">
           <span class="docsme-source-label">资料库</span>
           <button type="button" class="docsme-sidebar-link is-active" data-docsme-all-projects aria-current="page">
-            <span class="icon-[lucide--library]" aria-hidden="true"></span>
+            <span class="sky-sidebar-icon--blue icon-[lucide--library]" aria-hidden="true"></span>
             <span>所有项目</span>
             <span class="docsme-source-count" th:text="${projects == null ? 0 : #lists.size(projects)}">0</span>
           </button>
@@ -27,7 +27,7 @@
             <span class="docsme-source-label">项目</span>
             <a class="docsme-sidebar-link docsme-source-project"
                th:each="projectItem : ${projects}" th:href="${projectItem.status.permalink}">
-              <span class="icon-[lucide--book-marked]" aria-hidden="true"></span>
+              <span class="sky-sidebar-icon--teal icon-[lucide--book-marked]" aria-hidden="true"></span>
               <span th:text="${projectItem.spec != null and !#strings.isEmpty(projectItem.spec.displayName) ? projectItem.spec.displayName : projectItem.metadata.name}">文档项目</span>
             </a>
           </th:block>
@@ -117,7 +117,7 @@
        th:attr="data-docsme-site-title=${site.title},data-docsme-chrome-title=${project != null and project.spec != null and !#strings.isEmpty(project.spec.displayName) ? project.spec.displayName : 'Docsme'},data-docsme-chrome-subtitle=${docTree != null and docTree.spec != null and !#strings.isEmpty(docTree.spec.title) ? docTree.spec.title : '文档'},data-docsme-search-enabled=${pluginFinder.available('PluginSearchWidget')},data-docsme-project=${project != null ? project.metadata.name : ''},data-docsme-version=${currentVersion != null ? currentVersion.metadata.name : ''},data-docsme-language=${currentLanguage != null ? currentLanguage.language : ''},data-docsme-template-id=${_templateId}">
     <script type="application/json" data-app-props="docsme">{"version":1,"appId":"docsme","data":{"scene":"document"}}</script>
     <div class="docsme-shell docsme-shell--reading">
-      <aside class="docsme-sidebar docsme-sidebar--tree">
+      <aside class="docsme-sidebar docsme-sidebar--tree surface-vibrancy-sidebar">
         <th:block th:replace="~{modules/docsme-app/content :: sidebarChrome}" />
         <th:block th:replace="~{modules/docsme-app/content :: sidebarHeader}" />
         <th:block th:replace="~{modules/docsme-app/content :: treeNav}" />
@@ -181,7 +181,7 @@
        th:attr="data-docsme-site-title=${site.title},data-docsme-chrome-title=${project != null and project.spec != null and !#strings.isEmpty(project.spec.displayName) ? project.spec.displayName : 'Docsme'},data-docsme-chrome-subtitle=${docTree != null and docTree.spec != null and !#strings.isEmpty(docTree.spec.title) ? docTree.spec.title : '目录'},data-docsme-search-enabled=${pluginFinder.available('PluginSearchWidget')},data-docsme-project=${project != null ? project.metadata.name : ''},data-docsme-version=${currentVersion != null ? currentVersion.metadata.name : ''},data-docsme-language=${currentLanguage != null ? currentLanguage.language : ''},data-docsme-template-id=${_templateId}">
     <script type="application/json" data-app-props="docsme">{"version":1,"appId":"docsme","data":{"scene":"catalog"}}</script>
     <div class="docsme-shell docsme-shell--catalog">
-      <aside class="docsme-sidebar docsme-sidebar--tree">
+      <aside class="docsme-sidebar docsme-sidebar--tree surface-vibrancy-sidebar">
         <th:block th:replace="~{modules/docsme-app/content :: sidebarChrome}" />
         <th:block th:replace="~{modules/docsme-app/content :: sidebarHeader}" />
         <th:block th:replace="~{modules/docsme-app/content :: treeNav}" />

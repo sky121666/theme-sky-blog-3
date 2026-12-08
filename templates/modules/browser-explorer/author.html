@@ -45,7 +45,7 @@
                       data-moment-page-size=${authorMoments != null ? authorMoments.size : 0},
                       data-moment-total=${momentTotal},
                       data-moment-total-pages=${authorMoments != null ? authorMoments.totalPages : 0}">
-          <aside class="author-profile-pane tag-folder-pane">
+          <aside class="author-profile-pane tag-folder-pane surface-vibrancy-sidebar">
             <header class="author-profile-toolbar">
               <span class="tag-folder-kicker">作者资料</span>
               <span class="author-profile-handle" th:text="'@' + ${author.metadata.name}">@author</span>
@@ -92,7 +92,7 @@
               </div>
             </dl>
           </aside>
-          <aside class="author-source-pane tags-sidebar">
+          <aside class="author-source-pane tags-sidebar surface-vibrancy-sidebar">
             <p class="author-sources-title tags-sidebar-title">资料库</p>
             <nav class="author-sources-nav tags-sidebar-nav">
               <button type="button"
@@ -100,7 +100,7 @@
                       @click="selectSource('posts')"
                       :class="{ 'is-active': activeSource === 'posts' }">
                 <span class="author-source-leading">
-                  <span class="tags-folder-icon tags-folder-icon--sidebar icon-[lucide--folder]" aria-hidden="true"></span>
+                  <span class="tags-folder-icon tags-folder-icon--sidebar sky-sidebar-icon--blue icon-[lucide--file-text]" aria-hidden="true"></span>
                   <span class="author-source-copy">
                     <span class="tags-sidebar-label">文章</span>
                     <span class="author-source-meta">已发布内容</span>
@@ -114,7 +114,7 @@
                       @click="selectSource('moments')"
                       :class="{ 'is-active': activeSource === 'moments' }">
                 <span class="author-source-leading">
-                  <span class="tags-folder-icon tags-folder-icon--sidebar icon-[lucide--folder]" aria-hidden="true"></span>
+                  <span class="tags-folder-icon tags-folder-icon--sidebar sky-sidebar-icon--purple icon-[lucide--message-circle]" aria-hidden="true"></span>
                   <span class="author-source-copy">
                     <span class="tags-sidebar-label">瞬间</span>
                     <span class="author-source-meta">作者动态</span>

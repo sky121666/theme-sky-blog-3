@@ -29,20 +29,47 @@
     </div>
   </section>
   <section class="theme-settings-section">
-    <h3 class="theme-settings-section-title">macOS 27 液态玻璃</h3>
+    <h3 class="theme-settings-section-title">液态玻璃</h3>
     <div class="theme-settings-group">
-      <label class="theme-settings-group-row theme-settings-slider-row" data-setting-path="visual.glass_clarity">
+      <div class="theme-settings-group-row theme-settings-slider-row ts-glass-preview-row" data-setting-path="visual.glass_clarity"
+           :style="'--preview-clarity:' + (($store.themeSettings.value('visual.glass_clarity') ?? 50) / 100)">
         <div class="theme-settings-row-heading">
-          <strong>液态玻璃透明度</strong>
-          <span class="theme-settings-current-value" x-text="$store.themeSettings.value('visual.glass_clarity') + '%'">50%</span>
+          <span class="ts-title-with-tip">
+            <strong>玻璃通透度</strong>
+            <span class="ts-help-tip" tabindex="0" role="note" aria-label="兼容系统降低透明度偏好" data-tip="兼容系统「降低透明度」偏好">?</span>
+          </span>
+          <span class="theme-settings-current-value ts-num-pill" x-text="($store.themeSettings.value('visual.glass_clarity') ?? 50) + '%'">50%</span>
         </div>
-        <input type="range" min="0" max="100" step="1" class="theme-settings-range"
-               aria-label="液态玻璃透明度"
-               :value="$store.themeSettings.value('visual.glass_clarity')"
-               @input="$store.themeSettings.update('visual.glass_clarity', Number($event.target.value))" />
-      </label>
+        <div class="ts-glass-stage" aria-hidden="true">
+          <div class="ts-glass-mini-win">
+            <div class="ts-glass-mini-side">
+              <span class="ts-mini-dots"><i></i><i></i><i></i></span>
+              <span class="ts-mini-bar"></span>
+              <span class="ts-mini-bar is-short"></span>
+            </div>
+            <div class="ts-glass-mini-main">
+              <span class="ts-mini-bar is-title"></span>
+              <span class="ts-mini-bar"></span>
+              <span class="ts-mini-bar is-short"></span>
+            </div>
+          </div>
+        </div>
+        <div class="ts-slider-ends">
+          <span>清透</span>
+          <input type="range" min="0" max="100" step="1" class="theme-settings-range"
+                 aria-label="玻璃通透度"
+                 :value="$store.themeSettings.value('visual.glass_clarity') ?? 50"
+                 @input="$store.themeSettings.update('visual.glass_clarity', Number($event.target.value))" />
+          <span>着色</span>
+        </div>
+      </div>
       <label class="theme-settings-group-row" data-setting-path="visual.glass_edge_refraction">
-        <span class="theme-settings-copy"><strong>大容器边缘光学微折射</strong></span>
+        <span class="theme-settings-copy">
+          <span class="ts-title-with-tip">
+            <strong>边缘微折射</strong>
+            <span class="ts-help-tip" tabindex="0" role="note" aria-label="Chromium 桌面端生效，拖拽时自动降级" data-tip="Chromium 桌面端生效，拖拽时自动降级">?</span>
+          </span>
+        </span>
         <input type="checkbox" class="theme-settings-switch-input" :checked="$store.themeSettings.value('visual.glass_edge_refraction')"
                @change="$store.themeSettings.update('visual.glass_edge_refraction', $event.target.checked)" />
         <span class="theme-settings-switch" aria-hidden="true"></span>
@@ -87,7 +114,7 @@
         <span class="theme-settings-copy"><strong>自定义颜色</strong></span>
         <span class="theme-settings-disclosure-value"><span x-text="$store.themeSettings.value('desktop.appearance.mode') === 'custom' ? '已启用' : '设置'"></span><span class="icon-[lucide--chevron-right]" aria-hidden="true"></span></span>
       </button>
-      <p class="theme-settings-section-note theme-settings-custom-color-note" x-show="$store.themeSettings.value('desktop.appearance.mode') !== 'custom' &amp;&amp; ['desktop.appearance.accent_color', 'desktop.appearance.selection_color', 'desktop.appearance.folder_color1', 'desktop.appearance.folder_color2', 'desktop.appearance.folder_color3'].includes($store.themeSettings.focusedSettingPath)">启用上方「自定义颜色」后，这些颜色才会显示在桌面上。</p>
+      <p class="theme-settings-section-note theme-settings-custom-color-note" x-show="$store.themeSettings.value('desktop.appearance.mode') !== 'custom' &amp;&amp; ['desktop.appearance.accent_color', 'desktop.appearance.selection_color', 'desktop.appearance.folder_color1', 'desktop.appearance.folder_color2', 'desktop.appearance.folder_color3'].includes($store.themeSettings.focusedSettingPath)">启用上方「自定义颜色」后生效。</p>
       <div id="theme-settings-custom-colors" class="theme-settings-custom-colors" x-show="$store.themeSettings.value('desktop.appearance.mode') === 'custom' || ['desktop.appearance.accent_color', 'desktop.appearance.selection_color', 'desktop.appearance.folder_color1', 'desktop.appearance.folder_color2', 'desktop.appearance.folder_color3'].includes($store.themeSettings.focusedSettingPath)">
         <label data-setting-path="desktop.appearance.accent_color"><span>强调色</span><input type="color" :value="$store.themeSettings.value('desktop.appearance.accent_color')" @input="$store.themeSettings.update('desktop.appearance.accent_color', $event.target.value)" /></label>
         <label data-setting-path="desktop.appearance.selection_color"><span>选中态</span><input type="color" :value="$store.themeSettings.value('desktop.appearance.selection_color')" @input="$store.themeSettings.update('desktop.appearance.selection_color', $event.target.value)" /></label>

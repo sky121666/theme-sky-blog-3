@@ -20,7 +20,7 @@
     </script>
     <div class="bangumis-app-shell"
          th:attr="data-bangumis-site-title=${site.title},data-bangumis-chrome-title=${headerTitle},data-bangumis-chrome-subtitle=${headerSubtitle}">
-      <aside class="bangumis-sidebar">
+      <aside class="bangumis-sidebar surface-vibrancy-sidebar">
         <div class="bangumis-window-dragbar"
              @pointerdown="$dispatch('theme-window-drag-start', { surface: $el.closest('[data-window-surface]'), sourceEvent: $event })">
           <th:block th:replace="~{modules/shell/window-controls :: trafficLights(maximizable=true)}"></th:block>
@@ -34,7 +34,7 @@
                  th:attr="aria-current=${!isDrama ? 'page' : null}"
                  th:classappend="${!isDrama ? 'is-active' : ''}">
                 <span class="bangumis-sidebar-main">
-                  <span class="bangumis-sidebar-icon icon-[lucide--sparkles]" aria-hidden="true"></span>
+                  <span class="bangumis-sidebar-icon sky-sidebar-icon--pink icon-[lucide--sparkles]" aria-hidden="true"></span>
                   <span class="bangumis-sidebar-label">追番</span>
                 </span>
               </a>
@@ -43,7 +43,7 @@
                  th:attr="aria-current=${isDrama ? 'page' : null}"
                  th:classappend="${isDrama ? 'is-active' : ''}">
                 <span class="bangumis-sidebar-main">
-                  <span class="bangumis-sidebar-icon icon-[lucide--tv]" aria-hidden="true"></span>
+                  <span class="bangumis-sidebar-icon sky-sidebar-icon--blue icon-[lucide--tv]" aria-hidden="true"></span>
                   <span class="bangumis-sidebar-label">追剧</span>
                 </span>
               </a>

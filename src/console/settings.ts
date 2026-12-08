@@ -2,6 +2,7 @@ import { getNode, stopWatch, watchRegistry } from '@formkit/core';
 import { defineComponent, h, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import { collectInvalidFields, locateInvalidField, type FormKitLikeNode, type InvalidFieldDescriptor } from './settings-dom.ts';
 import { mountSettingsArrays } from './settings-arrays.ts';
+import { mountVisualSettingsPolish, type VisualFormKitNode } from './settings-visual.ts';
 import './settings.css';
 const VALIDATION_EVENTS = ['message-added.deep', 'message-removed.deep', 'message-updated.deep', 'childRemoved.deep', 'settled:blocking'];
 function syncPluginSubtabVisibility(form: HTMLFormElement): (() => void) | undefined {
@@ -79,17 +80,23 @@ export const SkyBlogSettingsFeedback = defineComponent({
       bindRoot(getNode(id));
       let disposeArrays: (() => void) | undefined;
       let disposePluginFilter: (() => void) | undefined;
+      let disposeVisual: (() => void) | undefined;
       void nextTick(() => {
         if (!mounted || !form)
           return;
         disposeArrays = mountSettingsArrays(form);
         disposePluginFilter = syncPluginSubtabVisibility(form);
+        disposeVisual = mountVisualSettingsPolish(
+          form,
+          (nodeId) => getNode(nodeId) as unknown as VisualFormKitNode | undefined,
+        );
       });
       dispose = () => {
         stopWatch(registry);
         bindRoot(undefined);
         disposeArrays?.();
         disposePluginFilter?.();
+        disposeVisual?.();
       };
     });
     onBeforeUnmount(() => { mounted = false; dispose?.(); });

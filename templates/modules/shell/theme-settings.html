@@ -38,7 +38,7 @@
       </header>
       <div class="theme-settings-shell">
         <button type="button" class="theme-settings-sidebar-backdrop" :class="{ 'is-open': $store.themeSettings.mobileSidebarOpen }" tabindex="-1" aria-hidden="true" aria-label="收起设置分类" @click="$store.themeSettings.closeMobileSidebar()"></button>
-        <aside id="theme-settings-sidebar" class="theme-settings-sidebar" :class="{ 'is-open': $store.themeSettings.mobileSidebarOpen }"
+        <aside id="theme-settings-sidebar" class="theme-settings-sidebar surface-vibrancy-sidebar" :class="{ 'is-open': $store.themeSettings.mobileSidebarOpen }"
                :inert="$store.themeSettings.isMobileViewport && !$store.themeSettings.mobileSidebarOpen" :aria-hidden="($store.themeSettings.isMobileViewport && !$store.themeSettings.mobileSidebarOpen).toString()"
                @keydown.tab="$store.themeSettings.handleMobileSidebarFocusTrap($event)" aria-label="设置分类">
           <label class="theme-settings-search"><span class="icon-[lucide--search]" aria-hidden="true"></span><input type="search" x-model.debounce.150ms="$store.themeSettings.query" placeholder="搜索设置" aria-label="搜索设置" /></label>

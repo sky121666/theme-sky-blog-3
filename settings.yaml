@@ -60,14 +60,14 @@ spec:
                   id: general_logo_icon
                   name: icon
                   label: 应用图标
-                  help: 左上角菜单栏品牌图标，留空显示默认苹果风格图标。
+                  help: 留空使用默认图标
                   format: svg
                   value: ""
                 - $formkit: text
                   id: general_logo_title
                   name: title
                   label: 应用名称
-                  help: 留空时默认使用站点标题。
+                  help: 留空使用站点标题
                   value: ""
         - $el: div
           attrs:
@@ -78,7 +78,7 @@ spec:
             - $formkit: group
               id: general_navigation_group
               name: navigation
-              label: 导航菜单来源
+              label: 菜单来源
               value:
                 header_menu_name: ""
                 dock_menu_name: ""
@@ -86,14 +86,14 @@ spec:
                 - $formkit: menuRadio
                   id: general_navigation_header_menu_name
                   name: header_menu_name
-                  label: Header 顶栏菜单
-                  help: 支持一级与二级级联菜单。留空默认使用 primary。
+                  label: 顶栏菜单
+                  help: 支持二级菜单，留空用 primary
                   value: ""
                 - $formkit: menuRadio
                   id: general_navigation_dock_menu_name
                   name: dock_menu_name
-                  label: Dock 快捷入口菜单
-                  help: 读取一级菜单项作为底部程序坞图标。留空默认使用 primary。
+                  label: Dock 菜单
+                  help: 读取一级项，留空用 primary
                   value: ""
         - $el: div
           attrs:
@@ -104,7 +104,7 @@ spec:
             - $formkit: group
               id: general_startup_group
               name: startup
-              label: 首屏加载与开机动画
+              label: 开机与启动
               value:
                 mode: direct
                 frequency: tab_once
@@ -116,7 +116,7 @@ spec:
                   name: mode
                   label: 启动方式
                   value: direct
-                  help: 普通显示直接呈现页面；开机启动在首次完整访问时播放过渡。
+                  help: 开机启动在首次访问播放过渡
                   options:
                     - label: 普通显示
                       value: direct
@@ -129,13 +129,11 @@ spec:
                   value: tab_once
                   if: "$get(general_startup_mode).value === 'boot'"
                   options:
-                    - label: 每个标签页首次
+                    - label: 标签页首次
                       value: tab_once
-                      description: 同一浏览器标签页仅播放一次
                       icon: "lucide:app-window"
-                    - label: 首次及每次主动刷新
+                    - label: 每次刷新
                       value: every_reload
-                      description: 每次浏览器完整刷新时重播
                       icon: "lucide:rotate-cw"
                 - $formkit: select
                   id: general_startup_logo_mode
@@ -146,20 +144,17 @@ spec:
                   options:
                     - label: 苹果标识
                       value: apple
-                      description: 经典 macOS 启动标志
                       icon: "lucide:apple"
                     - label: 站点标识
                       value: site
-                      description: 自动读取站点 Logo
                       icon: "lucide:globe"
                     - label: 自定义图片
                       value: custom
-                      description: 使用单独上传的启动徽标
                       icon: "lucide:image"
                 - $formkit: attachment
                   id: general_startup_logo_url
                   name: logo_url
-                  label: 自定义启动图片
+                  label: 自定义图片
                   value: ""
                   if: "$get(general_startup_mode).value === 'boot' && $get(general_startup_logo_mode).value === 'custom'"
                   accepts:
@@ -175,15 +170,15 @@ spec:
             - $formkit: group
               id: general_developer_group
               name: developer
-              label: 开发者与动效调参
+              label: 开发者
               value:
                 debug_mode: false
               children:
                 - $formkit: switch
                   id: general_developer_debug_mode
                   name: debug_mode
-                  label: 调试模式与实时动效调参面板
-                  help: 开启后输出导航与桌面生命周期日志，并可通过 Alt+Shift+M 唤起实时弹簧与液态玻璃调参面板。
+                  label: 调试模式
+                  help: 输出日志，Alt+Shift+M 开调参
                   value: false
     - group: visual
       label: 视觉与材质
@@ -214,11 +209,11 @@ spec:
           options:
             - label: 外观与色板
               value: theme
-            - label: macOS 27 液态玻璃
+            - label: 液态玻璃
               value: glass
             - label: 桌面壁纸
               value: wallpaper
-            - label: 字体与精排
+            - label: 字体排版
               value: typography
         - $cmp: SkyBlogSettingsFeedback
         - $el: div
@@ -230,10 +225,10 @@ spec:
             - $formkit: toggle
               id: visual_color_scheme
               name: color_scheme
-              label: 默认外观模式
+              label: 外观模式
               value: system
               options:
-                - label: 跟随系统
+                - label: 自动
                   value: system
                 - label: 浅色
                   value: light
@@ -242,13 +237,13 @@ spec:
             - $formkit: switch
               id: visual_enable_frontend_setting
               name: enable_frontend_setting
-              label: 允许访客切换深浅色
-              help: 在顶部菜单栏显示深浅色快捷切换按钮。
+              label: 访客切换外观
+              help: 顶栏显示深浅色开关
               value: true
             - $formkit: group
               id: visual_palette_group
               name: palette
-              label: 系统强调色与文件夹色板
+              label: 强调色与色板
               value:
                 mode: preset
                 preset: blue
@@ -336,17 +331,13 @@ spec:
           attrs:
             hidden: "$: $get(sky_visual_section).value !== 'glass'"
             data-sky-settings-reveal: "sky_visual_section:glass"
-            data-sky-settings-section: 视觉与材质 · macOS 27 液态玻璃
+            data-sky-settings-section: 视觉与材质 · 液态玻璃
           children:
-            - $el: p
-              attrs:
-                class: sky-settings-note
-              children: "对齐 macOS 27 分场景四级光学材质：液态玻璃仅作用于顶栏、Dock、通知中心、小组件与轻量浮层；窗口阅读与目录画布始终保持 100% 不透明温润实色。"
             - $formkit: range
               id: visual_glass_clarity
               name: glass_clarity
-              label: 液态玻璃透明度（0 = 极致清透 · 50 = 默认平衡 · 100 = 高对比着色）
-              help: 连续调节 L1 悬浮玻璃与 L2 侧边栏阻尼着色浓度，兼容系统“降低透明度”无障碍偏好。
+              label: 玻璃通透度
+              help: 兼容系统降低透明度偏好
               value: 50
               min: 0
               max: 100
@@ -354,8 +345,8 @@ spec:
             - $formkit: switch
               id: visual_glass_edge_refraction
               name: glass_edge_refraction
-              label: 启用 Chromium 大容器边缘光学微折射
-              help: 在支持 SVG 背景位移滤镜的桌面浏览器上，为 Dock、Spotlight 与锁屏主卡开启柔和边缘折射；拖拽或动画期自动零开销降级。
+              label: 边缘微折射
+              help: Chromium 桌面生效，拖拽自动降级
               value: true
         - $el: div
           attrs:
@@ -366,7 +357,7 @@ spec:
             - $formkit: group
               id: visual_background_group
               name: background
-              label: 桌面背景与壁纸
+              label: 桌面壁纸
               value:
                 mode: preset
                 preset: tahoe-dawn
@@ -434,11 +425,11 @@ spec:
                 - $formkit: attachment
                   id: visual_background_image_url
                   name: image_url
-                  label: 桌面背景图
+                  label: 壁纸图片
                   width: "12rem"
                   aspectRatio: "16/9"
                   value: ""
-                  help: "推荐 16:9 横幅高清壁纸；系统会自动采样亮度调节顶栏与桌面图标对比度。"
+                  help: "推荐 16:9，自动适配顶栏对比度"
                   if: "$get(visual_background_mode).value === 'image'"
                   accepts:
                     - image/png
@@ -456,12 +447,12 @@ spec:
           attrs:
             hidden: "$: $get(sky_visual_section).value !== 'typography'"
             data-sky-settings-reveal: "sky_visual_section:typography"
-            data-sky-settings-section: 视觉与材质 · 字体与精排
+            data-sky-settings-section: 视觉与材质 · 字体排版
           children:
             - $formkit: group
               id: visual_typography_group
               name: typography
-              label: 中西文精排与数字防抖
+              label: 排版细节
               value:
                 cjk_autospace: true
                 tabular_nums: true
@@ -469,14 +460,14 @@ spec:
                 - $formkit: switch
                   id: visual_typography_cjk_autospace
                   name: cjk_autospace
-                  label: 启用中西文自动间距与行首标点挤压
-                  help: 对中文段落应用 text-autospace 与 text-spacing-trim，标题启用 balance 均衡断行。
+                  label: 中西文间距
+                  help: 含标点挤压与标题均衡断行
                   value: true
                 - $formkit: switch
                   id: visual_typography_tabular_nums
                   name: tabular_nums
-                  label: 动态数字等宽对齐（tabular-nums）
-                  help: 确保顶栏时钟、价格、阅读计数与分页页码跳动时零水平抖动。
+                  label: 等宽数字
+                  help: 时钟与计数跳动不抖动
                   value: true
     - group: desktop
       label: 桌面与壳层
@@ -543,33 +534,34 @@ spec:
                 - $formkit: switch
                   id: desktop_menubar_search_enabled
                   name: search_enabled
-                  label: 启用 Spotlight 搜索与 Cmd/Ctrl + K
+                  label: Spotlight 搜索
+                  help: 快捷键 ⌘K / Ctrl+K
                   value: true
                 - $formkit: switch
                   id: desktop_menubar_auth_enabled
                   name: auth_enabled
-                  label: 显示登录入口
+                  label: 登录入口
                   value: true
                 - $formkit: text
                   id: desktop_menubar_login_label
                   name: login_label
-                  label: 登录按钮文案
+                  label: 登录文案
                   if: "$get(desktop_menubar_auth_enabled).value === true"
                   value: 登录
                 - $formkit: switch
                   id: desktop_menubar_mobile_menu_enabled
                   name: mobile_menu_enabled
-                  label: 启用手机端菜单
+                  label: 手机端菜单
                   value: true
                 - $formkit: switch
                   id: desktop_menubar_time_enabled
                   name: time_enabled
-                  label: 显示顶栏时间
+                  label: 顶栏时间
                   value: true
                 - $formkit: select
                   id: desktop_menubar_time_desktop_preset
                   name: time_desktop_preset
-                  label: 桌面端时间格式
+                  label: 桌面时间格式
                   value: month-day-weekday-time
                   if: "$get(desktop_menubar_time_enabled).value === true"
                   options:
@@ -596,7 +588,7 @@ spec:
                 - $formkit: select
                   id: desktop_menubar_time_mobile_preset
                   name: time_mobile_preset
-                  label: 手机端时间格式
+                  label: 手机时间格式
                   value: time-only
                   if: "$get(desktop_menubar_time_enabled).value === true"
                   options:
@@ -636,16 +628,18 @@ spec:
                     class: sky-settings-details
                   children:
                     - $el: summary
-                      children: 高级：二级下拉菜单底色与自定义工具栏图标
+                      children: 高级 · 下拉底色与图标
                     - $formkit: text
                       id: desktop_menubar_dropdown_light_bg
                       name: dropdown_light_bg
-                      label: 二级菜单浅色背景（rgba / rgb / hex）
+                      label: 浅色下拉底色
+                      help: 支持 hex / rgb / rgba
                       value: "rgba(88, 92, 100, 0.66)"
                     - $formkit: text
                       id: desktop_menubar_dropdown_dark_bg
                       name: dropdown_dark_bg
-                      label: 二级菜单深色背景（rgba / rgb / hex）
+                      label: 深色下拉底色
+                      help: 支持 hex / rgb / rgba
                       value: "rgba(70, 74, 82, 0.72)"
                     - $formkit: group
                       id: desktop_menubar_icons_group
@@ -697,7 +691,7 @@ spec:
             - $formkit: group
               id: desktop_dock_group
               name: dock
-              label: Dock 外观与无重排弹簧交互
+              label: Dock 外观
               value:
                 settings_enabled: true
                 show_labels: true
@@ -712,22 +706,22 @@ spec:
                 - $formkit: switch
                   id: desktop_dock_settings_enabled
                   name: settings_enabled
-                  label: 显示系统设置入口
+                  label: 系统设置入口
                   value: true
                 - $formkit: switch
                   id: desktop_dock_show_labels
                   name: show_labels
-                  label: 悬停显示名称提示胶囊
+                  label: 悬停名称胶囊
                   value: true
                 - $formkit: switch
                   id: desktop_dock_magnification
                   name: magnification
-                  label: 启用高斯邻域放大效果
+                  label: 图标放大
                   value: true
                 - $formkit: range
                   id: desktop_dock_magnification_scale
                   name: magnification_scale
-                  label: 放大倍率（1.0–2.0x）
+                  label: 放大倍率
                   if: "$get(desktop_dock_magnification).value === true"
                   value: 1.4
                   min: 1
@@ -736,7 +730,7 @@ spec:
                 - $formkit: range
                   id: desktop_dock_icon_size
                   name: icon_size
-                  label: 图标基础尺寸（36–64 px）
+                  label: 图标尺寸
                   value: 48
                   min: 36
                   max: 64
@@ -744,7 +738,7 @@ spec:
                 - $formkit: range
                   id: desktop_dock_icon_gap
                   name: icon_gap
-                  label: 图标间距（2–12 px）
+                  label: 图标间距
                   value: 4
                   min: 2
                   max: 12
@@ -752,7 +746,7 @@ spec:
                 - $formkit: range
                   id: desktop_dock_padding
                   name: dock_padding
-                  label: 托盘内边距（4–16 px）
+                  label: 托盘内边距
                   value: 6
                   min: 4
                   max: 16
@@ -760,7 +754,7 @@ spec:
                 - $formkit: range
                   id: desktop_dock_glass_blur
                   name: glass_blur
-                  label: 玻璃模糊半径（20–100 px）
+                  label: 玻璃模糊
                   value: 60
                   min: 20
                   max: 100
@@ -768,7 +762,7 @@ spec:
                 - $formkit: range
                   id: desktop_dock_glass_opacity
                   name: glass_opacity
-                  label: "玻璃底色浓度（10–80%）"
+                  label: 底色浓度
                   value: 28
                   min: 10
                   max: 80
@@ -782,7 +776,7 @@ spec:
             - $formkit: group
               id: desktop_notification_center_group
               name: notification_center
-              label: 右侧通知中心抽屉
+              label: 通知中心
               value:
                 title: 通知中心
                 guest_title: 小组件
@@ -801,7 +795,7 @@ spec:
                 - $formkit: switch
                   id: desktop_notification_center_default_open
                   name: default_open
-                  label: 首次进入桌面时默认展开
+                  label: 默认展开
                   value: false
     - group: widgets
       label: 桌面图标与小组件
@@ -830,11 +824,11 @@ spec:
           ignore: true
           value: behavior
           options:
-            - label: 小组件行为与天气
+            - label: 行为与天气
               value: behavior
-            - label: 桌面图标与挂载内容
+            - label: 桌面图标
               value: desktop_icons
-            - label: 布局同步与活跃源索引
+            - label: 布局同步
               value: layout_sync
         - $cmp: SkyBlogSettingsFeedback
         - $el: div
@@ -846,7 +840,7 @@ spec:
             - $formkit: group
               id: widgets_behavior_group
               name: behavior
-              label: 小组件显示与编辑
+              label: 显示与编辑
               value:
                 enabled: true
                 hide_on_mobile: false
@@ -856,23 +850,23 @@ spec:
                 - $formkit: switch
                   id: widgets_behavior_enabled
                   name: enabled
-                  label: 启用桌面小组件
-                  help: 小组件驻留在桌面层，不随 Swup 窗口切页重新加载。
+                  label: 启用小组件
+                  help: 切页时不重新加载
                   value: true
                 - $formkit: switch
                   id: widgets_behavior_hide_on_mobile
                   name: hide_on_mobile
-                  label: 手机端隐藏桌面小组件
+                  label: 手机端隐藏
                   value: false
                 - $formkit: switch
                   id: widgets_behavior_edit_enabled
                   name: edit_enabled
-                  label: 允许登录管理员拖拽编辑布局
+                  label: 管理员拖拽编辑
                   value: true
                 - $formkit: attachment
                   id: widgets_behavior_fallback_cover
                   name: fallback_cover
-                  label: 组件回退封面
+                  label: 回退封面
                   width: "12rem"
                   aspectRatio: "16/9"
                   value: ""
@@ -883,7 +877,7 @@ spec:
             - $formkit: group
               id: widgets_weather_group
               name: weather
-              label: 天气小组件参数
+              label: 天气
               value:
                 city_name: 北京
                 refresh_minutes: 30
@@ -892,12 +886,12 @@ spec:
                   id: widgets_weather_city_name
                   name: city_name
                   label: 默认城市
-                  help: 例如：北京、杭州、Shanghai。
+                  help: 如：北京、杭州
                   value: 北京
                 - $formkit: range
                   id: widgets_weather_refresh_minutes
                   name: refresh_minutes
-                  label: 天气刷新间隔（10–180 分钟）
+                  label: 刷新间隔
                   value: 30
                   min: 10
                   max: 180
@@ -926,9 +920,9 @@ spec:
                     - $formkit: array
                       id: widgets_icons_custom
                       name: custom_icons
-                      label: "[自定义] 桌面快捷图标"
-                      addLabel: 添加桌面图标
-                      help: 支持预设文件夹/文稿图标、全量 Iconify 图标或自定义图片徽标。
+                      label: 自定义图标
+                      addLabel: 添加图标
+                      help: 支持预设、Iconify 或图片
                       value: []
                       itemLabels:
                         - type: text
@@ -942,7 +936,8 @@ spec:
                         - $formkit: text
                           id: widgets_icons_custom_href
                           name: href
-                          label: "跳转地址（站内路径如 /about 或完整 https:// 链接）"
+                          label: 跳转地址
+                          help: "如 /about 或 https://"
                           validation: required
                         - $formkit: select
                           id: widgets_icons_custom_icon_mode
@@ -950,32 +945,29 @@ spec:
                           label: 图标来源
                           value: preset
                           options:
-                            - label: macOS 原生风格预设
+                            - label: 原生预设
                               value: preset
-                              description: 蓝色文件夹、白色文稿或地球链接
                               icon: "lucide:folder"
-                            - label: Iconify 矢量图标库
+                            - label: Iconify 图标
                               value: iconify
-                              description: 从全量图标库选择并配置底色
                               icon: "lucide:sparkles"
-                            - label: 自定义图片附件
+                            - label: 自定义图片
                               value: image
-                              description: 上传品牌图标（WebP/PNG/SVG）
                               icon: "lucide:image"
                         - $formkit: select
                           id: widgets_icons_custom_type
                           name: type
-                          label: 预设图标风格
+                          label: 预设样式
                           value: folder
                           if: "$get(widgets_icons_custom_icon_mode).value === 'preset'"
                           options:
-                            - label: 文件夹（macOS 蓝色多层）
+                            - label: 文件夹
                               value: folder
                               icon: "lucide:folder"
-                            - label: 文稿文件（洁白折角文稿）
+                            - label: 文稿
                               value: document
                               icon: "lucide:file-text"
-                            - label: 网络链接（浏览器书签）
+                            - label: 链接
                               value: link
                               icon: "lucide:globe"
                         - $formkit: iconify
@@ -1010,48 +1002,45 @@ spec:
                 - $formkit: categorySelect
                   id: widgets_icons_categories
                   name: categories
-                  label: "[文件夹] 桌面分类"
+                  label: 桌面分类
                   multiple: true
                   value: []
                 - $formkit: tagSelect
                   id: widgets_icons_tags
                   name: tags
-                  label: "[文件夹] 桌面标签"
+                  label: 桌面标签
                   multiple: true
                   value: []
                 - $formkit: postSelect
                   id: widgets_icons_posts
                   name: posts
-                  label: "[文稿文件] 桌面文章"
+                  label: 桌面文章
                   multiple: true
                   value: []
                 - $formkit: singlePageSelect
                   id: widgets_icons_single_pages
                   name: single_pages
-                  label: "[文稿文件] 桌面独立单页"
+                  label: 桌面单页
                   multiple: true
                   value: []
         - $el: div
           attrs:
             hidden: "$: $get(sky_widgets_section).value !== 'layout_sync'"
             data-sky-settings-reveal: "sky_widgets_section:layout_sync"
-            data-sky-settings-section: 桌面图标与小组件 · 布局同步与活跃源索引
+            data-sky-settings-section: 桌面图标与小组件 · 布局同步
           children:
-            - $el: p
-              attrs:
-                class: sky-settings-note
-              children: 当前默认桌面布局由前台桌面编辑模式自动保存并同步预计算 active_sources 活跃源布尔索引，避免每次 SSR 扫描 JSON 字符串。
             - $formkit: code
               id: widgets_layout_json
               name: layout_json
-              label: 已发布默认桌面布局 JSON
+              label: 默认布局 JSON
+              help: 由前台编辑器自动保存同步
               language: json
               height: "200px"
               value: ""
             - $formkit: group
               id: widgets_active_sources_group
               name: active_sources
-              label: 活跃组件数据源索引（自动维护）
+              label: 活跃源索引
               value:
                 has_author_card: false
                 has_latest_posts: false
@@ -1172,7 +1161,7 @@ spec:
             - $formkit: group
               id: pages_reader_group
               name: reader
-              label: 文章阅读器（Reader）
+              label: 文章阅读器
               value:
                 show_toc: true
                 show_copyright: true
@@ -1183,31 +1172,31 @@ spec:
                 - $formkit: switch
                   id: pages_reader_show_toc
                   name: show_toc
-                  label: 显示章节大纲导航（TOC）
+                  label: 章节目录
                   value: true
                 - $formkit: switch
                   id: pages_reader_show_copyright
                   name: show_copyright
-                  label: 在文章末尾显示版权与来源声明卡
-                  help: 单篇文章可在编辑器“设置 → 注解”中覆盖原创/转载/AI 辅助/二创声明。
+                  label: 版权声明卡
+                  help: 单篇文章可在注解中覆盖
                   value: true
                 - $formkit: text
                   id: pages_reader_default_license
                   name: default_license
-                  label: 默认许可协议名称
+                  label: 默认许可协议
                   if: "$get(pages_reader_show_copyright).value === true"
                   value: CC BY-NC-SA 4.0
                 - $formkit: url
                   id: pages_reader_default_license_url
                   name: default_license_url
-                  label: 默认许可协议链接
+                  label: 许可协议链接
                   if: "$get(pages_reader_show_copyright).value === true"
                   validation: url
                   value: "https://creativecommons.org/licenses/by-nc-sa/4.0/"
                 - $formkit: switch
                   id: pages_reader_show_ai_disclosure
                   name: show_ai_disclosure
-                  label: 当文章标记为 AI 辅助时展示透明声明徽章
+                  label: AI 辅助徽章
                   value: true
         - $el: div
           attrs:
@@ -1218,7 +1207,7 @@ spec:
             - $formkit: group
               id: pages_archives_group
               name: archives
-              label: 文章归档与 Time Machine 时光机
+              label: 归档视图
               value:
                 default_view: split
                 enable_time_machine: true
@@ -1226,22 +1215,20 @@ spec:
                 - $formkit: switch
                   id: pages_archives_enable_time_machine
                   name: enable_time_machine
-                  label: 启用 Time Machine 时光机景深叠卡视图切换胶囊
-                  help: 开启后归档页顶栏支持在“分栏列表”与“时光机景深栈”之间零刷新切换（特效按需懒加载）。
+                  label: 时光机切换
+                  help: 顶栏按需切换叠卡视图
                   value: true
                 - $formkit: select
                   id: pages_archives_default_view
                   name: default_view
-                  label: 归档页默认视图
+                  label: 默认视图
                   value: split
                   options:
-                    - label: Finder 分栏列表视图
+                    - label: 分栏列表
                       value: split
-                      description: 高密度年份导航与列表检索
                       icon: "lucide:columns-2"
-                    - label: Time Machine 时光机景深栈
+                    - label: 时光机栈
                       value: time-machine
-                      description: macOS 经典年份叠卡穿梭视图
                       icon: "lucide:history"
         - $el: div
           attrs:
@@ -1252,7 +1239,7 @@ spec:
             - $formkit: group
               id: pages_auth_group
               name: auth
-              label: macOS 27 锁屏风格登录/注册页
+              label: 锁屏登录页
               value:
                 lockscreen_clock: true
                 lockscreen_glass_card: true
@@ -1260,12 +1247,12 @@ spec:
                 - $formkit: switch
                   id: pages_auth_lockscreen_clock
                   name: lockscreen_clock
-                  label: 顶部显示 macOS 锁屏大号时间与日期
+                  label: 大号时钟
                   value: true
                 - $formkit: switch
                   id: pages_auth_lockscreen_glass_card
                   name: lockscreen_glass_card
-                  label: 登录主卡采用 L1 液态光学玻璃材质
+                  label: 液态玻璃主卡
                   value: true
     - group: plugins
       label: 应用窗口与插件
@@ -1308,11 +1295,11 @@ spec:
             - $el: p
               attrs:
                 class: sky-settings-note
-              children: 在此勾选需要在“插件配置”胶囊栏显示的插件入口；隐藏未安装的插件入口不会清空其已保存的配置数据。
+              children: 隐藏入口不会清空已保存的配置。
             - $formkit: checkbox
               id: sky_enabled_plugin_tabs
               name: enabled_plugin_tabs
-              label: 显示的插件设置入口
+              label: 显示的插件入口
               value:
                 - moments
                 - photos
@@ -1383,7 +1370,7 @@ spec:
             - $formkit: group
               id: plugins_moments_group
               name: moments
-              label: 瞬间（PluginMoments）
+              label: 瞬间
               value:
                 cover:
                   image_url: ""
@@ -1488,7 +1475,7 @@ spec:
             - $formkit: group
               id: plugins_photos_group
               name: photos
-              label: 图库（PluginPhotos）
+              label: 图库
               value:
                 enable_coverflow: true
                 default_layout: masonry
@@ -1496,21 +1483,19 @@ spec:
                 - $formkit: switch
                   id: plugins_photos_enable_coverflow
                   name: enable_coverflow
-                  label: 顶部精选相册开启 macOS CoverFlow 景深展廊
+                  label: CoverFlow 展廊
                   value: true
                 - $formkit: select
                   id: plugins_photos_default_layout
                   name: default_layout
-                  label: 照片主目录默认布局
+                  label: 默认布局
                   value: masonry
                   options:
-                    - label: 自适应瀑布流
+                    - label: 瀑布流
                       value: masonry
-                      description: 保留照片原始画幅比例
                       icon: "lucide:layout-dashboard"
-                    - label: 等比规整网格
+                    - label: 规整网格
                       value: grid
-                      description: 整齐对齐的相册缩略图墙
                       icon: "lucide:grid-3x3"
         - $el: div
           attrs:
@@ -1523,7 +1508,7 @@ spec:
             - $formkit: group
               id: plugins_links_group
               name: links
-              label: 友链与朋友圈（PluginLinks）
+              label: 友链
               value:
                 profile:
                   display_name: ""
@@ -1550,14 +1535,14 @@ spec:
             - $formkit: group
               id: plugins_docsme_group
               name: docsme
-              label: 文档中心（plugin-docsme）
+              label: 文档中心
               value:
                 enable_3d_bookshelf: true
               children:
                 - $formkit: switch
                   id: plugins_docsme_enable_3d_bookshelf
                   name: enable_3d_bookshelf
-                  label: 文档库书架首页启用 3D 悬停微翻页书籍卡片
+                  label: 3D 书籍卡片
                   value: true
         - $el: div
           attrs:
@@ -1570,7 +1555,7 @@ spec:
             - $formkit: group
               id: plugins_douban_group
               name: douban
-              label: 书影音（plugin-douban）
+              label: 书影音
               value:
                 profile:
                   icon: ""
@@ -1623,7 +1608,7 @@ spec:
                 - $formkit: switch
                   id: plugins_douban_enable_3d_books
                   name: enable_3d_books
-                  label: 读书分类网格启用 3D 书脊微翻页动效
+                  label: 3D 书脊翻页
                   value: true
         - $el: div
           attrs:
@@ -1636,7 +1621,7 @@ spec:
             - $formkit: group
               id: plugins_bangumis_group
               name: bangumis
-              label: 追番（plugin-bilibili-bangumi）
+              label: 追番
               value:
                 default_tab: watching
               children:
@@ -1699,7 +1684,7 @@ spec:
             - $formkit: group
               id: plugins_equipments_group
               name: equipments
-              label: 装备展柜（plugin-equipment）
+              label: 装备展柜
               value:
                 profile:
                   display_name: ""
@@ -1716,47 +1701,40 @@ spec:
                     - $formkit: text
                       id: plugins_equipments_display_name
                       name: display_name
-                      label: 全部装备标题
+                      label: 页面标题
                       value: ""
                     - $formkit: textarea
                       id: plugins_equipments_subtitle
                       name: subtitle
-                      label: 全部装备描述
+                      label: 页面简介
                       value: ""
                 - $formkit: select
                   id: plugins_equipments_default_card_finish
                   name: default_card_finish
-                  label: 装备页默认 3D 卡面光学材质
-                  help: 单件装备可在后台装备条目的“注解”里单独指定不同材质、柔光色与卡背核心规格。
+                  label: 3D 卡面材质
+                  help: 单件装备可在注解中单独覆盖
                   value: holo-iridescent
                   options:
-                    - label: 棱镜 × 虹彩（旗舰全息）
+                    - label: 虹彩全息
                       value: holo-iridescent
-                      description: 双层光谱衍射与斜向高光
                       icon: "lucide:sparkles"
                     - label: 棱镜折射
                       value: holo
-                      description: 高对比几何全息光栅
                       icon: "lucide:diamond"
                     - label: 柔光虹彩
                       value: iridescent
-                      description: 细腻丝绸珠光流转
                       icon: "lucide:rainbow"
                     - label: 珠光陶瓷
                       value: pearl
-                      description: 温润漫反射陶瓷白釉
                       icon: "lucide:circle-dot"
                     - label: 星闪微粒
                       value: sparkle
-                      description: 深邃金属细闪颗粒
                       icon: "lucide:wand-sparkles"
                     - label: 阳极镜铬
                       value: chrome
-                      description: Apple 工业铝金属镜面高光
                       icon: "lucide:shield"
                     - label: 精密蚀刻
                       value: etched
-                      description: 微米级哑光激光纹路
                       icon: "lucide:layers"
         - $el: div
           attrs:
@@ -1769,7 +1747,7 @@ spec:
             - $formkit: group
               id: plugins_shop_group
               name: shop
-              label: 商城（Halo Ecommerce）
+              label: 商城
               value:
                 display:
                   show_description: true
@@ -1797,21 +1775,21 @@ spec:
                     - $formkit: switch
                       id: plugins_shop_show_description
                       name: show_description
-                      label: 显示商品短简介
+                      label: 商品短简介
                       value: true
                     - $formkit: switch
                       id: plugins_shop_dock_entry_enabled
                       name: dock_entry_enabled
-                      label: 显示商店 Dock 入口
+                      label: Dock 入口
                       value: false
                 - $formkit: switch
                   id: plugins_shop_enable_coverflow
                   name: enable_coverflow
-                  label: 探索页顶部启用精选商品 CoverFlow 展廊
+                  label: CoverFlow 展廊
                   value: true
                 - $formkit: group
                   name: navigation
-                  label: 分类导航与图标外观
+                  label: 分类与外观
                   value:
                     sidebar_categories: []
                     category_appearances: []
@@ -1856,13 +1834,13 @@ spec:
                               label: 图标模式
                               value: preset
                               options:
-                                - label: 内置语义图标
+                                - label: 内置图标
                                   value: preset
                                   icon: "lucide:folder"
-                                - label: 全量 Iconify 图标库
+                                - label: Iconify 图标
                                   value: iconify
                                   icon: "lucide:sparkles"
-                                - label: 自定义图片附件
+                                - label: 自定义图片
                                   value: image
                                   icon: "lucide:image"
                             - $formkit: select
