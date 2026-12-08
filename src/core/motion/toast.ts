@@ -53,7 +53,7 @@ export function createToastManager(env?: {
       const host = ensureHost();
       if (host && doc) {
         domNode = doc.createElement('div');
-        domNode.className = 'sky-toast-capsule surface-liquid-glass';
+        domNode.className = 'sky-toast-capsule surface-liquid-glass surface-liquid-glass--slab surface-liquid-glass--refract';
         domNode.dataset.tone = opts.tone || 'info';
         domNode.style.pointerEvents = 'auto';
         const label = doc.createElement('span');

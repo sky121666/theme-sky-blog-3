@@ -21,7 +21,7 @@ const opts = (pairs: ReadonlyArray<readonly [
 export function defineField(descriptor: ConfigFieldDescriptor): ConfigFieldDescriptor { return Object.freeze({ ...descriptor }); }
 const f = (v1Path: string, legacyPath: string | undefined, pane: string, label: string, type: ConfigFieldDescriptor['type'], defaultValue: unknown, extra: Partial<ConfigFieldDescriptor> = {}): ConfigFieldDescriptor => Object.freeze({
   v1Path, ...(legacyPath ? { legacyPath } : {}), pane, label, type, default: defaultValue, writable: extra.writable ?? true,
-  consoleOnly: extra.consoleOnly ?? (!legacyPath && v1Path !== 'visual.glass_clarity' && v1Path !== 'visual.glass_edge_refraction'), ...extra
+  consoleOnly: extra.consoleOnly ?? (!legacyPath && !['visual.glass_clarity', 'visual.glass_tint_light', 'visual.glass_tint_dark', 'visual.glass_edge_refraction'].includes(v1Path)), ...extra
 });
 export const GENERAL_FIELDS = Object.freeze([
   f('general.logo.icon', 'header.logo.icon', 'menu-control', '应用图标', 'icon', ''), f('general.logo.title', 'header.logo.title', 'menu-control', '应用名称', 'text', ''),
@@ -45,6 +45,8 @@ export const GENERAL_FIELDS = Object.freeze([
 export const VISUAL_FIELDS = Object.freeze([
   f('visual.color_scheme', 'header.theme.default_mode', 'appearance', '默认外观模式', 'select', 'system', { options: opts([['system', '跟随系统'], ['light', '浅色'], ['dark', '深色']]) }),
   f('visual.enable_frontend_setting', 'header.theme.enable_frontend_setting', 'appearance', '允许访客切换深浅色', 'boolean', true), f('visual.glass_clarity', undefined, 'appearance', '液态玻璃透明度（Clarity）', 'number', 50, { min: 0, max: 100, step: 1 }),
+  f('visual.glass_tint_light', undefined, 'appearance', '浅色玻璃着色强度', 'number', 1, { min: 0, max: 1.5, step: 0.05 }),
+  f('visual.glass_tint_dark', undefined, 'appearance', '深色玻璃着色强度', 'number', 1, { min: 0, max: 1.5, step: 0.05 }),
   f('visual.glass_edge_refraction', undefined, 'appearance', '大容器边缘光学微折射', 'boolean', true), f('visual.palette.mode', 'desktop.appearance.mode', 'appearance', '配色模式', 'select', 'preset', {
     options: opts([['preset', '内置'], ['custom', '自定义']])
   }), f('visual.palette.preset', 'desktop.appearance.preset', 'appearance', '内置配色', 'select', 'blue', {

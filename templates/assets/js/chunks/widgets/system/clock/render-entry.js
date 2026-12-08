@@ -1,1 +1,1 @@
-import{n as r}from"../calendar/render.js?v=1.0.0&r=afd39fe125ea";export{r as renderWidget};
+import{n as r}from"../calendar/render.js?v=1.0.0&r=122d09e34177";export{r as renderWidget};

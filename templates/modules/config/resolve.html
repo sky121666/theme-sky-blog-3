@@ -120,6 +120,12 @@
       glassClarityNum = ${#strings.toString(rawGlassClarity).matches('[-+]?[0-9]+([.][0-9]+)?') ? #conversions.convert(rawGlassClarity, 'java.lang.Double') : 50.0},
       glassClarityClamped = ${glassClarityNum < 0 ? 0.0 : (glassClarityNum > 100 ? 100.0 : glassClarityNum)},
       glassClarityRatio = ${glassClarityClamped / 100.0},
+      rawGlassTintLight = ${v1Visual?.glass_tint_light != null ? v1Visual.glass_tint_light : 1.0},
+      glassTintLightNum = ${#strings.toString(rawGlassTintLight).matches('[-+]?[0-9]+([.][0-9]+)?') ? #conversions.convert(rawGlassTintLight, 'java.lang.Double') : 1.0},
+      glassTintLightClamped = ${glassTintLightNum < 0 ? 0.0 : (glassTintLightNum > 1.5 ? 1.5 : glassTintLightNum)},
+      rawGlassTintDark = ${v1Visual?.glass_tint_dark != null ? v1Visual.glass_tint_dark : 1.0},
+      glassTintDarkNum = ${#strings.toString(rawGlassTintDark).matches('[-+]?[0-9]+([.][0-9]+)?') ? #conversions.convert(rawGlassTintDark, 'java.lang.Double') : 1.0},
+      glassTintDarkClamped = ${glassTintDarkNum < 0 ? 0.0 : (glassTintDarkNum > 1.5 ? 1.5 : glassTintDarkNum)},
       glassEdgeRefraction = ${v1Visual?.glass_edge_refraction != null ? v1Visual.glass_edge_refraction : true},
       rawBgImage = ${bgConf?.image_url ?: bgConf?.image},
       bgImageTrim = ${rawBgImage != null ? #strings.trim(#strings.toString(rawBgImage)) : ''},
@@ -212,10 +218,10 @@
     class="overflow-hidden m-0 p-0 text-white w-screen h-screen relative"
     th:classappend="${#strings.isEmpty(wallpaperClass) ? schemeClass : wallpaperClass + ' ' + schemeClass}"
     th:attr="data-error-page=${isErrorPage},data-page-mode=${pageModeValue},data-page-app=${pageAppValue},data-app-id=${pageAppValue},data-window-variant=${windowVariant != null ? windowVariant : 'none'},data-window-metrics-key=${windowMetricsKey != null ? windowMetricsKey : ''},data-debug=${debugMode},data-glass-refraction=${glassEdgeRefraction}"
-    th:style="${(schemeMode == 'custom' ? '--mac-accent:' + macAccent + ';--mac-selection:' + macSelection + ';--mac-folder1:' + macFolder1 + ';--mac-folder2:' + macFolder2 + ';--mac-folder3:' + macFolder3 + ';' : '') + '--mac-header-dropdown-light-bg:' + headerDropdownLightBg + ';--mac-header-dropdown-dark-bg:' + headerDropdownDarkBg + ';--sky-glass-clarity:' + glassClarityRatio + ';'}"
+    th:style="${(schemeMode == 'custom' ? '--mac-accent:' + macAccent + ';--mac-selection:' + macSelection + ';--mac-folder1:' + macFolder1 + ';--mac-folder2:' + macFolder2 + ';--mac-folder3:' + macFolder3 + ';' : '') + '--mac-header-dropdown-light-bg:' + headerDropdownLightBg + ';--mac-header-dropdown-dark-bg:' + headerDropdownDarkBg + ';--sky-glass-clarity:' + glassClarityRatio + ';--sky-glass-tint-light:' + glassTintLightClamped + ';--sky-glass-tint-dark:' + glassTintDarkClamped + ';'}"
     th:styleappend="${bgMode == 'image' and bgImageUrl != null ? 'background:url(' + bgImageUrl + ') center/cover no-repeat; background-color:#0f172a;' : (bgMode == 'solid' ? 'background-color:' + bgSolidColor + ';' : '')}"
   >
-    <th:block th:replace="~{modules/shell/css-vars :: rootVars(${glassClarityRatio}, ${glassEdgeRefraction}, ${headerDropdownLightBg}, ${headerDropdownDarkBg})}" />
+    <th:block th:replace="~{modules/shell/css-vars :: rootVars(${glassClarityRatio}, ${glassEdgeRefraction}, ${headerDropdownLightBg}, ${headerDropdownDarkBg}, ${glassTintLightClamped}, ${glassTintDarkClamped})}" />
     <th:block th:replace="~{assets/build-startup :: startup(${isErrorPage or readingDocument ? 'none' : (pageModeValue == 'browser-home' ? 'desktop' : 'app')})}" />
     <th:block th:replace="~{modules/shell/header :: bar(
       siteTitle=${headerAppName},

@@ -61,8 +61,14 @@ export const visualGroup: ConfigGroupDefinition = {
         $formkit: 'range',
         id: 'visual_glass_clarity', name: 'glass_clarity', label: '玻璃通透度', help: '兼容系统降低透明度偏好', value: 50, min: 0, max: 100, step: 1
       }, {
+        $formkit: 'range',
+        id: 'visual_glass_tint_light', name: 'glass_tint_light', label: '浅色着色倍率', help: '0 仅保留模糊与边缘折射，1 为默认', value: 1, min: 0, max: 1.5, step: 0.05
+      }, {
+        $formkit: 'range',
+        id: 'visual_glass_tint_dark', name: 'glass_tint_dark', label: '深色着色倍率', help: '深色模式独立调节，切色平滑过渡', value: 1, min: 0, max: 1.5, step: 0.05
+      }, {
         $formkit: 'switch',
-        id: 'visual_glass_edge_refraction', name: 'glass_edge_refraction', label: '边缘微折射', help: 'Chromium 桌面生效，拖拽自动降级', value: true
+        id: 'visual_glass_edge_refraction', name: 'glass_edge_refraction', label: '边缘微折射', help: 'Chromium 桌面生效，含 RGB 色散与拖拽降级', value: true
       }]
     }), wrapSegmentSection({
       segmentsId: SEGMENTS_ID, segmentValue: 'wallpaper', sectionLabel: '视觉与材质 · 桌面壁纸', children: [{

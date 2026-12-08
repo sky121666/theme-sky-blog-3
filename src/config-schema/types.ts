@@ -69,6 +69,8 @@ export interface ResolvedThemeConfig {
     color_scheme: 'system' | 'light' | 'dark';
     enable_frontend_setting: boolean;
     glass_clarity: number;
+    glass_tint_light: number;
+    glass_tint_dark: number;
     glass_edge_refraction: boolean;
     palette: {
       mode: 'preset' | 'custom';

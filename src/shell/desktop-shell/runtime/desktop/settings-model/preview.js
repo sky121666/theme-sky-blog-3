@@ -38,7 +38,7 @@ const APPEARANCE_PRESET_ACCENTS = Object.freeze({ blue: '#2e5fbd', purple: '#655
 const BODY_CUSTOM_PROPERTIES = [
   '--mac-accent', '--theme-accent-contrast', '--mac-selection', '--mac-folder1', '--mac-folder2', '--mac-folder3'
 ];
-const ROOT_GLASS_PROPERTIES = ['--sky-glass-clarity'];
+const ROOT_GLASS_PROPERTIES = ['--sky-glass-clarity', '--sky-glass-tint-light', '--sky-glass-tint-dark'];
 const MENUBAR_CUSTOM_PROPERTIES = [
   '--mac-header-dropdown-light-bg', '--mac-header-dropdown-dark-bg', '--mac-header-dropdown-light-fg', '--mac-header-dropdown-dark-fg', '--mac-header-dropdown-light-outline', '--mac-header-dropdown-dark-outline'
 ];
@@ -170,13 +170,21 @@ export function applyBodyPreview(draft, { remoteImageReady = true } = {}) {
   const rawClarity = Number(themeSettingsValueAt(draft, 'visual.glass_clarity', 50));
   const clampedClarity = Math.min(100, Math.max(0, Number.isFinite(rawClarity) ? rawClarity : 50));
   const clarityRatio = String(Number((clampedClarity / 100).toFixed(4)));
+  const rawTintLight = Number(themeSettingsValueAt(draft, 'visual.glass_tint_light', 1));
+  const tintLight = String(Number(Math.min(1.5, Math.max(0, Number.isFinite(rawTintLight) ? rawTintLight : 1)).toFixed(2)));
+  const rawTintDark = Number(themeSettingsValueAt(draft, 'visual.glass_tint_dark', 1));
+  const tintDark = String(Number(Math.min(1.5, Math.max(0, Number.isFinite(rawTintDark) ? rawTintDark : 1)).toFixed(2)));
   const edgeRefraction = Boolean(themeSettingsValueAt(draft, 'visual.glass_edge_refraction', true));
   rootEl?.style?.setProperty?.('--sky-glass-clarity', clarityRatio);
+  rootEl?.style?.setProperty?.('--sky-glass-tint-light', tintLight);
+  rootEl?.style?.setProperty?.('--sky-glass-tint-dark', tintDark);
   if (rootEl?.dataset)
     rootEl.dataset.glassRefraction = String(edgeRefraction);
   if (!body)
     return;
   body.style.setProperty?.('--sky-glass-clarity', clarityRatio);
+  body.style.setProperty?.('--sky-glass-tint-light', tintLight);
+  body.style.setProperty?.('--sky-glass-tint-dark', tintDark);
   const appearance = draft.desktop.appearance;
   const background = draft.desktop.background;
   classNamesWithPrefix(body, SCHEME_CLASS_PREFIX).forEach((className) => body.classList.remove(className));

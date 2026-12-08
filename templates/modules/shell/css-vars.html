@@ -1,7 +1,9 @@
 <th:block xmlns:th="https://www.thymeleaf.org"
-          th:fragment="rootVars (glassClarityRatio, glassEdgeRefraction, dropdownLightBg, dropdownDarkBg)"
+          th:fragment="rootVars (glassClarityRatio, glassEdgeRefraction, dropdownLightBg, dropdownDarkBg, glassTintLight, glassTintDark)"
           th:with="
             safeDropdownLight = ${!#strings.isEmpty(dropdownLightBg) ? dropdownLightBg : 'rgba(88, 92, 100, 0.66)'},
-            safeDropdownDark = ${!#strings.isEmpty(dropdownDarkBg) ? dropdownDarkBg : 'rgba(70, 74, 82, 0.72)'}">
-  <style id="sky-ssr-css-vars" data-sky-css-vars th:inline="text">:root{--sky-glass-clarity:[[${glassClarityRatio}]];--sky-glass-refraction:[[${glassEdgeRefraction ? 1 : 0}]];--mac-header-dropdown-light-bg:[[${safeDropdownLight}]];--mac-header-dropdown-dark-bg:[[${safeDropdownDark}]];}</style>
+            safeDropdownDark = ${!#strings.isEmpty(dropdownDarkBg) ? dropdownDarkBg : 'rgba(70, 74, 82, 0.72)'},
+            safeTintLight = ${glassTintLight != null ? glassTintLight : 1.0},
+            safeTintDark = ${glassTintDark != null ? glassTintDark : 1.0}">
+  <style id="sky-ssr-css-vars" data-sky-css-vars th:inline="text">:root{--sky-glass-clarity:[[${glassClarityRatio}]];--sky-glass-tint-light:[[${safeTintLight}]];--sky-glass-tint-dark:[[${safeTintDark}]];--sky-glass-refraction:[[${glassEdgeRefraction ? 1 : 0}]];--mac-header-dropdown-light-bg:[[${safeDropdownLight}]];--mac-header-dropdown-dark-bg:[[${safeDropdownDark}]];}</style>
 </th:block>

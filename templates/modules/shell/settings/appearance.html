@@ -63,6 +63,40 @@
           <span>着色</span>
         </div>
       </div>
+      <div class="theme-settings-group-row theme-settings-slider-row" data-setting-path="visual.glass_tint_light">
+        <div class="theme-settings-row-heading">
+          <span class="ts-title-with-tip">
+            <strong>浅色着色</strong>
+            <span class="ts-help-tip" tabindex="0" role="note" aria-label="浅色模式玻璃着色倍率，0 仅留模糊与折射" data-tip="0 仅留模糊与折射，1.0 为默认">?</span>
+          </span>
+          <span class="theme-settings-current-value ts-num-pill" x-text="Number($store.themeSettings.value('visual.glass_tint_light') ?? 1).toFixed(2) + '×'">1.00×</span>
+        </div>
+        <div class="ts-slider-ends">
+          <span>0×</span>
+          <input type="range" min="0" max="1.5" step="0.05" class="theme-settings-range"
+                 aria-label="浅色着色"
+                 :value="$store.themeSettings.value('visual.glass_tint_light') ?? 1"
+                 @input="$store.themeSettings.update('visual.glass_tint_light', Number($event.target.value))" />
+          <span>1.5×</span>
+        </div>
+      </div>
+      <div class="theme-settings-group-row theme-settings-slider-row" data-setting-path="visual.glass_tint_dark">
+        <div class="theme-settings-row-heading">
+          <span class="ts-title-with-tip">
+            <strong>深色着色</strong>
+            <span class="ts-help-tip" tabindex="0" role="note" aria-label="深色模式独立着色倍率，切色平滑过渡" data-tip="深色模式独立倍率，切色平滑过渡">?</span>
+          </span>
+          <span class="theme-settings-current-value ts-num-pill" x-text="Number($store.themeSettings.value('visual.glass_tint_dark') ?? 1).toFixed(2) + '×'">1.00×</span>
+        </div>
+        <div class="ts-slider-ends">
+          <span>0×</span>
+          <input type="range" min="0" max="1.5" step="0.05" class="theme-settings-range"
+                 aria-label="深色着色"
+                 :value="$store.themeSettings.value('visual.glass_tint_dark') ?? 1"
+                 @input="$store.themeSettings.update('visual.glass_tint_dark', Number($event.target.value))" />
+          <span>1.5×</span>
+        </div>
+      </div>
       <label class="theme-settings-group-row" data-setting-path="visual.glass_edge_refraction">
         <span class="theme-settings-copy">
           <span class="ts-title-with-tip">

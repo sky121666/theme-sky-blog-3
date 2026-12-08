@@ -9,7 +9,7 @@ import { registerThemeSettings } from '../../../lazy-panels/theme-settings-shell
 import { registerWindowManager } from './window-manager.js';
 import { registerWindowComponents } from './window.js';
 import { initRefractionPool } from '../../../../design-system/materials/refraction-pool.ts';
-import { sampleWallpaperOptics } from '../../../../design-system/materials/wallpaper-optics.ts';
+import { restoreCachedGlassInk, sampleWallpaperOptics, syncAdaptiveGlassSurfaces } from '../../../../design-system/materials/wallpaper-optics.ts';
 import { globalOverlayStack } from '../../../../core/overlay/index.ts';
 const FLOATING_SCROLLBAR_SELECTOR = ['[data-window-scroll]', '#article-content pre', '.photos-sidebar', '.photos-albums-view', '.photos-grid-scroll', '.archive-sidebar-nav', '.archive-pane-scroll', '.tags-sidebar-nav',
   '.tags-preview-scroll', '.tag-posts-scroll', '.tag-preview-scroll', '.categories-sidebar-nav', '.categories-preview-scroll', '.category-posts-scroll', '.category-preview-scroll',
@@ -251,12 +251,35 @@ export function registerShellComponents(Alpine) {
   registerWindowManager(Alpine);
   registerThemeSettings(Alpine);
   initFloatingScrollbars();
+  if (document.documentElement?.dataset && document.documentElement.dataset.glassRefraction === undefined) {
+    document.documentElement.dataset.glassRefraction = document.body?.dataset?.glassRefraction === 'false' ? 'false' : 'true';
+  }
   const refractionPool = initRefractionPool();
   window.__SKY_REFRACTION_POOL__ = refractionPool;
+  restoreCachedGlassInk(document);
   const bgMatch = String(document.body?.style?.backgroundImage || '').match(/url\(["']?([^"')]+)["']?\)/i);
   if (bgMatch?.[1]) {
     void sampleWallpaperOptics(bgMatch[1]);
+  } else {
+    syncAdaptiveGlassSurfaces(document);
   }
+  if (typeof MutationObserver === 'function' && document.documentElement) {
+    new MutationObserver(() => {
+      syncAdaptiveGlassSurfaces(document);
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] });
+  }
+  let opticsResizeTimer = 0;
+  window.addEventListener('resize', () => {
+    window.clearTimeout(opticsResizeTimer);
+    opticsResizeTimer = window.setTimeout(() => {
+      syncAdaptiveGlassSurfaces(document);
+      refractionPool.refresh();
+    }, 120);
+  }, { passive: true });
+  document.addEventListener('sky:visit:ready', () => {
+    refractionPool.refresh();
+    syncAdaptiveGlassSurfaces(document);
+  });
   registerWindowComponents(Alpine);
   const initialAppId = String(document.body?.dataset.appId || document.body?.dataset.pageApp || '').trim();
   if (initialAppId) {

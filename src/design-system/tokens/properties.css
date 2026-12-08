@@ -1,3 +1,4 @@
+/* macOS 27 × 010 Liquid Glass @property registrations for smooth state gliding */
 @property --sky-glass-clarity {
   syntax: '<number>';
   inherits: true;
@@ -10,9 +11,51 @@
   initial-value: 0.45;
 }
 
+@property --sky-glass-tint-light {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+
+@property --sky-glass-tint-dark {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+
+@property --sky-glass-tint-scale {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+
+@property --sky-glass-density {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0.45;
+}
+
+@property --sky-glass-sat-keep {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 1;
+}
+
+@property --sky-glass-hover-boost {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
 :root {
   --sky-glass-clarity: 0.5;
   --sky-wallpaper-luma: 0.45;
+  --sky-glass-tint-light: 1;
+  --sky-glass-tint-dark: 1;
+  --sky-glass-tint-scale: var(--sky-glass-tint-light);
+  --sky-glass-density: 0.45;
+  --sky-glass-sat-keep: 1;
+  --sky-glass-hover-boost: 0;
 
   /* L3 Grounded Canvas — 100% opaque warm reading & catalog surfaces */
   --sky-canvas-primary: #ffffff;
@@ -22,20 +65,47 @@
   --sky-canvas-muted: #636369;
   --sky-canvas-border: rgba(15, 23, 42, 0.09);
 
-  /* L1 & L2 Optical Glass parameters (Light mode — macOS 27 crisp rim & specular edge) */
+  /* L1 & L2 Optical Glass parameters (Light mode — clear 010 liquid glass slab) */
   --sky-glass-rgb: 255, 255, 255;
-  --sky-glass-rim-outer: rgba(15, 23, 42, 0.16);
-  --sky-glass-specular-top: rgba(255, 255, 255, calc(0.84 - var(--sky-glass-clarity) * 0.24));
+  --sky-glass-alpha-min: 0.14;
+  --sky-glass-alpha-span: 0.24;
+  --sky-glass-ink: rgba(0, 0, 0, 0.86);
+  --sky-glass-ink-muted: rgba(60, 60, 67, 0.72);
+  --sky-glass-ink-blend: multiply;
+  --sky-glass-rim-outer: rgba(0, 0, 0, 0.08);
+  --sky-glass-specular-top: rgba(255, 255, 255, 0.94);
+  --sky-glass-specular-bottom: rgba(255, 255, 255, 0.54);
   --sky-glass-specular-inner: rgba(255, 255, 255, 0.34);
+  --sky-glass-inner-light: rgba(255, 255, 255, 0.32);
+  --sky-glass-inner-shade: rgba(15, 23, 42, 0.04);
+  --sky-glass-edge-shadow:
+    inset 1.5px 1.5px 1px -1px var(--sky-glass-specular-top),
+    inset -1.5px -1.5px 1px -1px var(--sky-glass-specular-bottom),
+    inset 0 0 0 0.5px var(--sky-glass-specular-inner),
+    0 0 0 0.5px var(--sky-glass-rim-outer),
+    0 8px 28px rgba(0, 0, 0, 0.10),
+    0 2px 6px rgba(0, 0, 0, 0.05);
+  --sky-glass-row-hover: rgba(255, 255, 255, 0.42);
+  --sky-glass-row-selected: rgba(255, 255, 255, 0.76);
+  --sky-glass-row-stroke: rgba(255, 255, 255, 0.72);
+  --sky-glass-sat-base: 1.8;
+  --sky-glass-bright-delta: 0.06;
+  --sky-glass-solid-fallback: #f4f5f8;
   --sky-sidebar-bg: rgba(244, 245, 248, calc(0.8 + var(--sky-glass-clarity) * 0.16));
 
   /* Elevation shadows */
-  --sky-shadow-floating: 0 14px 36px -8px rgba(0, 0, 0, 0.18), 0 3px 10px -2px rgba(0, 0, 0, 0.08);
+  --sky-shadow-floating: 0 14px 36px -8px rgba(0, 0, 0, 0.16), 0 3px 10px -2px rgba(0, 0, 0, 0.07);
   --sky-shadow-window: 0 28px 72px -14px rgba(0, 0, 0, 0.34), 0 8px 24px -6px rgba(0, 0, 0, 0.16);
+
+  transition:
+    --sky-glass-tint-scale 260ms var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    --sky-glass-clarity 200ms var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
 html.dark,
 html[data-theme='dark'] {
+  --sky-glass-tint-scale: var(--sky-glass-tint-dark);
+
   --sky-canvas-primary: #1c1c1f;
   --sky-canvas-secondary: #242428;
   --sky-canvas-tertiary: #2d2d33;
@@ -43,9 +113,30 @@ html[data-theme='dark'] {
   --sky-canvas-muted: #a1a1aa;
   --sky-canvas-border: rgba(255, 255, 255, 0.1);
 
-  --sky-glass-rgb: 34, 36, 42;
-  --sky-glass-rim-outer: rgba(0, 0, 0, 0.52);
-  --sky-glass-specular-top: rgba(255, 255, 255, calc(0.28 - var(--sky-glass-clarity) * 0.08));
-  --sky-glass-specular-inner: rgba(255, 255, 255, 0.1);
+  --sky-glass-rgb: 20, 20, 24;
+  --sky-glass-alpha-min: 0.22;
+  --sky-glass-alpha-span: 0.26;
+  --sky-glass-ink: rgba(255, 255, 255, 0.94);
+  --sky-glass-ink-muted: rgba(235, 235, 245, 0.66);
+  --sky-glass-ink-blend: plus-lighter;
+  --sky-glass-rim-outer: rgba(0, 0, 0, 0.50);
+  --sky-glass-specular-top: rgba(255, 255, 255, 0.32);
+  --sky-glass-specular-bottom: rgba(255, 255, 255, 0.16);
+  --sky-glass-specular-inner: rgba(255, 255, 255, 0.11);
+  --sky-glass-inner-light: rgba(255, 255, 255, 0.10);
+  --sky-glass-inner-shade: rgba(0, 0, 0, 0.16);
+  --sky-glass-edge-shadow:
+    inset 1.5px 1.5px 1px -1px var(--sky-glass-specular-top),
+    inset -1.5px -1.5px 1px -1px var(--sky-glass-specular-bottom),
+    inset 0 0 0 0.5px var(--sky-glass-specular-inner),
+    0 0 0 0.5px var(--sky-glass-rim-outer),
+    0 12px 34px rgba(0, 0, 0, 0.34),
+    0 2px 8px rgba(0, 0, 0, 0.20);
+  --sky-glass-row-hover: rgba(255, 255, 255, 0.12);
+  --sky-glass-row-selected: rgba(255, 255, 255, 0.22);
+  --sky-glass-row-stroke: rgba(255, 255, 255, 0.22);
+  --sky-glass-sat-base: 1.6;
+  --sky-glass-bright-delta: -0.20;
+  --sky-glass-solid-fallback: #1f2026;
   --sky-sidebar-bg: rgba(30, 31, 36, calc(0.8 + var(--sky-glass-clarity) * 0.16));
 }

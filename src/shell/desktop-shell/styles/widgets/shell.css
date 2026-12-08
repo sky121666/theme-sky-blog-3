@@ -791,19 +791,9 @@ body.desktop-widget-center-open .dock-container {
   gap: 8px;
   padding: 12px 14px;
   border-radius: 16px;
-  background: rgba(18, 22, 30, 0.62);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow: 0 12px 28px rgba(4, 6, 10, 0.22);
-  backdrop-filter: blur(20px) saturate(140%);
-  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  --sky-glass-density: 0.72;
   z-index: 1000;
   pointer-events: none;
-}
-
-:root:not(.dark) .desktop-save-hint {
-  background: rgba(255, 255, 255, 0.78);
-  border-color: rgba(15, 23, 42, 0.1);
-  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.12);
 }
 
 .desktop-save-hint-item {
@@ -866,17 +856,17 @@ body.desktop-widget-center-open .dock-container {
   font-family: inherit;
 }
 
-:root:not(.dark) .desktop-save-hint-item kbd {
+:root:not(.dark) .desktop-save-hint:not([data-glass-ink='light']) .desktop-save-hint-item kbd {
   color: rgba(0, 0, 0, 0.85);
   background: rgba(255, 255, 255, 0.9);
   border-color: rgba(0, 0, 0, 0.12);
   border-bottom-width: 2px;
 }
 
-:root:not(.dark) .desktop-save-hint-item span.label {
+:root:not(.dark) .desktop-save-hint:not([data-glass-ink='light']) .desktop-save-hint-item span.label {
   color: rgba(0, 0, 0, 0.85);
 }
 
-:root:not(.dark) .desktop-save-hint-item span:not(.label) {
+:root:not(.dark) .desktop-save-hint:not([data-glass-ink='light']) .desktop-save-hint-item span:not(.label) {
   color: rgba(0, 0, 0, 0.4);
 }

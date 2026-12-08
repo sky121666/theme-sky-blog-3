@@ -116,7 +116,7 @@
        th:attr="data-settings-enabled=${dockSettingsEnabled},data-show-labels=${dockShowLabels},data-magnification=${dockMagnification},data-dock-icon-size=${dockIconSize},data-dock-icon-gap=${dockIconGap},data-dock-padding=${dockPadding},data-dock-mag-scale=${dockMagScale},data-dock-glass-blur=${dockGlassBlur},data-dock-glass-opacity=${dockGlassOpacity}"
        th:style="${'--dock-icon-size:' + dockInitialSize + 'px;--dock-gap:' + dockInitialGap + 'px;--dock-padding:' + dockInitialPadding + 'px;--dock-glass-height:' + dockInitialGlassHeight + 'px;--dock-bar-height:' + dockInitialBarHeight + 'px;--dock-blur:' + dockInitialBlur + 'px;--dock-opacity:' + (dockInitialOpacity / 100.0) + ';--dock-icon-radius:' + dockInitialRadius + 'px;'}"
        x-data="dock">
-    <div class="dock-glass surface-liquid-glass surface-liquid-glass--refract"></div>
+    <div class="dock-glass surface-liquid-glass surface-liquid-glass--slab surface-liquid-glass--refract" data-glass-adaptive="dock"></div>
     <div class="dock-bar relative z-10" x-ref="dockBar">
       <th:block th:if="${dockMenu != null}">
         <th:block th:each="menuItem : ${dockMenu.menuItems}">

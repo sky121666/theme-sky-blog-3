@@ -24,6 +24,8 @@ export const EQUIPMENT_FOIL_FINISHES: readonly EquipmentFoilOption[] = Object.fr
 
 const RANGE_UNIT_BY_ID: Readonly<Record<string, string>> = Object.freeze({
   visual_glass_clarity: '%',
+  visual_glass_tint_light: '×',
+  visual_glass_tint_dark: '×',
   desktop_dock_glass_opacity: '%',
   desktop_dock_magnification_scale: '×',
   widgets_weather_refresh_minutes: ' 分钟',

@@ -1,18 +1,82 @@
-/* macOS 27 Tier L1: Scoped Liquid Glass (Floating OS Chrome & Overlays ONLY) */
+/* macOS 27 Tier L1: Scoped 010 Liquid Glass (Floating OS Chrome & Overlays ONLY)
+ * - Clear, vivid low-blur backdrop so scene color shines through instead of turning milky.
+ * - Four core surface declarations driven by @property tokens for smooth state gliding.
+ * - Thick-slab SVG rim lens + RGB chromatic split applied LAST in backdrop-filter on Chromium desktop.
+ */
 .surface-liquid-glass {
-  --_glass-alpha: calc(0.42 + var(--sky-glass-clarity, 0.5) * 0.44);
-  --_glass-blur: calc(20px + var(--sky-glass-clarity, 0.5) * 14px);
-  --_glass-sat: calc(185% - var(--sky-glass-clarity, 0.5) * 45%);
+  --_glass-tint-scale: clamp(0, var(--sky-glass-tint-scale, 1), 1.5);
+  --_glass-bright-scale: min(1, var(--_glass-tint-scale));
+  --_glass-clarity-shift: calc((var(--sky-glass-clarity, 0.5) - 0.5) * 0.34);
+  --_glass-base-alpha: calc(var(--sky-glass-alpha-min, 0.14) + var(--sky-glass-density, 0.45) * var(--sky-glass-alpha-span, 0.24) + var(--_glass-clarity-shift));
+  --_glass-alpha: clamp(0, calc(var(--_glass-base-alpha) * var(--_glass-tint-scale) + var(--sky-glass-hover-boost, 0)), 0.92);
+  --_glass-blur: calc(6px + var(--sky-glass-clarity, 0.5) * 14px);
+  --_glass-sat: clamp(0.95, calc((var(--sky-glass-sat-base, 1.8) - var(--sky-glass-clarity, 0.5) * 0.22) * var(--sky-glass-sat-keep, 1)), 2.0);
+  --_glass-bright: calc(1 + var(--sky-glass-bright-delta, 0.06) * var(--_glass-bright-scale));
+  --_glass-filter: blur(var(--_glass-blur)) saturate(var(--_glass-sat)) brightness(var(--_glass-bright));
+
   background-color: rgba(var(--sky-glass-rgb, 255, 255, 255), var(--_glass-alpha));
-  -webkit-backdrop-filter: blur(var(--_glass-blur)) saturate(var(--_glass-sat));
-  backdrop-filter: blur(var(--_glass-blur)) saturate(var(--_glass-sat));
-  box-shadow:
-    0 0 0 0.5px var(--sky-glass-rim-outer),
-    inset 0 1px 0 0 var(--sky-glass-specular-top),
-    inset 0 0 0 0.5px var(--sky-glass-specular-inner),
-    var(--sky-shadow-floating);
-  background-image: radial-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 0);
-  background-size: 3px 3px;
+  background-image:
+    radial-gradient(ellipse 92% 76% at 14% 6%, var(--sky-glass-inner-light, rgba(255, 255, 255, 0.32)), transparent 55%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, transparent 44%, var(--sky-glass-inner-shade, rgba(15, 23, 42, 0.04)) 100%);
+  -webkit-backdrop-filter: var(--_glass-filter);
+  backdrop-filter: var(--_glass-filter);
+  box-shadow: var(--sky-glass-edge-shadow, var(--sky-shadow-floating));
+  color: var(--sky-glass-ink, var(--sky-canvas-ink));
+  transition:
+    --sky-glass-density 220ms var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    --sky-glass-sat-keep 220ms var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    --sky-glass-hover-boost 160ms var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    background-color 220ms var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    box-shadow 220ms var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    color 180ms var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+/* Clear slab variant for thick lens surfaces over wallpaper/media (ultra-crisp blur) */
+.surface-liquid-glass--slab {
+  --_glass-blur: calc(2px + var(--sky-glass-clarity, 0.5) * 6px);
+}
+
+/* Light mode over dark wallpaper area: switch to smoked tint + crisp light ink */
+:root:not(.dark):not([data-theme='dark']) .surface-liquid-glass[data-glass-ink='light'] {
+  --sky-glass-rgb: 16, 18, 22;
+  --sky-glass-alpha-min: 0.14;
+  --sky-glass-alpha-span: 0.24;
+  --sky-glass-sat-base: 1.7;
+  --sky-glass-bright-delta: -0.15;
+  --sky-glass-ink: rgba(255, 255, 255, 0.94);
+  --sky-glass-ink-muted: rgba(235, 235, 245, 0.68);
+  --sky-glass-ink-blend: plus-lighter;
+  --sky-glass-inner-light: rgba(255, 255, 255, 0.12);
+  --sky-glass-edge-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.26),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.10),
+    0 0 0 0.5px rgba(0, 0, 0, 0.36),
+    0 10px 28px rgba(0, 0, 0, 0.22);
+  --sky-glass-row-hover: rgba(255, 255, 255, 0.16);
+  --sky-glass-row-selected: rgba(255, 255, 255, 0.28);
+  --sky-glass-row-stroke: rgba(255, 255, 255, 0.24);
+}
+
+/* Interactive glass surfaces brighten tint by ~14% on hover instead of shadow lift */
+.surface-liquid-glass--interactive:hover {
+  --sky-glass-hover-boost: 0.14;
+}
+
+/* Opt-in ink blend & luminous row highlight inside glass containers */
+.surface-liquid-glass__ink {
+  color: var(--sky-glass-ink);
+  mix-blend-mode: var(--sky-glass-ink-blend, normal);
+}
+
+.surface-liquid-glass__row:hover {
+  background-color: var(--sky-glass-row-hover);
+  box-shadow: inset 0 0 0 0.5px var(--sky-glass-row-stroke);
+}
+
+.surface-liquid-glass__row.is-selected,
+.surface-liquid-glass__row[aria-selected='true'] {
+  background-color: var(--sky-glass-row-selected);
+  box-shadow: inset 0 0 0 0.5px var(--sky-glass-row-stroke);
 }
 
 /* Strictly forbid nested glass-on-glass: nested children flatten to subtle tinted fill */
@@ -20,19 +84,36 @@
 .surface-grounded-canvas .surface-liquid-glass {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
+  background-image: none;
   box-shadow: inset 0 0 0 0.5px var(--sky-glass-specular-inner);
 }
 
-/* Chromium-only static container edge micro-refraction (auto-bypassed during drag/resize) */
+/* Chromium-only static container thick-slab rim lens + RGB split (url() LAST so bend stays crisp;
+ * auto-bypassed during drag/resize, on surfaces < 32px, with will-change, or on Firefox/Safari).
+ */
 html[data-refraction-ready='true'][data-glass-refraction='true']:not([data-window-interacting='true'])
-  .surface-liquid-glass--refract {
-  backdrop-filter: url(#sky-macos27-edge-refraction) blur(var(--_glass-blur)) saturate(var(--_glass-sat));
+  .surface-liquid-glass--refract[data-refract-ready='true'] {
+  backdrop-filter: var(--_glass-filter) var(--sky-refract-filter, url(#sky-macos27-edge-refraction));
 }
 
 @media (prefers-reduced-transparency: reduce) {
   .surface-liquid-glass {
     --_glass-alpha: 0.96;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
+    background-color: var(--sky-glass-solid-fallback, #f4f5f8);
+    background-image: none;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .surface-liquid-glass {
+    background-color: Canvas;
+    background-image: none;
+    color: CanvasText;
+    border: 1px solid CanvasText;
+    box-shadow: none;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
   }
 }
