@@ -1,6 +1,7 @@
 import { cleanupPostOutline, initPostOutline } from './runtime/post-outline.js';
 import { registerPostComponents } from './runtime/upvote.js';
 import { resolveReaderAppProtocol } from './protocol.js';
+import { bindCopyMorphFeedback, bindInlineUpvoteFeedback } from '../../core/motion/inline-feedback.ts';
 import { scrollCommentContainer, watchCommentPermalink } from '../../shared/comment-permalink.js';
 import {
   queuePageAppRegistrar,
@@ -73,6 +74,23 @@ registerPageAppLifecycle('reader', {
   resolveProtocol: resolveReaderAppProtocol,
   hydrate(root, context) {
     initPostOutline(root);
+    const feedbackController = new AbortController();
+    const likeButton = root?.querySelector?.('.post-action-chip--like');
+    if (likeButton) {
+      bindInlineUpvoteFeedback(likeButton, feedbackController.signal);
+    }
+    const copyButton = root?.querySelector?.('[data-post-copy-link]');
+    if (copyButton) {
+      bindCopyMorphFeedback(copyButton, () => {
+        const raw = copyButton.dataset?.copyUrl || '';
+        if (!raw) return window.location.href;
+        try {
+          return new URL(raw, window.location.origin).href;
+        } catch {
+          return window.location.href;
+        }
+      }, feedbackController.signal);
+    }
     const cleanupCommentAnchor = initColdCommentAnchor(root, context);
     const cleanupPermalink = watchCommentPermalink(root, (target) => {
       if (!target) return;
@@ -86,6 +104,7 @@ registerPageAppLifecycle('reader', {
       return scrollCommentContainer(section, root);
     });
     return () => {
+      feedbackController.abort();
       cleanupCommentAnchor();
       cleanupPermalink();
       cleanupPostOutline();

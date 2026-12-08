@@ -809,12 +809,16 @@
   border-radius: 16px;
   background: var(--douban-modal-bg);
   box-shadow: 0 26px 70px rgba(0, 0, 0, 0.34);
-  transform: scale(0.96) translateY(10px);
-  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  transform: scale(0.94) translateY(8px);
+  opacity: 0.92;
+  transition:
+    transform 0.26s var(--ease-overshoot, cubic-bezier(0.34, 1.32, 0.64, 1)),
+    opacity 0.18s var(--ease-out, ease);
 }
 
 .douban-quicklook.is-open .douban-quicklook-card {
   transform: scale(1) translateY(0);
+  opacity: 1;
 }
 
 .douban-quicklook-poster {

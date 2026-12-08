@@ -1,14 +1,35 @@
+:where([data-showcase='book-card']) {
+  position: relative;
+}
+
 [data-showcase='book-card'] {
   --book-open-angle: 0deg;
-  position: relative;
   transform-style: preserve-3d;
   transform: perspective(900px) rotateY(var(--book-open-angle));
   transform-origin: left center;
   transition: transform 260ms var(--ease-out), box-shadow 260ms var(--ease-out);
 }
 
+[data-showcase='book-card'].douban-card-poster {
+  border-radius: 3px 8px 8px 3px;
+  box-shadow:
+    inset 4px 0 6px rgba(0, 0, 0, 0.18),
+    inset 6px 0 1px rgba(255, 255, 255, 0.22),
+    3px 6px 14px rgba(15, 23, 42, 0.14);
+}
+
 @media (hover: hover) and (pointer: fine) {
-  [data-showcase='book-card']:hover {
+  [data-showcase='book-card']:hover,
+  .docsme-project-card:hover [data-showcase='book-card'],
+  .douban-card:hover [data-showcase='book-card'] {
     --book-open-angle: -14deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-showcase='book-card'] {
+    --book-open-angle: 0deg;
+    transform: none;
+    transition: none;
   }
 }

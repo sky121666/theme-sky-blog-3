@@ -57,6 +57,11 @@
     linear-gradient(135deg, #1c1c1e, #050505 62%, #000);
 }
 
+.wg-friends-bg.is-broken {
+  opacity: 0;
+  pointer-events: none;
+}
+
 .wg-friends:hover > .wg-friends-bg {
   transform: scale(1.05);
 }

@@ -1,24 +1,46 @@
 import { registerPageAppLifecycle } from '../../shared/page-app-bridge.js';
+import { bindOpticalMediaReveal } from '../../design-system/primitives/index.ts';
 import { resolveDoubanAppProtocol } from './protocol.js';
 import { mountDoubanApp } from './runtime.js';
 const showcaseCleanups = new WeakMap();
+function syncDoubanBookCards(root, appRoot) {
+  if (!appRoot?.querySelector?.('[data-showcase="book-card"], [data-book-card]')) {
+    return;
+  }
+  const prev = showcaseCleanups.get(root);
+  prev?.cardAc?.abort();
+  const cardAc = new AbortController();
+  const entry = prev || { listenerAc: new AbortController(), cardAc };
+  entry.cardAc = cardAc;
+  showcaseCleanups.set(root, entry);
+  void Promise.all([
+    import('../../core/showcase/book-card.ts'),
+    typeof document !== 'undefined' ? import('../../core/showcase/book-card.css') : null
+  ]).then(([mod]) => {
+    if (!cardAc.signal.aborted && !entry.listenerAc.signal.aborted) {
+      mod.mountBookCards(appRoot, { signal: cardAc.signal });
+    }
+  });
+}
 registerPageAppLifecycle('douban', {
   resolveProtocol: resolveDoubanAppProtocol, hydrate(root) {
     const appRoot = root?.querySelector('[data-app-root="douban"]') || root;
-    showcaseCleanups.get(root)?.abort();
-    if (appRoot?.querySelector?.('[data-showcase="book-card"], [data-book-card]')) {
-      const ac = new AbortController();
-      showcaseCleanups.set(root, ac);
-      void Promise.all([
-        import('../../core/showcase/book-card.ts'), typeof document !== 'undefined' ? import('../../core/showcase/book-card.css') : null
-      ]).then(([mod]) => {
-        if (!ac.signal.aborted)
-          mod.mountBookCards(appRoot, { signal: ac.signal });
-      });
-    }
+    const prev = showcaseCleanups.get(root);
+    prev?.cardAc?.abort();
+    prev?.listenerAc?.abort();
+    const listenerAc = new AbortController();
+    showcaseCleanups.set(root, { listenerAc, cardAc: null });
+    syncDoubanBookCards(root, appRoot);
+    appRoot?.addEventListener?.('douban:items-rendered', () => {
+      const grid = appRoot.querySelector?.('[data-douban-grid]');
+      if (grid) bindOpticalMediaReveal(grid, listenerAc.signal);
+      syncDoubanBookCards(root, appRoot);
+    }, { signal: listenerAc.signal });
     return mountDoubanApp(appRoot);
   }, dispose(root) {
-    showcaseCleanups.get(root)?.abort();
+    const entry = showcaseCleanups.get(root);
+    entry?.cardAc?.abort();
+    entry?.listenerAc?.abort();
     showcaseCleanups.delete(root);
     const appRoot = root?.matches?.('[data-app-root="douban"]')
       ? root

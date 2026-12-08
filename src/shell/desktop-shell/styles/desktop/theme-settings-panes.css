@@ -272,16 +272,21 @@
   opacity: 0;
   pointer-events: none;
   transform: translateY(3px);
-  transition: opacity 120ms ease, transform 120ms ease;
+  transition: opacity 120ms ease 0ms, transform 120ms ease 0ms;
 }
 .ts-help-tip.is-end::after {
   left: auto;
   right: 0;
 }
-.ts-help-tip:hover::after,
+.ts-help-tip:hover::after {
+  opacity: 1;
+  transform: translateY(0);
+  transition-delay: 140ms;
+}
 .ts-help-tip:focus-visible::after {
   opacity: 1;
   transform: translateY(0);
+  transition-delay: 0ms;
 }
 
 .ts-glass-preview-row {

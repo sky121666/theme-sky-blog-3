@@ -28,9 +28,10 @@ function normalizeLinkFeedPost(item) {
 }
 
 function renderAvatar(item, escapeHtml, className = 'wg-friends-avatar') {
+  const initial = (item.author || '友').slice(0, 1) || '友';
   if (item.logo) {
     return `
-      <span class="${className}">
+      <span class="${className}" data-fallback-initial="${escapeHtml(initial)}">
         <img src="${escapeHtml(item.logo)}" alt="" loading="lazy" decoding="async" fetchpriority="low">
       </span>
     `;
@@ -38,7 +39,7 @@ function renderAvatar(item, escapeHtml, className = 'wg-friends-avatar') {
 
   return `
     <span class="${className} is-fallback">
-      <span>${escapeHtml((item.author || '友').slice(0, 1))}</span>
+      <span>${escapeHtml(initial)}</span>
     </span>
   `;
 }
@@ -52,6 +53,7 @@ function renderBackground(item, escapeHtml, index = 0) {
     <img
       class="wg-friends-bg"
       data-bg-index="${index}"
+      data-bg-fallback="true"
       src="${escapeHtml(item.logo)}"
       alt=""
       loading="lazy"

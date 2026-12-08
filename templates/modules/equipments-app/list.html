@@ -137,7 +137,7 @@
                    decoding="async"
                    th:attr="loading=${isFirstEquipmentPage and iter.first ? 'eager' : 'lazy'}, fetchpriority=${isFirstEquipmentPage and iter.first ? 'high' : 'low'}"
                    referrerpolicy="no-referrer"
-                   onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                   data-fallback-sibling="true">
               <span class="equipment-hero-fallback"
                     th:style="${!#strings.isEmpty(equipment.spec.cover) ? 'display:none' : ''}">
                 <span class="icon-[lucide--image-off]" aria-hidden="true"></span>

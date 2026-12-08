@@ -19,6 +19,70 @@ const LAZY_IMAGE_SELECTOR = [
 
 let _observer = null;
 const _observedImages = new Set();
+const _fallbackDocs = new WeakSet();
+
+export function applyBrokenImageFallback(img) {
+  if (!img || img.nodeType !== 1 || String(img.tagName || '').toUpperCase() !== 'IMG') return false;
+  let handled = false;
+
+  const avatarWrap = img.closest?.('.wg-friends-avatar');
+  if (avatarWrap) {
+    const initial = (avatarWrap.dataset?.fallbackInitial || '友').trim().slice(0, 1) || '友';
+    avatarWrap.classList.add('is-fallback');
+    img.remove();
+    if (!avatarWrap.querySelector('span')) {
+      const span = (avatarWrap.ownerDocument || document).createElement('span');
+      span.textContent = initial;
+      avatarWrap.appendChild(span);
+    }
+    return true;
+  }
+
+  if (img.matches?.('img.wg-friends-bg') || img.dataset?.bgFallback === 'true') {
+    img.classList.add('is-broken');
+    img.hidden = true;
+    img.style.display = 'none';
+    handled = true;
+  }
+
+  if (img.dataset?.fallbackSibling === 'true') {
+    img.style.display = 'none';
+    const sibling = img.nextElementSibling;
+    if (sibling && sibling.style) {
+      sibling.style.display = 'flex';
+    }
+    handled = true;
+  }
+
+  if (img.closest?.('.sky-media-frame') || img.hasAttribute?.('data-optical-reveal')) {
+    if (img.dataset) {
+      img.dataset.mediaReady = 'error';
+    }
+    handled = true;
+  }
+
+  return handled;
+}
+
+function installImageFallbackDelegation(doc) {
+  if (!doc || typeof doc.addEventListener !== 'function' || _fallbackDocs.has(doc)) return;
+  _fallbackDocs.add(doc);
+  doc.addEventListener('error', (event) => {
+    const target = event?.target;
+    if (target && String(target.tagName || '').toUpperCase() === 'IMG') {
+      applyBrokenImageFallback(target);
+    }
+  }, true);
+}
+
+function scanAlreadyFailedImages(images) {
+  for (const img of images) {
+    if (!img || !img.complete || (img.naturalWidth ?? 0) > 0) continue;
+    const hasSrc = Boolean(img.getAttribute?.('src') || img.currentSrc);
+    if (!hasSrc) continue;
+    applyBrokenImageFallback(img);
+  }
+}
 
 function prepareLazyImage(el) {
   if (!el) return;
@@ -59,6 +123,9 @@ function loadLazyImage(el) {
   el.removeAttribute('data-sizes');
   el.removeAttribute('data-srcset');
   el.removeAttribute('data-src');
+  if (el.closest?.('.sky-media-frame') || el.hasAttribute?.('data-optical-reveal')) {
+    bindOpticalMediaReveal({ querySelectorAll: () => [el] });
+  }
 }
 
 function stopObserving(el) {
@@ -90,11 +157,14 @@ function getObserver() {
 export function initLazyImages(root = document) {
   if (!root?.querySelectorAll) return;
 
+  installImageFallbackDelegation(root.nodeType === 9 ? root : (root.ownerDocument || (typeof document !== 'undefined' ? document : null)));
+
   const allImages = Array.from(root.querySelectorAll(IMAGE_SELECTOR));
   if (root.matches?.(IMAGE_SELECTOR)) {
     allImages.unshift(root);
   }
   allImages.forEach(prepareLazyImage);
+  scanAlreadyFailedImages(allImages);
   bindOpticalMediaReveal(root);
 
   const lazyImages = allImages.filter((img) => img.matches?.(LAZY_IMAGE_SELECTOR)

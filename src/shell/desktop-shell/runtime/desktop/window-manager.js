@@ -17,6 +17,7 @@ import { classifyLinkClick } from '../../../../shared/navigation-link-policy.js'
 import { isNavigationReady, navigate, SKY_VISIT_READY_EVENT, SKY_VISIT_START_EVENT } from '../../../../core/navigation/client.js';
 import { isExcludedNavigationPath } from '../../../../core/navigation/policy.ts';
 import { computeAnchoredPosition, createHoverDelayGroup, isPointerInsideSafeTriangle, openOverlay } from '../../../../core/overlay/index.ts';
+import { registerNcmMenubarPlayer } from './ncm-menubar-player.js';
 import { createFlipReorderController, morphRectToWindow, morphWidgetToWindow } from '../../../../core/motion/index.ts';
 const { log: wmLog } = createLogger('window');
 const menubarHoverGroup = createHoverDelayGroup({ openDelayMs: 0, warmWindowMs: 320 });
@@ -339,6 +340,7 @@ export function registerWindowManager(Alpine) {
       });
     }, refresh() { this.mode = resolveThemeMode(); this.applyTheme(); }, applyTheme() { this.isDark = applyRootThemeState(this.mode, this.mediaQuery); }
   });
+  registerNcmMenubarPlayer(Alpine);
   Alpine.data('desktopMenu', () => ({
     open: false,
     hoverOpened: false,
@@ -404,6 +406,7 @@ export function registerWindowManager(Alpine) {
             marginPx: 8
           });
           panel.style.transformOrigin = anchored.transformOrigin;
+          panel.style.setProperty('--popover-origin', anchored.transformOrigin);
           const overflowShift = anchored.x - Math.round(triggerRect.left);
           panel.style.left = overflowShift !== 0 ? `${overflowShift}px` : '';
         });

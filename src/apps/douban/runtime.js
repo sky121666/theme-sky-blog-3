@@ -877,6 +877,9 @@ export class DoubanApp {
       this.state.focusedId = itemId(this.state.visibleItems[0]);
     }
     this.highlightFocusedItem();
+    this.root?.dispatchEvent?.(new CustomEvent('douban:items-rendered', {
+      detail: { type: this.state.type, count: this.state.visibleItems.length }
+    }));
   }
 
   renderGridCard(item) {
@@ -887,10 +890,12 @@ export class DoubanApp {
     const label = typeLabels(this.state.type)[status] || '记录';
     const genres = genresOf(item).slice(0, 2).join(' · ');
     const focused = id === this.state.focusedId ? ' is-focused' : '';
+    const isBook = normalize(spec.type || this.state.type).toLowerCase() === 'book';
+    const showcaseAttr = isBook ? ' data-showcase="book-card"' : '';
 
     return `
       <article class="douban-card${focused}" data-douban-item-id="${escapeHtml(id)}" role="button" tabindex="0" aria-label="预览：${escapeHtml(spec.name || '未命名条目')}" aria-haspopup="dialog">
-        <div class="douban-card-poster">
+        <div class="douban-card-poster sky-media-frame"${showcaseAttr}>
           ${collectionPoster(spec.poster, spec.name)}
           <span class="douban-card-status is-${escapeHtml(status)}">${escapeHtml(label)}</span>
           ${spec.score ? `<span class="douban-card-score">★ ${escapeHtml(spec.score)}</span>` : ''}

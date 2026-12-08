@@ -1214,7 +1214,8 @@ export function registerDesktopSurface(Alpine) {
       return {
         left: `${anchored.x}px`,
         top: `${Math.max(44, anchored.y)}px`,
-        transformOrigin: anchored.transformOrigin
+        transformOrigin: anchored.transformOrigin,
+        '--popover-origin': anchored.transformOrigin
       };
     },
 
@@ -2121,8 +2122,13 @@ export function registerDesktopSurface(Alpine) {
       const index = this.icons.findIndex((icon) => icon.key === key);
       if (index === -1) return;
 
+      const removedIcon = { ...this.icons[index] };
+      const hadTombstone = this.iconTombstones.some((t) => t.key === key);
+      const prevMutationVersion = this.serverLayoutMutationVersion;
+      const canUseDom = typeof document !== 'undefined' && typeof document.createElement === 'function';
+
       // 记录 tombstone，保存时写入 JSON 阻止后端同 key 图标复活
-      if (!this.iconTombstones.some((t) => t.key === key)) {
+      if (!hadTombstone) {
         this.iconTombstones.push(serializeDeletedIconTombstone(key));
       }
 
@@ -2134,6 +2140,38 @@ export function registerDesktopSurface(Alpine) {
       this.selectedDesktopKey = null;
       this.syncResponsiveVisibility();
       this.markDesktopLayoutDirty('图标已移除，保存后生效');
+      const removedMutationVersion = this.serverLayoutMutationVersion;
+
+      if (canUseDom) {
+        const label = removedIcon.title ? `已移除「${removedIcon.title}」` : '已移除桌面图标';
+        showToast({
+          message: label,
+          undoLabel: '撤销',
+          durationMs: 5000,
+          onUndo: () => {
+            if (!this.icons.some((icon) => icon.key === key)) {
+              const nextIcons = this.icons.slice();
+              const insertAt = Math.min(index, nextIcons.length);
+              nextIcons.splice(insertAt, 0, { ...removedIcon });
+              this.icons = nextIcons;
+            }
+            if (!hadTombstone) {
+              this.iconTombstones = this.iconTombstones.filter((t) => t.key !== key);
+            }
+            this.syncResponsiveVisibility();
+            if (
+              this.serverLayoutMutationVersion === removedMutationVersion
+              && prevMutationVersion === this.serverLayoutSavedMutationVersion
+            ) {
+              this.serverLayoutMutationVersion = prevMutationVersion;
+              this.serverLayoutSaveState = 'idle';
+              this.serverLayoutSaveMessage = '已撤销移除图标';
+            } else {
+              this.markDesktopLayoutDirty('已撤销移除图标，保存后生效');
+            }
+          }
+        });
+      }
     },
 
     /**

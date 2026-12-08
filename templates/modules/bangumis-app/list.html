@@ -165,14 +165,14 @@
                           data-bangumi-type=${bangumi.spec.type},
                           data-bangumi-area=${bangumi.spec.area},
                           data-bangumi-description=${bangumi.spec.des}">
-                <div class="bangumi-cover">
+                <div class="bangumi-cover sky-media-frame">
                   <img th:if="${!#strings.isEmpty(bangumi.spec.cover)}"
                        th:src="${bangumi.spec.cover}"
                        th:alt="${bangumi.spec.title}"
                        loading="lazy"
                        decoding="async"
                        referrerpolicy="no-referrer"
-                       onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+                       data-fallback-sibling="true" />
                   <span class="bangumi-cover-fallback"
                         th:style="${!#strings.isEmpty(bangumi.spec.cover) ? 'display:none' : ''}">
                     <span class="icon-[lucide--image-off]" aria-hidden="true"></span>

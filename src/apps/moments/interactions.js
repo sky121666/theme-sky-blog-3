@@ -1,6 +1,24 @@
 import { withRequestDeadline } from '../../shared/request-deadline.js';
 import { parseCommentPermalink, scrollCommentContainer, watchCommentPermalink } from '../../shared/comment-permalink.js';
 import { isNavigationReady, navigate } from '../../core/navigation/client.js';
+const activeUpvotePulses = new WeakMap();
+function pulseMomentControl(el, scale = 1.15) {
+  if (!el || typeof el.animate !== 'function') return;
+  if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) return;
+  try { activeUpvotePulses.get(el)?.cancel?.(); } catch { }
+  const undershoot = Math.max(0.88, 1 - (scale - 1) * 0.28);
+  const anim = el.animate([
+    { transform: 'scale(1)' },
+    { transform: `scale(${scale.toFixed(3)})` },
+    { transform: `scale(${undershoot.toFixed(3)})` },
+    { transform: 'scale(1)' }
+  ], { duration: 280, easing: 'cubic-bezier(0.34, 1.32, 0.64, 1)' });
+  if (anim && typeof anim === 'object') {
+    activeUpvotePulses.set(el, anim);
+    const clear = () => { if (activeUpvotePulses.get(el) === anim) activeUpvotePulses.delete(el); };
+    anim.finished?.then?.(clear, clear);
+  }
+}
 const UPVOTED_STORAGE_KEY = 'halo.upvoted.moment.names';
 const UPVOTE_PENDING_PREFIX = 'halo.upvoted.moment.unconfirmed:';
 const unconfirmedWithoutStorage = new Set();
@@ -1559,8 +1577,14 @@ export function setupMomentInteractions(root = document) {
       toggleMenu(card, container);
       return;
     }
-    if (target.closest?.('[data-moment-upvote]')) {
+    const upvoteButton = target.closest?.('[data-moment-upvote]');
+    if (upvoteButton) {
       event.preventDefault();
+      pulseMomentControl(upvoteButton, 1.15);
+      const upvoteStat = card.querySelector('[data-moment-upvote-stat]');
+      if (upvoteStat && !upvoteStat.hidden) {
+        pulseMomentControl(upvoteStat, 1.12);
+      }
       closeMenu(card);
       upvoteMoment(card);
       return;

@@ -104,6 +104,27 @@
                 <span class="post-action-icon post-action-icon--heart icon-[lucide--heart]" aria-hidden="true"></span>
                 <span x-text="pending ? '正在点赞…' : uncertain ? '等待确认' : count + ' 点赞'">0 点赞</span>
               </button>
+              <button type="button"
+                      class="post-action-chip post-action-chip--copy"
+                      data-post-copy-link
+                      data-copy-state="idle"
+                      th:attr="data-copy-url=${post.status.permalink}"
+                      aria-label="复制文章链接">
+                <span class="sky-btn__stack">
+                  <span class="post-action-chip__layer" data-copy-idle data-inactive="false">
+                    <span class="post-action-icon icon-[lucide--link-2]" aria-hidden="true"></span>
+                    <span>复制链接</span>
+                  </span>
+                  <span class="post-action-chip__layer" data-copy-done data-inactive="true" aria-hidden="true">
+                    <span class="post-action-icon icon-[lucide--check]" aria-hidden="true"></span>
+                    <span>已复制</span>
+                  </span>
+                  <span class="post-action-chip__layer" data-copy-error data-inactive="true" aria-hidden="true">
+                    <span class="post-action-icon icon-[lucide--alert-circle]" aria-hidden="true"></span>
+                    <span>复制失败</span>
+                  </span>
+                </span>
+              </button>
             </div>
             <p class="post-action-feedback"
                role="status"

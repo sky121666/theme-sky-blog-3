@@ -115,7 +115,7 @@
                    th:if="${!#lists.isEmpty(moment.spec.content.medium)}"
                    th:data-count="${#lists.size(moment.spec.content.medium)}">
                 <th:block th:each="media : ${moment.spec.content.medium}">
-                  <div class="moment-feed-gallery-item-wrapper"
+                  <div class="moment-feed-gallery-item-wrapper sky-media-frame"
                        th:if="${media.type != null and media.type.name() == 'PHOTO'}"
                        data-moment-photo
                        role="button"

@@ -1,5 +1,6 @@
 <!-- plugin-contract: PluginSearchWidget; surface: search-entry; contract-version: 1.8.0; status: confirmed; source: docs/插件适配契约.md#pc-search -->
 <!--/* @halo-contract plugin=PluginSearchWidget surface=availability-guard,js-api,css-vars,color-scheme contract=1.8.0 */-->
+<!--/* @halo-contract plugin=plugin-ncm surface=availability-guard,js-api,css-vars,color-scheme contract=0.1.1 */-->
 <th:block xmlns:th="https://www.thymeleaf.org">
   <div th:fragment="bar (siteTitle, siteFallbackTitle, logoIcon, headerMenu, enableThemeSetting, searchWidgetAvailable, searchEnabled, authEnabled, mobileMenuEnabled, loginLabel, timeEnabled, timeDesktopPreset, timeMobilePreset, timeHourCycle, notificationCenterTitle, notificationCenterGuestTitle, notificationCenterDefaultOpen, notificationCenterAuthenticated, iconMobileMenu, iconSearch, iconAuth, iconThemeLight, iconThemeDark)"
        class="menubar surface-liquid-glass"
@@ -91,6 +92,134 @@
           <th:block th:replace="~{modules/shell/icons :: header_mobile_menu}" />
         </th:block>
       </button>
+      <div class="menubar-ncm-wrap"
+           th:if="${pluginFinder.available('plugin-ncm')}"
+           x-data="ncmMenubarPlayer"
+           x-cloak
+           x-show="ready"
+           data-ncm-player-controls>
+        <button type="button"
+                class="menubar-ncm-trigger"
+                :class="{ 'is-open': open, 'is-playing': isPlaying, 'is-elsewhere': playingElsewhere }"
+                x-ref="trigger"
+                @click.stop="toggleOpen()"
+                :aria-expanded="open.toString()"
+                aria-controls="menubar-ncm-popover"
+                :aria-label="capsuleLabel"
+                :title="capsuleLabel">
+          <span class="menubar-ncm-eq" :class="{ 'is-playing': isPlaying }" aria-hidden="true">
+            <i></i><i></i><i></i>
+          </span>
+          <span class="menubar-ncm-title" x-text="title"></span>
+        </button>
+        <template x-teleport="body">
+          <section id="menubar-ncm-popover"
+                   class="menubar-ncm-popover surface-liquid-glass surface-liquid-glass--slab sky-popover-menu"
+                   data-ncm-player-controls
+                   x-show="open"
+                   x-cloak
+                   :style="popoverStyle"
+                   role="dialog"
+                   aria-label="正在播放控制面板"
+                   style="display: none;">
+            <div class="menubar-ncm-head">
+              <div class="menubar-ncm-cover">
+                <img x-show="cover && !coverBroken"
+                     :src="cover"
+                     :alt="title"
+                     loading="lazy"
+                     decoding="async"
+                     referrerpolicy="no-referrer"
+                     @error="coverBroken = true">
+                <span class="menubar-ncm-cover-fallback" x-show="!cover || coverBroken" aria-hidden="true">
+                  <span class="icon-[lucide--music]"></span>
+                </span>
+              </div>
+              <div class="menubar-ncm-meta">
+                <strong class="menubar-ncm-track" x-text="title"></strong>
+                <span class="menubar-ncm-artist" x-text="artist || (size > 0 ? '播放队列共 ' + size + ' 首' : '网易云音乐')"></span>
+                <span class="menubar-ncm-badge" x-show="note" x-text="note"></span>
+              </div>
+              <a href="/music"
+                 class="menubar-ncm-open"
+                 @click="closePopover({ restoreFocus: false })"
+                 aria-label="打开音乐页"
+                 title="打开音乐页">
+                <span class="icon-[lucide--arrow-up-right]" aria-hidden="true"></span>
+              </a>
+            </div>
+            <div class="menubar-ncm-hint" x-show="statusHint || bindingRequired">
+              <span x-show="statusHint" x-text="statusHint"></span>
+              <a x-show="bindingRequired"
+                 href="/music/library"
+                 class="menubar-ncm-bind-link"
+                 @click="closePopover({ restoreFocus: false })">前往绑定账号</a>
+            </div>
+            <div class="menubar-ncm-progress">
+              <span class="menubar-ncm-time" x-text="formattedPosition">0:00</span>
+              <input type="range"
+                     class="menubar-ncm-scrubber"
+                     min="0"
+                     :max="Math.max(duration, 1)"
+                     step="0.2"
+                     :value="displayPosition"
+                     :disabled="!canSeek || duration <= 0"
+                     :style="{ '--ncm-progress': progressPercent + '%' }"
+                     @input="handleScrubInput($event)"
+                     @change="handleScrubCommit($event)"
+                     aria-label="播放进度">
+              <span class="menubar-ncm-time" x-text="formattedDuration">0:00</span>
+            </div>
+            <div class="menubar-ncm-controls">
+              <button type="button"
+                      class="menubar-ncm-btn"
+                      :class="{ 'is-active': loopMode !== 'off' }"
+                      :disabled="!canSetLoopMode"
+                      @click="handleCycleLoop()"
+                      :aria-label="loopTitle"
+                      :title="loopTitle">
+                <span x-show="loopMode !== 'one'" class="icon-[lucide--repeat]" aria-hidden="true"></span>
+                <span x-show="loopMode === 'one'" class="icon-[lucide--repeat-1]" aria-hidden="true"></span>
+              </button>
+              <button type="button"
+                      class="menubar-ncm-btn"
+                      :disabled="!canStep"
+                      @click="handleStep(-1)"
+                      aria-label="上一首"
+                      title="上一首">
+                <span class="icon-[lucide--skip-back]" aria-hidden="true"></span>
+              </button>
+              <button type="button"
+                      class="menubar-ncm-btn menubar-ncm-btn--primary"
+                      :disabled="!canToggle"
+                      @click="handlePlayToggle()"
+                      :aria-label="isPlaying ? '暂停' : '播放'"
+                      :title="playingElsewhere ? '其他标签页正在播放' : (isPlaying ? '暂停' : '播放')">
+                <span x-show="isPlaying" class="icon-[lucide--pause]" aria-hidden="true"></span>
+                <span x-show="!isPlaying" class="icon-[lucide--play]" aria-hidden="true"></span>
+              </button>
+              <button type="button"
+                      class="menubar-ncm-btn"
+                      :disabled="!canStep"
+                      @click="handleStep(1)"
+                      aria-label="下一首"
+                      title="下一首">
+                <span class="icon-[lucide--skip-forward]" aria-hidden="true"></span>
+              </button>
+              <button type="button"
+                      class="menubar-ncm-btn"
+                      :class="{ 'is-liked': liked === true }"
+                      :disabled="!canLike"
+                      @click="handleToggleLike()"
+                      :aria-pressed="(liked === true).toString()"
+                      :aria-label="liked === true ? '取消喜欢' : '喜欢'"
+                      :title="canLike ? (liked === true ? '取消喜欢' : '喜欢') : '登录后可喜欢'">
+                <span class="icon-[lucide--heart]" aria-hidden="true"></span>
+              </button>
+            </div>
+          </section>
+        </template>
+      </div>
       <button type="button"
               class="menubar-icon-btn menubar-search-btn"
               th:if="${searchWidgetAvailable}"
@@ -603,8 +732,8 @@
        @focusout="if (!$el.contains($event.relatedTarget) && $event.relatedTarget !== $refs.mobileMenuTrigger) closeMobileMenu()"
        x-transition.opacity.duration.100ms
        @click.outside="closeMobileMenu()"
-       style="display: none;"
-       class="menubar-mobile-dropdown">
+       style="display: none; --popover-origin: 50% 0%;"
+       class="menubar-mobile-dropdown sky-popover-menu">
     <div class="menubar-mobile-dropdown-inner">
       <th:block th:if="${headerMenu != null}">
         <th:block th:each="menuItem : ${headerMenu.menuItems}"

@@ -179,8 +179,32 @@
   transform: translateY(-1px);
 }
 
-.post-action-chip--like {
+.post-action-chip--like,
+.post-action-chip--copy {
   cursor: pointer;
+}
+
+.post-action-chip--copy:active,
+.post-action-chip--like:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.post-action-chip__layer {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.post-action-chip--copy[data-copy-state='copied'] {
+  border-color: color-mix(in srgb, #16a34a 36%, transparent);
+  background: color-mix(in srgb, #16a34a 11%, rgba(255, 255, 255, 0.92));
+  color: #15803d;
+}
+
+.post-action-chip--copy[data-copy-state='error'] {
+  border-color: rgba(216, 77, 77, 0.34);
+  color: #d84d4d;
 }
 
 .post-action-chip--like.is-liked {
@@ -224,6 +248,12 @@
 .dark .post-action-chip--like.is-liked {
   background: color-mix(in srgb, var(--mac-accent) 18%, rgba(255, 255, 255, 0.06));
   color: color-mix(in srgb, var(--mac-accent) 70%, #f5f5f7);
+}
+
+.dark .post-action-chip--copy[data-copy-state='copied'] {
+  border-color: rgba(74, 222, 128, 0.36);
+  background: color-mix(in srgb, #22c55e 16%, rgba(255, 255, 255, 0.06));
+  color: #86efac;
 }
 
 .post-tail {
@@ -1214,7 +1244,8 @@
     margin-top: 16px;
   }
   .post-actions {
-    justify-content: flex-start;
+    justify-content: center;
+    gap: 8px;
   }
   .post-action-chip {
     min-height: 34px;

@@ -916,6 +916,7 @@
 .docsme-volume__face {
   position: absolute;
   inset: 0;
+  z-index: 1;
   overflow: hidden;
   border: 1px solid rgb(14 29 57 / .25);
   border-radius: 3px 6px 6px 3px;

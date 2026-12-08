@@ -1,0 +1,236 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+
+test('bindCopyMorphFeedback swaps zero-CLS stack layers cleanly without leaking timers on abort', async () => {
+  const { bindCopyMorphFeedback } = await import('../src/core/motion/inline-feedback.ts');
+  const prevNav = globalThis.navigator;
+  const copiedValues = [];
+  Object.defineProperty(globalThis, 'navigator', {
+    configurable: true,
+    value: {
+      clipboard: {
+        async writeText(val) {
+          copiedValues.push(val);
+        }
+      }
+    }
+  });
+  try {
+    const listeners = new Map();
+    const attrs = (obj) => ({
+      dataset: {},
+      attrs: obj,
+      setAttribute(k, v) { this.attrs[k] = v; },
+      removeAttribute(k) { delete this.attrs[k]; }
+    });
+    const idleLayer = attrs({});
+    const doneLayer = attrs({});
+    const errorLayer = attrs({});
+    const button = {
+      dataset: {},
+      animateCalls: 0,
+      animate() {
+        this.animateCalls += 1;
+        return { cancel() {}, finished: Promise.resolve() };
+      },
+      querySelector(sel) {
+        if (sel === '[data-copy-idle]') return idleLayer;
+        if (sel === '[data-copy-done]') return doneLayer;
+        if (sel === '[data-copy-error]') return errorLayer;
+        return null;
+      },
+      addEventListener(type, fn) {
+        listeners.set(type, fn);
+      }
+    };
+    const ac = new AbortController();
+    bindCopyMorphFeedback(button, () => 'https://example.com/posts/demo', ac.signal, { resetMs: 600 });
+    assert.equal(button.dataset.copyState, 'idle');
+    assert.equal(idleLayer.dataset.inactive, 'false');
+    assert.equal(doneLayer.dataset.inactive, 'true');
+    assert.equal(doneLayer.attrs['aria-hidden'], 'true');
+
+    await listeners.get('click')();
+    assert.deepEqual(copiedValues, ['https://example.com/posts/demo']);
+    assert.equal(button.dataset.copyState, 'copied');
+    assert.equal(button.dataset.copied, 'true');
+    assert.equal(idleLayer.dataset.inactive, 'true');
+    assert.equal(idleLayer.attrs['aria-hidden'], 'true');
+    assert.equal(doneLayer.dataset.inactive, 'false');
+    assert.equal(doneLayer.attrs['aria-hidden'], undefined);
+    assert.equal(button.animateCalls, 1);
+
+    ac.abort();
+  } finally {
+    Object.defineProperty(globalThis, 'navigator', { configurable: true, value: prevNav });
+  }
+});
+
+test('bindInlineUpvoteFeedback pulses inner heart icon and cancels overlapping pulse animations', async () => {
+  const { bindInlineUpvoteFeedback } = await import('../src/core/motion/inline-feedback.ts');
+  let clickFn = null;
+  let cancelled = 0;
+  const makeNode = () => ({
+    calls: 0,
+    animate() {
+      this.calls += 1;
+      return { cancel() { cancelled += 1; }, finished: new Promise(() => {}) };
+    }
+  });
+  const heart = makeNode();
+  const button = {
+    ...makeNode(),
+    querySelector: (sel) => (sel.includes('post-action-icon--heart') ? heart : null),
+    addEventListener(type, fn) { if (type === 'click') clickFn = fn; }
+  };
+  const ac = new AbortController();
+  bindInlineUpvoteFeedback(button, ac.signal);
+  clickFn();
+  clickFn();
+  assert.equal(heart.calls, 2);
+  assert.equal(button.calls, 2);
+  assert.equal(cancelled, 2, 'second rapid click must cancel in-flight heart and chip pulses');
+  ac.abort();
+});
+
+test('bindOpticalMediaReveal skips pending data-src and marks broken images error cleanly', async () => {
+  const { bindOpticalMediaReveal } = await import('../src/design-system/primitives/index.ts');
+  const pendingLazy = { complete: true, naturalWidth: 0, dataset: { src: '/img/a.webp' }, getAttribute: () => null };
+  const brokenCached = { complete: true, naturalWidth: 0, src: 'https://bad.invalid/x.png', dataset: {}, getAttribute: () => 'https://bad.invalid/x.png' };
+  let rejectDecode;
+  const asyncBroken = {
+    complete: false,
+    naturalWidth: 0,
+    src: 'https://bad.invalid/y.png',
+    dataset: {},
+    getAttribute: () => 'https://bad.invalid/y.png',
+    decode: () => new Promise((_, rej) => { rejectDecode = rej; })
+  };
+  bindOpticalMediaReveal({ querySelectorAll: () => [pendingLazy, brokenCached, asyncBroken] });
+  assert.equal(pendingLazy.dataset.mediaReady, undefined, 'pending lazy data-src must stay untouched until src loads');
+  assert.equal(brokenCached.dataset.mediaReady, 'error');
+  assert.equal(asyncBroken.dataset.mediaReady, 'loading');
+  rejectDecode(new Error('decode failed'));
+  await new Promise((r) => setImmediate(r));
+  assert.equal(asyncBroken.dataset.mediaReady, 'error');
+});
+
+test('applyBrokenImageFallback converts failed links-feed avatars into initial badges and triggers sibling fallbacks', async () => {
+  const { applyBrokenImageFallback } = await import('../src/shell/desktop-shell/runtime/shared/lazy-media.js');
+  const appended = [];
+  const classes = new Set();
+  const avatarWrap = {
+    dataset: { fallbackInitial: '友' },
+    classList: { add: (c) => classes.add(c) },
+    querySelector: () => null,
+    ownerDocument: {
+      createElement: (tag) => ({ tag, textContent: '' })
+    },
+    appendChild: (node) => appended.push(node)
+  };
+  let removed = false;
+  const avatarImg = {
+    nodeType: 1,
+    tagName: 'IMG',
+    closest: (sel) => (sel === '.wg-friends-avatar' ? avatarWrap : null),
+    remove: () => { removed = true; }
+  };
+  assert.equal(applyBrokenImageFallback(avatarImg), true);
+  assert.equal(removed, true);
+  assert.equal(classes.has('is-fallback'), true);
+  assert.equal(appended[0]?.textContent, '友');
+
+  const sibling = { style: { display: 'none' } };
+  const coverImg = {
+    nodeType: 1,
+    tagName: 'IMG',
+    dataset: { fallbackSibling: 'true' },
+    style: {},
+    nextElementSibling: sibling,
+    closest: () => null,
+    matches: () => false,
+    hasAttribute: () => false
+  };
+  assert.equal(applyBrokenImageFallback(coverImg), true);
+  assert.equal(coverImg.style.display, 'none');
+  assert.equal(sibling.style.display, 'flex');
+});
+
+test('normalizeNcmSnapshot handles plugin-ncm 0.1.1 snapshot schema and rejects unsafe cover schemes', async () => {
+  const { formatPlayerTime, nextLoopMode, normalizeNcmSnapshot } = await import(
+    '../src/shell/desktop-shell/runtime/desktop/ncm-menubar-player.js'
+  );
+  assert.equal(formatPlayerTime(0), '0:00');
+  assert.equal(formatPlayerTime(125.9), '2:05');
+  assert.equal(formatPlayerTime(-5), '0:00');
+  assert.equal(nextLoopMode('off'), 'all');
+  assert.equal(nextLoopMode('all'), 'one');
+  assert.equal(nextLoopMode('one'), 'off');
+
+  const valid = normalizeNcmSnapshot({
+    track: { id: '29759733', title: '可乐', artist: '赵紫骅', cover: 'https://p4.music.126.net/a.jpg' },
+    phase: 'playing',
+    position: 12,
+    duration: 30,
+    size: 100,
+    trial: true,
+    note: '试听 30 秒',
+    playingElsewhere: false,
+    needsUserGesture: false,
+    bindingRequired: false,
+    loopMode: 'all',
+    liked: true,
+    canToggle: true,
+    canStep: true,
+    canSeek: true,
+    canSetLoopMode: true,
+    canLike: true
+  });
+  assert.equal(valid.title, '可乐');
+  assert.equal(valid.artist, '赵紫骅');
+  assert.equal(valid.cover, 'https://p4.music.126.net/a.jpg');
+  assert.equal(valid.isPlaying, true);
+  assert.equal(valid.position, 12);
+  assert.equal(valid.duration, 30);
+
+  const unsafe = normalizeNcmSnapshot({
+    track: { id: '1', title: 'X', cover: 'javascript:alert(1)' },
+    phase: 'paused',
+    position: 99,
+    duration: 30,
+    canToggle: false,
+    playingElsewhere: true
+  });
+  assert.equal(unsafe.cover, '');
+  assert.equal(unsafe.position, 30);
+  assert.equal(unsafe.canToggle, false);
+  assert.equal(unsafe.playingElsewhere, true);
+});
+
+test('static wiring preserves CSP safety, showcase bindings, and plugin-ncm floating owner separation', () => {
+  const headerHtml = fs.readFileSync('templates/modules/shell/header.html', 'utf8');
+  assert.ok(headerHtml.includes("pluginFinder.available('plugin-ncm')"), 'ncm menubar widget must guard on pluginFinder.available');
+  assert.ok(headerHtml.includes('data-ncm-player-controls'), 'ncm menubar controls must prevent floating vinyl collapse');
+  assert.ok(!headerHtml.includes('data-ncm-floating-owner="theme"'), 'must not forcefully hijack plugin floating vinyl');
+  assert.ok(headerHtml.includes('x-teleport="body"'), 'ncm liquid-glass popover must teleport to body to prevent glass-on-glass nesting');
+
+  for (const tpl of ['templates/modules/bangumis-app/list.html', 'templates/modules/equipments-app/list.html']) {
+    const content = fs.readFileSync(tpl, 'utf8');
+    assert.ok(!/\bonerror\s*=/.test(content), `${tpl} must not use inline onerror= handlers`);
+    assert.ok(content.includes('data-fallback-sibling="true"'), `${tpl} must wire CSP-safe data-fallback-sibling`);
+  }
+
+  assert.ok(fs.readFileSync('templates/modules/docsme-app/content.html', 'utf8').includes('data-showcase="book-card"'));
+  assert.ok(fs.readFileSync('src/apps/douban/runtime.js', 'utf8').includes('data-showcase="book-card"'));
+
+  for (const cssPath of [
+    'src/design-system/primitives/primitives.css',
+    'src/apps/reader/styles/post.css',
+    'src/shell/desktop-shell/styles/desktop/menubar.css',
+    'src/core/showcase/book-card.css'
+  ]) {
+    const css = fs.readFileSync(cssPath, 'utf8');
+    assert.ok(!/transition\s*:\s*all\b/i.test(css), `${cssPath} must never use transition: all`);
+  }
+});
