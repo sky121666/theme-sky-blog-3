@@ -1,4 +1,4 @@
-const EXCLUDED_PATH_PREFIX = /^\/(?:login|logout|signup|password-reset|oauth2|console|uc|apis|api|actuator|themes|plugins|upload)(?:\/|$)/i;
+const EXCLUDED_PATH_PREFIX = /^\/(?:login|logout|signup|password-reset|challenges|oauth2|console|system|uc|apis|api|actuator|themes|plugins|upload)(?:\/|$)/i;
 const ASSET_EXTENSION_PATTERN = /\.(?:zip|tar|gz|tgz|rar|7z|pdf|dmg|pkg|exe|apk|ipa|csv|xlsx?|docx?|pptx?|mp3|mp4|webm|ogg|wav|flac|avif|webp|png|jpe?g|gif|svg|ico|xml|json|rss|atom|txt)$/i;
 export interface ElementLike {
   hasAttribute?: (name: string) => boolean;

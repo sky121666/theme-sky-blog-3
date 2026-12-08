@@ -15,6 +15,7 @@ import { enhanceDoubanShowcaseWidgets } from '../../../../widgets/plugin/douban-
 import { withRequestDeadline } from '../../../../shared/request-deadline.js';
 import { classifyLinkClick } from '../../../../shared/navigation-link-policy.js';
 import { isNavigationReady, navigate, SKY_VISIT_READY_EVENT, SKY_VISIT_START_EVENT } from '../../../../core/navigation/client.js';
+import { isExcludedNavigationPath } from '../../../../core/navigation/policy.ts';
 import { computeAnchoredPosition, createHoverDelayGroup, isPointerInsideSafeTriangle, openOverlay } from '../../../../core/overlay/index.ts';
 import { createFlipReorderController, morphRectToWindow, morphWidgetToWindow } from '../../../../core/motion/index.ts';
 const { log: wmLog } = createLogger('window');
@@ -104,8 +105,7 @@ export function isNotificationPjaxHref(value = '', baseOrigin = '') {
     const url = new URL(value, `${origin}/`);
     if (url.origin !== origin)
       return false;
-    const hardNavigationPrefixes = ['/apis', '/console', '/login', '/logout', '/oauth2', '/system', '/uc'];
-    return !hardNavigationPrefixes.some((prefix) => (url.pathname === prefix || url.pathname.startsWith(`${prefix}/`)));
+    return !isExcludedNavigationPath(url.pathname);
   }
   catch (_error) {
     return false;

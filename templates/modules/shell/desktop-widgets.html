@@ -42,8 +42,30 @@
             "bio": [[${currentUserBio}]],
             "permalink": "/uc"
           },
-          "latestPosts": [[${latestPosts}]],
-          "popularPosts": [[${popularPosts}]],
+          "latestPosts": [
+            /*[# th:each="post, st : ${latestPosts}"]*/
+            /*[# th:if="${!st.first}"]*/ , /*[/]*/
+            {
+              "metadata": { "name": [[${post?.metadata?.name}]] },
+              "spec": { "title": [[${post?.spec?.title}]], "cover": [[${post?.spec?.cover}]], "publishTime": [[${post?.spec?.publishTime}]] },
+              "status": { "permalink": [[${post?.status?.permalink}]] },
+              "stats": { "visit": [[${post?.stats?.visit ?: 0}]] },
+              "owner": /*[# th:if="${st.first and post?.owner != null}"]*/ { "displayName": [[${post.owner.displayName}]], "avatar": [[${post.owner.avatar}]], "bio": [[${post.owner.bio}]], "permalink": [[${post.owner.permalink}]] } /*[/]*/ /*[# th:unless="${st.first and post?.owner != null}"]*/ null /*[/]*/
+            }
+            /*[/]*/
+          ],
+          "popularPosts": [
+            /*[# th:each="post, st : ${popularPosts}"]*/
+            /*[# th:if="${!st.first}"]*/ , /*[/]*/
+            {
+              "metadata": { "name": [[${post?.metadata?.name}]] },
+              "spec": { "title": [[${post?.spec?.title}]], "cover": [[${post?.spec?.cover}]], "publishTime": [[${post?.spec?.publishTime}]] },
+              "status": { "permalink": [[${post?.status?.permalink}]] },
+              "stats": { "visit": [[${post?.stats?.visit ?: 0}]] },
+              "owner": /*[# th:if="${st.first and post?.owner != null}"]*/ { "displayName": [[${post.owner.displayName}]], "avatar": [[${post.owner.avatar}]], "bio": [[${post.owner.bio}]], "permalink": [[${post.owner.permalink}]] } /*[/]*/ /*[# th:unless="${st.first and post?.owner != null}"]*/ null /*[/]*/
+            }
+            /*[/]*/
+          ],
           "categories": [[${categoryTree}]],
           "siteStats": [[${siteStats}]],
           "randomTags": [[${randomTags}]],
@@ -60,8 +82,42 @@
           "archivesUrl": [[${archivesUrl}]],
           "fallbackCover": [[${fallbackCover}]],
           "photosAvailable": [[${photosAvailable}]],
-          "photos": [[${photos}]],
-          "photoGroups": [[${photoGroups}]],
+          "photos": [
+            /*[# th:each="photo, st : ${photos}"]*/
+            /*[# th:if="${!st.first}"]*/ , /*[/]*/
+            {
+              "metadata": { "name": [[${photo?.metadata?.name}]] },
+              "spec": { "url": [[${photo?.spec?.url}]], "displayName": [[${photo?.spec?.displayName}]], "groupName": [[${photo?.spec?.groupName}]] }
+            }
+            /*[/]*/
+          ],
+          "photoGroups": [
+            /*[# th:each="group, st : ${photoGroups}"]*/
+            /*[# th:if="${!st.first}"]*/ , /*[/]*/
+            {
+              "metadata": {
+                "name": [[${group?.metadata?.name}]],
+                "annotations": {
+                  "icon": [[${group?.metadata?.annotations != null ? group.metadata.annotations['icon'] : null}]],
+                  "description": [[${group?.metadata?.annotations != null ? group.metadata.annotations['description'] : null}]]
+                }
+              },
+              "spec": { "displayName": [[${group?.spec?.displayName}]] },
+              "status": { "photoCount": [[${group?.status?.photoCount != null ? group.status.photoCount : (group?.photos != null ? #lists.size(group.photos) : 0)}]] },
+              "photos": [
+                /*[# th:each="photo, pst : ${group?.photos}"]*/
+                /*[# th:if="${pst.index < 4}"]*/
+                /*[# th:if="${!pst.first}"]*/ , /*[/]*/
+                {
+                  "metadata": { "name": [[${photo?.metadata?.name}]] },
+                  "spec": { "url": [[${photo?.spec?.url}]], "displayName": [[${photo?.spec?.displayName}]], "groupName": [[${photo?.spec?.groupName}]] }
+                }
+                /*[/]*/
+                /*[/]*/
+              ]
+            }
+            /*[/]*/
+          ],
           "photoGroupName": [[${photoGroupName}]],
           "photosUrl": "/photos",
           "doubanAvailable": [[${doubanAvailable}]],

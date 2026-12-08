@@ -3,7 +3,7 @@
  */
 
 export const DESKTOP_LAYOUT_STORAGE_SCHEMA_VERSION = 3;
-export const DESKTOP_SHELL_VERSION = '20260328-2';
+export const DESKTOP_SHELL_VERSION = '20261207-v1';
 
 const DESKTOP_DEBUG_STORAGE_KEY = 'theme-desktop-debug';
 

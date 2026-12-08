@@ -5,6 +5,7 @@ import { registerDesktopSurface } from '../src/shell/desktop-shell/runtime/deskt
 import { dragMethods } from '../src/shell/desktop-shell/runtime/desktop/surface/drag.js';
 import { editModeMethods } from '../src/shell/desktop-shell/runtime/desktop/surface/edit-mode.js';
 import { desktopLayoutNeedsDataReload, serverLoadedWidgetTypes } from '../src/shell/desktop-shell/runtime/desktop/surface/data-reload.js';
+import { DESKTOP_SHELL_VERSION } from '../src/shell/desktop-shell/runtime/widgets/debug-core.js';
 import { buildUserNotificationUrl, formatNotificationTime, isNotificationPjaxHref, normalizeNotificationHref, registerWindowManager } from '../src/shell/desktop-shell/runtime/desktop/window-manager.js';
 import { normalizeUrl } from '../src/apps/links/runtime.js';
 import * as persistenceWrite from '../src/shell/desktop-shell/runtime/widgets/persistence-write.js';
@@ -44,7 +45,14 @@ assert.equal(normalizeNotificationHref('https://www.5ee.net/archives/example', '
 assert.equal(normalizeNotificationHref('http://www.5ee.net/console/backup?tab=synchronization', 'http://localhost:8090', 'https://www.5ee.net'), '/console/backup?tab=synchronization', 'historic protocol variants of the configured site must stay on the active Halo instance');
 assert.equal(isNotificationPjaxHref('/archives/example', origin), true);
 assert.equal(isNotificationPjaxHref('/console/backup', origin), false);
+assert.equal(isNotificationPjaxHref('/challenges/totp', origin), false);
+assert.equal(isNotificationPjaxHref('/signup', origin), false);
+assert.equal(isNotificationPjaxHref('/password-reset/email', origin), false);
+assert.equal(isNotificationPjaxHref('/system/health', origin), false);
 assert.equal(isNotificationPjaxHref('https://outside.example.test/notice', origin), false);
+const desktopStageTemplate = readFileSync(new URL('../templates/modules/shell/desktop-stage.html', import.meta.url), 'utf8');
+const stageShellVersion = desktopStageTemplate.match(/data-desktop-shell-version="([^"]+)"/)?.[1] || '';
+assert.equal(stageShellVersion, DESKTOP_SHELL_VERSION, 'desktop-stage.html data-desktop-shell-version must match DESKTOP_SHELL_VERSION in debug-core.js');
 const notificationNow = Date.parse('2026-07-23T10:00:00+08:00');
 assert.equal(formatNotificationTime('2026-07-23T09:55:00+08:00', notificationNow), '5分钟前');
 assert.equal(formatNotificationTime('2025-12-30T10:00:00+08:00', notificationNow), '2025年12月30日', 'notifications from another year must keep the year visible');
