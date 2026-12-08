@@ -16,5 +16,5 @@ jobs:
       app-id: app-gqnoxtpt
       skip-appstore-release: false
       sync-github-readme: false
-      node-version: 24.21.0
-      pnpm-version: 12.5.1
+      node-version: 24.23.0
+      pnpm-version: ""

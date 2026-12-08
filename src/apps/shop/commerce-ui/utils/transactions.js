@@ -62,10 +62,28 @@ export function paymentPollingInterval({ startedAt, now = Date.now(), status, ac
   return 2000;
 }
 
+export async function readHttpErrorBody(error) {
+  if (error?.data !== undefined) {
+    if (typeof error.data === 'object' && error.data !== null) return error.data;
+    if (typeof error.data === 'string') {
+      try {
+        return JSON.parse(error.data);
+      } catch {
+        return null;
+      }
+    }
+    return null;
+  }
+  if (error?.response && !error.response.bodyUsed && typeof error.response.json === 'function') {
+    return await error.response.json();
+  }
+  return null;
+}
+
 export async function paymentInitiateError(error, translate) {
   if (error?.name === 'AbortError') return error;
   try {
-    const body = await error?.response?.json();
+    const body = await readHttpErrorBody(error);
     if (body?.code === 'WECHAT_PAY_REENTRY') return new Error(translate('payments.wechatPayReentry'));
     if (body?.detail) return new Error(body.detail);
   } catch {

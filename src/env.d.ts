@@ -1,3 +1,5 @@
+/// <reference types="vite/client" />
+
 interface ThemeAssetEntryRecord {
   js?: readonly string[];
   css?: readonly string[];

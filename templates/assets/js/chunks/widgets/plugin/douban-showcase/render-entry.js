@@ -1,4 +1,4 @@
-import{n as c}from"../../../rolldown-runtime.js?v=1.0.0&r=46a9985d2564";import{r as g}from"../../halo/author-card/render.js?v=1.0.0&r=46a9985d2564";var k=c({renderWidget:()=>m}),v=new Set(["auto","movie","book","music","game","drama"]),w=new Set(["auto","all","mark","doing","done"]);function i(d,a,t){const n=String(d||"").trim();return a.has(n)?n:t}function m({sources:d,escapeHtml:a,mode:t},n){if(!d.doubanAvailable)return'<div class="desktop-widget-empty">未安装豆瓣插件。</div>';const s=n?.meta||{},e=i(s.type,v,"auto"),r=i(s.status,w,"auto"),u=a(d.doubanApiBase||"/apis/api.douban.moony.la/v1alpha1/doubanmovies"),o=a(d.doubanUrl||"/douban"),b=a(n?.title||"豆瓣"),l=t==="preview"?"true":"false",p=g({href:o,app:"douban",className:"wg-douban-main",attrs:`data-douban-content aria-label="${a("打开豆瓣归档")}"`,disabled:t==="preview",innerHtml:`
+import{r as c}from"../../halo/author-card/render.js?v=1.0.0&r=fbea3b303ac1";var g=new Set(["auto","movie","book","music","game","drama"]),v=new Set(["auto","all","mark","doing","done"]);function i(d,a,o){const n=String(d||"").trim();return a.has(n)?n:o}function h({sources:d,escapeHtml:a,mode:o},n){if(!d.doubanAvailable)return'<div class="desktop-widget-empty">未安装豆瓣插件。</div>';const s=n?.meta||{},e=i(s.type,g,"auto"),u=i(s.status,v,"auto"),r=a(d.doubanApiBase||"/apis/api.douban.moony.la/v1alpha1/doubanmovies"),t=a(d.doubanUrl||"/douban"),b=a(n?.title||"豆瓣"),l=o==="preview"?"true":"false",p=c({href:t,app:"douban",className:"wg-douban-main",attrs:`data-douban-content aria-label="${a("打开豆瓣归档")}"`,disabled:o==="preview",innerHtml:`
       <div class="wg-douban-poster is-loading" data-douban-poster>
         <span class="icon-[lucide--image]" aria-hidden="true"></span>
       </div>
@@ -19,9 +19,9 @@ import{n as c}from"../../../rolldown-runtime.js?v=1.0.0&r=46a9985d2564";import{r
     <section class="wg-douban"
              data-douban-showcase
              data-douban-type="${a(e)}"
-             data-douban-status="${a(r)}"
-             data-douban-api="${u}"
-             data-douban-url="${o}"
+             data-douban-status="${a(u)}"
+             data-douban-api="${r}"
+             data-douban-url="${t}"
              data-douban-preview="${l}"
              aria-label="${b}">
       <div class="wg-douban-bg" data-douban-bg></div>
@@ -35,7 +35,7 @@ import{n as c}from"../../../rolldown-runtime.js?v=1.0.0&r=46a9985d2564";import{r
             <strong data-douban-heading>正在读取收藏</strong>
           </div>
         </div>
-        <a class="wg-douban-link" href="${o}" aria-label="打开豆瓣归档">
+        <a class="wg-douban-link" href="${t}" aria-label="打开豆瓣归档">
           <span class="icon-[lucide--arrow-up-right]" aria-hidden="true"></span>
         </a>
       </header>
@@ -47,4 +47,4 @@ import{n as c}from"../../../rolldown-runtime.js?v=1.0.0&r=46a9985d2564";import{r
         <button type="button" class="desktop-widget-data-retry" data-douban-retry hidden>重试</button>
       </footer>
     </section>
-  `}export{k as t};
+  `}export{h as renderWidget};

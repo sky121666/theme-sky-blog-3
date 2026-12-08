@@ -7,20 +7,19 @@ Sky Blog 3 的浏览器产物包含或派生自下列第三方软件。清单从
 
 | 软件包 | 版本 | 许可证 | 作者 / 上游 |
 | --- | ---: | --- | --- |
-| `@alpinejs/intersect` | 3.17.3 | MIT | <https://alpinejs.dev/plugins/intersect> |
-| `@alpinejs/morph` | 3.17.3 | MIT | <https://alpinejs.dev/plugins/morph> |
-| `@babel/runtime` | 7.29.7 | MIT | <https://babel.dev/docs/en/next/babel-runtime> |
-| `@iconify-json/lucide` | 1.2.134 | ISC | <https://icon-sets.iconify.design/lucide/> |
+| `@alpinejs/intersect` | 3.17.5 | MIT | <https://alpinejs.dev/plugins/intersect> |
+| `@alpinejs/morph` | 3.17.5 | MIT | <https://alpinejs.dev/plugins/morph> |
+| `@iconify-json/lucide` | 1.2.162 | ISC | <https://icon-sets.iconify.design/lucide/> |
 | `@iconify/types` | 2.0.0 | MIT | <https://github.com/iconify/iconify> |
 | `@swup/a11y-plugin` | 5.2.2 | MIT | <https://github.com/swup/a11y-plugin> |
 | `@swup/head-plugin` | 2.3.1 | MIT | <https://github.com/swup/head-plugin> |
 | `@swup/plugin` | 4.0.0 | MIT | <https://github.com/swup/plugin> |
 | `@swup/preload-plugin` | 3.2.12 | MIT | <https://github.com/swup/preload-plugin> |
-| `@tanstack/query-core` | 5.90.20 | MIT | <https://tanstack.com/query> |
-| `@tanstack/svelte-query` | 6.1.0 | MIT | <https://tanstack.com/query> |
+| `@tanstack/query-core` | 5.108.4 | MIT | <https://tanstack.com/query> |
+| `@tanstack/svelte-query` | 6.4.7 | MIT | <https://tanstack.com/query> |
 | `@vue/reactivity` | 3.5.43 | MIT | <https://github.com/vuejs/core/tree/main/packages/reactivity#readme> |
 | `@vue/shared` | 3.5.43 | MIT | <https://github.com/vuejs/core/tree/main/packages/shared#readme> |
-| `alpinejs` | 3.17.3 | MIT | <https://alpinejs.dev> |
+| `alpinejs` | 3.17.5 | MIT | <https://alpinejs.dev> |
 | `ansi-regex` | 5.0.1 | MIT | Sindre Sorhus |
 | `ansi-styles` | 4.3.0 | MIT | Sindre Sorhus |
 | `camelcase` | 5.3.1 | MIT | Sindre Sorhus |
@@ -28,7 +27,7 @@ Sky Blog 3 的浏览器产物包含或派生自下列第三方软件。清单从
 | `clsx` | 2.1.1 | MIT | Luke Edwards |
 | `color-convert` | 2.0.1 | MIT | Heather Arthur <fayearthur@gmail.com> |
 | `color-name` | 1.1.4 | MIT | <https://github.com/colorjs/color-name> |
-| `daisyui` | 5.7.0 | MIT | <https://daisyui.com> |
+| `daisyui` | 5.8.3 | MIT | <https://daisyui.com> |
 | `decamelize` | 1.2.0 | MIT | Sindre Sorhus |
 | `decimal.js` | 10.6.0 | MIT | <https://github.com/MikeMcl/decimal.js> |
 | `delegate-it` | 6.4.0 | MIT | Federico Brigante <me@fregante.com> (https://fregante.com) |
@@ -38,10 +37,10 @@ Sky Blog 3 的浏览器产物包含或派生自下列第三方软件。清单从
 | `find-up` | 4.1.0 | MIT | Sindre Sorhus |
 | `focus-options-polyfill` | 1.6.0 | MIT | <https://github.com/calvellido/focus-options-polyfill#readme> |
 | `get-caller-file` | 2.0.5 | ISC | <https://github.com/stefanpenner/get-caller-file#readme> |
-| `i18next` | 26.0.3 | MIT | <https://www.i18next.com> |
-| `iconify-icon` | 3.0.2 | MIT | <https://iconify.design/> |
+| `i18next` | 27.2.10 | MIT | <https://www.i18next.com> |
+| `iconify-icon` | 3.0.5 | MIT | <https://iconify.design/> |
 | `is-fullwidth-code-point` | 3.0.0 | MIT | Sindre Sorhus |
-| `ky` | 1.14.3 | MIT | Sindre Sorhus |
+| `ky` | 2.2.0 | MIT | Sindre Sorhus |
 | `locate-path` | 5.0.0 | MIT | Sindre Sorhus |
 | `p-limit` | 2.3.0 | MIT | Sindre Sorhus |
 | `p-locate` | 4.1.0 | MIT | Sindre Sorhus |
@@ -52,13 +51,12 @@ Sky Blog 3 的浏览器产物包含或派生自下列第三方软件。清单从
 | `qrcode` | 1.5.4 | MIT | <http://github.com/soldair/node-qrcode> |
 | `require-directory` | 2.1.1 | MIT | <https://github.com/troygoode/node-require-directory/> |
 | `require-main-filename` | 2.0.0 | ISC | <https://github.com/yargs/require-main-filename#readme> |
-| `runed` | 0.28.0 | MIT | <https://github.com/svecosystem/runed> |
 | `set-blocking` | 2.0.0 | ISC | <https://github.com/yargs/set-blocking#readme> |
 | `string-width` | 4.2.3 | MIT | Sindre Sorhus |
 | `strip-ansi` | 6.0.1 | MIT | Sindre Sorhus |
-| `svelte` | 5.53.10 | MIT | <https://svelte.dev> |
+| `svelte` | 5.59.2 | MIT | <https://svelte.dev> |
 | `svelte-i18next` | 2.2.2 | MIT | <https://github.com/NishuGoel/svelte-i18next> |
-| `svelte-sonner` | 1.1.0 | MIT | <https://github.com/wobsoriano/svelte-sonner#readme> |
+| `svelte-sonner` | 1.2.3 | MIT | <https://github.com/wobsoriano/svelte-sonner#readme> |
 | `swup` | 4.10.0 | MIT | <https://swup.js.org> |
 | `typed-query-selector` | 2.12.3 | MIT | Pig Fang <g-plane@hotmail.com> |
 | `which-module` | 2.0.1 | ISC | <https://github.com/nexdrew/which-module#readme> |
@@ -67,12 +65,12 @@ Sky Blog 3 的浏览器产物包含或派生自下列第三方软件。清单从
 | `yargs` | 15.4.1 | MIT | <https://yargs.js.org/> |
 | `yargs-parser` | 18.1.3 | ISC | <https://github.com/yargs/yargs-parser> |
 
-共 59 个分发依赖记录。下列许可与版权声明保持原文；第三方软件仍分别受其自身许可证约束。
+共 57 个分发依赖记录。下列许可与版权声明保持原文；第三方软件仍分别受其自身许可证约束。
 
-## @alpinejs/intersect@3.17.3
+## @alpinejs/intersect@3.17.5
 
 - 许可证：MIT
-- 来源文件：security/licenses/alpinejs-3.17.3-LICENSE.md（上游：https://raw.githubusercontent.com/alpinejs/alpine/v3.17.3/LICENSE.md）
+- 来源文件：security/licenses/alpinejs-3.17.5-LICENSE.md（上游：https://raw.githubusercontent.com/alpinejs/alpine/v3.17.5/LICENSE.md）
 - npm 作者元数据：Caleb Porzio
 
 ```text
@@ -99,10 +97,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @alpinejs/morph@3.17.3
+## @alpinejs/morph@3.17.5
 
 - 许可证：MIT
-- 来源文件：security/licenses/alpinejs-3.17.3-LICENSE.md（上游：https://raw.githubusercontent.com/alpinejs/alpine/v3.17.3/LICENSE.md）
+- 来源文件：security/licenses/alpinejs-3.17.5-LICENSE.md（上游：https://raw.githubusercontent.com/alpinejs/alpine/v3.17.5/LICENSE.md）
 - npm 作者元数据：Caleb Porzio
 
 ```text
@@ -129,38 +127,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @babel/runtime@7.29.7
-
-- 许可证：MIT
-- 来源文件：LICENSE
-- npm 作者元数据：The Babel Team (https://babel.dev/team)
-
-```text
-MIT License
-
-Copyright (c) 2014-present Sebastian McKenzie and other contributors
-
-Permission is hereby granted, free of charge, to any person obtaining
-a copy of this software and associated documentation files (the
-"Software"), to deal in the Software without restriction, including
-without limitation the rights to use, copy, modify, merge, publish,
-distribute, sublicense, and/or sell copies of the Software, and to
-permit persons to whom the Software is furnished to do so, subject to
-the following conditions:
-
-The above copyright notice and this permission notice shall be
-included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
-EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
-MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
-NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
-LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
-OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
-WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-```
-
-## @iconify-json/lucide@1.2.134
+## @iconify-json/lucide@1.2.162
 
 - 许可证：ISC
 - 来源文件：security/licenses/lucide-LICENSE（上游：https://raw.githubusercontent.com/lucide-icons/lucide/main/LICENSE）
@@ -362,7 +329,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @tanstack/query-core@5.90.20
+## @tanstack/query-core@5.108.4
 
 - 许可证：MIT
 - 来源文件：LICENSE
@@ -392,7 +359,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @tanstack/svelte-query@6.1.0
+## @tanstack/svelte-query@6.4.7
 
 - 许可证：MIT
 - 来源文件：LICENSE
@@ -482,10 +449,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-## alpinejs@3.17.3
+## alpinejs@3.17.5
 
 - 许可证：MIT
-- 来源文件：security/licenses/alpinejs-3.17.3-LICENSE.md（上游：https://raw.githubusercontent.com/alpinejs/alpine/v3.17.3/LICENSE.md）
+- 来源文件：security/licenses/alpinejs-3.17.5-LICENSE.md（上游：https://raw.githubusercontent.com/alpinejs/alpine/v3.17.5/LICENSE.md）
 - npm 作者元数据：Caleb Porzio
 
 ```text
@@ -653,7 +620,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-## daisyui@5.7.0
+## daisyui@5.8.3
 
 - 许可证：MIT
 - 来源文件：LICENSE
@@ -898,7 +865,7 @@ Permission to use, copy, modify, and/or distribute this software for any purpose
 THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ```
 
-## i18next@26.0.3
+## i18next@27.2.10
 
 - 许可证：MIT
 - 来源文件：LICENSE
@@ -928,7 +895,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## iconify-icon@3.0.2
+## iconify-icon@3.0.5
 
 - 许可证：MIT
 - 来源文件：license.txt
@@ -976,7 +943,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-## ky@1.14.3
+## ky@2.2.0
 
 - 许可证：MIT
 - 来源文件：license
@@ -1215,37 +1182,6 @@ WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,
 ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ```
 
-## runed@0.28.0
-
-- 许可证：MIT
-- 来源文件：LICENSE
-- npm 作者元数据：未提供
-
-```text
-MIT License
-
-Copyright (c) 2024 Hunter Johnston <https://github.com/huntabyte>
-Copyright (c) 2024 Thomas G. Lopes <https://github.com/tglide>
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-```
-
 ## set-blocking@2.0.0
 
 - 许可证：ISC
@@ -1305,14 +1241,14 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-## svelte@5.53.10
+## svelte@5.59.2
 
 - 许可证：MIT
 - 来源文件：LICENSE.md
 - npm 作者元数据：未提供
 
 ```text
-Copyright (c) 2016-2025 [Svelte Contributors](https://github.com/sveltejs/svelte/graphs/contributors)
+Copyright (c) 2016-2026 [Svelte Contributors](https://github.com/sveltejs/svelte/graphs/contributors)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
 
@@ -1351,7 +1287,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-## svelte-sonner@1.1.0
+## svelte-sonner@1.2.3
 
 - 许可证：MIT
 - 来源文件：LICENSE

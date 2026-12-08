@@ -348,7 +348,7 @@ async function handleAddToCart() {
     await navigate("/shop/cart");
   } catch (e) {
     if (!lifecycle.isActive()) return;
-    if (e?.name === 'TimeoutError' || e instanceof TypeError) cartOutcome = 'unknown';
+    if (e?.name === 'TimeoutError' || e?.name === 'NetworkError' || e instanceof TypeError) cartOutcome = 'unknown';
     error = cartOutcome === 'unknown' ? $i18n.t("subscription.addCartResultUnknown")
       : e instanceof Error && e.message ? e.message : $i18n.t("subscription.addCartFailed");
   } finally {

@@ -8,8 +8,20 @@ const exceptions = JSON.parse(
 ).exceptions || [];
 const blockingSeverities = new Set(['high', 'critical']);
 
+function resolvePnpmInvocation(args) {
+  const execPath = process.env.npm_execpath || '';
+  if (execPath && /\.(?:m|c)?js$/i.test(execPath) && fs.existsSync(execPath)) {
+    return { command: process.execPath, argv: [execPath, ...args] };
+  }
+  if (execPath && /(?:^|[\\/])pnpm(?:\.exe)?$/i.test(execPath) && fs.existsSync(execPath)) {
+    return { command: execPath, argv: args };
+  }
+  return { command: 'pnpm', argv: args };
+}
+
 function runAudit(args, label) {
-  const result = spawnSync('pnpm', ['audit', ...args, '--audit-level', 'high', '--json'], {
+  const { command, argv } = resolvePnpmInvocation(['audit', ...args, '--audit-level', 'high', '--json']);
+  const result = spawnSync(command, argv, {
     cwd: root,
     encoding: 'utf8',
     maxBuffer: 32 * 1024 * 1024

@@ -22,7 +22,7 @@ import AddressForm from "./components/AddressForm.svelte";
 import { toast, Toaster } from "svelte-sonner";
 import { get } from "svelte/store";
 import i18n from "../i18n";
-import { createTransactionApi } from "../utils/transactions.js";
+import { createTransactionApi, readHttpErrorBody } from "../utils/transactions.js";
 import { resolveCheckoutAddressId } from "../utils/checkout-address.js";
 let { contextId, csrfToken, authenticated, storefrontApi } = $props();
 const isAuthenticated = $derived(authenticated === "true");
@@ -162,7 +162,7 @@ const applyCouponsMutation = createMutation(
     onError: async (error) => {
       if (!lifecycle.isActive()) return;
       try {
-        const body = await error?.response?.json();
+        const body = await readHttpErrorBody(error);
         if (!lifecycle.isActive()) return;
         couponError = body?.detail || get(i18n).t("checkout.couponApplyError");
       } catch {

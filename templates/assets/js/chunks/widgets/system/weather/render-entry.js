@@ -1,4 +1,4 @@
-import{n as r}from"../../../rolldown-runtime.js?v=1.0.0&r=46a9985d2564";function d(e){return String(e||"").trim()}function w(e){return d(e).toLowerCase()}function o(e,t){return{cityName:d((t?.meta&&typeof t.meta=="object"?t.meta:{}).cityName)||d(e.weather.cityName)}}function h(e,t,i){const a=o(e,i);if(!a.cityName)return{cityName:"",loading:!1,error:"请先在后台设置天气组件城市。",data:null};const s=t?.entries?.[w(a.cityName)];return s?{cityName:a.cityName,loading:s.loading===!0,error:s.error||"",data:s.data||null}:{cityName:a.cityName,loading:t?.loading===!0,error:"",data:null}}function g(e,t){const i=t?.data;return i||{city:e||"天气",temperature:"--",high:"--",low:"--",apparent:"--",humidity:"--",windSpeed:"--",condition:"等待数据",icon:"☁︎",tone:"cloudy",updatedAt:null}}function c(e,t){return`
+function d(e){return String(e||"").trim()}function w(e){return d(e).toLowerCase()}function r(e,t){return{cityName:d((t?.meta&&typeof t.meta=="object"?t.meta:{}).cityName)||d(e.weather.cityName)}}function o(e,t,i){const a=r(e,i);if(!a.cityName)return{cityName:"",loading:!1,error:"请先在后台设置天气组件城市。",data:null};const s=t?.entries?.[w(a.cityName)];return s?{cityName:a.cityName,loading:s.loading===!0,error:s.error||"",data:s.data||null}:{cityName:a.cityName,loading:t?.loading===!0,error:"",data:null}}function h(e,t){const i=t?.data;return i||{city:e||"天气",temperature:"--",high:"--",low:"--",apparent:"--",humidity:"--",windSpeed:"--",condition:"等待数据",icon:"☁︎",tone:"cloudy",updatedAt:null}}function g(e,t){return`
     <div class="desktop-widget-weather desktop-widget-weather--small is-${t(e.tone)}">
       <div class="desktop-widget-weather-atmo" aria-hidden="true"></div>
       <div class="desktop-widget-weather-top">
@@ -13,7 +13,7 @@ import{n as r}from"../../../rolldown-runtime.js?v=1.0.0&r=46a9985d2564";function
         <span class="desktop-widget-weather-hilo">H:${t(`${e.high}°`)} L:${t(`${e.low}°`)}</span>
       </div>
     </div>
-  `}function v(e,t){return`
+  `}function c(e,t){return`
     <div class="desktop-widget-weather desktop-widget-weather--medium is-${t(e.tone)}">
       <div class="desktop-widget-weather-atmo" aria-hidden="true"></div>
       <div class="desktop-widget-weather-m-main">
@@ -56,7 +56,7 @@ import{n as r}from"../../../rolldown-runtime.js?v=1.0.0&r=46a9985d2564";function
         </div>
       </div>
     </div>
-  `}function k(){return`
+  `}function v(){return`
     <div class="desktop-widget-weather desktop-widget-weather--small wg-weather-skeleton">
       <div class="desktop-widget-weather-atmo" aria-hidden="true"></div>
       <div class="desktop-widget-weather-top">
@@ -71,7 +71,7 @@ import{n as r}from"../../../rolldown-runtime.js?v=1.0.0&r=46a9985d2564";function
         <span class="wg-skel-pill" style="width:60px;height:9px"></span>
       </div>
     </div>
-  `}function m(){return`
+  `}function k(){return`
     <div class="desktop-widget-weather desktop-widget-weather--medium wg-weather-skeleton">
       <div class="desktop-widget-weather-atmo" aria-hidden="true"></div>
       <div class="desktop-widget-weather-m-main">
@@ -114,4 +114,4 @@ import{n as r}from"../../../rolldown-runtime.js?v=1.0.0&r=46a9985d2564";function
         </div>
       </div>
     </div>
-  `}function x({modules:e,weatherState:t,escapeHtml:i},a){const s=h(e,t,a),p=s.cityName,l=a?.size==="small";if(!p)return'<div class="desktop-widget-empty">请先在后台设置天气组件城市。</div>';if(s.loading&&!s.data)return l?k():m();const n=g(p,s);return l?c(n,i):v(n,i)}var y=r({renderWidget:()=>x});export{y as t};
+  `}function m({modules:e,weatherState:t,escapeHtml:i},a){const s=o(e,t,a),l=s.cityName,p=a?.size==="small";if(!l)return'<div class="desktop-widget-empty">请先在后台设置天气组件城市。</div>';if(s.loading&&!s.data)return p?v():k();const n=h(l,s);return p?g(n,i):c(n,i)}export{m as renderWidget};
