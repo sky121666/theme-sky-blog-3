@@ -2,12 +2,14 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { mergeDesktopIconLayout, normalizeDesktopIconHref, serializeDesktopIconInstance } from '../src/shell/desktop-shell/runtime/icons/bootstrap.js';
 import { registerDesktopSurface } from '../src/shell/desktop-shell/runtime/desktop/surface/index.js';
-import { computeRightAlignedIconPlacements, projectDesktopLayout } from '../src/shell/desktop-shell/runtime/desktop/surface/layout-projection.js';
+import { computeAlignedIconPlacements, projectDesktopLayout } from '../src/shell/desktop-shell/runtime/desktop/surface/layout-projection.js';
 import { dragMethods } from '../src/shell/desktop-shell/runtime/desktop/surface/drag.js';
 import { editModeMethods } from '../src/shell/desktop-shell/runtime/desktop/surface/edit-mode.js';
 import { desktopLayoutNeedsDataReload, serverLoadedWidgetTypes } from '../src/shell/desktop-shell/runtime/desktop/surface/data-reload.js';
 import { DESKTOP_SHELL_VERSION } from '../src/shell/desktop-shell/runtime/widgets/debug-core.js';
 import { buildUserNotificationUrl, formatNotificationTime, isNotificationPjaxHref, normalizeNotificationHref, registerWindowManager } from '../src/shell/desktop-shell/runtime/desktop/window-manager.js';
+import { normalizeDesktopWidgetProtocol, parseDesktopWidgetProtocolFromResponse } from '../src/shell/desktop-shell/runtime/widgets/protocol.js';
+import { parseDesktopLayoutPayload } from '../src/shell/desktop-shell/runtime/widgets/persistence-read.js';
 import { normalizeUrl } from '../src/apps/links/runtime.js';
 import * as persistenceWrite from '../src/shell/desktop-shell/runtime/widgets/persistence-write.js';
 const origin = 'https://blog.example.test';
@@ -15,6 +17,26 @@ const desktopTemplate = readFileSync(new URL('../templates/modules/shell/desktop
 const desktopSurfaceSource = readFileSync(new URL('../src/shell/desktop-shell/runtime/desktop/surface/index.js', import.meta.url), 'utf8');
 assert.match(desktopTemplate, /:rel="node\.external \? 'noopener noreferrer' : null"/);
 assert.match(desktopSurfaceSource, /const \{ widget, clientX, clientY, pointerId, rect, markup \} = event\.detail;[\s\S]*?beginWidgetDragFromNotification\(widget, \{ clientX, clientY, pointerId, rect, markup \}\);/, 'notification widget drag relay must preserve the originating pointerId');
+const desktopShellStyles = readFileSync(new URL('../src/shell/desktop-shell/styles/widgets/shell.css', import.meta.url), 'utf8');
+const editFeedbackBlock = desktopShellStyles.match(/\.desktop-edit-feedback \{([\s\S]*?)\n\}/)?.[1] ?? '';
+assert.match(editFeedbackBlock, /pointer-events: none/, 'the edit status chip must never capture pointer input from the grid it sits below');
+assert.match(editFeedbackBlock, /bottom: -3\dpx/, 'the edit status chip must sit in the dock reserve below the grid instead of covering icons');
+assert.doesNotMatch(desktopShellStyles, /\.desktop-save-hint/, 'the persistent bottom-left shortcut glass bar must stay removed');
+assert.doesNotMatch(desktopTemplate, /desktop-save-hint/, 'desktop-widgets.html must not reintroduce the persistent shortcut bar');
+assert.doesNotMatch(desktopSurfaceSource, /saveShortcutHintMarkup/, 'the shortcut bar markup getter must stay removed');
+const feedbackActionBlock = desktopShellStyles.match(/\.desktop-edit-feedback-action \{([\s\S]*?)\n\}/)?.[1] ?? '';
+assert.match(feedbackActionBlock, /pointer-events: auto/, 'the save action must accept pointer input');
+const feedbackTextBlock = desktopShellStyles.match(/\.desktop-edit-feedback-text \{([\s\S]*?)\n\}/)?.[1] ?? '';
+assert.match(feedbackTextBlock, /text-overflow: ellipsis/);
+assert.match(feedbackTextBlock, /white-space: nowrap/);
+assert.match(desktopTemplate, /class="desktop-edit-feedback"[\s\S]*?x-text="desktopEditStatusText"[\s\S]*?role="status"[\s\S]*?aria-live="polite"/, 'edit status must expose one polite live region');
+assert.match(desktopTemplate, /class="desktop-edit-feedback-sr"[\s\S]*?x-effect="syncDesktopEditAnnouncement\(\$el\)"/, 'the live region must only write when its announcement text changes');
+assert.match(desktopSurfaceSource, /syncDesktopEditAnnouncement\(element\)[\s\S]*?element\.textContent !== text[\s\S]*?element\.textContent = text/, 'unchanged announcement text must not be rewritten into the live region');
+assert.match(desktopTemplate, /desktop-context-menu-shortcuts[\s\S]*?desktopShortcutModifier[\s\S]*?<kbd>Esc<\/kbd>/, 'shortcut hints must live in the on-demand context menu');
+assert.match(desktopSurfaceSource, /get desktopEditStatusVisible\(\)[\s\S]*?this\.editStage !== 'decorate'[\s\S]*?canManageDefaultDesktopLayout[\s\S]*?hasUnsavedDesktopChanges\(\)/, 'status chip is limited to the decorate stage and dirty/saving/failed states');
+assert.match(desktopSurfaceSource, /get desktopEditStatusAnnouncement\(\)[\s\S]*?正在保存桌面布局[\s\S]*?保存失败：[\s\S]*?桌面布局有未保存更改/, 'live region must announce state changes only');
+const editModeSource = readFileSync(new URL('../src/shell/desktop-shell/runtime/desktop/surface/edit-mode.js', import.meta.url), 'utf8');
+assert.match(editModeSource, /await this\.exitEditMode\(\{ force: true \}\);[\s\S]*?if \(this\.serverLayoutReloadRequired\)[\s\S]*?return true;[\s\S]*?if \(this\.canManageDefaultDesktopLayout\)[\s\S]*?showToast\(\{ message: '布局已保存', tone: 'success'/, 'success toast must follow a real save and exit, and never precede a required reload');
 let widgetConfigFocusCount = 0;
 const widgetConfigFixture = {
   widgetConfigForm: { meta: { count: 1 } }, refreshWidgetConfigPreview() { },
@@ -310,10 +332,14 @@ try {
   assert.equal(dragEnded, 1, 'a pointerup without movement should end the gesture');
   assert.equal(reordered, 0, 'a pointerup without movement must not reorder notification widgets');
 
-  // --- macOS right-column reArrangeIcons, widget anchor priority, no base-coord pollution & Cmd+A guard ---
+  // --- Icon arrangement direction, widget anchors and keyboard entry ---
+  for (const direction of [undefined, null, '', 'center', ['left']]) {
+    assert.equal(normalizeDesktopWidgetProtocol({ iconArrangeDirection: direction }).iconArrangeDirection, 'right');
+  }
   let surfaceFactory;
   registerDesktopSurface({ data(_name, create) { surfaceFactory = create; } });
   const arrangeSurface = surfaceFactory();
+  arrangeSurface.$nextTick = () => {};
   arrangeSurface.isHome = true;
   arrangeSurface.isEditing = false;
   arrangeSurface.canManageDefaultDesktopLayout = true;
@@ -327,7 +353,7 @@ try {
   arrangeSurface.ensureWidgetCenterSelections = () => {};
   arrangeSurface.widgets = [
     { key: 'w-desktop-right', kind: 'widget', x: 15, y: 1, baseX: 19, baseY: 1, w: 2, h: 2, hidden: false, surface: 'desktop' },
-    { key: 'w-desktop-left', kind: 'widget', x: 3, y: 1, baseX: 3, baseY: 1, w: 2, h: 2, hidden: false, surface: 'desktop' },
+    { key: 'w-desktop-left', kind: 'widget', x: 1, y: 1, baseX: 1, baseY: 2, w: 2, h: 2, hidden: false, surface: 'desktop' },
     // Notification-center & hidden widgets occupy col 16/21 stale coords and MUST NOT act as ghost desktop obstacles
     { key: 'w-notif-ghost', kind: 'widget', x: 16, y: 3, baseX: 21, baseY: 1, w: 1, h: 2, hidden: false, surface: 'notification-center' },
     { key: 'w-hidden-ghost', kind: 'widget', x: 16, y: 4, baseX: 21, baseY: 3, w: 1, h: 1, hidden: true, surface: 'desktop' }
@@ -379,16 +405,37 @@ try {
   arrangeSurface.syncBasePlacements(dropResult, dropPrev);
   assert.equal(arrangeSurface.widgets.find((w) => w.key === 'w-desktop-right').baseX, 19, 'unmoved widget must keep its wide-screen baseX=19');
 
-  // Cmd+A / Ctrl+A inside editable inputs must NOT trigger reArrangeIcons
-  let arrangedCount = 0;
-  arrangeSurface.reArrangeIcons = () => { arrangedCount += 1; };
+  const iconsBeforeConfigChange = structuredClone(arrangeSurface.icons);
+  const mutationBeforeConfigChange = arrangeSurface.serverLayoutMutationVersion;
+  const receivedProtocol = parseDesktopWidgetProtocolFromResponse(
+    '<script type="application/json" data-theme-desktop-widget-protocol>' +
+    '{"isHome":true,"iconArrangeDirection":"left","sources":{"hydrated":true}}</script>'
+  );
+  assert.equal(arrangeSurface.applyHomeWidgetProtocol(receivedProtocol), true);
+  assert.deepEqual(arrangeSurface.icons, iconsBeforeConfigChange, 'a new direction must wait for an explicit arrange action');
+  assert.equal(arrangeSurface.serverLayoutMutationVersion, mutationBeforeConfigChange);
+
   let prevented = false;
   arrangeSurface.handleDesktopKeydown({ metaKey: true, shiftKey: false, key: 'a', target: { tagName: 'INPUT' }, preventDefault() { prevented = true; } });
-  assert.equal(arrangedCount, 0, 'Cmd+A inside INPUT must not rearrange icons');
+  assert.deepEqual(arrangeSurface.icons, iconsBeforeConfigChange, 'Cmd+A inside INPUT must not rearrange icons');
   assert.equal(prevented, false);
   arrangeSurface.handleDesktopKeydown({ metaKey: true, shiftKey: false, key: 'a', target: { tagName: 'DIV', isContentEditable: false }, preventDefault() { prevented = true; } });
-  assert.equal(arrangedCount, 1, 'Cmd+A on non-editable desktop surface triggers reArrangeIcons');
   assert.equal(prevented, true);
+  assert.deepEqual(arrangeSurface.icons.map(({ x, y }) => [x, y]), [[1, 3], [1, 4], [2, 3]],
+    'Cmd+A must pack from the configured left edge, down each column around desktop widgets');
+  assert.deepEqual(arrangeSurface.widgets, widgetsBeforeArrange, 'left arrangement must preserve widget positions and anchors');
+  assert.match(arrangeSurface.serverLayoutSaveMessage, /左侧/);
+  const leftLayout = persistenceWrite.buildDesktopLayoutJsonString('v1', arrangeSurface.widgets, arrangeSurface.icons, 21);
+  assert.deepEqual(JSON.parse(leftLayout).icons.map(({ x, y }) => [x, y]), [[1, 1], [1, 4], [2, 1]],
+    'persisted base coordinates must pack from the left around the original widget anchors');
+  const savedLeftConfig = persistenceWrite.applyDesktopLayoutJsonToThemeConfig({ widgets: { icons: { arrange_direction: 'left' } } }, leftLayout);
+  assert.equal(savedLeftConfig.widgets.icons.arrange_direction, 'left', 'saving coordinates must preserve the direction setting');
+  const mutationAfterArrange = arrangeSurface.serverLayoutMutationVersion;
+  prevented = false;
+  arrangeSurface.handleDesktopKeydown({ ctrlKey: true, shiftKey: false, key: 'a', target: { tagName: 'DIV' }, preventDefault() { prevented = true; } });
+  assert.equal(prevented, true);
+  assert.equal(arrangeSurface.serverLayoutMutationVersion, mutationAfterArrange, 'repeating an already applied arrangement must not mark a new change');
+  assert.match(arrangeSurface.serverLayoutSaveMessage, /左侧/);
 
   // Property-based test: 50 random grids — strict bounds, pairwise disjoint icons, zero overlap with visible desktop widgets
   let rng = 0x51a7f3;
@@ -409,7 +456,8 @@ try {
     }));
     const randIcons = Array.from({ length: iconCount }, (_, idx) => ({ key: `ri-${idx}` }));
     const widgetsSnap = structuredClone(randWidgets);
-    const slots = computeRightAlignedIconPlacements({ icons: randIcons, widgets: randWidgets, columns: cols, rows });
+    const direction = trial % 2 === 0 ? 'left' : 'right';
+    const slots = computeAlignedIconPlacements({ icons: randIcons, widgets: randWidgets, columns: cols, rows, direction });
     assert.deepEqual(randWidgets, widgetsSnap);
     assert.equal(slots.length, iconCount);
     const seen = new Set();
@@ -426,6 +474,296 @@ try {
         assert.equal(overlaps, false, `trial ${trial}: icon (${slot.x},${slot.y}) overlaps visible widget ${w.key}`);
       }
     }
+  }
+  // --- Explicit right arrangement on a narrow screen must survive save and reopen ---
+  const reopenWidgets = [
+    { key: 'w-reopen-clock', kind: 'widget', widget: 'system.clock', size: 'small', x: 3, y: 1, baseX: 3, baseY: 1, w: 2, h: 2, hidden: false, surface: 'desktop' }
+  ];
+  const reopenIcons = Array.from({ length: 4 }, (_, index) => ({
+    key: `ri-${index}`,
+    kind: 'icon',
+    title: `右侧图标 ${index}`,
+    href: `/posts/right-${index}`,
+    subtype: 'folder',
+    x: 1, y: 1, baseX: 1, baseY: 1, w: 1, h: 1
+  }));
+  const narrowArrange = computeAlignedIconPlacements({
+    icons: reopenIcons, widgets: reopenWidgets, columns: 7, rows: 6, direction: 'right'
+  });
+  const wideArrange = computeAlignedIconPlacements({
+    icons: reopenIcons, widgets: reopenWidgets, columns: 16, rows: 6, direction: 'right', useBaseCoords: true
+  });
+  reopenIcons.forEach((icon, index) => {
+    if (narrowArrange[index]) Object.assign(icon, { x: narrowArrange[index].x, y: narrowArrange[index].y });
+    if (wideArrange[index]) Object.assign(icon, { baseX: wideArrange[index].x, baseY: wideArrange[index].y });
+  });
+  assert.deepEqual(reopenIcons.map(({ x, baseX }) => [x, baseX]), [[7, 16], [7, 16], [7, 16], [7, 16]],
+    'the explicit right arrange must align the visible rail to column 7 and keep base column 16');
+  const reopenColumns = Math.max(7, 16, 3 + 2 - 1, ...reopenIcons.map((icon) => icon.baseX));
+  assert.equal(reopenColumns, 16, 'the persisted baseline must keep the 16-column layout');
+  const savedRightJson = persistenceWrite.buildDesktopLayoutJsonString('v1', reopenWidgets, reopenIcons, reopenColumns);
+  const savedRightPayload = parseDesktopLayoutPayload(savedRightJson, 'v1');
+  const reopenedIcons = savedRightPayload.icons.map((icon) => ({
+    key: icon.key, kind: 'icon', title: icon.title, href: icon.href, subtype: icon.subtype,
+    x: icon.x, y: icon.y, baseX: icon.x, baseY: icon.y, w: 1, h: 1
+  }));
+  const reopenedWidgets = savedRightPayload.instances.map((instance) => ({
+    ...reopenWidgets.find((widget) => widget.key === instance.key),
+    x: instance.x, y: instance.y, baseX: instance.x, baseY: instance.y
+  }));
+  assert.deepEqual(reopenedIcons.map(({ baseX }) => baseX), [16, 16, 16, 16]);
+  const reopenNarrow = projectDesktopLayout({
+    icons: reopenedIcons, widgets: reopenedWidgets, savedColumns: savedRightPayload.columns, currentColumns: 7, maxVisibleRows: 6
+  });
+  assert.deepEqual(
+    reopenNarrow.filter((node) => node.key.startsWith('ri-')).map(({ x, y }) => [x, y]),
+    [[7, 1], [7, 2], [7, 3], [7, 4]],
+    'a 7-column reopen must keep the explicitly arranged right rail instead of collapsing to column 1'
+  );
+  const reopenClock = reopenNarrow.find((node) => node.key === 'w-reopen-clock');
+  assert.deepEqual([reopenClock.x, reopenClock.y], [3, 1], 'reopening must not move the saved widget');
+  assert.deepEqual(
+    projectDesktopLayout({
+      icons: reopenedIcons, widgets: reopenedWidgets, savedColumns: savedRightPayload.columns, currentColumns: 16, maxVisibleRows: 6
+    }).filter((node) => node.key.startsWith('ri-')).map(({ x }) => x),
+    [16, 16, 16, 16],
+    'the same saved layout must restore the 16-column right rail on a wide screen'
+  );
+  const { projectEarlyDesktopSurface } = await import('../src/shell/desktop-shell/runtime/desktop/surface/early-surface.js');
+  const coldStart = projectEarlyDesktopSurface(
+    { enabled: true, isHome: true, columns: 16, gap: 16, layoutVersion: 'v1', serverLayoutJson: savedRightJson },
+    reopenIcons.map(({ key, title, href }) => ({ key, title, href })),
+    { width: 544, height: 520 }
+  );
+  assert.equal(coldStart.currentColumns, 7);
+  assert.deepEqual(
+    coldStart.nodes.filter((node) => node.kind === 'icon').map(({ key, x, y }) => [key, x, y]),
+    reopenedIcons.map((icon) => [icon.key, 7, icon.baseY]),
+    'cold-start projection must agree with the runtime save/reopen projection'
+  );
+  const coldClock = coldStart.nodes.find((node) => node.key === 'w-reopen-clock');
+  assert.deepEqual([coldClock.x, coldClock.y], [3, 1], 'cold-start projection must not move widgets');
+  // A setting-only change must never project a different desktop for the same saved layout.
+  const directionSurface = surfaceFactory();
+  directionSurface.columns = 16;
+  directionSurface.currentColumns = 7;
+  directionSurface.maxVisibleRows = 6;
+  directionSurface.serverLayoutPayload = { columns: 16 };
+  directionSurface.icons = reopenedIcons.map((icon) => ({ ...icon }));
+  directionSurface.widgets = reopenedWidgets.map((widget) => ({ ...widget }));
+  const projectionForDirection = (direction) => {
+    directionSurface.iconArrangeDirection = direction;
+    directionSurface.normalizeVisibleLayout();
+    return [
+      ...directionSurface.icons.map(({ key, x, y }) => [key, x, y]),
+      ...directionSurface.widgets.map(({ key, x, y }) => [key, x, y])
+    ];
+  };
+  const rightSettingProjection = projectionForDirection('right');
+  const leftSettingProjection = projectionForDirection('left');
+  assert.deepEqual(leftSettingProjection, rightSettingProjection,
+    'the arrange direction setting alone must never reflow an existing desktop');
+  assert.deepEqual(rightSettingProjection.slice(0, 4).map(([, x, y]) => [x, y]), [[7, 1], [7, 2], [7, 3], [7, 4]]);
+  // Property-based test: 40 random narrow rails — side, purity, bounds, disjointness, idempotence
+  for (let trial = 0; trial < 40; trial += 1) {
+    const currentColumns = 7 + nextRand(2);
+    const rows = 4 + nextRand(3);
+    const iconCount = 1 + nextRand(rows);
+    const direction = trial % 2 === 0 ? 'right' : 'left';
+    const railBaseX = direction === 'right' ? 16 : 1;
+    const widgets = Array.from({ length: 1 + nextRand(2) }, (_, idx) => ({
+      key: `narrow-w-${idx}`, kind: 'widget', widget: 'system.clock',
+      x: 1, y: 1,
+      baseX: 3 + nextRand(3),
+      baseY: 1 + nextRand(rows),
+      w: 1 + nextRand(2),
+      h: 1 + nextRand(2),
+      hidden: idx === 1 && nextRand(3) === 0,
+      surface: idx === 0 && nextRand(4) === 0 ? 'notification-center' : 'desktop'
+    }));
+    const icons = Array.from({ length: iconCount }, (_, idx) => ({
+      key: `narrow-i-${idx}`, kind: 'icon', x: railBaseX, y: idx + 1, baseX: railBaseX, baseY: idx + 1, w: 1, h: 1
+    }));
+    const inputSnapshot = structuredClone({ icons, widgets });
+    const project = () => projectDesktopLayout({
+      icons, widgets, savedColumns: 16, currentColumns, maxVisibleRows: rows
+    });
+    const nodes = project();
+    assert.deepEqual({ icons, widgets }, inputSnapshot, `trial ${trial}: projection must never write saved anchors`);
+    assert.deepEqual(project(), nodes, `trial ${trial}: repeated projection must be idempotent`);
+    const projectedIcons = nodes.filter((node) => node.key.startsWith('narrow-i-'));
+    const projectedWidgets = nodes.filter((node) => node.key.startsWith('narrow-w-'));
+    assert.equal(projectedIcons.length, iconCount, `trial ${trial}: every icon must stay visible`);
+    for (const widget of widgets.filter((item) => item.hidden || item.surface === 'notification-center')) {
+      assert.equal(projectedWidgets.some((node) => node.key === widget.key), false, `trial ${trial}: hidden or notification widgets must stay hidden`);
+    }
+    const expectedRail = direction === 'right' ? currentColumns : 1;
+    for (const [index, icon] of projectedIcons.entries()) {
+      assert.equal(icon.x, expectedRail, `trial ${trial}: icon ${index} must sit in the ${direction} rail column`);
+      assert.equal(icon.y, index + 1, `trial ${trial}: icons must fill the rail top-down`);
+      for (const widget of projectedWidgets) {
+        const overlaps = icon.x >= widget.x && icon.x <= widget.x + widget.w - 1
+          && icon.y >= widget.y && icon.y <= widget.y + widget.h - 1;
+        assert.equal(overlaps, false, `trial ${trial}: icon ${index} must never overlap widget ${widget.key}`);
+      }
+    }
+    for (const widget of projectedWidgets) {
+      assert.ok(widget.x >= 1 && widget.x + widget.w - 1 <= currentColumns, `trial ${trial}: widget out of bounds`);
+    }
+  }
+  // --- Reviewed repro: 7-column reopen keeps explicit left/right grids and an icon-independent widget slot ---
+  const auditKeys = ['a', 'b', 'c', 'd', 'e', 'f'];
+  const auditClock = {
+    key: 'audit-clock', kind: 'widget', widget: 'system.clock', size: 'medium',
+    x: 13, y: 1, baseX: 13, baseY: 1, w: 4, h: 2, hidden: false, surface: 'desktop'
+  };
+  const auditExpected = {
+    left: {
+      anchors: [['a', 1, 1], ['b', 1, 2], ['c', 1, 3], ['d', 2, 1], ['e', 2, 2], ['f', 2, 3]],
+      view: [['a', 1, 1], ['b', 1, 2], ['c', 1, 3], ['d', 2, 1], ['e', 2, 2], ['f', 2, 3]]
+    },
+    right: {
+      anchors: [['a', 16, 3], ['b', 15, 3], ['c', 14, 3], ['d', 13, 3], ['e', 12, 1], ['f', 12, 2]],
+      view: [['a', 7, 3], ['b', 6, 3], ['c', 5, 3], ['d', 4, 3], ['e', 3, 1], ['f', 3, 2]]
+    }
+  };
+  const auditIconNodes = (anchors) => anchors.map(([key, x, y]) => ({
+    key, kind: 'icon', title: key, href: `/posts/${key}`, subtype: 'folder',
+    x, y, baseX: x, baseY: y, w: 1, h: 1
+  }));
+  const auditView = (nodes) => nodes
+    .filter((node) => auditKeys.includes(node.key))
+    .map(({ key, x, y }) => [key, x, y]);
+  for (const direction of ['left', 'right']) {
+    const expected = auditExpected[direction];
+    const anchorSlots = computeAlignedIconPlacements({
+      icons: auditKeys.map((key) => ({ key })), widgets: [auditClock], columns: 16, rows: 3, direction
+    });
+    assert.deepEqual(anchorSlots.map((slot, index) => [auditKeys[index], slot.x, slot.y]), expected.anchors,
+      `audit repro: ${direction} arrange must write the documented 16-column anchors`);
+    const icons = auditIconNodes(expected.anchors);
+    const auditWidgets = [
+      auditClock,
+      { key: 'audit-hidden-ghost', kind: 'widget', x: 16, y: 4, baseX: 16, baseY: 4, w: 1, h: 1, hidden: true, surface: 'desktop' },
+      { key: 'audit-notif-ghost', kind: 'widget', x: 16, y: 4, baseX: 16, baseY: 4, w: 1, h: 2, hidden: false, surface: 'notification-center' }
+    ];
+    const auditProject = ({ currentColumns = 7, maxVisibleRows = 3, projectIcons = icons, projectWidgets = auditWidgets, suppressWidgets = false } = {}) =>
+      projectDesktopLayout({ icons: projectIcons, widgets: projectWidgets, savedColumns: 16, currentColumns, maxVisibleRows, suppressWidgets });
+
+    const auditNarrow = auditProject();
+    assert.deepEqual(auditView(auditNarrow), expected.view,
+      `audit repro: ${direction} 7-column projection must preserve the explicit cross-column order`);
+    const auditClockNarrow = auditNarrow.find((node) => node.key === 'audit-clock');
+    assert.deepEqual([auditClockNarrow.x, auditClockNarrow.y], [4, 1],
+      `audit repro: ${direction} widget slot must be column 4 regardless of the icon rail`);
+    assert.equal(auditNarrow.some((node) => node.key === 'audit-hidden-ghost' || node.key === 'audit-notif-ghost'), false,
+      'hidden and notification-center widgets must never enter the desktop projection');
+
+    // The widget slot is independent of icon side, direction, count and presence.
+    const auditWidgetOnly = auditProject({ projectIcons: [] });
+    assert.deepEqual([auditWidgetOnly.find((n) => n.key === 'audit-clock').x, auditWidgetOnly.find((n) => n.key === 'audit-clock').y], [4, 1],
+      'widget projection must not change when every icon is removed');
+    const auditLeftWidget = { key: 'audit-left-widget', kind: 'widget', widget: 'system.clock', size: 'medium', x: 2, y: 3, baseX: 2, baseY: 3, w: 2, h: 2, hidden: false, surface: 'desktop' };
+    const auditBothSides = auditProject({ projectWidgets: [...auditWidgets, auditLeftWidget] });
+    assert.deepEqual(
+      auditBothSides.filter((node) => node.key === 'audit-clock' || node.key === 'audit-left-widget').map(({ key, x, y }) => [key, x, y]).sort((a, b) => a[0].localeCompare(b[0])),
+      [['audit-clock', 4, 1], ['audit-left-widget', 2, 3]],
+      'left- and right-anchored widgets must both project from their own anchors while icons stay on the rail'
+    );
+    for (const otherDirection of ['left', 'right']) {
+      const otherView = auditProject({ projectIcons: auditIconNodes(auditExpected[otherDirection].anchors) });
+      assert.deepEqual([otherView.find((n) => n.key === 'audit-clock').x, otherView.find((n) => n.key === 'audit-clock').y], [4, 1],
+        'widget projection must not follow the icon direction');
+    }
+    assert.deepEqual(auditProject(), auditNarrow, 'repeated projection must be idempotent');
+
+    // Mobile with widgets suppressed must keep the saved rail side instead of refilling from column 1.
+    const auditSuppressed = auditProject({ suppressWidgets: true });
+    const expectedSuppressedView = direction === 'right'
+      ? [['a', 7, 1], ['b', 7, 2], ['c', 7, 3], ['d', 6, 1], ['e', 6, 2], ['f', 6, 3]]
+      : [['a', 1, 1], ['b', 1, 2], ['c', 1, 3], ['d', 2, 1], ['e', 2, 2], ['f', 2, 3]];
+    assert.deepEqual(auditView(auditSuppressed), expectedSuppressedView,
+      `audit repro: ${direction} suppressed-widget projection must keep the saved rail side and order`);
+    assert.equal(auditSuppressed.some((node) => node.kind === 'widget'), false,
+      'suppressed-widget projection must not render widgets');
+
+    // Explicit arrange at the narrow viewport must be the same projection and must stay idempotent.
+    const auditSurface = surfaceFactory();
+    auditSurface.$nextTick = () => {};
+    auditSurface.isHome = true;
+    auditSurface.isEditing = false;
+    auditSurface.canManageDefaultDesktopLayout = true;
+    auditSurface.columns = 16;
+    auditSurface.currentColumns = 7;
+    auditSurface.maxVisibleRows = 3;
+    auditSurface.serverLayoutPayload = { columns: 16 };
+    auditSurface.iconArrangeDirection = direction;
+    auditSurface.syncDesktopBodyState = () => {};
+    auditSurface.closeDesktopContextMenu = () => {};
+    auditSurface.endCenterSheetDrag = () => {};
+    auditSurface.ensureWidgetCenterSelections = () => {};
+    auditSurface.serverLayoutMutationVersion = 0;
+    auditSurface.serverLayoutSavedMutationVersion = 0;
+    auditSurface.serverLayoutSaveState = 'idle';
+    auditSurface.serverLayoutSaveMessage = '';
+    auditSurface.widgets = structuredClone(auditWidgets);
+    // Stale wide-screen view coords: an explicit arrange must rewrite both view and saved anchors.
+    auditSurface.icons = auditIconNodes(expected.anchors).map((icon, index) => ({ ...icon, x: 16, y: index + 1 }));
+    auditSurface.reArrangeIcons();
+    assert.deepEqual(auditView(auditSurface.icons), expected.view,
+      `audit repro: explicit ${direction} arrange must equal the 7-column projection`);
+    assert.deepEqual(auditSurface.icons.map(({ key, baseX, baseY }) => [key, baseX, baseY]), expected.anchors,
+      `audit repro: explicit ${direction} arrange must keep the saved 16-column anchors`);
+    assert.deepEqual(auditSurface.widgets, structuredClone(auditWidgets), 'explicit arrange must never move widgets');
+    assert.equal(auditSurface.serverLayoutMutationVersion, 1, 'the first explicit arrange must mark one change');
+    const auditMutation = auditSurface.serverLayoutMutationVersion;
+    auditSurface.reArrangeIcons();
+    assert.equal(auditSurface.serverLayoutMutationVersion, auditMutation, 'repeating an explicit arrange must not add changes');
+
+    // Save, parse and reopen at the same viewport must agree with the arranged view.
+    const auditJson = persistenceWrite.buildDesktopLayoutJsonString('v1', [auditClock], auditIconNodes(expected.anchors), 16);
+    const auditPayload = parseDesktopLayoutPayload(auditJson, 'v1');
+    const auditReopenedIcons = auditPayload.icons.map((icon) => ({
+      key: icon.key, kind: 'icon', title: icon.title, href: icon.href, subtype: icon.subtype,
+      x: icon.x, y: icon.y, baseX: icon.x, baseY: icon.y, w: 1, h: 1
+    }));
+    const auditReopenedWidgets = auditPayload.instances.map((instance) => ({
+      ...auditClock, x: instance.x, y: instance.y, baseX: instance.x, baseY: instance.y
+    }));
+    const auditReopened = projectDesktopLayout({
+      icons: auditReopenedIcons, widgets: auditReopenedWidgets, savedColumns: auditPayload.columns,
+      currentColumns: 7, maxVisibleRows: 3
+    });
+    assert.deepEqual(auditView(auditReopened), expected.view,
+      `audit repro: ${direction} save/reopen at 7 columns must reproduce the arranged view`);
+    assert.deepEqual([auditReopened.find((n) => n.key === 'audit-clock').x, auditReopened.find((n) => n.key === 'audit-clock').y], [4, 1],
+      'save/reopen must not move the widget');
+
+    // A height-only change may change the visible rows, but never the widget slot or the rail side.
+    const auditTaller = auditProject({ maxVisibleRows: 4 });
+    assert.deepEqual([auditTaller.find((n) => n.key === 'audit-clock').x, auditTaller.find((n) => n.key === 'audit-clock').y], [4, 1],
+      'height-only projection must not move widgets');
+    const auditTallerIcons = auditTaller.filter((n) => auditKeys.includes(n.key));
+    assert.equal(auditTallerIcons[0].x, direction === 'right' ? 7 : 1, 'height-only projection must keep the first icon on the saved rail');
+    assert.ok(auditTallerIcons.every((icon) => direction === 'right' ? icon.x >= 4 : icon.x <= 3),
+      'height-only projection must keep icons on the saved side');
+    assert.deepEqual(auditProject({ maxVisibleRows: 4 }), auditTaller, 'height-only projection must be idempotent');
+
+    // Cold start must use the same projection as the runtime save/reopen path.
+    const auditColdStart = projectEarlyDesktopSurface(
+      { enabled: true, isHome: true, columns: 16, gap: 16, layoutVersion: 'v1', serverLayoutJson: auditJson },
+      auditKeys.map((key) => ({ key, title: key, href: `/posts/${key}` })),
+      { width: 544, height: 260 }
+    );
+    assert.equal(auditColdStart.currentColumns, 7);
+    assert.equal(auditColdStart.maxVisibleRows, 3);
+    assert.deepEqual(
+      auditColdStart.nodes.filter((node) => node.kind === 'icon').map(({ key, x, y }) => [key, x, y]).sort((a, b) => a[0].localeCompare(b[0])),
+      expected.view.slice().sort((a, b) => a[0].localeCompare(b[0])),
+      `audit repro: ${direction} cold start must agree with the runtime projection`
+    );
+    assert.deepEqual([auditColdStart.nodes.find((n) => n.key === 'audit-clock').x, auditColdStart.nodes.find((n) => n.key === 'audit-clock').y], [4, 1],
+      'cold start must not move widgets');
   }
 }
 finally {

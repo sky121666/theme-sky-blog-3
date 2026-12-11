@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { ensureNcmCardAssets, readNcmCardAssets } from '../src/core/navigation/plugin-lifecycle.ts';
+import { ensureNcmCardAssets, readNcmCardAssets, shouldForceNativeNcmCardReload } from '../src/core/navigation/plugin-lifecycle.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
@@ -55,58 +55,126 @@ function createMockDoc(initialNodes = []) {
         return nodes.filter((n) => n.tagName === 'SCRIPT' && n.getAttribute('src'));
       }
       return [];
+    },
+    querySelector(selector) {
+      if (selector.includes('data-music-card') || selector.includes('data-ncm-card')) {
+        return nodes.find((n) => n.hasAttribute('data-music-card') || n.hasAttribute('data-ncm-card')) || null;
+      }
+      return null;
     }
   };
 }
 
-test('readNcmCardAssets extracts valid same-origin card assets and rejects untrusted URLs', () => {
+test('readNcmCardAssets extracts 1.0 card assets, both card API attrs, same-origin only, deduped', () => {
   const incoming = createMockDoc([
-    createMockElement('link', { rel: 'stylesheet', href: '/plugins/plugin-ncm/assets/static/card.css?v=0.1.1', 'data-ncm-card-css': '' }),
-    createMockElement('link', { rel: 'stylesheet', href: '/plugins/plugin-ncm/assets/static/card.css?v=0.1.1', 'data-ncm-card-css': '' }),
+    createMockElement('link', { rel: 'stylesheet', href: '/plugins/plugin-ncm/assets/static/card.css?v=1.0.1-457fe22c', 'data-ncm-card-css': '' }),
+    createMockElement('link', { rel: 'stylesheet', href: '/plugins/plugin-ncm/assets/static/card.css?v=1.0.1-457fe22c', 'data-ncm-card-css': '' }),
     createMockElement('link', { rel: 'stylesheet', href: 'https://evil.example/card.css', 'data-ncm-card-css': '' }),
-    createMockElement('script', { src: '/plugins/plugin-ncm/assets/static/card.js?v=0.1.1', 'data-ncm-card-js': '', 'data-endpoint': '/music/card/' }),
-    createMockElement('script', { src: '/plugins/plugin-ncm/assets/static/card.js?v=0.1.1', 'data-ncm-card-js': '', 'data-endpoint': '/music/card/' }),
-    createMockElement('script', { src: 'https://evil.example/card.js', 'data-ncm-card-js': '', 'data-endpoint': 'https://evil.example/' })
+    createMockElement('script', { src: '/plugins/plugin-ncm/assets/static/card.js?v=1.0.1-457fe22c', 'data-music-card-api': '/music/v1/cards/', 'data-legacy-card-api': '/music/card/' }),
+    createMockElement('script', { src: '/plugins/plugin-ncm/assets/static/card.js?v=1.0.1-457fe22c', 'data-ncm-card-js': '', 'data-music-card-api': '/music/v1/cards/', 'data-legacy-card-api': '/music/card/' }),
+    createMockElement('script', { src: 'https://evil.example/card.js', 'data-ncm-card-js': '', 'data-music-card-api': '/music/v1/cards/', 'data-legacy-card-api': 'https://evil.example/' })
   ]);
   assert.deepEqual(readNcmCardAssets(incoming), {
-    styles: ['/plugins/plugin-ncm/assets/static/card.css?v=0.1.1'],
-    scripts: [{ src: '/plugins/plugin-ncm/assets/static/card.js?v=0.1.1', endpoint: '/music/card/' }]
+    styles: ['/plugins/plugin-ncm/assets/static/card.css?v=1.0.1-457fe22c'],
+    scripts: [{
+      src: '/plugins/plugin-ncm/assets/static/card.js?v=1.0.1-457fe22c',
+      endpoint: '/music/card/',
+      musicCardApi: '/music/v1/cards/',
+      legacyCardApi: '/music/card/'
+    }]
   });
 
-  const unsafeEndpoint = createMockDoc([
-    createMockElement('script', { src: '/plugins/plugin-ncm/assets/static/card.js', 'data-ncm-card-js': '', 'data-endpoint': 'javascript:alert(1)' })
+  const legacyEndpoint = createMockDoc([
+    createMockElement('script', { src: '/plugins/plugin-ncm/assets/static/card.js?v=0.1.1', 'data-ncm-card-js': '', 'data-endpoint': '/music/card/' })
   ]);
-  assert.equal(readNcmCardAssets(unsafeEndpoint).scripts[0].endpoint, '/music/card/');
+  assert.deepEqual(readNcmCardAssets(legacyEndpoint).scripts[0], {
+    src: '/plugins/plugin-ncm/assets/static/card.js?v=0.1.1',
+    endpoint: '/music/card/',
+    musicCardApi: '/music/v1/cards/',
+    legacyCardApi: '/music/card/'
+  });
+
+  const unsafe = createMockDoc([
+    createMockElement('script', {
+      src: '/plugins/plugin-ncm/assets/static/card.js',
+      'data-ncm-card-js': '',
+      'data-endpoint': 'javascript:alert(1)',
+      'data-music-card-api': '//evil.example/cards/',
+      'data-legacy-card-api': 'https://evil.example/card/'
+    })
+  ]);
+  assert.deepEqual(readNcmCardAssets(unsafe).scripts[0], {
+    src: '/plugins/plugin-ncm/assets/static/card.js',
+    endpoint: '/music/card/',
+    musicCardApi: '/music/v1/cards/',
+    legacyCardApi: '/music/card/'
+  });
   assert.equal(readNcmCardAssets(createMockDoc([])), null);
 });
 
-test('ensureNcmCardAssets injects card CSS/JS once and skips script when window.__ncmCard is active', () => {
+test('ensureNcmCardAssets injects card CSS/JS once with both card APIs and skips script when the plugin is booted', () => {
   const targetDoc = createMockDoc([]);
   const assets = {
-    styles: ['/plugins/plugin-ncm/assets/static/card.css?v=0.1.1'],
-    scripts: [{ src: '/plugins/plugin-ncm/assets/static/card.js?v=0.1.1', endpoint: '/music/card/' }]
+    styles: ['/plugins/plugin-ncm/assets/static/card.css?v=1.0.1-457fe22c'],
+    scripts: [{
+      src: '/plugins/plugin-ncm/assets/static/card.js?v=1.0.1-457fe22c',
+      endpoint: '/music/card/',
+      musicCardApi: '/music/v1/cards/',
+      legacyCardApi: '/music/card/'
+    }]
   };
   assert.equal(ensureNcmCardAssets(assets, targetDoc), true);
   assert.equal(targetDoc.nodes.length, 2);
   assert.equal(targetDoc.nodes[0].getAttribute('data-theme-plugin-compat'), 'ncm-card');
   assert.equal(targetDoc.nodes[1].getAttribute('data-endpoint'), '/music/card/');
+  assert.equal(targetDoc.nodes[1].getAttribute('data-music-card-api'), '/music/v1/cards/');
+  assert.equal(targetDoc.nodes[1].getAttribute('data-legacy-card-api'), '/music/card/');
   assert.equal(targetDoc.nodes[1].hasAttribute('data-ncm-card-js'), true);
   assert.equal(ensureNcmCardAssets(assets, targetDoc), false, 'repeat call must deduplicate');
 
   const prevWindow = globalThis.window;
-  globalThis.window = { __ncmCard: true };
   try {
-    const freshDoc = createMockDoc([]);
-    assert.equal(ensureNcmCardAssets(assets, freshDoc), true);
-    assert.equal(freshDoc.nodes.length, 1, 'must inject stylesheet only when __ncmCard already booted');
-    assert.equal(freshDoc.nodes[0].tagName, 'LINK');
+    for (const sentinel of ['__ncmCard', '__haloMusicCard']) {
+      globalThis.window = { [sentinel]: true };
+      const freshDoc = createMockDoc([]);
+      assert.equal(ensureNcmCardAssets(assets, freshDoc), true);
+      assert.equal(freshDoc.nodes.length, 1, `must inject stylesheet only when ${sentinel} already booted`);
+      assert.equal(freshDoc.nodes[0].tagName, 'LINK');
+    }
   } finally {
     if (prevWindow === undefined) delete globalThis.window;
     else globalThis.window = prevWindow;
   }
 });
 
-test('navigation runtime implements plugin-ncm 0.1.1 Swup 4 continuity contract', () => {
+test('navigating into another card page reloads natively once the upstream scanner has booted', () => {
+  const prevWindow = globalThis.window;
+  try {
+    const cardDoc = createMockDoc([
+      createMockElement('script', { src: '/plugins/plugin-ncm/assets/static/card.js?v=1.0.1-457fe22c' }),
+      createMockElement('div', { 'data-music-card': '', 'data-ref': 'song:1' }),
+      createMockElement('div', { 'data-ncm-card': '', 'data-type': 'song', 'data-id': '1' })
+    ]);
+    const plainDoc = createMockDoc([]);
+    const assets = readNcmCardAssets(cardDoc);
+
+    globalThis.window = { __haloMusicCard: true };
+    assert.equal(shouldForceNativeNcmCardReload(cardDoc, assets), true);
+    assert.equal(shouldForceNativeNcmCardReload(plainDoc, assets), false);
+    assert.equal(shouldForceNativeNcmCardReload(cardDoc, null), false, 'no reload without incoming card script');
+
+    globalThis.window = { __ncmCard: true };
+    assert.equal(shouldForceNativeNcmCardReload(cardDoc, assets), true);
+
+    globalThis.window = {};
+    assert.equal(shouldForceNativeNcmCardReload(cardDoc, assets), false, 'cold entry must keep the first Swup card mount');
+  } finally {
+    if (prevWindow === undefined) delete globalThis.window;
+    else globalThis.window = prevWindow;
+  }
+});
+
+test('navigation runtime implements plugin-ncm 1.0 Swup 4 continuity and card-page reload fallback', () => {
   const navSource = read('src/core/navigation/index.ts');
   assert.match(navSource, /export function installNcmSwupBridge\(/);
   assert.match(navSource, /new CustomEvent\('ncm:swup-ready',\s*\{\s*detail:\s*swup\s*\}\)/);
@@ -116,6 +184,19 @@ test('navigation runtime implements plugin-ncm 0.1.1 Swup 4 continuity contract'
   assert.equal(guards.length >= 3, true, `expected >= 3 visit.meta.ncmMusic guards, got ${guards.length}`);
   assert.match(navSource, /new CustomEvent\('swup:page:view',\s*\{\s*detail:\s*\{\s*visit\s*\}\s*\}\)/);
   assert.match(navSource, /isCommentPageOnlyNavigation\(lastAcceptedUrl,\s*window\.location\.href\)/);
+  assert.match(navSource, /shouldForceNativeNcmCardReload\(visit\.to\.document, cardAssets\)/);
+  assert.match(navSource, /if \(window\.location\.href === nativeTarget\.href\)\s*window\.location\.reload\(\);\s*else\s*window\.location\.replace\(nativeTarget\.href\)/);
+  assert.match(navSource, /nativeTarget\.hash = visit\.to\.hash/);
+});
+
+test('reader styles cover both plugin-ncm 1.0 card DOM generations', () => {
+  const css = read('src/apps/reader/styles/post.css');
+  assert.match(css, /@halo-contract plugin=plugin-ncm surface=css-vars,custom:music-card contract=1\.0\.1/);
+  assert.match(css, /\.music-card\[data-music-card\]/, 'new card host must be styled');
+  assert.match(css, /\.ncm-card\[data-ncm-card\]/, 'legacy card host must stay styled');
+  for (const cls of ['ncm-card__head', 'ncm-card__cover', 'ncm-card__title', 'ncm-card__play', 'ncm-card__tracks', 'ncm-card__track']) {
+    assert.ok(css.includes(cls), `post.css missing ${cls} layout`);
+  }
 });
 
 test('moments cover stays full-bleed inside 560px desktop window and deleted owner has placeholder', () => {

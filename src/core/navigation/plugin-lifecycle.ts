@@ -1,5 +1,5 @@
 /* @halo-contract plugin=shiki surface=code-dom,script-injection contract=1.5.2 */
-/* @halo-contract plugin=plugin-ncm surface=script-injection,custom:music-card contract=0.1.1 */
+/* @halo-contract plugin=plugin-ncm surface=script-injection,custom:music-card contract=1.0.1 */
 const WECHAT_SDK_URL = 'https://res.wx.qq.com/open/js/jweixin-1.6.0.js';
 const WECHAT_DATA_SLOT = '__SIGNED_SHARE_DATA__';
 const WECHAT_SHARE_ENVELOPE = `(function () {
@@ -35,13 +35,51 @@ export interface NcmCardAssets {
   scripts: Array<{
     src: string;
     endpoint: string;
+    musicCardApi: string;
+    legacyCardApi: string;
   }>;
 }
 const UPSTREAM_PLUGIN_SCRIPT_SELECTOR = 'script[data-' + 'pjax]';
 const SAFE_SHIKI_IMPORT_RE = /^\/plugins\/shiki\/[A-Za-z0-9._/-]+\.js(?:\?[A-Za-z0-9._=&%-]*)?$/;
 const SAFE_NCM_STYLE_RE = /^\/plugins\/plugin-ncm\/assets\/static\/[A-Za-z0-9._/-]+\.css(?:\?[A-Za-z0-9._=&%-]*)?$/;
 const SAFE_NCM_SCRIPT_RE = /^\/plugins\/plugin-ncm\/assets\/static\/[A-Za-z0-9._/-]+\.js(?:\?[A-Za-z0-9._=&%-]*)?$/;
-const SAFE_NCM_ENDPOINT_RE = /^\/[A-Za-z0-9._/-]*$/;
+const SAFE_NCM_ENDPOINT_RE = /^\/(?!\/)[A-Za-z0-9._/-]*$/;
+const DEFAULT_NCM_LEGACY_CARD_API = '/music/card/';
+const DEFAULT_NCM_MUSIC_CARD_API = '/music/v1/cards/';
+
+function normalizeNcmApiPath(raw: string | null | undefined): string {
+  const value = String(raw || '').trim();
+  if (!value)
+    return '';
+  let candidate = value;
+  if (!SAFE_NCM_ENDPOINT_RE.test(candidate)) {
+    if (typeof window === 'undefined')
+      return '';
+    try {
+      const parsed = new URL(candidate, window.location.origin);
+      if (parsed.origin !== window.location.origin)
+        return '';
+      candidate = parsed.pathname;
+    }
+    catch {
+      return '';
+    }
+  }
+  if (!SAFE_NCM_ENDPOINT_RE.test(candidate) || candidate.split('/').includes('..'))
+    return '';
+  return candidate;
+}
+
+function isNcmCardRuntimeBooted(win: Window | undefined = typeof window !== 'undefined' ? window : undefined): boolean {
+  if (!win)
+    return false;
+  const scope = win as Window & { __ncmCard?: unknown; __haloMusicCard?: unknown };
+  return Boolean(scope.__haloMusicCard) || Boolean(scope.__ncmCard);
+}
+
+export function shouldForceNativeNcmCardReload(doc: Document | null | undefined, assets: NcmCardAssets | null): boolean {
+  return Boolean(assets?.scripts.length && doc?.querySelector('[data-music-card], [data-ncm-card]') && isNcmCardRuntimeBooted());
+}
 
 function normalizeSameOriginPluginPath(raw: string | null | undefined, pattern: RegExp): string {
   const value = String(raw || '').trim();
@@ -76,11 +114,13 @@ export function readNcmCardAssets(doc: Document | null | undefined): NcmCardAsse
       const src = normalizeSameOriginPluginPath(script.getAttribute('src'), SAFE_NCM_SCRIPT_RE);
       if (!src)
         return null;
-      const rawEndpoint = String(script.getAttribute('data-endpoint') || '').trim();
-      const endpoint = rawEndpoint && SAFE_NCM_ENDPOINT_RE.test(rawEndpoint) ? rawEndpoint : '/music/card/';
-      return { src, endpoint };
+      const rawEndpoint = script.getAttribute('data-endpoint');
+      const endpoint = normalizeNcmApiPath(rawEndpoint);
+      const legacyCardApi = normalizeNcmApiPath(script.getAttribute('data-legacy-card-api')) || endpoint || DEFAULT_NCM_LEGACY_CARD_API;
+      const musicCardApi = normalizeNcmApiPath(script.getAttribute('data-music-card-api')) || DEFAULT_NCM_MUSIC_CARD_API;
+      return { src, endpoint: endpoint || legacyCardApi, legacyCardApi, musicCardApi };
     })
-    .filter((entry): entry is { src: string; endpoint: string } => Boolean(entry));
+    .filter((entry): entry is NcmCardAssets['scripts'][number] => Boolean(entry));
   const uniqueStyles = Array.from(new Set(styles));
   const seenScripts = new Set<string>();
   const uniqueScripts = scripts.filter((entry) => {
@@ -109,7 +149,7 @@ export function ensureNcmCardAssets(assets: NcmCardAssets | null | undefined, ta
     targetDoc.head.appendChild(link);
     injected = true;
   }
-  const alreadyBooted = typeof window !== 'undefined' && Boolean((window as Window & { __ncmCard?: boolean }).__ncmCard);
+  const alreadyBooted = isNcmCardRuntimeBooted();
   if (!alreadyBooted) {
     for (const entry of assets.scripts) {
       const exists = Array.from(targetDoc.querySelectorAll('script[src]'))
@@ -121,6 +161,8 @@ export function ensureNcmCardAssets(assets: NcmCardAssets | null | undefined, ta
       script.defer = true;
       script.setAttribute('data-ncm-card-js', '');
       script.setAttribute('data-endpoint', entry.endpoint);
+      script.setAttribute('data-music-card-api', entry.musicCardApi);
+      script.setAttribute('data-legacy-card-api', entry.legacyCardApi);
       script.setAttribute('data-theme-plugin-compat', 'ncm-card');
       targetDoc.head.appendChild(script);
       injected = true;

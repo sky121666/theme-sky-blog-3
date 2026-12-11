@@ -206,7 +206,8 @@ export function normalizeThemeSettingValue(path, value, fallback = undefined) {
     }
     case 'boolean': return normalizeBoolean(value, defaultValue);
     case 'select': {
-      const selected = (field.options || []).find((option) => String(option.value) === String(value ?? '').trim());
+      if (typeof value !== 'string' && typeof value !== 'number') return defaultValue;
+      const selected = (field.options || []).find((option) => String(option.value) === String(value).trim());
       return selected ? selected.value : defaultValue;
     }
     case 'number': return normalizeNumber(value, defaultValue, field.min, field.max, field.step);

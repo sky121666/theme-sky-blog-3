@@ -74,8 +74,10 @@ function readPreferences() {
     const raw = window.localStorage.getItem(PHOTOS_PREFS_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+    const layoutMode = [parsed.activeMode, parsed.layoutMode].find((mode) => mode === 'aspect' || mode === 'square');
     return {
-      layoutMode: parsed?.activeMode === 'aspect' || parsed?.layoutMode === 'aspect' ? 'aspect' : 'square',
+      layoutMode,
       squareCols: clampGridColCount(parsed?.squareCols ?? parsed?.colCount),
       aspectCols: clampGridColCount(parsed?.aspectCols ?? parsed?.colCount),
       albumCols: clampAlbumColCount(parsed?.albumCols),
@@ -93,12 +95,11 @@ function writePreferences(preferences) {
   }
 }
 
-function hasSavedPreferences() {
-  try {
-    return Boolean(window.localStorage.getItem(PHOTOS_PREFS_KEY));
-  } catch (_error) {
-    return false;
-  }
+// 后台 plugins.photos.default_layout 仅在访客没有有效本地偏好时决定初始布局：
+// grid -> square（规整网格），masonry -> aspect（瀑布流）；缺失/非法值返回空串，保留组件既有默认。
+export function resolveConfiguredLayoutMode(root) {
+  const value = root?.dataset?.photosDefaultLayout;
+  return value === 'square' || value === 'aspect' ? value : '';
 }
 
 function createSkeletonCard(height, index) {
@@ -1079,11 +1080,12 @@ export function registerPhotosExplorer(Alpine) {
 
     restorePreferences() {
       const saved = readPreferences();
-      if (!saved) return;
-      this.layoutMode = saved.layoutMode;
+      this.layoutMode = saved?.layoutMode || resolveConfiguredLayoutMode(this.$el) || this.layoutMode;
+      if (!saved) return false;
       this.squareCols = saved.squareCols;
       this.aspectCols = saved.aspectCols;
       this.albumCols = saved.albumCols;
+      return true;
     },
 
     _captureInitialCards() {
@@ -1643,8 +1645,7 @@ export function registerPhotosExplorer(Alpine) {
     init() {
       this._destroyed = false;
       this._lifecycleGeneration += 1;
-      const hasPreferences = hasSavedPreferences();
-      this.restorePreferences();
+      const hasPreferences = this.restorePreferences();
       if (!hasPreferences && this._isCompactSurface()) {
         this.squareCols = COMPACT_DEFAULT_COL_COUNT;
         this.aspectCols = COMPACT_DEFAULT_COL_COUNT;

@@ -47,11 +47,13 @@ function harness(functionName, overrides = {}) {
     knownStaleContentUrls: new Set(), toAbsoluteUrl: (target) => new URL(target, 'https://example.test').href,
     captureFailure: async () => 'output/fixture-failure.png', ...overrides });
   const api = vm.runInContext(`${common}\n${policy}\n${collector}\n${functionNames.map((name) => functions[name]).join('\n')}\n${recorder}
-    ;({ createRuntimeErrorCollector, waitForLinksHistoryNavigation, smokeFailureResult, recordCaseFailure, ${functionNames.join(',')} })`, context);
+    ;({ createRuntimeErrorCollector, waitForLinksHistoryNavigation, smokeFailureResult, recordCaseFailure,
+      assertExternalMediaAttribution, attributeDetachedImageAborts, attributeLoadedMediaAborts,
+      musicAutoplayAbortReason, ${functionNames.join(',')} })`, context);
   return { page, routeResults, failures, discoveryErrors, expectedRuntimeErrors, api };
 }
-const request = (url, errorText = '') => ({ method: () => 'GET', resourceType: () => 'script',
-  url: () => url, failure: () => ({ errorText }) });
+const request = (url, errorText = '', headers = {}) => ({ method: () => 'GET', resourceType: () => 'script',
+  url: () => url, headers: () => headers, failure: () => ({ errorText }) });
 function emitEvidence(page) {
   page.emit('pageerror', new Error('before-timeout page error'));
   page.emit('console', { type: () => 'error', text: () => 'before-timeout console error', location: () => ({ url: 'https://example.test/runtime.js' }) });
@@ -180,7 +182,9 @@ for (const name of ['navigate', 'validateLinksInteractions', 'validateSearchInte
     h.page.emit('request', pendingRequest);
     throw new Error('page.goto: Timeout 20000ms exceeded');
   };
-  assert.equal(await h.api.discoverHref('/photos', ['a[href]'], () => false), null);
+  const timeoutResult = await h.api.discoverHref('/photos', ['a[href]'], () => false);
+  assert.equal(timeoutResult.href, null);
+  assert.equal(timeoutResult.outcome, 'discovery-failed');
   assert.equal(h.failures.length, 1, 'a timeout must remain a failing discovery');
   assert.equal(h.discoveryErrors.length, 1);
   const [discovery] = h.discoveryErrors;
@@ -202,6 +206,9 @@ for (const name of ['navigate', 'validateLinksInteractions', 'validateSearchInte
   const steps = [];
   let acceptResponse, finishBody, finishSwap;
   const page = {
+    on() {},
+    off() {},
+    waitForTimeout() { return new Promise(() => {}); },
     waitForResponse(predicate) {
       steps.push('listen');
       assert.equal(predicate({ url: () => 'https://example.test/posts',
@@ -332,6 +339,239 @@ for (const phase of ['settle', 'evaluate']) {
   assert.equal(h.routeResults[0].httpStatus, 500);
   assert.equal(h.routeResults[0].responseErrors[0].status, 500);
   checks.push('post-navigation route assertion failures preserve the completed navigation snapshot and HTTP status');
+}
+{
+  const icon = 'https://liyinwaihe.com/wp-content/uploads/2025/11/cropped-lywh-32x32.png';
+  const h = harness('');
+  const collector = h.api.createRuntimeErrorCollector();
+  const image = { method: () => 'GET', resourceType: () => 'image', url: () => icon, failure: () => ({ errorText: 'net::ERR_ABORTED' }) };
+  h.page.emit('request', image);
+  h.page.emit('response', { request: () => image, status: () => 404, url: () => icon });
+  h.page.emit('console', { type: () => 'error', text: () => 'Failed to load resource: the server responded with a status of 404 ()', location: () => ({ url: icon }) });
+  collector.assertEmpty('fixture');
+  const snapshot = collector.snapshot();
+  assert.equal(snapshot.responseErrors.length, 0);
+  assert.equal(snapshot.consoleErrors.length, 0);
+  assert.deepEqual(Array.from(snapshot.expectedErrors, (entry) => entry.reason), ['plugin-links-feed-author-logo', 'plugin-links-feed-author-logo']);
+  assert.equal(collector.snapshot().requestFailures.length, 0);
+  collector.stop();
+  checks.push('third-party feed avatar 404 is exempt only for its exact URL, status and resource type');
+}
+{
+  const icon = 'https://liyinwaihe.com/wp-content/uploads/2025/11/cropped-lywh-32x32.png';
+  const h = harness('');
+  const collector = h.api.createRuntimeErrorCollector();
+  const image = { method: () => 'GET', resourceType: () => 'image', url: () => icon, failure: () => ({ errorText: 'net::ERR_ABORTED' }) };
+  h.page.emit('request', image);
+  h.page.emit('response', { request: () => image, status: () => 500, url: () => icon });
+  assert.throws(() => collector.assertEmpty('fixture'), /HTTP 500/);
+  assert.equal(collector.snapshot().expectedErrors.length, 0, 'a different status on the registered URL must stay a failure');
+  collector.stop();
+  checks.push('the same third-party URL with a non-registered status remains a failure');
+}
+{
+  const icon = 'https://liyinwaihe.com/wp-content/uploads/2025/11/cropped-lywh-32x32.png';
+  const h = harness('');
+  const allowed = await h.api.assertExternalMediaAttribution({ evaluate: async (_fn, { targets }) => targets.map((url) => ({ url, cardCount: 1, linksRootCount: 0, matchingImages: 1, insideCard: 1, insideLinks: 0, fallbackMarkers: 3 })) }, {
+    expectedErrors: [{ reason: 'plugin-links-feed-author-logo', value: { url: icon } }]
+  });
+  assert.equal(allowed[0].insideCard, 1);
+  await assert.rejects(h.api.assertExternalMediaAttribution({ evaluate: async (_fn, { targets }) => targets.map((url) => ({ url, cardCount: 1, linksRootCount: 0, matchingImages: 0, insideCard: 0, insideLinks: 0, fallbackMarkers: 0 })) }, {
+    expectedErrors: [{ reason: 'plugin-links-feed-author-logo', value: { url: icon } }]
+  }), /缺少页面归属/);
+  checks.push('expected third-party image failures require DOM attribution to the feed widget');
+}
+{
+  const h = harness('');
+  const abort = {
+    method: 'GET', resourceType: 'image', url: 'https://example.test/hero.webp',
+    errorText: 'net::ERR_ABORTED', phase: 'after-domcontentloaded', responseState: 'unknown', frameUrl: ''
+  };
+  const snapshot = { requestFailures: [abort], expectedErrors: [] };
+  const accepted = await h.api.attributeDetachedImageAborts({
+    evaluate: async () => [{ url: abort.url, references: 0, broken: 0, backgrounds: 0 }]
+  }, snapshot);
+  assert.equal(snapshot.requestFailures.length, 0, 'a detached image request is not a load failure');
+  assert.equal(snapshot.expectedErrors[0].reason, 'image-abort-detached-element');
+  assert.equal(accepted.length, 1);
+
+  const stillReferenced = { requestFailures: [abort], expectedErrors: [] };
+  await h.api.attributeDetachedImageAborts({
+    evaluate: async () => [{ url: abort.url, references: 1, broken: 1, backgrounds: 0 }]
+  }, stillReferenced);
+  assert.equal(stillReferenced.requestFailures.length, 1, 'a live broken image must stay a failure');
+  assert.equal(stillReferenced.expectedErrors.length, 0);
+
+  const nonAbort = { requestFailures: [{ ...abort, errorText: 'net::ERR_CONNECTION_RESET' }], expectedErrors: [] };
+  await h.api.attributeDetachedImageAborts({
+    evaluate: async () => [{ url: abort.url, references: 0, broken: 0, backgrounds: 0 }]
+  }, nonAbort);
+  assert.equal(nonAbort.requestFailures.length, 1, 'only ERR_ABORTED image requests can be attributed');
+  checks.push('detached image aborts are exempt only when no live element references the URL');
+}
+{
+  const mediaUrl = 'https://example.test/upload/demo.mp4';
+  const pageUrl = 'https://example.test/archives/demo';
+  const mainFrame = { url: () => pageUrl };
+  const beginDocument = (page) => {
+    page.mainFrame = () => mainFrame;
+    const item = { method: () => 'GET', resourceType: () => 'document', url: () => pageUrl,
+      frame: () => mainFrame, isNavigationRequest: () => true };
+    page.emit('request', item);
+    page.emit('response', { request: () => item, status: () => 200, url: () => pageUrl });
+    page.emit('framenavigated', mainFrame);
+    page.emit('requestfinished', item);
+  };
+  const emitMedia = (page, { range = 'bytes=0-', status = 206, errorText = 'net::ERR_ABORTED', frame = mainFrame } = {}) => {
+    const item = { method: () => 'GET', resourceType: () => 'media', url: () => mediaUrl,
+      headers: () => ({ range }), frame: () => frame,
+      failure: () => ({ errorText }) };
+    page.emit('request', item);
+    if (status != null) page.emit('response', { request: () => item, status: () => status, url: () => mediaUrl,
+      headers: () => ({ 'content-range': `bytes ${range.slice(6, -1)}-524287/524288`, 'content-type': 'video/mp4' }) });
+    page.emit(errorText ? 'requestfailed' : 'requestfinished', item);
+    return item;
+  };
+  const loadedMediaPage = (loaded = 1, element = {}) => ({
+    url: () => pageUrl,
+    evaluate: async (_fn, targets) => targets.map((url) => {
+      const matches = (element.currentSrc || mediaUrl) === url ? 1 : 0;
+      return {
+        url, references: matches, loaded: matches ? loaded : 0,
+        elements: matches
+          ? [{ tag: 'video', currentSrc: element.currentSrc || mediaUrl, readyState: 4, networkState: 1,
+            duration: 16.68, error: null, ...element }]
+          : []
+      };
+    })
+  });
+  const h = harness('');
+  const collector = h.api.createRuntimeErrorCollector();
+  beginDocument(h.page);
+  emitMedia(h.page);
+  h.page.emit('framenavigated', mainFrame); // same-document history update
+  emitMedia(h.page, { range: 'bytes=131072-' });
+  emitMedia(h.page); // a later zero-offset re-fetch is a duplicate, not a load cancel
+  const snapshot = collector.snapshot();
+  const accepted = await h.api.attributeLoadedMediaAborts(loadedMediaPage(), snapshot);
+  assert.equal(accepted.length, 2, 'initial load and continuation ranges belong to the loaded element');
+  assert.deepEqual(Array.from(accepted, (entry) => entry.rangeStart), [0, 131072]);
+  assert.equal(snapshot.requestFailures.length, 1, 'a later zero-offset re-fetch must stay a failure');
+  assert.match(snapshot.requestFailures[0].url, /demo\.mp4$/);
+  assert.deepEqual(Array.from(snapshot.expectedErrors, (entry) => entry.reason),
+    ['media-abort-loaded-element', 'media-abort-loaded-element']);
+  assert.equal(snapshot.expectedErrors[0].value.errorText, 'net::ERR_ABORTED', 'the original failure text is retained');
+  assert.equal(snapshot.expectedErrors[0].evidence.loaded, 1);
+  collector.stop();
+  checks.push('a loaded media element attributes its own range cancellations and keeps a duplicate re-fetch visible');
+
+  const later = harness('');
+  const laterCollector = later.api.createRuntimeErrorCollector();
+  beginDocument(later.page);
+  emitMedia(later.page, { errorText: '' });
+  emitMedia(later.page);
+  emitMedia(later.page, { frame: { url: () => pageUrl } });
+  const duplicateSnapshot = laterCollector.snapshot();
+  assert.equal((await later.api.attributeLoadedMediaAborts(loadedMediaPage(), duplicateSnapshot)).length, 0);
+  assert.equal(duplicateSnapshot.requestFailures.length, 2, 'a retry after completion and a matching iframe both remain visible');
+  laterCollector.stop();
+
+  const failure = {
+    method: 'GET', resourceType: 'media', url: mediaUrl, errorText: 'net::ERR_ABORTED',
+    phase: 'before-domcontentloaded', responseState: 'observed', responseStatus: 206,
+    rangeHeader: 'bytes=0-', contentRange: 'bytes 0-524287/524288', contentType: 'video/mp4', frameUrl: pageUrl,
+    mediaDocument: 2, mediaRangeReplay: false
+  };
+  const negative = async (page, override, message) => {
+    const target = { requestFailures: [{ ...failure, ...override }], expectedErrors: [], mediaDocument: 2 };
+    await h.api.attributeLoadedMediaAborts(page, target);
+    assert.equal(target.requestFailures.length, 1, message);
+    assert.equal(target.expectedErrors.length, 0, message);
+  };
+  await negative(loadedMediaPage(0), {}, 'an element without loaded data keeps the abort visible');
+  await negative(loadedMediaPage(0, { error: 4 }), {}, 'a failed element keeps the abort visible');
+  await negative(loadedMediaPage(1, { currentSrc: 'https://example.test/upload/other.mp4' }), {},
+    'a different currentSrc keeps the abort visible');
+  await negative(loadedMediaPage(), { responseStatus: null, responseState: 'unknown' }, 'no successful response keeps the abort visible');
+  await negative(loadedMediaPage(), { responseStatus: 200 }, 'an ordinary response without partial content keeps the abort visible');
+  await negative(loadedMediaPage(), { responseStatus: 500 }, 'a failed HTTP response keeps the abort visible');
+  await negative(loadedMediaPage(), { rangeHeader: '' }, 'the request must include a range');
+  await negative(loadedMediaPage(), { contentRange: 'bytes 14-524287/524288' }, 'the response must start at the requested offset');
+  await negative(loadedMediaPage(), { contentType: 'text/html' }, 'the response must be media');
+  await negative(loadedMediaPage(), { errorText: 'net::ERR_CONNECTION_RESET' }, 'only ERR_ABORTED can be attributed');
+  await negative(loadedMediaPage(), { frameUrl: 'https://example.test/archives/previous' }, 'a previous document keeps the abort visible');
+  await negative(loadedMediaPage(), { mediaDocument: 1 }, 'a previous load of the same URL keeps the abort visible');
+  await negative(loadedMediaPage(), { url: 'https://cdn.example.net/upload/demo.mp4' }, 'a cross-origin media request keeps the abort visible');
+  checks.push('media abort attribution rejects unloaded, failed, duplicate, old-document and cross-origin requests');
+}
+{
+  const musicRequest = (url, { resourceType = 'fetch', frameUrl = 'https://example.test/music', errorText = '' } = {}) => ({
+    method: () => 'GET', resourceType: () => resourceType, url: () => url,
+    frame: () => ({ url: () => frameUrl }), failure: () => ({ errorText })
+  });
+  const h = harness('');
+  const collector = h.api.createRuntimeErrorCollector();
+  const play = musicRequest('https://example.test/music/v1/play/track1?quality=exhigh', { errorText: 'net::ERR_ABORTED' });
+  h.page.emit('request', play); h.page.emit('requestfailed', play);
+  let snapshot = collector.snapshot();
+  assert.equal(snapshot.requestFailures.length, 0);
+  assert.equal(snapshot.expectedErrors[0].reason, 'plugin-music-autoplay-abort');
+  assert.equal(snapshot.expectedErrors[0].value.phase, 'before-domcontentloaded');
+  assert.equal(snapshot.expectedErrors[0].value.frameUrl, 'https://example.test/music');
+
+  const replayPath = 'https://example.test/music/v1/play/track2';
+  const first = musicRequest(replayPath);
+  h.page.emit('request', first); h.page.emit('requestfinished', first);
+  const replay = musicRequest(replayPath, { errorText: 'net::ERR_ABORTED' });
+  h.page.emit('request', replay); h.page.emit('requestfailed', replay);
+  snapshot = collector.snapshot();
+  assert.equal(snapshot.requestFailures.length, 1, 'an aborted replay must stay an explicit failure');
+  assert.match(snapshot.requestFailures[0].url, /track2/);
+
+  const observed = musicRequest('https://example.test/music/v1/play/track3', { errorText: 'net::ERR_ABORTED' });
+  h.page.emit('request', observed);
+  h.page.emit('response', { request: () => observed, status: () => 200, url: observed.url });
+  h.page.emit('requestfailed', observed);
+  assert.equal(collector.snapshot().requestFailures.length, 2, 'an abort after a response is not an autoplay cancellation');
+
+  const outside = musicRequest('https://example.test/music/v1/play/track4', { frameUrl: 'https://example.test/archives', errorText: 'net::ERR_ABORTED' });
+  h.page.emit('request', outside); h.page.emit('requestfailed', outside);
+  assert.equal(collector.snapshot().requestFailures.length, 3, 'non-plugin frames must not inherit the music exemption');
+
+  const media = musicRequest('https://m701.music.126.net/a/b/track.mp3?token=one', { resourceType: 'media', errorText: 'net::ERR_ABORTED' });
+  h.page.emit('request', media); h.page.emit('requestfailed', media);
+  snapshot = collector.snapshot();
+  assert.equal(snapshot.requestFailures.length, 3);
+  assert.equal(snapshot.expectedErrors.at(-1).reason, 'plugin-music-autoplay-abort');
+
+  // A CDN media response is often cut when the player switches tracks; the
+  // plugin frame plus no completed request for that track explains it.
+  const mediaSwitched = musicRequest('https://m702.music.126.net/a/b/other-track.mp3?token=two', { resourceType: 'media', errorText: 'net::ERR_ABORTED' });
+  h.page.emit('request', mediaSwitched);
+  h.page.emit('response', { request: () => mediaSwitched, status: () => 206, url: mediaSwitched.url });
+  h.page.emit('requestfailed', mediaSwitched);
+  snapshot = collector.snapshot();
+  assert.equal(snapshot.requestFailures.length, 3, 'a switched media stream stays attributable');
+  assert.equal(snapshot.expectedErrors.at(-1).reason, 'plugin-music-autoplay-abort');
+
+  const lyrics = musicRequest('https://example.test/music/v1/lyrics/track9', { errorText: 'net::ERR_ABORTED' });
+  h.page.emit('request', lyrics); h.page.emit('requestfailed', lyrics);
+  snapshot = collector.snapshot();
+  assert.equal(snapshot.requestFailures.length, 3, 'plugin lyric fetches are cancelled with the player');
+  assert.equal(snapshot.expectedErrors.at(-1).reason, 'plugin-music-autoplay-abort');
+
+  const mediaReplayPath = 'https://m703.music.126.net/a/b/replay.mp3';
+  const mediaFirst = musicRequest(mediaReplayPath, { resourceType: 'media' });
+  h.page.emit('request', mediaFirst); h.page.emit('requestfinished', mediaFirst);
+  const mediaReplay = musicRequest('https://m704.music.126.net/a/b/replay.mp3?credential=refreshed', { resourceType: 'media', errorText: 'net::ERR_ABORTED' });
+  h.page.emit('request', mediaReplay); h.page.emit('requestfailed', mediaReplay);
+  assert.equal(collector.snapshot().requestFailures.length, 4, 'an aborted media replay must stay an explicit failure');
+
+  const retry = musicRequest('https://example.test/music/v1/play/track1?quality=standard', { errorText: 'net::ERR_ABORTED' });
+  h.page.emit('request', retry); h.page.emit('requestfailed', retry);
+  assert.equal(collector.snapshot().requestFailures.length, 5, 'a retry must stay explicit after an initial aborted play request');
+  collector.stop();
+  checks.push('music aborts are attributed to the plugin frame; replays and play requests past response stay explicit');
 }
 assert.equal((source.match(/await recordCaseFailure\(/g) || []).length, 5, 'every route/interaction catch must append a failed case');
 assert.match(section('  if (failures.length) {', "  console.log(`Playwright smoke 通过"), /process\.exitCode = 1/);

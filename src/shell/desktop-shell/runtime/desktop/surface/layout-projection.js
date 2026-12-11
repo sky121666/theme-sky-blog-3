@@ -23,8 +23,61 @@ function clampBasePlacement(node, columns) {
   };
 }
 
+/*
+ * 图标轨侧与轨内顺序只由已保存锚点决定：
+ * 左轨按 baseX 升序、同列 baseY 升序；右轨按 baseX 降序、同列 baseY 升序。
+ * 显式整理按列优先写入锚点，保存回读再按同一顺序发放槽位，避免跨列换序。
+ */
+function resolveIconRailSide(icons, savedColumns) {
+  const threshold = Math.ceil(Math.max(1, Number(savedColumns) || 1) / 2);
+  const rightCount = icons.reduce(
+    (count, icon) => (clampBasePlacement(icon, savedColumns).x > threshold ? count + 1 : count),
+    0
+  );
+  return rightCount * 2 > icons.length ? 'right' : 'left';
+}
+
+function compareIconsByRailAnchor(savedColumns, direction) {
+  const alignLeft = direction === 'left';
+  return (left, right) => {
+    const leftBase = clampBasePlacement(left, savedColumns);
+    const rightBase = clampBasePlacement(right, savedColumns);
+    if (leftBase.x !== rightBase.x) return alignLeft ? leftBase.x - rightBase.x : rightBase.x - leftBase.x;
+    return leftBase.y - rightBase.y;
+  };
+}
+
+/* Use the saved grid to recover the arrangement's slot order, including overflow rows. */
+function readAlignedIconRail(icons, widgets, savedColumns, maxVisibleRows, preferredSide) {
+  const byCell = new Map();
+  let lastAnchorRow = 1;
+  for (const icon of icons) {
+    const base = clampBasePlacement(icon, savedColumns);
+    const cell = `${base.x},${base.y}`;
+    if (byCell.has(cell) || !Number.isFinite(base.y)) return null;
+    byCell.set(cell, icon);
+    lastAnchorRow = Math.max(lastAnchorRow, base.y);
+  }
+  const sides = [preferredSide, preferredSide === 'right' ? 'left' : 'right'];
+  const rowCandidates = new Set([Math.max(1, Number(maxVisibleRows) || 1), lastAnchorRow]);
+  let footprintMatch = null;
+  for (const rows of rowCandidates) {
+    for (const direction of sides) {
+      const orderedIcons = computeAlignedIconPlacements({
+        icons, widgets, columns: savedColumns, rows, direction, useBaseCoords: true
+      }).map(({ x, y }) => byCell.get(`${x},${y}`));
+      if (!orderedIcons.every(Boolean)) continue;
+      const match = { direction, orderedIcons };
+      // Both directions can fill the same cells. The saved key order resolves that tie.
+      if (orderedIcons.every((icon, index) => icon === icons[index])) return match;
+      footprintMatch ??= match;
+    }
+  }
+  return footprintMatch;
+}
+
 const projectionMethods = {
-  normalizeVisibleLayout() {
+  normalizeVisibleLayout(iconsInSavedOrder) {
     if (this.shouldSuppressWidgetsOnMobile()) {
       this._normalizeIconsOnlyLayout();
       return;
@@ -55,44 +108,41 @@ const projectionMethods = {
     });
 
     const hasIcons = icons.length > 0;
-    const hasWidgets = widgets.length > 0;
-    const shouldReserveIconRail = hasIcons && hasWidgets && curCols <= 8;
-    const iconCols = shouldReserveIconRail ? 1 : 0;
-    const widgetMinX = iconCols + 1;
-    const widgetAvailCols = curCols - iconCols;
+    const rightAnchorThreshold = Math.ceil(savedCols / 2);
+
+    /*
+     * 图标轨侧由已保存的图标锚点决定，而不是当前的主题设置：
+     * 设置切换不得重排已有桌面，只有显式整理才会写入新的图标锚点。
+     */
+    const useIconRail = hasIcons && curCols <= 8;
+    const iconRailSide = resolveIconRailSide(icons, savedCols);
+    const alignedRail = hasIcons
+      ? readAlignedIconRail(iconsInSavedOrder, this.placedWidgets, savedCols, this.maxVisibleRows, iconRailSide)
+      : null;
 
     const resolved = [];
 
-    /* ── Phase 1: 图标第 1 列堆叠 ── */
-    if (iconCols > 0) {
-      let row = 1;
-      icons.forEach((icon) => {
-        resolved.push({ key: icon.key, x: 1, y: row, w: 1, h: 1 });
-        row++;
-      });
-    }
-
-    /* ── Phase 2: 组件锚定放置（<=8 列或右半屏组件保持距右缘距离，左半屏组件保持左锚定） ── */
-    const rightAnchorThreshold = Math.ceil(savedCols / 2);
+    /* ── Phase 1: 组件锚定放置（先于图标，1×1 图标永远挤不动组件） ── */
     widgets.forEach((widget) => {
       const base = clampBasePlacement(widget, savedCols);
       const baseX = base.x;
       const baseY = base.y;
 
       /* 宽度钳位 */
-      const w = Math.min(widget.w, widgetAvailCols);
+      const w = Math.min(widget.w, curCols);
       const h = widget.h;
 
-      const preserveRightMargin = shouldReserveIconRail || baseX > rightAnchorThreshold;
+      /* 组件占位只跟随自身锚点，与图标轨侧、方向和数量无关 */
+      const preserveRightMargin = baseX > rightAnchorThreshold;
       let targetX = preserveRightMargin ? (baseX + offset) : baseX;
-      targetX = Math.max(widgetMinX, Math.min(targetX, curCols - w + 1));
+      targetX = Math.max(1, Math.min(targetX, curCols - w + 1));
 
       /* Y 保持原值 */
       const targetY = Math.max(1, baseY);
 
       /* 碰撞解析：从目标位置附近搜索 */
       const placement = this.findNearestAvailablePlacementInPlacements(
-        { ...widget, w, h }, targetX, targetY, resolved, widget.key, widgetMinX
+        { ...widget, w, h }, targetX, targetY, resolved, widget.key
       );
 
       resolved.push({
@@ -104,8 +154,24 @@ const projectionMethods = {
       });
     });
 
+    /* ── Phase 2: 图标沿图标轨侧逐列填入（超出可见行后向内侧换列，避免落到视口外） ── */
+    if (useIconRail || alignedRail) {
+      const railSide = alignedRail?.direction || iconRailSide;
+      const orderedIcons = alignedRail?.orderedIcons || icons.slice().sort(compareIconsByRailAnchor(savedCols, railSide));
+      const iconSlots = computeAlignedIconPlacements({
+        icons: orderedIcons,
+        widgets: resolved.map(({ key, x, y, w, h }) => ({ key, x, y, w, h })),
+        columns: curCols,
+        rows: Math.max(1, this.maxVisibleRows),
+        direction: railSide
+      });
+      const railPlacements = iconSlots.map((slot) => ({ key: slot.key, x: slot.x, y: slot.y, w: 1, h: 1 }));
+      this.applyResolvedPlacements([...railPlacements, ...resolved]);
+      return;
+    }
+
     /* ── Phase 3: 无独占列时图标绕开组件（右半屏图标保持贴右缘，左半屏图标保持左锚定） ── */
-    if (iconCols === 0 && hasIcons) {
+    if (hasIcons) {
       const orderedIcons = icons.slice().sort((left, right) => {
         const lx = clampBasePlacement(left, savedCols).x;
         const rx = clampBasePlacement(right, savedCols).x;
@@ -143,25 +209,24 @@ const projectionMethods = {
     this.applyResolvedPlacements(resolved);
   },
   _normalizeIconsOnlyLayout() {
-    const icons = this.placedIcons.slice().sort((a, b) => {
-      const ay = a.baseY ?? a.y;
-      const by = b.baseY ?? b.y;
-      return ay !== by ? ay - by : (a.baseX ?? a.x) - (b.baseX ?? b.x);
+    const savedCols = this.serverLayoutPayload?.columns || this.columns || this.currentColumns || 12;
+    const side = resolveIconRailSide(this.placedIcons, savedCols);
+    const icons = this.placedIcons.slice().sort(compareIconsByRailAnchor(savedCols, side));
+    const iconSlots = computeAlignedIconPlacements({
+      icons,
+      widgets: [],
+      columns: this.currentColumns,
+      rows: Math.max(1, this.maxVisibleRows),
+      direction: side
     });
 
-    const maxRows = Math.max(1, this.maxVisibleRows);
-    const resolved = icons.map((icon, index) => {
-      const placement = computeDefaultDesktopIconPlacement(index, this.currentColumns, maxRows);
-      return {
-        key: icon.key,
-        x: placement.x,
-        y: placement.y,
-        w: 1,
-        h: 1
-      };
-    });
-
-    this.applyResolvedPlacements(resolved);
+    this.applyResolvedPlacements(iconSlots.map((slot) => ({
+      key: slot.key,
+      x: slot.x,
+      y: slot.y,
+      w: 1,
+      h: 1
+    })));
   },
 
   /**
@@ -199,20 +264,22 @@ const projectionMethods = {
 };
 
 /**
- * 原生 macOS 风格右侧列优先整理图标：
- * 仅将桌面可见组件（排除 hidden 与 notification-center）视为障碍，
- * 从最右列 (columns, 1) 向下、向左逐列填入空位，满屏后在 1..columns 内向下延展。
- * 纯函数，绝不修改任何 widget 或 icon 对象。
+ * 从指定侧的顶端向下逐列填入空位，满屏后按同一方向向下扩展。
+ * 优先保留桌面可见组件的占位，返回每个图标的坐标。
  */
-export function computeRightAlignedIconPlacements({
+export function computeAlignedIconPlacements({
   icons = [],
   widgets = [],
   columns = 12,
   rows = 8,
+  direction = 'right',
   useBaseCoords = false
 }) {
   const cols = Math.max(1, Number(columns) || 12);
   const visibleRows = Math.max(1, Number(rows) || 8);
+  const alignLeft = direction === 'left';
+  const startColumn = alignLeft ? 1 : cols;
+  const columnStep = alignLeft ? 1 : -1;
   const occupied = new Set();
 
   for (const widget of widgets) {
@@ -231,7 +298,7 @@ export function computeRightAlignedIconPlacements({
   }
 
   const slots = [];
-  for (let col = cols; col >= 1 && slots.length < icons.length; col -= 1) {
+  for (let col = startColumn; col >= 1 && col <= cols && slots.length < icons.length; col += columnStep) {
     for (let row = 1; row <= visibleRows && slots.length < icons.length; row += 1) {
       const cellKey = `${col},${row}`;
       if (!occupied.has(cellKey)) {
@@ -243,7 +310,7 @@ export function computeRightAlignedIconPlacements({
 
   let extraRow = visibleRows + 1;
   while (slots.length < icons.length && extraRow <= visibleRows + 200) {
-    for (let col = cols; col >= 1 && slots.length < icons.length; col -= 1) {
+    for (let col = startColumn; col >= 1 && col <= cols && slots.length < icons.length; col += columnStep) {
       const cellKey = `${col},${extraRow}`;
       if (!occupied.has(cellKey)) {
         occupied.add(cellKey);
@@ -255,7 +322,7 @@ export function computeRightAlignedIconPlacements({
 
   return icons.map((icon, index) => ({
     key: icon.key,
-    x: slots[index]?.x ?? cols,
+    x: slots[index]?.x ?? startColumn,
     y: slots[index]?.y ?? (extraRow + index)
   }));
 }
@@ -273,7 +340,7 @@ export function projectDesktopLayout({ icons = [], widgets = [], savedColumns = 
     shouldSuppressWidgetsOnMobile: () => suppressWidgets,
     applyResolvedPlacements: (placements) => { resolved = placements; }
   };
-  context.normalizeVisibleLayout();
+  context.normalizeVisibleLayout(icons);
   return resolved;
 }
 

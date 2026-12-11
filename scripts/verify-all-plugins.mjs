@@ -58,16 +58,21 @@ const steps = [
   'verify:reload',
   'verify:docsme',
   'verify:moments',
-  'verify:moments-lifecycle',
-  'verify:seo-contract',
+  'verify:moments:captcha',
+  'verify:waterfall-lifecycle',
   'verify:shiki-adaptation',
   'verify:plugins:live',
   'smoke:playwright',
   'audit:real-pages',
   'verify:performance',
-  'verify:pjax-cold-assets',
-  'verify:pjax-lifecycle'
+  'verify:navigation:live'
 ];
+
+const { scripts } = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+const missingSteps = steps.filter((step) => typeof scripts?.[step] !== 'string');
+if (missingSteps.length) {
+  throw new Error(`全插件门禁缺少脚本: ${missingSteps.join(', ')}`);
+}
 
 for (const step of steps) {
   console.log(`\n=== ${step} ===`);

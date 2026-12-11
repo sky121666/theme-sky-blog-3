@@ -107,16 +107,20 @@ for (const method of ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']) {
 }
 assert.equal(blocked.length, 4);
 const smoke = fs.readFileSync(new URL('./smoke-playwright.mjs', import.meta.url), 'utf8');
-const collectorSource = smoke.slice(smoke.indexOf('function createRuntimeErrorCollector('), smoke.indexOf('  async function navigate(route)'));
+// Policy helpers and the collector share script-scoped const bindings. Build
+// one script from both slices; slicing straight through main() would include
+// main's unclosed async try block.
+const policySource = smoke.slice(smoke.indexOf('function isExternalUploadResourceError('), smoke.indexOf('function buildOptionalRoute('));
+const collectorSource = smoke.slice(smoke.indexOf('  function createRuntimeErrorCollector('), smoke.indexOf('  async function navigate(route)'));
+const smokeSource = `${policySource}\n${collectorSource}`;
 const page = new EventEmitter();
 const smokeContext = vm.createContext({
   page, URL, baseUrl: 'https://example.test', expectedRuntimeErrors: [], knownStaleContentUrls: new Set(),
   toAbsoluteUrl: (value) => new URL(value, 'https://example.test').href,
-  smokeDiagnosticUrl: (value) => value, optionalSkipReason: (route, status) => route.optional && status === 404 ? 'plugin unavailable' : '', isExternalUploadResourceError: () => false,
-  isIgnoredRequestFailure: () => false
+  smokeDiagnosticUrl: (value) => value, optionalSkipReason: (route, status) => route.optional && status === 404 ? 'plugin unavailable' : ''
 });
-vm.runInContext(collectorSource, smokeContext);
-const collector = smokeContext.createRuntimeErrorCollector({ target: '/optional', optional: true });
+vm.runInContext(smokeSource, smokeContext);
+const collector = smokeContext.createRuntimeErrorCollector({ target: '/optional', optional: true, optionalFailure: 'plugin-unavailable' });
 const http = (pathname, status, resourceType = 'fetch') => {
   const request = {
     method: () => 'GET', resourceType: () => resourceType,

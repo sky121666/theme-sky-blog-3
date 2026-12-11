@@ -1,11 +1,99 @@
 import type { ConfigGroupDefinition } from '../types.ts';
 import { EMPTY_ACTIVE_WIDGET_SOURCES } from '../sanitize.ts';
-import { STANDARD_IMAGE_ACCEPTS, WIDGETS_FIELDS } from '../fields.ts';
+import { ICON_ARRANGE_DIRECTION_FIELD, STANDARD_IMAGE_ACCEPTS, WIDGETS_FIELDS } from '../fields.ts';
 import { buildGroupHeaderNodes, wrapSegmentSection } from '../formkit-helpers.ts';
 export { WIDGETS_FIELDS };
 const SEGMENTS_ID = 'sky_widgets_section';
 const SEGMENTS = Object.freeze([{ label: '行为与天气', value: 'behavior' }, { label: '桌面图标', value: 'desktop_icons' }, { label: '布局同步', value: 'layout_sync' }
 ]);
+const ICON_ARRANGE_PREVIEW_CSS = `
+.sky-icon-arrange {
+  --arrange-surface: #fff;
+  --arrange-border: #cbd5e1;
+  --arrange-text: #334155;
+  --arrange-accent: #2563eb;
+  --arrange-wall: linear-gradient(145deg, #dbeafe, #eef2f7);
+  --arrange-edge: rgb(15 23 42 / .12);
+}
+.sky-icon-arrange > .formkit-fieldset {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+.sky-icon-arrange .formkit-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+  gap: 8px;
+  max-width: 21rem;
+  margin: 8px 0 6px;
+}
+.sky-icon-arrange .formkit-wrapper {
+  position: relative;
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 7px 9px;
+  border: 1px solid var(--arrange-border);
+  border-radius: 9px;
+  background: var(--arrange-surface);
+  color: var(--arrange-text);
+  cursor: pointer;
+}
+.sky-icon-arrange .formkit-wrapper > .formkit-label {
+  color: inherit;
+  font-weight: inherit;
+}
+.sky-icon-arrange .formkit-wrapper > .formkit-inner {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.sky-icon-arrange .formkit-wrapper::before {
+  --outer-icon-x: 7px;
+  --inner-icon-x: 17px;
+  content: '';
+  width: 58px;
+  height: 36px;
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 1px var(--arrange-edge);
+  background:
+    linear-gradient(#60a5fa, #3b82f6) var(--outer-icon-x) 7px / 7px 7px no-repeat,
+    linear-gradient(#6ee7b7, #10b981) var(--outer-icon-x) 17px / 7px 7px no-repeat,
+    linear-gradient(#fcd34d, #f59e0b) var(--inner-icon-x) 7px / 7px 7px no-repeat,
+    linear-gradient(#c4b5fd, #8b5cf6) var(--inner-icon-x) 17px / 7px 7px no-repeat,
+    var(--arrange-wall);
+}
+.sky-icon-arrange .formkit-wrapper:has(input[value='right'])::before {
+  --outer-icon-x: calc(100% - 7px);
+  --inner-icon-x: calc(100% - 17px);
+}
+.sky-icon-arrange .formkit-wrapper:has(input:checked) {
+  border-color: var(--arrange-accent);
+  background: color-mix(in srgb, var(--arrange-surface), var(--arrange-accent) 9%);
+  font-weight: 600;
+}
+.sky-icon-arrange .formkit-wrapper:has(input:focus-visible) {
+  outline: 2px solid var(--arrange-accent);
+  outline-offset: 2px;
+}
+.sky-icon-arrange .formkit-wrapper:has(input:disabled) {
+  cursor: default;
+  opacity: .6;
+}
+:is(.dark, [data-theme='dark']) .sky-icon-arrange {
+  --arrange-surface: #182539;
+  --arrange-border: #475569;
+  --arrange-text: #e2e8f0;
+  --arrange-accent: #93c5fd;
+  --arrange-wall: linear-gradient(145deg, #233e61, #0f172a);
+  --arrange-edge: rgb(148 163 184 / .3);
+}
+`.trim();
+
 export const widgetsGroup: ConfigGroupDefinition = {
   key: 'widgets', label: '桌面图标与小组件', segmentsId: SEGMENTS_ID, segments: SEGMENTS, fields: WIDGETS_FIELDS, buildFormSchema() {
     return [...buildGroupHeaderNodes({
@@ -33,8 +121,14 @@ export const widgetsGroup: ConfigGroupDefinition = {
       }]
     }), wrapSegmentSection({
       segmentsId: SEGMENTS_ID, segmentValue: 'desktop_icons', sectionLabel: '桌面图标与小组件 · 桌面图标与挂载内容',
-      children: [{
-        $formkit: 'group', id: 'widgets_icons_group', name: 'icons', label: '桌面挂载图标与集合', value: { custom_icons: [], categories: [], tags: [], posts: [], single_pages: [] }, children: [{
+      children: [{ $el: 'style', attrs: { hidden: true }, children: ICON_ARRANGE_PREVIEW_CSS }, {
+        $formkit: 'group', id: 'widgets_icons_group', name: 'icons', label: '桌面挂载图标与集合', value: {
+          arrange_direction: ICON_ARRANGE_DIRECTION_FIELD.default, custom_icons: [], categories: [], tags: [], posts: [], single_pages: []
+        }, children: [{
+          $formkit: 'radio', id: 'widgets_icons_arrange_direction', name: 'arrange_direction', label: ICON_ARRANGE_DIRECTION_FIELD.label,
+          'outer-class': 'sky-icon-arrange', help: '下次整理时生效。',
+          value: ICON_ARRANGE_DIRECTION_FIELD.default, options: ICON_ARRANGE_DIRECTION_FIELD.options
+        }, {
           $el: 'div',
           attrs: { 'data-sky-settings-array': 'widgets_icons_custom' }, children: [{
             $formkit: 'array', id: 'widgets_icons_custom', name: 'custom_icons', label: '自定义图标', addLabel: '添加图标',

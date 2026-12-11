@@ -121,12 +121,17 @@ const reply = async (route, data, status = 200) => { await route.fulfill({ statu
 
 try {
   const reads = new Map();
+  const firstProvinceGate = gate();
   await scenario('address levels expose pending, retry failures and reset dependent choices', 'address', async (route, request) => {
     if (request.method !== 'GET' || !request.path.startsWith(addressApi)) return false;
     const count = (reads.get(request.path) || 0) + 1;
     reads.set(request.path, count);
-    await pause(120);
-    if (count === 1 && !request.path.includes('/p2/')) return reply(route, { message: 'fixture load failure' }, 422);
+    if (count === 1 && !request.path.includes('/p2/')) {
+      // Hold the first load until the test has observed the control's pending
+      // state; the 422 is then released deterministically instead of racing a timer.
+      await firstProvinceGate.promise;
+      return reply(route, { message: 'fixture load failure' }, 422);
+    }
     if (request.path.endsWith('/provinces')) return reply(route, [{ code: 'p1', name: '省一' }, { code: 'p2', name: '省二' }]);
     if (request.path.endsWith('/p1/cities')) return reply(route, [{ code: 'c1', name: '城市一' }]);
     if (request.path.endsWith('/p2/cities')) return reply(route, [{ code: 'c2', name: '城市二' }]);
@@ -136,8 +141,9 @@ try {
     await page.locator('#province[aria-busy="true"]').waitFor();
     assert.equal(await page.locator('#city').isDisabled(), true);
     assert.equal(await page.locator('#district').isDisabled(), true);
+    assert.equal(await page.locator('#province').evaluate(node => node.validity.valueMissing), true, 'Pending province remains a native required control');
+    firstProvinceGate.release();
     await page.locator('#province-error').waitFor();
-    assert.equal(await page.locator('#province').evaluate(node => node.validity.valueMissing), true, 'Pending/failed province remains a native required control');
     await page.getByRole('button', { name: '重试', exact: true }).click();
     await page.locator('#province option[value="p1"]').waitFor({ state: 'attached' });
     await page.locator('#province').selectOption('p1');

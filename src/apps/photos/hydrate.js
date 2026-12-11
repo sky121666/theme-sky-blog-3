@@ -2,36 +2,15 @@ import { registerPhotosExplorer } from './runtime/explorer.js';
 import { resolvePhotosAppProtocol } from './protocol.js';
 import { invokeAlpineDestroyHooks } from '../../shared/alpine-destroy.js';
 import { queuePageAppRegistrar, registerPageAppLifecycle } from '../../shared/page-app-bridge.js';
+import { hasOpenTopLayerOverlay } from '../../core/overlay/top-layer.js';
 
 queuePageAppRegistrar((Alpine) => { registerPhotosExplorer(Alpine); });
 
 const SAFE_URL_RE = /^(?:https?:\/\/|\/(?!\/))/i;
 const PLACEHOLDER_RE = /(?:^|\/)transparent\.svg(?:[?#]|$)/i;
 const ADJACENT_PRELOAD_RADIUS = 5;
-const TOP_OVERLAY_SELECTOR = [
-  '.menubar-dropdown',
-  '.menubar-mobile-dropdown',
-  '.menubar-ncm-popover',
-  '#notification-center-panel',
-  '.desktop-context-menu',
-  '.desktop-widget-center',
-  '[data-douban-quicklook].is-open',
-  '[role="dialog"]:not([hidden]):not([aria-hidden="true"]):not([inert])'
-].join(', ');
 
 const lifecycleStates = new WeakMap();
-
-function hasOpenTopLayerOverlay(doc) {
-  const candidates = doc?.querySelectorAll?.(TOP_OVERLAY_SELECTOR) || [];
-  for (const el of candidates) {
-    if (!el || el.hidden || el.getAttribute?.('aria-hidden') === 'true') continue;
-    const style = typeof getComputedStyle === 'function' ? getComputedStyle(el) : null;
-    if (style && (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0')) continue;
-    const rect = el.getBoundingClientRect?.();
-    if (rect && rect.width > 0 && rect.height > 0) return true;
-  }
-  return false;
-}
 
 export function syncPhotosModeButtons(modeButtons, toggleBtn, activeMode) {
   const isCoverFlow = activeMode === 'coverflow';
@@ -267,6 +246,16 @@ function buildCoverFlowDom(stage, items, onExit) {
   return { slides, images, titleEl, counterEl, prevBtn, nextBtn, scrubber, detailLink };
 }
 
+// Cover Flow 入口由配置开关控制；模板关闭时不渲染 toggle，这里再做防御性判定，
+// 避免 Swup 局部切页或服务端残留的静态 stage 触发展示资源加载。
+export function resolvePhotosShowcaseMode(root) {
+  const win = root?.closest?.('.photos-window')
+    || (typeof document !== 'undefined' ? document.querySelector('.photos-window') : null);
+  if (!win?.querySelector?.('[data-photos-coverflow-toggle]')) return 'off';
+  if (root?.querySelector?.('[data-coverflow-stage]')) return 'cold';
+  return 'opt-in';
+}
+
 function attachOptInCoverFlow(root, state) {
   const win = root?.closest?.('.photos-window')
     || (typeof document !== 'undefined' ? document.querySelector('.photos-window') : null);
@@ -493,19 +482,20 @@ registerPageAppLifecycle('photos', {
     const state = { lifecycleAc: new AbortController(), stageAc: null, close: null };
     lifecycleStates.set(root, state);
 
-    const staticStage = root?.querySelector?.('[data-coverflow-stage]');
-    if (staticStage) {
+    const showcaseMode = resolvePhotosShowcaseMode(root);
+    if (showcaseMode === 'cold') {
+      const staticStage = root.querySelector('[data-coverflow-stage]');
       const ac = new AbortController();
       state.stageAc = ac;
       void Promise.all([
         import('../../core/showcase/coverflow.ts'),
         typeof document !== 'undefined' ? import('../../core/showcase/coverflow.css') : null
       ]).then(([mod]) => {
-        if (!ac.signal.aborted) {
+        if (!ac.signal.aborted && staticStage) {
           mod.mountCoverFlowStage(staticStage, { signal: ac.signal });
         }
       });
-    } else {
+    } else if (showcaseMode === 'opt-in') {
       attachOptInCoverFlow(root, state);
     }
 

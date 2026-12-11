@@ -110,6 +110,8 @@ function sanitizeFieldValue(field: ConfigFieldDescriptor, rawValue: unknown): un
       return coerceBoolean(eff, Boolean(fallback));
     case 'number': return clampRange(eff, field.min ?? Number.MIN_SAFE_INTEGER, field.max ?? Number.MAX_SAFE_INTEGER, Number(fallback), field.step);
     case 'select': {
+      if (typeof eff !== 'string' && typeof eff !== 'number')
+        return fallback;
       const options = field.options || [];
       const matched = options.find((opt) => String(opt.value) === String(eff).trim());
       return matched ? matched.value : fallback;

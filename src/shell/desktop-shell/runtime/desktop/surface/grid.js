@@ -1,9 +1,9 @@
 /**
  * 桌面网格度量 · 可见性同步 · 布局归一化
  *
- * 核心算法: 桌面图标左锚定 + 组件组右锚定平移 + 碰撞解析
- *   - 图标保持左侧网格列，避免跨浏览器加载时坍缩为单列
- *   - 组件组作为整体平移，保持彼此间距不变
+ * 核心算法: 图标轨锚定 + 组件组平移 + 碰撞解析
+ *   - 图标轨在左或在右由已保存的图标锚点决定，与显式整理结果保持一致
+ *   - 组件先于图标放置，1×1 图标不会挤动组件
  *   - offset = curCols - savedCols
  *   - 只在组件被挤出左边界或宽度超限时才触发碰撞解析
  *   - 宽屏 (curCols >= savedCols) 直接还原原坐标
@@ -93,7 +93,7 @@ export const gridMethods = {
 
   normalizeVisibleLayout() {
     this.applyResolvedPlacements(projectDesktopLayout({
-      icons: this.placedIcons,
+      icons: this.icons,
       widgets: this.placedWidgets,
       savedColumns: this.serverLayoutPayload?.columns || this.columns || 12,
       currentColumns: this.currentColumns,

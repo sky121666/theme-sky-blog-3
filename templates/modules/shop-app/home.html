@@ -15,16 +15,34 @@
             rawPreview=${shopHomeConf?.preview_products},
             previewIds=${rawPreview instanceof T(java.util.List) ? rawPreview : {}},
             configured=${!#strings.isEmpty(heroId) or !#lists.isEmpty(featuredIds) or !#lists.isEmpty(compactIds) or !#lists.isEmpty(previewIds)},
-            firstPage=${configured and productFinder != null ? productFinder.list({'page':1,'size':999,'sort':{'id,asc'}}) : null}">
+            firstPage=${configured and productFinder != null ? productFinder.list({'page':1,'size':999,'sort':{'id,asc'}}) : null},
+            enableShopCoverflow=${theme.config.plugins?.shop?.enable_coverflow == null or #strings.toLowerCase(#strings.toString(theme.config.plugins.shop.enable_coverflow)) == 'true'}">
   <div class="shop-home" data-shop-home data-shop-explore>
     <th:block th:if="${!#strings.isEmpty(heroId) and firstPage != null}">
       <th:block th:replace="~{::renderConfiguredProduct(page=${firstPage},targetId=${heroId},variant='hero',showDescription=${showDescription},customTitle=${heroTitle},promotionImage=${heroImage},customDescription=${heroDescription})}"></th:block>
     </th:block>
     <div class="shop-home-featured shop-editorial-carousel" th:if="${!#lists.isEmpty(featuredIds) and firstPage != null}" aria-label="推荐商品">
+      <button type="button"
+              class="shop-home-coverflow-toggle"
+              data-shop-coverflow-toggle
+              th:if="${enableShopCoverflow}"
+              hidden
+              aria-label="打开 3D 商品展廊"
+              aria-pressed="false"
+              aria-expanded="false"
+              title="3D 商品展廊">
+        <span class="icon-[lucide--gallery-horizontal-end]" aria-hidden="true"></span>
+      </button>
       <th:block th:each="selectedId, iter : ${featuredIds}" th:if="${iter.index < 2}">
         <th:block th:replace="~{::renderConfiguredProduct(page=${firstPage},targetId=${#strings.trim(#strings.toString(selectedId))},variant='featured',showDescription=${showDescription},customTitle='',promotionImage='',customDescription='')}"></th:block>
       </th:block>
     </div>
+    <section class="photos-cf-stage shop-cf-stage"
+             data-shop-cf-container
+             th:if="${enableShopCoverflow and !#lists.isEmpty(featuredIds) and firstPage != null}"
+             hidden
+             aria-label="商品 3D 展廊"
+             tabindex="-1"></section>
     <th:block th:replace="~{::compactSelection(showDescription=${showDescription})}"></th:block>
     <section class="shop-home-preview shop-home-section" th:if="${!#lists.isEmpty(previewIds) and firstPage != null}" aria-label="商品预览">
       <div class="shop-home-section-header"><h2 class="shop-home-section-title">商品预览</h2></div>

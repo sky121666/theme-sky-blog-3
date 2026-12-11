@@ -44,8 +44,9 @@ export function normalizeDesktopWidgetProtocol(rawProtocol) {
   const modules = asRecord(protocol.modules);
   const weather = asRecord(modules.weather);
   return {
-    enabled: protocol.enabled === true, isHome: protocol.isHome === true, hideOnMobile: protocol.hideOnMobile === true, editEnabled: protocol.editEnabled === true, columns: asPositiveInt(protocol.columns, 12),
-    gap: asPositiveInt(protocol.gap, 18), layoutVersion: asString(protocol.layoutVersion, 'v1') || 'v1', serverLayoutJson: asString(protocol.serverLayoutJson),
+    enabled: protocol.enabled === true, isHome: protocol.isHome === true, hideOnMobile: protocol.hideOnMobile === true, editEnabled: protocol.editEnabled === true,
+    iconArrangeDirection: protocol.iconArrangeDirection === 'left' ? 'left' : 'right',
+    columns: asPositiveInt(protocol.columns, 12), gap: asPositiveInt(protocol.gap, 18), layoutVersion: asString(protocol.layoutVersion, 'v1') || 'v1', serverLayoutJson: asString(protocol.serverLayoutJson),
     themeName: asString(protocol.themeName, 'theme-sky-blog-3') || 'theme-sky-blog-3', themeJsonConfigEndpoint: asString(protocol.themeJsonConfigEndpoint), siteUrl, modules: {
       weather: {
         cityName: asString(weather.cityName, '北京'),

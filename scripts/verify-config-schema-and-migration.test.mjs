@@ -100,6 +100,28 @@ test('merges v1.0 saves cleanly without dropping untouched plugin settings or un
   assert.equal(saved.widgets.active_sources.has_steam, true);
   assert.equal(saved.widgets.active_sources.has_moments, false);
 });
+test('preserves the desktop icon arrangement direction through partial and full configuration saves', () => {
+  const { buildSettingDocument, mergeV1ConfigForSave, resolveThemeConfigWithLegacyFallback } = schemaModule;
+  const widgets = buildSettingDocument().spec.forms.find(({ group }) => group === 'widgets');
+  const icons = widgets.formSchema.flatMap(({ children }) => children || []).find(({ id }) => id === 'widgets_icons_group');
+  const direction = icons.children.find(({ name }) => name === 'arrange_direction');
+  assert.equal(direction.$formkit, 'radio');
+  assert.equal(direction.value, 'right');
+  assert.deepEqual(direction.options.map(({ value }) => value), ['left', 'right']);
+  const layoutJson = JSON.stringify({ columns: 12, icons: [{ key: 'home', x: 8, y: 2 }] });
+  const config = { widgets: { icons: { categories: ['tech'] }, layout_json: layoutJson }, custom_config: { keep: true } };
+  assert.equal(resolveThemeConfigWithLegacyFallback(config).widgets.icons.arrange_direction, 'right');
+  for (const invalid of [null, '', 'center', ['left']]) {
+    const raw = { widgets: { icons: { arrange_direction: invalid } } };
+    assert.equal(resolveThemeConfigWithLegacyFallback(raw).widgets.icons.arrange_direction, 'right');
+  }
+  const patched = mergeV1ConfigForSave(config, { widgets: { icons: { arrange_direction: 'left' } } });
+  assert.deepEqual(patched.widgets.icons, { categories: ['tech'], arrange_direction: 'left' });
+  const fullSave = mergeV1ConfigForSave(patched, resolveThemeConfigWithLegacyFallback(patched));
+  assert.equal(fullSave.widgets.icons.arrange_direction, 'left');
+  assert.equal(fullSave.widgets.layout_json, layoutJson, 'saving the direction must preserve the existing layout');
+  assert.deepEqual(fullSave.custom_config, { keep: true });
+});
 test('computes deterministic active_sources booleans and verifies generated settings.yaml has zero drift with 6 groups', () => {
   assert.ok(schemaModule && generatorModule, 'schema and generator modules must exist');
   const { computeActiveWidgetSources, THEME_CONFIG_GROUPS } = schemaModule;

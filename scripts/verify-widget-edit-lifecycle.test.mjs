@@ -45,6 +45,18 @@ function desktopFixture() {
   return surface;
 }
 
+test('desktop feedback can render before the editor runtime loads', () => {
+  let factory;
+  registerDesktopSurface({ data(_name, value) { factory = value; }, store() { return {}; } });
+  const surface = factory();
+  const liveRegion = { textContent: '' };
+
+  surface.syncDesktopEditAnnouncement(liveRegion);
+  assert.equal(liveRegion.textContent, '');
+  assert.equal(surface.desktopEditStatusText, '');
+  assert.equal(surface.desktopEditStatusVisible, false);
+});
+
 test('a pending weather request leaves the added widget immediately saveable', async () => {
   const surface = desktopFixture();
   const request = deferred();
@@ -91,6 +103,92 @@ test('weather loading failure retains the added layout draft and its dirty state
   assert.equal(surface.hasUnsavedDesktopChanges(), true);
   assert.equal(surface.serverLayoutSaveState, 'dirty');
   assert.equal(surface.editStage, 'decorate');
+});
+
+test('edit status collapses dirty, saving and failed states without re-announcing every change', () => {
+  const surface = desktopFixture();
+  surface.isEditing = true;
+  surface.editStage = 'decorate';
+  surface.canManageDefaultDesktopLayout = true;
+  surface.serverLayoutMutationVersion = 0;
+  surface.serverLayoutSavedMutationVersion = 0;
+  surface.serverLayoutSaveState = 'idle';
+  surface.serverLayoutSaveMessage = '';
+  assert.equal(surface.desktopEditStatusVisible, false, 'a clean edit session must not show persistent status');
+  assert.equal(surface.desktopEditStatusAnnouncement, '');
+  assert.equal(surface.desktopEditStatusAction, '');
+
+  surface.serverLayoutMutationVersion = 1;
+  assert.equal(surface.desktopEditStatusVisible, true);
+  assert.equal(surface.desktopEditStatusText, '未保存');
+  assert.equal(surface.desktopEditStatusClass, 'desktop-edit-feedback is-dirty');
+  assert.equal(surface.desktopEditStatusAnnouncement, '桌面布局有未保存更改');
+  assert.equal(surface.desktopEditStatusAction, '保存');
+
+  surface.serverLayoutSaveMessage = '图标已按右侧整理，保存后生效';
+  assert.equal(surface.desktopEditStatusText, '未保存');
+  assert.equal(surface.desktopEditStatusAnnouncement, '桌面布局有未保存更改', 'detail changes in dirty state must not re-announce');
+
+  surface.serverLayoutSaving = true;
+  surface.serverLayoutSaveState = 'saving';
+  assert.equal(surface.desktopEditStatusText, '保存中…');
+  assert.equal(surface.desktopEditStatusAnnouncement, '正在保存桌面布局');
+  assert.equal(surface.desktopEditStatusAction, '保存');
+
+  surface.serverLayoutSaving = false;
+  surface.serverLayoutSaveState = 'failed';
+  surface.serverLayoutSaveMessage = '配置已在其他窗口更新，请重新打开编辑模式后再保存';
+  assert.equal(surface.desktopEditStatusText, '其他窗口已更新，请重新编辑');
+  assert.equal(surface.desktopEditStatusAnnouncement, '保存失败：配置已在其他窗口更新，请重新打开编辑模式后再保存');
+  assert.equal(surface.desktopEditStatusAction, '');
+
+  surface.editStage = 'add';
+  assert.equal(surface.desktopEditStatusVisible, false, 'the widget center keeps its own header feedback');
+});
+
+test('live region only rewrites when the announcement changes', () => {
+  const surface = desktopFixture();
+  surface.isEditing = true;
+  surface.editStage = 'decorate';
+  surface.canManageDefaultDesktopLayout = true;
+  surface.serverLayoutMutationVersion = 1;
+  surface.serverLayoutSavedMutationVersion = 0;
+  surface.serverLayoutSaveState = 'dirty';
+  const element = { _text: '', writes: 0 };
+  Object.defineProperty(element, 'textContent', {
+    get() { return this._text; },
+    set(value) { this.writes += 1; this._text = value; }
+  });
+
+  surface.syncDesktopEditAnnouncement(element);
+  surface.syncDesktopEditAnnouncement(element);
+  assert.equal(element.writes, 1, 'repeated dirty updates must not re-announce');
+  assert.equal(element.textContent, '桌面布局有未保存更改');
+
+  surface.serverLayoutSaving = true;
+  surface.serverLayoutSaveState = 'saving';
+  surface.syncDesktopEditAnnouncement(element);
+  surface.syncDesktopEditAnnouncement(element);
+  assert.equal(element.writes, 2, 'a real state change announces once');
+  assert.equal(element.textContent, '正在保存桌面布局');
+});
+
+test('only actionable failures offer retry', () => {
+  const surface = desktopFixture();
+  surface.serverLayoutSaveState = 'failed';
+  surface.serverLayoutSaveMessage = '保存失败，请检查登录状态或后台权限';
+  assert.equal(surface.desktopEditStatusText, '请检查登录或权限');
+  assert.equal(surface.desktopEditStatusAction, '重试');
+
+  surface.serverLayoutSaveMessage = '配置已在其他窗口更新，请重新打开编辑模式后再保存';
+  assert.equal(surface.desktopEditStatusAction, '');
+
+  surface.serverLayoutSaveMessage = '桌面图标设置已更新，当前编辑内容已保留。请刷新页面后重新编辑再保存。';
+  assert.equal(surface.desktopEditStatusAction, '');
+
+  surface.serverLayoutSaveMessage = '保存主题配置失败（HTTP 503）';
+  assert.equal(surface.desktopEditStatusText, '保存失败');
+  assert.equal(surface.desktopEditStatusAction, '重试');
 });
 
 // Uses the production recommendation loop, _doAddWidget, discard and exit.

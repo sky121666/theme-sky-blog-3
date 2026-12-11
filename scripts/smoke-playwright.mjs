@@ -5,7 +5,9 @@ import { runtimeErrorMessages } from './lib/browser-runtime-errors.mjs';
 import { readLiveBuildContext } from './lib/live-build-context.mjs';
 
 const root = process.cwd();
-const outputDir = path.join(root, 'output', 'playwright');
+// Isolated runs (for example a fixtures-only review pass) must not replace the
+// shared baseline screenshots/report under output/playwright.
+const outputDir = path.resolve(root, (process.env.SMOKE_OUTPUT_DIR || 'output/playwright').trim());
 const localAssetManifestFile = path.join(root, 'templates', 'assets', 'asset-manifest.json');
 const baseUrl = (process.env.SMOKE_BASE_URL || '').trim();
 const previewTheme = /^(?:1|true)$/i.test(String(process.env.HALO_THEME_PREVIEW || '').trim())
@@ -122,6 +124,290 @@ function isExternalUploadResourceError(message) {
   }
 }
 
+// Third-party payloads are exempt only as exact URLs with an exact status and
+// a page-attribution proof. A host wildcard here would also hide first-party or
+// unrelated media regressions on the same origin.
+const DESKTOP_LINKS_FEED_CARD = 'article.desktop-widget-card.widget--plugin-links-feed';
+const LINKS_APP_ROOT = '[data-app-root="links"]';
+const EXTERNAL_IMAGE_FAILURES = [{
+  id: 'plugin-links-feed-author-logo',
+  url: 'https://liyinwaihe.com/wp-content/uploads/2025/11/cropped-lywh-32x32.png',
+  statuses: [404],
+  resourceTypes: ['image', 'console'],
+  scope: 'PluginLinks feed authorLogo rendered by the desktop links-feed widget and links app'
+}];
+const EXTERNAL_IMAGE_FAILURE_IDS = new Set(EXTERNAL_IMAGE_FAILURES.map((entry) => entry.id));
+const MUSIC_AUTOPLAY_ABORT_REASON = 'plugin-music-autoplay-abort';
+const MUSIC_IFRAME_PATH = '/music';
+const NET_EASE_MEDIA_HOST = /^m\d+\.music\.126\.net$/i;
+const MEDIA_ABORT_REASON = 'media-abort-loaded-element';
+
+function requestUsesMainFrame(request, page) {
+  try {
+    const frame = request.frame?.();
+    return Boolean(frame && frame === page.mainFrame?.());
+  } catch {
+    return false;
+  }
+}
+
+function mainFrameMediaRangeHeader(request, page) {
+  if (request.method() !== 'GET' || request.resourceType() !== 'media' || !requestUsesMainFrame(request, page)) return '';
+  try {
+    const headers = request.headers?.() || {};
+    return String(headers.range || headers.Range || '');
+  } catch {
+    return '';
+  }
+}
+
+function mediaRangeStart(rangeHeader) {
+  const match = /^bytes=(\d+)-$/i.exec(String(rangeHeader || '').trim());
+  const offset = match ? Number(match[1]) : NaN;
+  return Number.isSafeInteger(offset) ? offset : null;
+}
+
+function mediaRangeMatchesResponse(rangeHeader, contentRange) {
+  const offset = mediaRangeStart(rangeHeader);
+  const match = /^bytes (\d+)-(\d+)\/(\d+)$/i.exec(String(contentRange || '').trim());
+  if (offset === null || !match) return false;
+  const [, start, end, total] = match.map(Number);
+  return start === offset && end >= start && total > end;
+}
+
+function expectedExternalImageFailure(url, status, resourceType) {
+  const entry = EXTERNAL_IMAGE_FAILURES.find((candidate) => candidate.url === url
+    && candidate.statuses.includes(status)
+    && (!resourceType || candidate.resourceTypes.includes(resourceType)));
+  return entry || null;
+}
+
+function requestFrameUrl(request) {
+  try { return String(request.frame?.()?.url?.() || ''); }
+  catch { return ''; }
+}
+
+function isMusicPluginFrame(frameUrl) {
+  try {
+    const url = new URL(frameUrl, baseUrl);
+    return url.origin === new URL(baseUrl).origin && url.pathname === MUSIC_IFRAME_PATH;
+  } catch { return false; }
+}
+
+function isMusicPlayRequest(urlValue) {
+  try {
+    const url = new URL(urlValue, baseUrl);
+    return url.origin === new URL(baseUrl).origin && url.pathname.startsWith('/music/v1/play/');
+  } catch { return false; }
+}
+
+function isNetEaseMedia(urlValue) {
+  try {
+    const url = new URL(urlValue);
+    return NET_EASE_MEDIA_HOST.test(url.hostname) && /\.mp3$/i.test(url.pathname);
+  } catch { return false; }
+}
+
+function isMusicLyricsRequest(urlValue) {
+  try {
+    const url = new URL(urlValue, baseUrl);
+    return url.origin === new URL(baseUrl).origin && url.pathname.startsWith('/music/v1/lyrics/');
+  } catch { return false; }
+}
+
+function musicRequestKey(url, type) {
+  const isApi = (type === 'fetch' || type === 'xhr') && (isMusicPlayRequest(url) || isMusicLyricsRequest(url));
+  const isMedia = type === 'media' && isNetEaseMedia(url);
+  return isApi || isMedia ? new URL(url, baseUrl).pathname : '';
+}
+
+// The NetEase plugin owns an iframe player. Its autoplay/prefetch requests are
+// routinely cancelled by the next track or by the player being torn down, and
+// Chromium reports that as ERR_ABORTED. Keep retries visible even when the
+// first request never completed or the CDN changes hosts for the same media.
+function musicAutoplayAbortReason({ url, resourceType, errorText, frameUrl, hadResponse, replay }) {
+  if (errorText !== 'net::ERR_ABORTED' || replay) return '';
+  if (!isMusicPluginFrame(frameUrl)) return '';
+  if (isMusicPlayRequest(url)) return hadResponse ? '' : MUSIC_AUTOPLAY_ABORT_REASON;
+  // CDN media answers with 206 and is then cancelled when the player switches
+  // tracks; the same track retried from another CDN host is covered by `replay`.
+  if (resourceType === 'media' && isNetEaseMedia(url)) return MUSIC_AUTOPLAY_ABORT_REASON;
+  if (resourceType === 'fetch' && isMusicLyricsRequest(url)) return MUSIC_AUTOPLAY_ABORT_REASON;
+  return '';
+}
+
+// An image request can be aborted because the node that referenced it was
+// replaced during hydration or a list re-render. That cancellation has no
+// visual effect, so it is attributable only when no live element references the
+// URL any more. A still-referenced but incomplete image stays a failure.
+async function attributeDetachedImageAborts(page, snapshot) {
+  const candidates = (snapshot?.requestFailures || []).filter((failure) => (
+    failure.resourceType === 'image' && failure.errorText === 'net::ERR_ABORTED'
+  ));
+  if (!candidates.length) return [];
+  const urls = [...new Set(candidates.map((failure) => failure.url))];
+  let report;
+  try {
+    report = await page.evaluate((targets) => {
+      const images = [...document.querySelectorAll('img')];
+      const styled = [...document.querySelectorAll('*')].filter((element) => (
+        getComputedStyle(element).backgroundImage !== 'none'
+      ));
+      return targets.map((url) => {
+        const matches = images.filter((image) => image.currentSrc === url
+          || image.src === url || image.getAttribute('src') === url);
+        return {
+          url,
+          references: matches.length,
+          broken: matches.filter((image) => !image.complete || image.naturalWidth === 0).length,
+          backgrounds: styled.filter((element) => (
+            getComputedStyle(element).backgroundImage.includes(url)
+          )).length
+        };
+      });
+    }, urls);
+  } catch {
+    return [];
+  }
+  const byUrl = new Map(report.map((entry) => [entry.url, entry]));
+  const candidateSet = new Set(candidates);
+  const accepted = [];
+  snapshot.requestFailures = snapshot.requestFailures.filter((failure) => {
+    if (!candidateSet.has(failure)) return true;
+    const entry = byUrl.get(failure.url);
+    if (!entry || entry.references > 0 || entry.backgrounds > 0) return true;
+    accepted.push(entry);
+    snapshot.expectedErrors.push({
+      kind: 'requestFailures', value: failure, reason: 'image-abort-detached-element'
+    });
+    return false;
+  });
+  return accepted;
+}
+
+// Chromium cancels reader media ranges after buffering enough data. Check the
+// partial response and the article's media element before attributing the abort.
+async function attributeLoadedMediaAborts(page, snapshot) {
+  const failures = snapshot?.requestFailures || [];
+  const candidates = failures.filter((failure) => (
+    failure.method === 'GET'
+    && failure.resourceType === 'media'
+    && failure.errorText === 'net::ERR_ABORTED'
+    && failure.responseState === 'observed'
+    && failure.responseStatus === 206
+    && failure.mediaDocument > 0 && failure.mediaDocument === snapshot.mediaDocument
+    && failure.mediaRangeReplay === false
+    && mediaRangeMatchesResponse(failure.rangeHeader, failure.contentRange)
+    && /^(audio|video)\//i.test(failure.contentType || '')
+    && failure.frameUrl
+  ));
+  if (!candidates.length) return [];
+  let pageUrl = '';
+  try { pageUrl = String(page.url?.() || ''); } catch { pageUrl = ''; }
+  if (!pageUrl) return [];
+  let pageOrigin = '';
+  let pageKey = '';
+  try {
+    const current = new URL(pageUrl);
+    pageOrigin = current.origin;
+    pageKey = `${current.origin}${current.pathname}`;
+  } catch { return []; }
+  const sameDocument = candidates.filter((failure) => {
+    try {
+      const requested = new URL(failure.url, pageUrl);
+      if (requested.origin !== pageOrigin) return false;
+      const frame = new URL(failure.frameUrl, pageUrl);
+      return `${frame.origin}${frame.pathname}` === pageKey;
+    } catch {
+      return false;
+    }
+  });
+  if (!sameDocument.length) return [];
+  const urls = [...new Set(sameDocument.map((failure) => failure.url))];
+  let report;
+  try {
+    report = await page.evaluate((targets) => {
+      const elements = [...document.querySelectorAll('#article-content video, #article-content audio')];
+      return targets.map((url) => {
+        const matches = elements.filter((element) => element.currentSrc === url);
+        const loaded = matches.filter((element) => element.error === null
+          && element.readyState >= 2
+          && Number.isFinite(element.duration)
+          && element.duration > 0);
+        return {
+          url,
+          references: matches.length,
+          loaded: loaded.length,
+          elements: matches.map((element) => ({
+            tag: String(element.tagName || '').toLowerCase(),
+            currentSrc: element.currentSrc,
+            readyState: element.readyState,
+            networkState: element.networkState,
+            duration: Number.isFinite(element.duration) ? element.duration : null,
+            error: element.error ? element.error.code : null
+          }))
+        };
+      });
+    }, urls);
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(report)) return [];
+  const byUrl = new Map(report.map((entry) => [entry.url, entry]));
+  const sameDocumentSet = new Set(sameDocument);
+  const accepted = [];
+  snapshot.requestFailures = failures.filter((failure) => {
+    if (!sameDocumentSet.has(failure)) return true;
+    const entry = byUrl.get(failure.url);
+    if (!entry?.loaded || entry.loaded !== entry.references) return true;
+    const mediaType = failure.contentType.split('/')[0].toLowerCase();
+    if (!entry.elements.some((element) => element.tag === mediaType)) return true;
+    const rangeStart = mediaRangeStart(failure.rangeHeader);
+    const evidence = { ...entry, rangeStart };
+    accepted.push(evidence);
+    snapshot.expectedErrors.push({
+      kind: 'requestFailures', value: failure, reason: MEDIA_ABORT_REASON, evidence
+    });
+    return false;
+  });
+  return accepted;
+}
+
+async function assertExternalMediaAttribution(page, snapshot) {
+  const entries = (snapshot?.expectedErrors || [])
+    .filter((entry) => EXTERNAL_IMAGE_FAILURE_IDS.has(entry.reason) && entry.value?.url);
+  if (!entries.length) return null;
+  const urls = [...new Set(entries.map((entry) => entry.value.url))];
+  const report = await page.evaluate(({ targets, cardSelector, linksSelector }) => {
+    const cards = [...document.querySelectorAll(cardSelector)];
+    const linksRoots = [...document.querySelectorAll(linksSelector)];
+    const images = [...document.querySelectorAll('img')];
+    return targets.map((url) => {
+      const matching = images.filter((image) => image.currentSrc === url
+        || image.src === url || image.getAttribute('src') === url);
+      return {
+        url,
+        cardCount: cards.length,
+        linksRootCount: linksRoots.length,
+        matchingImages: matching.length,
+        insideCard: matching.filter((image) => image.closest(cardSelector)).length,
+        insideLinks: matching.filter((image) => image.closest(linksSelector)).length,
+        fallbackMarkers: document.querySelectorAll(
+          `${cardSelector} img.wg-friends-bg.is-broken, ${cardSelector} .wg-friends-avatar .wg-friends-initial`
+        ).length
+      };
+    });
+  }, { targets: urls, cardSelector: DESKTOP_LINKS_FEED_CARD, linksSelector: LINKS_APP_ROOT });
+  const unattributed = report.filter((entry) => !(
+    (entry.cardCount > 0 && entry.insideCard > 0)
+    || (entry.linksRootCount > 0 && entry.insideLinks > 0)
+  ));
+  if (unattributed.length) {
+    throw new Error(`第三方图片失败缺少页面归属: ${JSON.stringify(unattributed)}`);
+  }
+  return report;
+}
+
 function isIgnoredRequestFailure(request) {
   try {
     return knownStaleContentUrls.has(new URL(request.url()).href);
@@ -144,24 +430,55 @@ function optionalSkipReason(route, status) {
 async function waitForLinksHistoryNavigation(page, navigateHistory, expectedUrl) {
   // A popstate changes the URL before PJAX has fetched and swapped the page.
   // Starting the next history action at that point aborts the old /links XHR.
-  // Links stores filters in history but PJAX requests the base /links document.
+  // Not every popstate refetches (restored client state can settle without a
+  // network request), so wait for a matching response when one starts, and
+  // otherwise require the URL plus a non-loading frame.
   const target = new URL(expectedUrl);
-  const [response] = await Promise.all([
-    page.waitForResponse((candidate) => {
-      const requested = new URL(candidate.url());
-      return requested.origin === target.origin && requested.pathname === target.pathname
-        && candidate.request().method() === 'GET'
-        && candidate.request().resourceType() === 'xhr';
-    }),
-    navigateHistory()
-  ]);
-  if (!response.ok()) throw new Error(`友链历史导航返回 HTTP ${response.status()} (${expectedUrl})`);
-  const completionError = await response.finished();
-  if (completionError) throw completionError;
-  await page.waitForFunction((url) => {
-    const frame = document.getElementById('window-frame-root');
-    return window.location.href === url && frame && !frame.classList.contains('pjax-loading');
-  }, expectedUrl);
+  const isXhr = (request) => request.method() === 'GET' && request.resourceType() === 'xhr';
+  const matchesUrl = (value) => {
+    const requested = new URL(value);
+    return requested.origin === target.origin && requested.pathname === target.pathname;
+  };
+  let observedRequest = null;
+  const onRequest = (request) => {
+    if (isXhr(request) && matchesUrl(request.url())) observedRequest = request;
+  };
+  page.on('request', onRequest);
+  const responsePromise = page.waitForResponse((candidate) => (
+    matchesUrl(candidate.url()) && isXhr(candidate.request())
+  ), { timeout: 30_000 }).catch(() => null);
+  try {
+    await navigateHistory();
+    // Wait briefly for the XHR; a popstate that restores client state never
+    // starts one, so fall through to the URL/PJAX settle check instead.
+    const response = await Promise.race([
+      responsePromise,
+      page.waitForTimeout(1_000).then(() => null)
+    ]);
+    let awaited = response;
+    if (!awaited && observedRequest) {
+      awaited = await page.waitForResponse((candidate) => candidate.request() === observedRequest, { timeout: 30_000 });
+    }
+    if (awaited) {
+      if (!awaited.ok()) throw new Error(`友链历史导航返回 HTTP ${awaited.status()} (${expectedUrl})`);
+      const completionError = await awaited.finished();
+      if (completionError) throw completionError;
+    }
+    await page.waitForFunction((url) => {
+      const frame = document.getElementById('window-frame-root');
+      return window.location.href === url && frame && !frame.classList.contains('pjax-loading');
+    }, expectedUrl);
+    // A popstate handler can start its fetch after the settle check; finish it
+    // before the caller queues the next history action.
+    if (!awaited && observedRequest) {
+      const late = await page.waitForResponse((candidate) => candidate.request() === observedRequest, { timeout: 30_000 });
+      if (!late.ok()) throw new Error(`友链历史导航返回 HTTP ${late.status()} (${expectedUrl})`);
+      const lateError = await late.finished();
+      if (lateError) throw lateError;
+    }
+  } finally {
+    page.off('request', onRequest);
+  }
 }
 
 function buildOptionalRoute(name, envKey, expectedAppId, expectedPageMode, expectedWindowVariant) {
@@ -432,7 +749,7 @@ async function main() {
     const baseOrigin = new URL(baseUrl).origin;
     await context.route(
       (u) => u.origin === baseOrigin && !u.searchParams.has('preview-theme')
-        && !/^\/(?:themes|plugins|upload|apis)\//.test(u.pathname),
+        && !/^\/(?:themes|plugins|upload|apis|music)(?:\/|$)/.test(u.pathname),
       async (route) => {
         const u = new URL(route.request().url());
         u.searchParams.set('preview-theme', previewTheme);
@@ -453,6 +770,11 @@ async function main() {
     const expectedErrors = [];
     const pendingRequests = new Map();
     const pluginResources = new Map();
+    const observedMusicRequests = new Set();
+    const observedMediaRanges = new Set();
+    let mediaDocument = 0;
+    let pendingMediaDocument = false;
+    let documentPhase = 'before-domcontentloaded';
     const isPluginResource = (url) => {
       try { return new URL(url, baseUrl).pathname.startsWith('/plugins/'); }
       catch { return false; }
@@ -464,6 +786,8 @@ async function main() {
     };
     const expectedHttp = (url, status, method = 'GET', resourceType = '') => {
       if (knownStaleContentUrls.has(url)) return 'registered-stale-content-url';
+      const externalImage = expectedExternalImageFailure(url, status, resourceType);
+      if (externalImage) return externalImage.id;
       if (route && resourceType === 'document' && url === toAbsoluteUrl(route.target)
         && optionalSkipReason(route, status)) return 'optional-route-unavailable';
       const parsed = new URL(url, baseUrl);
@@ -481,16 +805,28 @@ async function main() {
       const value = { text: message.text(), url: message.location()?.url || '' };
       if (isExternalUploadResourceError(message)) return expect('consoleErrors', value, 'registered-stale-content-url');
       const status = /^Failed to load resource:.*\b(4\d\d|5\d\d)\b/.exec(value.text)?.[1];
-      const reason = status && expectedHttp(value.url, Number(status), 'GET', 'document');
+      const reason = status && expectedHttp(value.url, Number(status), 'GET', 'console');
       if (reason) return expect('consoleErrors', value, reason);
       consoleErrors.push(message.text());
     };
     const handleRequest = (request) => {
+      const frameUrl = requestFrameUrl(request);
+      const musicKey = request.method() === 'GET' && isMusicPluginFrame(frameUrl)
+        ? musicRequestKey(request.url(), request.resourceType()) : '';
+      const musicReplay = Boolean(musicKey && observedMusicRequests.has(musicKey));
+      if (musicKey) observedMusicRequests.add(musicKey);
+      const rangeHeader = mainFrameMediaRangeHeader(request, page);
+      const rangeStart = mediaRangeStart(rangeHeader);
+      const mediaRangeKey = rangeStart === null ? '' : `${request.url()}\n${rangeStart}`;
+      const mediaRangeReplay = Boolean(mediaRangeKey && observedMediaRanges.has(mediaRangeKey));
+      if (mediaRangeKey) observedMediaRanges.add(mediaRangeKey);
       pendingRequests.set(request, {
         method: request.method(), resourceType: request.resourceType(),
         url: smokeDiagnosticUrl(request.url()), startedAt: new Date().toISOString(),
+        startedPhase: documentPhase, frameUrl: frameUrl ? smokeDiagnosticUrl(frameUrl) : '',
+        ...(mediaRangeKey ? { rangeHeader, mediaDocument, mediaRangeReplay } : {}),
         responseStatus: null, responseState: 'unknown', responseReceivedAt: null,
-        bodyCompletion: 'unknown'
+        bodyCompletion: 'unknown', musicKey, musicReplay
       });
       if (isPluginResource(request.url())) {
         pluginResources.set(request, {
@@ -509,6 +845,7 @@ async function main() {
       // Navigation can abort a request that started on the previous page.
       // Attribute only requests observed by this route's collector.
       if (!pendingRequests.has(request)) return;
+      const pending = pendingRequests.get(request);
       pendingRequests.delete(request);
       const resource = pluginResources.get(request);
       if (resource) {
@@ -519,17 +856,39 @@ async function main() {
         method: request.method(),
         resourceType: request.resourceType(),
         url: request.url(),
-        errorText: String(request.failure()?.errorText || 'unknown request failure')
+        errorText: String(request.failure()?.errorText || 'unknown request failure'),
+        phase: pending.startedPhase,
+        responseState: pending.responseState,
+        responseStatus: pending.responseStatus,
+        rangeHeader: pending.rangeHeader,
+        contentRange: pending.contentRange,
+        contentType: pending.contentType,
+        mediaDocument: pending.mediaDocument,
+        mediaRangeReplay: pending.mediaRangeReplay,
+        frameUrl: pending.frameUrl
       };
       if (isIgnoredRequestFailure(request)) return expect('requestFailures', failure, 'registered-stale-content-url');
+      const musicReason = pending.musicKey && musicAutoplayAbortReason({
+        url: request.url(), resourceType: request.resourceType(), errorText: failure.errorText,
+        frameUrl: pending.frameUrl, hadResponse: pending.responseStatus !== null, replay: pending.musicReplay
+      });
+      if (musicReason) return expect('requestFailures', failure, musicReason);
       requestFailures.push(failure);
     };
     const handleResponse = (response) => {
-      const pending = pendingRequests.get(response.request());
+      const request = response.request();
+      if (request.resourceType() === 'document' && request.isNavigationRequest?.()
+        && response.status() === 200 && requestUsesMainFrame(request, page)) pendingMediaDocument = true;
+      const pending = pendingRequests.get(request);
       if (!pending) return;
       pending.responseStatus = response.status();
       pending.responseState = 'observed';
       pending.responseReceivedAt = new Date().toISOString();
+      if (pending.mediaDocument) {
+        const headers = response.headers?.() || {};
+        pending.contentRange = headers['content-range'];
+        pending.contentType = headers['content-type'];
+      }
       const resource = pluginResources.get(response.request());
       if (resource) {
         resource.state = 'response';
@@ -547,12 +906,25 @@ async function main() {
       responseErrors.push(failure);
     };
 
+    const handleDomContentLoaded = () => { documentPhase = 'after-domcontentloaded'; };
+    const handleLoad = () => { documentPhase = 'after-load'; };
+    const handleFrameNavigated = (frame) => {
+      // pushState and replaceState also emit framenavigated without a new document response.
+      if (!pendingMediaDocument || frame !== page.mainFrame?.()) return;
+      pendingMediaDocument = false;
+      mediaDocument += 1;
+      observedMediaRanges.clear();
+    };
+
     page.on('pageerror', handlePageError);
     page.on('console', handleConsole);
     page.on('request', handleRequest);
     page.on('requestfinished', handleRequestFinished);
     page.on('requestfailed', handleRequestFailed);
     page.on('response', handleResponse);
+    page.on('framenavigated', handleFrameNavigated);
+    page.on('domcontentloaded', handleDomContentLoaded);
+    page.on('load', handleLoad);
 
     return {
       snapshot() {
@@ -564,6 +936,7 @@ async function main() {
           requestFailures: requestFailures.map((failure) => ({ ...failure })),
           responseErrors: responseErrors.map((failure) => ({ ...failure })),
           expectedErrors: expectedErrors.map((failure) => ({ ...failure })),
+          mediaDocument,
           pendingRequests: Array.from(pendingRequests.values(), (request) => ({ ...request })),
           pluginResources: {
             pending: observedPlugins.filter((resource) => ['pending', 'response'].includes(resource.state)),
@@ -594,6 +967,9 @@ async function main() {
         page.off('requestfinished', handleRequestFinished);
         page.off('requestfailed', handleRequestFailed);
         page.off('response', handleResponse);
+        page.off('framenavigated', handleFrameNavigated);
+        page.off('domcontentloaded', handleDomContentLoaded);
+        page.off('load', handleLoad);
       }
     };
   }
@@ -670,6 +1046,7 @@ async function main() {
     // resource can fail after the theme has become ready.
     const runtimeErrors = createRuntimeErrorCollector(route, { recordExpectedGlobally: false });
     let nav = null;
+    let routeSnapshot = null;
     try {
     nav = await navigate(route);
     const { status, shellState, waitUntil, usedFallback, domContentLoaded, documentReadyState } = nav;
@@ -731,7 +1108,19 @@ async function main() {
       }
     }
 
-    const routeSnapshot = runtimeErrors.snapshot();
+    routeSnapshot = runtimeErrors.snapshot();
+    const errorFields = ['pageErrors', 'consoleErrors', 'requestFailures', 'responseErrors', 'expectedErrors'];
+    const observedCounts = new Map(errorFields.map((key) => [key, routeSnapshot[key].length]));
+    const abortedImageAttribution = await attributeDetachedImageAborts(page, routeSnapshot);
+    const mediaAbortAttribution = route.expectedAppId === 'reader'
+      ? await attributeLoadedMediaAborts(page, routeSnapshot)
+      : [];
+    const externalMediaAttribution = await assertExternalMediaAttribution(page, routeSnapshot);
+    const settledSnapshot = runtimeErrors.snapshot();
+    for (const key of errorFields) routeSnapshot[key].push(...settledSnapshot[key].slice(observedCounts.get(key)));
+    if (mediaAbortAttribution.length && settledSnapshot.mediaDocument !== routeSnapshot.mediaDocument) {
+      throw new Error('阅读页在媒体归因期间切换了文档');
+    }
     const routeErrors = runtimeErrorMessages(routeSnapshot);
     if (routeErrors.length) {
       throw new Error(`页面存在运行时错误: ${routeErrors.join(' | ')}`);
@@ -751,10 +1140,15 @@ async function main() {
       responseErrors: routeSnapshot.responseErrors,
       expectedErrors: routeSnapshot.expectedErrors,
       requestFailures: routeSnapshot.requestFailures,
+      abortedImageAttribution,
+      mediaAbortAttribution,
+      externalMediaAttribution,
       pluginResources: routeSnapshot.pluginResources
     };
     } catch (error) {
-      rememberSmokeFailure(error, { ...nav, ...runtimeErrors.snapshot(), status: nav?.status });
+      // Prefer the attributed snapshot so a failure caused by another error
+      // reports the same expectedErrors/requestFailures split as the gate.
+      rememberSmokeFailure(error, { ...nav, ...(routeSnapshot || runtimeErrors.snapshot()), status: nav?.status });
       throw error;
     } finally {
       runtimeErrors.stop();
@@ -1283,7 +1677,7 @@ async function main() {
         documentResponse, networkSnapshot: networkSnapshot()
       });
       failures.push(`sample-discovery ${pagePath}: ${message}`);
-      return null;
+      return { href: null, status: null, candidateCount: 0, pagePath, outcome: 'discovery-failed' };
     } finally {
       await page.unroute('**/*', ssrOnly);
       page.off('response', recordDocumentResponse);
@@ -1299,20 +1693,59 @@ async function main() {
         });
         failures.push(`sample-discovery ${pagePath}: HTTP ${response.status()}`);
       }
-      return null;
+      return {
+        href: null, status: response.status(), candidateCount: 0, pagePath,
+        outcome: response.status() === 404 ? 'page-unavailable' : 'discovery-failed'
+      };
     }
 
-    const hrefs = await page.$$eval(selectors.join(', '), (elements) => (
-      elements.map((element) => element.getAttribute('href')).filter(Boolean)
-    ));
+    // Read each selector in declaration order so a specific archive-entry link
+    // wins over a generic nav link when both match the sample matcher.
+    let candidateCount = 0;
+    let href = null;
+    for (const selector of selectors) {
+      const values = await page.$$eval(selector, (elements) => (
+        elements.map((element) => element.getAttribute('href')).filter(Boolean)
+      ));
+      candidateCount += values.length;
+      if (!href) href = values.find((value) => matcher(value)) || null;
+    }
 
-    return hrefs.find((href) => matcher(href)) || null;
+    return {
+      href, status: response.status(), candidateCount, pagePath,
+      outcome: href ? 'found' : 'no-matching-sample'
+    };
+  }
+
+  function recordSampleDiscovery(name, result) {
+    const entry = {
+      name,
+      pagePath: result?.pagePath ?? null,
+      status: result?.status ?? null,
+      candidateCount: result?.candidateCount ?? 0,
+      matchedHref: result?.href || null,
+      outcome: result?.outcome || 'no-matching-sample'
+    };
+    sampleDiscovery.push(entry);
+    return result?.href || null;
+  }
+
+  function missingSampleReason(name, entry) {
+    if (!entry) return 'sample unavailable (no discovery recorded)';
+    if (entry.outcome === 'discovery-failed') return 'sample discovery failed (see discoveryErrors)';
+    if (entry.outcome === 'page-unavailable') return `sample page unavailable (HTTP ${entry.status})`;
+    if (entry.outcome === 'dependency-unavailable') return `sample unavailable (required ${entry.dependency})`;
+    if (entry.outcome === 'no-matching-sample') {
+      return `sample unavailable (${entry.pagePath} HTTP ${entry.status}, ${entry.candidateCount} candidate links)`;
+    }
+    return 'sample unavailable (no matching sample)';
   }
 
   const failures = [];
   const skipped = [];
   const discovered = {};
   const discoveryErrors = [];
+  const sampleDiscovery = [];
   const routeResults = [];
 
   async function recordCaseFailure(name, target, error) {
@@ -1335,45 +1768,94 @@ async function main() {
     }
   }
 
-  discovered.reader = (process.env.SMOKE_READER_PATH || '').trim()
-    || await discoverHref('/archives', ['a[data-pjax-app="reader"]'], (href) => {
-      const normalized = toPathname(href);
-      return normalized.startsWith('/archives/') && normalized !== '/archives/';
-    });
+  async function discoverSample(name, envKey, pagePath, selectors, matcher) {
+    const override = (process.env[envKey] || '').trim();
+    if (override) {
+      sampleDiscovery.push({
+        name, pagePath: `env:${envKey}`, status: null, candidateCount: 0,
+        matchedHref: override, outcome: 'found', source: 'env'
+      });
+      return override;
+    }
+    return recordSampleDiscovery(name, await discoverHref(pagePath, selectors, matcher));
+  }
 
-  discovered.tagDetail = (process.env.SMOKE_TAG_DETAIL_PATH || '').trim()
-    || await discoverHref('/tags', ['a[href]'], (href) => {
+  discovered.reader = await discoverSample(
+    'reader-detail', 'SMOKE_READER_PATH', '/archives',
+    ['a.archive-entry[href]', 'a[href]'],
+    (href) => {
+      const normalized = toPathname(href);
+      if (!normalized.startsWith('/archives/') || normalized === '/archives/') return false;
+      if (normalized.startsWith('/archives/page/')) return false;
+      // Archive timeline links (/archives/2026, /archives/2026/02) render the
+      // archives list, not the reader app. Select an actual post path instead.
+      const rest = normalized.slice('/archives/'.length).replace(/\/$/, '');
+      const [first] = rest.split('/');
+      return Boolean(first) && !/^\d+$/.test(first);
+    }
+  );
+
+  discovered.tagDetail = await discoverSample(
+    'tag-detail', 'SMOKE_TAG_DETAIL_PATH', '/tags', ['a[href]'],
+    (href) => {
       const normalized = toPathname(href);
       return normalized.startsWith('/tags/') && normalized !== '/tags/';
-    });
+    }
+  );
 
-  discovered.categoryDetail = (process.env.SMOKE_CATEGORY_DETAIL_PATH || '').trim()
-    || await discoverHref('/categories', ['a[href]'], (href) => {
+  discovered.categoryDetail = await discoverSample(
+    'category-detail', 'SMOKE_CATEGORY_DETAIL_PATH', '/categories', ['a[href]'],
+    (href) => {
       const normalized = toPathname(href);
       return normalized.startsWith('/categories/') && normalized !== '/categories/';
-    });
+    }
+  );
 
-  discovered.authorDetail = (process.env.SMOKE_AUTHOR_PATH || '').trim();
-  if (!discovered.authorDetail && discovered.reader) {
-    discovered.authorDetail = await discoverHref(discovered.reader, ['a[href]'], (href) => {
-      const normalized = toPathname(href);
-      return normalized.startsWith('/authors/') && normalized !== '/authors/';
+  const authorOverride = (process.env.SMOKE_AUTHOR_PATH || '').trim();
+  if (authorOverride) {
+    discovered.authorDetail = authorOverride;
+    sampleDiscovery.push({
+      name: 'author-detail', pagePath: 'env:SMOKE_AUTHOR_PATH', status: null,
+      candidateCount: 0, matchedHref: authorOverride, outcome: 'found', source: 'env'
+    });
+  } else if (discovered.reader) {
+    discovered.authorDetail = recordSampleDiscovery(
+      'author-detail',
+      await discoverHref(discovered.reader, ['a[href]'], (href) => {
+        const normalized = toPathname(href);
+        return normalized.startsWith('/authors/') && normalized !== '/authors/';
+      })
+    );
+  } else {
+    sampleDiscovery.push({
+      name: 'author-detail', pagePath: null, status: null, candidateCount: 0,
+      matchedHref: null, outcome: 'dependency-unavailable', dependency: 'reader-detail'
     });
   }
 
-  discovered.momentDetail = (process.env.SMOKE_MOMENT_DETAIL_PATH || '').trim()
-    || await discoverHref('/moments', ['a[href]'], (href) => {
+  discovered.momentDetail = await discoverSample(
+    'moment-detail', 'SMOKE_MOMENT_DETAIL_PATH', '/moments', ['a[href]'],
+    (href) => {
       const normalized = toPathname(href);
       return normalized.startsWith('/moments/') && normalized !== '/moments/';
-    });
+    }
+  );
 
-  discovered.photosAlbums = await discoverHref('/photos', ['a[href]'], (href) => toPathname(href).includes('/photos?view=albums'));
-  discovered.photosGroup = await discoverHref('/photos', ['a[href]'], (href) => toPathname(href).startsWith('/photos?group='));
-  discovered.photoDetail = (process.env.SMOKE_PHOTO_DETAIL_PATH || '').trim()
-    || await discoverHref('/photos', ['a[data-photo-name][href]'], (href) => {
+  discovered.photosAlbums = await discoverSample(
+    'photos-albums', '', '/photos', ['a[href]'],
+    (href) => toPathname(href).includes('/photos?view=albums')
+  );
+  discovered.photosGroup = await discoverSample(
+    'photos-group', '', '/photos', ['a[href]'],
+    (href) => toPathname(href).startsWith('/photos?group=')
+  );
+  discovered.photoDetail = await discoverSample(
+    'photo-detail', 'SMOKE_PHOTO_DETAIL_PATH', '/photos', ['a[data-photo-name][href]'],
+    (href) => {
       const normalized = toPathname(href);
       return normalized.startsWith('/photos/') && normalized !== '/photos/';
-    });
+    }
+  );
 
   for (const [name, target] of Object.entries({
     'reader-detail': discovered.reader,
@@ -1385,7 +1867,9 @@ async function main() {
     'photos-group': discovered.photosGroup,
     'photo-detail': discovered.photoDetail
   })) {
-    if (!target) skipped.push(`${name}: sample unavailable (see discoveryErrors for navigation failures)`);
+    if (!target) {
+      skipped.push(`${name}: ${missingSampleReason(name, sampleDiscovery.find((entry) => entry.name === name))}`);
+    }
   }
 
   const discoveredRoutes = [
@@ -1542,6 +2026,7 @@ async function main() {
     skipped,
     discovered,
     discoveryErrors,
+    sampleDiscovery,
     routes: routeResults,
     failures
   });

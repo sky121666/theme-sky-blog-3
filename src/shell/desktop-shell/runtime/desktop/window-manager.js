@@ -879,6 +879,14 @@ export function registerWindowManager(Alpine) {
         return;
       this.notificationCenterAnimating = false;
       this.notificationCenterMotionPhase = 'idle';
+      const panel = this.$refs.notificationCenterPanel;
+      if (panel && !panel.contains(document.activeElement)) {
+        // Alpine may reveal x-show on the next frame after reduced motion settles.
+        requestAnimationFrame(() => {
+          if (token !== this.notificationMotionToken || panel.contains(document.activeElement)) return;
+          (this.$refs.notificationCenterClose || panel).focus({ preventScroll: true });
+        });
+      }
     },
     async closeNotificationCenter({ restoreFocus = true } = {}) {
       if (!this.notificationCenterVisible && !this.notificationCenterOpen)

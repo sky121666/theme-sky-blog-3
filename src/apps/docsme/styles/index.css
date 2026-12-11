@@ -279,13 +279,6 @@
   text-overflow: ellipsis;
 }
 
-.docsme-source-count {
-  margin-inline-start: auto;
-  color: var(--docsme-muted);
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-}
-
 .docsme-library-status {
   position: sticky;
   bottom: 0;
@@ -848,9 +841,11 @@
 }
 
 .docsme-project-grid {
+  --docsme-project-card-width: 264px;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr));
-  gap: 18px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--docsme-project-card-width)), var(--docsme-project-card-width)));
+  gap: 16px;
+  justify-content: start;
   container: docsme-projects / inline-size;
 }
 
@@ -888,7 +883,7 @@
 .docsme-cover-stage {
   display: grid;
   place-items: center;
-  min-height: 186px;
+  min-height: 172px;
   overflow: hidden;
   background: radial-gradient(ellipse at 44% 76%, color-mix(in srgb, var(--volume-color) 15%, transparent), transparent 47%), linear-gradient(135deg, color-mix(in srgb, var(--plate) 60%, var(--docsme-paper)), var(--plate));
 }
@@ -896,7 +891,7 @@
 .docsme-volume {
   display: block;
   position: relative;
-  width: 92px;
+  width: 100px;
   aspect-ratio: 120 / 156;
   transform: rotate(-8deg);
   transition: transform 200ms cubic-bezier(.2,.75,.25,1);
@@ -943,15 +938,6 @@
   }
 }
 
-@container docsme-projects (min-width: 520px) {
-  .docsme-project-card:only-child {
-    grid-template: minmax(218px, auto) / minmax(200px, 41%) minmax(0, 1fr);
-  }
-  .docsme-project-card:only-child .docsme-volume {
-    width: 113px;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .docsme-volume {
     transform: none;
@@ -973,8 +959,8 @@
   display: grid;
   align-content: center;
   min-width: 0;
-  gap: 11px;
-  padding: 20px 32px 20px 18px;
+  gap: 9px;
+  padding: 16px 18px 18px;
   overflow-wrap: anywhere;
 }
 
@@ -999,6 +985,13 @@
   line-height: 1.25;
 }
 
+.docsme-project-title > strong {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
 .docsme-project-description, .docsme-catalog-card__body > span {
   display: -webkit-box;
   overflow: hidden;
@@ -1012,20 +1005,21 @@
 .docsme-project-card__meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  align-items: center;
+  gap: 2px 0;
+  color: var(--docsme-muted);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
 }
 
-.docsme-project-card__meta span {
-  border: 1px solid var(--docsme-border);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--docsme-surface) 72%, transparent);
-  color: var(--docsme-muted);
-  padding: 3px 8px;
-  font-size: 11px;
-  font-weight: 550;
+.docsme-project-card__meta span + span::before {
+  content: "·";
+  padding: 0 7px;
+  color: color-mix(in srgb, var(--docsme-muted) 60%, transparent);
 }
 
 .docsme-project-card__arrow {
+  display: none;
   position: absolute;
   right: 12px;
   bottom: 19px;
@@ -1108,9 +1102,18 @@
 .docsme-app[data-library-view="list"] .docsme-project-card__meta {
   grid-column: 2;
   grid-row: 1 / 3;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  text-align: end;
+}
+
+.docsme-app[data-library-view="list"] .docsme-project-card__meta span + span::before {
+  content: none;
 }
 
 .docsme-app[data-library-view="list"] .docsme-project-card__arrow {
+  display: inline-block;
   position: static;
 }
 
@@ -1122,6 +1125,8 @@
   .docsme-app[data-library-view="list"] .docsme-project-card__meta {
     grid-column: 1;
     grid-row: auto;
+    align-items: flex-start;
+    text-align: start;
   }
 }
 
@@ -2002,7 +2007,7 @@
   margin-bottom: 10px;
 }
 
-.docsme-empty h3 {
+.docsme-empty :is(h2, h3) {
   margin: 0 0 4px;
   color: var(--docsme-strong);
   font-size: 16px;
@@ -2243,7 +2248,7 @@
     font-size: 21px;
   }
   .docsme-project-grid {
-    grid-template-columns: 1fr;
+    justify-content: center;
   }
   .docsme-hero h2, .docsme-catalog-head h1 {
     font-size: 30px;
@@ -2270,15 +2275,24 @@
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 7px 10px;
   }
-  .docsme-project-filter {
+  .docsme-toolbar--projects .docsme-toolbar-heading {
     grid-column: 1 / -1;
+    grid-row: 1;
+  }
+  .docsme-project-filter {
+    grid-column: 1;
+    grid-row: 2;
     grid-template-columns: auto minmax(0, 1fr) 44px;
     width: 100%;
     min-height: 44px;
   }
+  .docsme-view-picker {
+    grid-column: 2;
+    grid-row: 2;
+  }
   .docsme-view-picker button {
     width: 44px;
-    height: 40px;
+    height: 44px;
   }
 }
 

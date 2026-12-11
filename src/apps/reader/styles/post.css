@@ -1571,3 +1571,182 @@ body[data-page-app="reader"] .macos-window[data-window-narrow="true"] .post-outl
   font-size: 12.5px;
   color: var(--sky-canvas-muted);
 }
+
+/* @halo-contract plugin=plugin-ncm surface=css-vars,custom:music-card contract=1.0.1 */
+/* plugin-ncm 1.0.x renders new .music-card[data-music-card] markup and rewrites
+   legacy .ncm-card[data-ncm-card] markup into .ncm-card__* children. The plugin
+   card.css only covers the legacy .ncm-pc__* children, so the host supplies the
+   shared layout for both card generations here. */
+#article-content :is(.music-card[data-music-card], .ncm-card[data-ncm-card]) {
+  box-sizing: border-box;
+  display: block;
+  max-width: 640px;
+  margin: 1.35em 0;
+  padding: 14px 16px;
+  border: 1px solid var(--ncm-card-line, rgba(15, 23, 42, 0.09));
+  border-radius: var(--ncm-card-radius, 14px);
+  background: var(--ncm-card-bg, rgba(255, 255, 255, 0.88));
+  box-shadow: var(--ncm-card-shadow, 0 2px 10px rgba(15, 23, 42, 0.06));
+  color: var(--ncm-card-text, #1d1d1f);
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: left;
+  text-indent: 0;
+  overflow: hidden;
+}
+
+#article-content :is(.music-card[data-music-card], .ncm-card[data-ncm-card]) > a {
+  color: var(--ncm-card-accent, var(--mac-accent));
+  overflow-wrap: anywhere;
+}
+
+#article-content :is(.music-card[data-music-card], .ncm-card[data-ncm-card])[data-music-card-state='loading'] > a {
+  opacity: 0.72;
+}
+
+#article-content .ncm-card__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+#article-content .ncm-card__cover {
+  flex: none;
+  width: 72px;
+  height: 72px;
+  border-radius: 10px;
+  background: var(--ncm-card-hover, rgba(15, 23, 42, 0.04));
+  object-fit: cover;
+}
+
+#article-content .ncm-card__meta {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+#article-content .ncm-card__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+#article-content .ncm-card__badge {
+  color: var(--ncm-card-muted, rgba(29, 29, 31, 0.62));
+  font-size: 11px;
+  line-height: 1.4;
+  letter-spacing: 0.04em;
+}
+
+#article-content .ncm-card__title {
+  color: var(--ncm-card-text, #1d1d1f);
+  font-weight: 600;
+  line-height: 1.35;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+#article-content .ncm-card__title:hover {
+  color: var(--ncm-card-accent, var(--mac-accent));
+}
+
+#article-content .ncm-card__sub {
+  color: var(--ncm-card-muted, rgba(29, 29, 31, 0.62));
+  font-size: 12.5px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+#article-content .ncm-card__play {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--ncm-card-line, rgba(15, 23, 42, 0.09));
+  border-radius: 999px;
+  background: var(--ncm-card-hover, rgba(15, 23, 42, 0.04));
+  color: var(--ncm-card-accent, var(--mac-accent));
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+#article-content .ncm-card__play:hover {
+  background: var(--ncm-card-accent, var(--mac-accent));
+  color: var(--theme-accent-contrast, #fff);
+}
+
+#article-content .ncm-card__play:focus-visible {
+  outline: 2px solid var(--ncm-card-accent, var(--mac-accent));
+  outline-offset: 2px;
+}
+
+#article-content .ncm-card__play svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+
+#article-content .ncm-card__tracks {
+  display: grid;
+  gap: 2px;
+  margin: 12px 0 0;
+  padding: 8px 0 0;
+  border-top: 1px solid var(--ncm-card-line, rgba(15, 23, 42, 0.09));
+  list-style: none;
+}
+
+#article-content .ncm-card__track {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 5px 6px;
+  border-radius: 8px;
+  color: var(--ncm-card-muted, rgba(29, 29, 31, 0.62));
+  font-size: 12.5px;
+}
+
+#article-content .ncm-card__track:hover {
+  background: var(--ncm-card-hover, rgba(15, 23, 42, 0.04));
+}
+
+#article-content .ncm-card__track-idx {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  opacity: 0.7;
+}
+
+#article-content .ncm-card__track-name {
+  overflow: hidden;
+  color: var(--ncm-card-text, #1d1d1f);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#article-content .ncm-card__track-dur {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 480px) {
+  #article-content :is(.music-card[data-music-card], .ncm-card[data-ncm-card]) {
+    padding: 12px 13px;
+  }
+
+  #article-content .ncm-card__cover {
+    width: 56px;
+    height: 56px;
+    border-radius: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #article-content .ncm-card__play {
+    transition: none;
+  }
+}

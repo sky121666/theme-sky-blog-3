@@ -144,6 +144,7 @@ export interface ResolvedThemeConfig {
       refresh_minutes: number;
     };
     icons: {
+      arrange_direction: 'left' | 'right';
       custom_icons: CustomDesktopIconItem[];
       categories: unknown[];
       tags: unknown[];

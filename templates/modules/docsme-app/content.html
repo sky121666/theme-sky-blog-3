@@ -24,7 +24,6 @@
           <button type="button" class="docsme-sidebar-link is-active" data-docsme-all-projects aria-current="page">
             <span class="sky-sidebar-icon--blue icon-[lucide--library]" aria-hidden="true"></span>
             <span>所有项目</span>
-            <span class="docsme-source-count" th:text="${projects == null ? 0 : #lists.size(projects)}">0</span>
           </button>
           <th:block th:if="${projects != null and !#lists.isEmpty(projects)}">
             <span class="docsme-source-label">项目</span>
@@ -45,16 +44,16 @@
             </button>
             <h1>文档资料库</h1>
           </div>
-          <div class="docsme-view-picker" role="group" aria-label="项目显示方式" th:if="${projects != null and !#lists.isEmpty(projects)}" hidden>
-            <button type="button" data-docsme-view="covers" title="封面视图" aria-label="封面视图" aria-pressed="true"><span class="icon-[lucide--layout-grid]" aria-hidden="true"></span></button>
-            <button type="button" data-docsme-view="list" title="列表视图" aria-label="列表视图" aria-pressed="false"><span class="icon-[lucide--list]" aria-hidden="true"></span></button>
-          </div>
           <div class="docsme-project-filter" th:if="${projects != null and !#lists.isEmpty(projects)}">
             <span class="icon-[lucide--search]" aria-hidden="true"></span>
             <input type="search" data-docsme-project-filter aria-label="筛选文档项目" placeholder="筛选项目" autocomplete="off" />
             <button type="button" data-docsme-filter-clear aria-label="清除筛选" title="清除筛选" hidden>
               <span class="icon-[lucide--circle-x]" aria-hidden="true"></span>
             </button>
+          </div>
+          <div class="docsme-view-picker" role="group" aria-label="项目显示方式" th:if="${projects != null and !#lists.isEmpty(projects)}" hidden>
+            <button type="button" data-docsme-view="covers" title="封面视图" aria-label="封面视图" aria-pressed="true"><span class="icon-[lucide--layout-grid]" aria-hidden="true"></span></button>
+            <button type="button" data-docsme-view="list" title="列表视图" aria-label="列表视图" aria-pressed="false"><span class="icon-[lucide--list]" aria-hidden="true"></span></button>
           </div>
         </header>
         <section class="docsme-content docsme-content--projects">
@@ -94,15 +93,13 @@
               <span class="docsme-project-card__arrow icon-[lucide--chevron-right]" aria-hidden="true"></span>
             </a>
           </div>
-          <div class="docsme-empty docsme-filter-empty" data-docsme-filter-empty role="status" hidden>
+          <div class="docsme-empty docsme-filter-empty" data-docsme-filter-empty hidden>
             <span class="icon-[lucide--search]" aria-hidden="true"></span>
-            <h3>没有匹配的项目</h3>
-            <p>试试其他名称，或清除搜索框里的筛选条件。</p>
+            <h2>没有匹配的项目</h2>
           </div>
           <div class="docsme-empty" th:unless="${projects != null and !#lists.isEmpty(projects)}">
             <span class="icon-[lucide--folder-open]" aria-hidden="true"></span>
-            <h3>暂无文档项目</h3>
-            <p>当前没有可访问的 Docsme 项目。</p>
+            <h2>暂无可访问的项目</h2>
           </div>
         </section>
         <footer class="docsme-library-status" data-docsme-library-status aria-live="polite" aria-atomic="true"

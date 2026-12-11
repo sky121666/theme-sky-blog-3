@@ -155,6 +155,31 @@ test('an opening panel reverses from its sampled panel and content state', async
   assert.equal(f.panel.style.opacity, '0');
 });
 
+test('notification panel uses the solid light or dark surface when transparency is reduced', async () => {
+  const [tokens, panelCss] = await Promise.all([
+    readFile(new URL('../src/design-system/tokens/properties.css', import.meta.url), 'utf8'),
+    readFile(new URL('../src/shell/desktop-shell/styles/desktop/notification-center.css', import.meta.url), 'utf8')
+  ]);
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    const cdp = await page.context().newCDPSession(page);
+    await page.setContent('<aside class="notification-center"><button class="notification-center-close">关闭</button></aside>');
+    await page.addStyleTag({ content: tokens + '\n' + panelCss });
+    const normal = await page.locator('aside').evaluate((panel) => getComputedStyle(panel, '::before').backdropFilter);
+    assert.match(normal, /blur/);
+    await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-transparency', value: 'reduce' }] });
+    for (const [dark, expected] of [[false, 'rgb(244, 245, 248)'], [true, 'rgb(31, 32, 38)']]) {
+      const styles = await page.locator('aside').evaluate((panel, dark) => {
+        document.documentElement.classList.toggle('dark', dark);
+        const backdrop = getComputedStyle(panel, '::before');
+        return [backdrop.backgroundColor, backdrop.backdropFilter, getComputedStyle(panel.querySelector('button')).backdropFilter];
+      }, dark);
+      assert.deepEqual(styles, [expected, 'none', 'none']);
+    }
+  } finally { await browser.close(); }
+});
+
 test('an open retarget after content settles leaves cards stable while the panel is still moving', async () => {
   const f = fixture();
   const first = f.motion.open(f.panel);

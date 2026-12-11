@@ -32,7 +32,7 @@ export const pagesGroup: ConfigGroupDefinition = {
       segmentsId: SEGMENTS_ID, segmentValue: 'archives',
       sectionLabel: '阅读与内置页 · 归档与时光机', children: [{
         $formkit: 'group', id: 'pages_archives_group', name: 'archives', label: '归档视图', value: { default_view: 'split', enable_time_machine: true }, children: [{
-          $formkit: 'switch', id: 'pages_archives_enable_time_machine', name: 'enable_time_machine', label: '时光机切换', help: '顶栏按需切换叠卡视图', value: true
+          $formkit: 'switch', id: 'pages_archives_enable_time_machine', name: 'enable_time_machine', label: '时光机切换', help: '开启后在归档页切换。默认视图选「时光机栈」时自动展开。', value: true
         }, {
           $formkit: 'select',
           id: 'pages_archives_default_view', name: 'default_view', label: '默认视图', value: 'split', options: [{ label: '分栏列表', value: 'split', icon: 'lucide:columns-2' },

@@ -2,6 +2,7 @@ import { registerArchiveExplorer, initArchiveSidebar } from './runtime.js';
 import { resolveExplorerArchivesProtocol } from './protocol.js';
 import { queuePageAppRegistrar, registerPageAppLifecycle } from '../../../shared/page-app-bridge.js';
 import { invokeAlpineDestroyHooks } from '../../../shared/alpine-destroy.js';
+import { hasOpenTopLayerOverlay } from '../../../core/overlay/top-layer.js';
 
 queuePageAppRegistrar((Alpine) => { registerArchiveExplorer(Alpine); });
 
@@ -13,34 +14,12 @@ const ARCHIVE_PAGE_SIZE = 100;
 const ARCHIVE_MAX_PAGES = 20;
 const ARCHIVE_FETCH_CONCURRENCY = 3;
 const SAFE_URL_RE = /^(?:https?:\/\/|\/(?!\/))/i;
-const TOP_OVERLAY_SELECTOR = [
-  '.menubar-dropdown',
-  '.menubar-mobile-dropdown',
-  '.menubar-ncm-popover',
-  '#notification-center-panel',
-  '.desktop-context-menu',
-  '.desktop-widget-center',
-  '[data-douban-quicklook].is-open',
-  '[role="dialog"]:not([hidden]):not([aria-hidden="true"]):not([inert])'
-].join(', ');
 
 const lifecycleStates = new WeakMap();
 const snapshotCache = new Map();
 
 export function clearTimeMachineSnapshotCache() {
   snapshotCache.clear();
-}
-
-function hasOpenTopLayerOverlay(doc) {
-  const candidates = doc?.querySelectorAll?.(TOP_OVERLAY_SELECTOR) || [];
-  for (const el of candidates) {
-    if (!el || el.hidden || el.getAttribute?.('aria-hidden') === 'true') continue;
-    const style = typeof getComputedStyle === 'function' ? getComputedStyle(el) : null;
-    if (style && (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0')) continue;
-    const rect = el.getBoundingClientRect?.();
-    if (rect && rect.width > 0 && rect.height > 0) return true;
-  }
-  return false;
 }
 
 export function isSafeShowcaseUrl(raw) {
@@ -508,6 +487,21 @@ function buildTimeMachineStage(stage, snapshots, onExit) {
   return { activeLabelEl, counterEl, prevBtn, nextBtn, ticks, hint };
 }
 
+// 时间机入口完全由主题配置开关决定：模板在关闭时不渲染 toggle，
+// 这里再做一次防御性判定，避免 Swup 局部切页残留的静态标记触发展示资源加载。
+export function resolveArchiveShowcaseMode(root) {
+  const workspace = root?.querySelector?.('.archive-workspace');
+  if (!workspace?.querySelector?.('[data-archive-tm-toggle]')) return 'off';
+  if (workspace.querySelector('[data-time-machine-active="true"], [data-time-machine-stage]')) return 'cold';
+  return 'opt-in';
+}
+
+// 后台 pages.archives.default_view = time-machine 时，由既有挂载路径自动展开时光机。
+// enable_time_machine=false 时模板不渲染入口，resolver 返回 'off'，不会走到这里。
+export function shouldAutoOpenTimeMachine(workspace) {
+  return workspace?.dataset?.archiveDefaultView === 'time-machine';
+}
+
 function attachOptInTimeMachine(root, state) {
   const workspace = root?.querySelector?.('.archive-workspace');
   const toggleBtn = workspace?.querySelector?.('[data-archive-tm-toggle]');
@@ -548,7 +542,7 @@ function attachOptInTimeMachine(root, state) {
 
   state.close = close;
 
-  const open = async () => {
+  const open = async ({ auto = false } = {}) => {
     if (isOpen) {
       close({ restoreFocus: true });
       return;
@@ -640,7 +634,8 @@ function attachOptInTimeMachine(root, state) {
         tick.addEventListener('click', () => handle.setActiveIndex(index), { signal: ac.signal });
       });
 
-      stage.focus({ preventScroll: true });
+      // 后台设为默认时光机时自动展开，但不抢焦点：焦点仅在用户主动点击切换时回到舞台。
+      if (!auto) stage.focus({ preventScroll: true });
     } catch (error) {
       if (error?.name === 'AbortError' || ac.signal.aborted || seq !== openSeq) return;
       renderStatusMessage(stage, '时光机视图加载失败，请重试。', close);
@@ -663,6 +658,9 @@ function attachOptInTimeMachine(root, state) {
       close({ restoreFocus: false, restoreSidebar: false });
     }
   }, { signal: state.lifecycleAc.signal, capture: true });
+
+  // 后台设为默认时光机时自动展开；不抢焦点，Swup/离页仍由 lifecycleAc 统一 abort。
+  if (shouldAutoOpenTimeMachine(workspace)) void open({ auto: true });
 }
 
 function cleanupRoot(root) {
@@ -681,7 +679,8 @@ registerPageAppLifecycle('explorer-archives', {
     const state = { lifecycleAc: new AbortController(), stageAc: null, close: null };
     lifecycleStates.set(root, state);
 
-    if (root?.querySelector?.('[data-time-machine-active="true"], [data-time-machine-stage]')) {
+    const showcaseMode = resolveArchiveShowcaseMode(root);
+    if (showcaseMode === 'cold') {
       const ac = new AbortController();
       state.stageAc = ac;
       void Promise.all([
@@ -693,7 +692,7 @@ registerPageAppLifecycle('explorer-archives', {
           mod.mountTimeMachineArchive(stage, { signal: ac.signal });
         }
       });
-    } else {
+    } else if (showcaseMode === 'opt-in') {
       attachOptInTimeMachine(root, state);
     }
 

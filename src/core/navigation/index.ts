@@ -1,4 +1,4 @@
-/* @halo-contract plugin=plugin-ncm surface=js-api,custom:swup-bridge contract=0.1.1 */
+/* @halo-contract plugin=plugin-ncm surface=js-api,custom:swup-bridge contract=1.0.1 */
 /* @halo-contract plugin=PluginCommentWidget surface=permalink contract=3.5.1 */
 import Swup from 'swup';
 import SwupHeadPlugin from '@swup/head-plugin';
@@ -11,7 +11,7 @@ import { createSwupWindowScrollPlugin, createWindowScrollStore, ensureHistoryScr
 import { installSwupPreloadExtension } from './preload.ts';
 import { bindNavigationEngine, SKY_VISIT_ABORT_EVENT, SKY_VISIT_END_EVENT, SKY_VISIT_READY_EVENT, SKY_VISIT_START_EVENT } from './client.js';
 import { applyPostSwapPhotosContinuity, cancelActivePhotosViewTransition, cleanupPhotosSharedTransition, preparePhotosSwapContext, runWithPhotosViewTransition, setDocumentNavigationBusyState, type PhotosSwapContext } from './transitions.ts';
-import { createPluginLifecycleManager, readNcmCardAssets, type NcmCardAssets } from './plugin-lifecycle.ts';
+import { createPluginLifecycleManager, readNcmCardAssets, shouldForceNativeNcmCardReload, type NcmCardAssets } from './plugin-lifecycle.ts';
 import { isCommentPageOnlyNavigation } from '../../shared/comment-page-url.js';
 export type { VisitScope, VisitTrigger, NavigateOptions, LeaveGuard, StructuredLeaveGuard, SkyVisitDetail, SkyVisitStartDetail, NavigationAdapters };
 export { shouldIgnoreVisit, resolveCanonicalVisitUrl, isCoveredNativeBeforeUnload, markNativeBeforeUnloadCovered, SKY_VISIT_START_EVENT, SKY_VISIT_READY_EVENT, SKY_VISIT_END_EVENT, SKY_VISIT_ABORT_EVENT };
@@ -502,8 +502,22 @@ export function initNavigation(adapters: NavigationAdapters = {}): Swup {
           if (!incomingHead)
             return;
           const meta = visitMeta.get(visit);
-          if (meta) {
-            meta.ncmCardAssets = readNcmCardAssets(visit.to.document);
+          const cardAssets = readNcmCardAssets(visit.to.document);
+          if (meta)
+            meta.ncmCardAssets = cardAssets;
+          if (shouldForceNativeNcmCardReload(visit.to.document, cardAssets)) {
+            if (meta)
+              meta.abortedToNative = true;
+            const nativeTarget = new URL(visit.to.url, window.location.origin);
+            if (visit.to.hash)
+              nativeTarget.hash = visit.to.hash;
+            visit.abort();
+            // Swup has already moved history to the target. Reload also handles an existing hash.
+            if (window.location.href === nativeTarget.href)
+              window.location.reload();
+            else
+              window.location.replace(nativeTarget.href);
+            return;
           }
           incomingHead.querySelectorAll('#shell-core-style, [data-app-css], [data-app-script], [data-initial-app-script], [data-shell-core-preload], [data-docsme-layout-preference], link[rel="modulepreload"]').forEach((node) => node.remove());
           incomingHead.querySelectorAll('script').forEach((script) => {

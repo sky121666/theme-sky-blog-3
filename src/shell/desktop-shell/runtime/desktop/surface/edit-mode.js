@@ -45,6 +45,12 @@ export const editModeMethods = {
       this.serverLayoutReloadRequired = false;
       markStartupRecoveryReload();
       window.location.reload();
+      return true;
+    }
+    /* 保存成功并退出编辑后才提示一次；编辑区内的失败/未保存反馈由
+       desktop-edit-feedback 承担，二者不会同时出现。 */
+    if (this.canManageDefaultDesktopLayout) {
+      showToast({ message: '布局已保存', tone: 'success', durationMs: 2600 });
     }
     return true;
   },
@@ -57,15 +63,11 @@ export const editModeMethods = {
     this._widgetCenterOpenedAt = Date.now();
     this.widgetCenterCategory = 'all';
     this.widgetCenterSearch = '';
-    const hasUnsavedChanges = this.serverLayoutMutationVersion !== this.serverLayoutSavedMutationVersion;
+    const hasUnsavedChanges = this.hasUnsavedDesktopChanges();
     this.serverLayoutSaveState = hasUnsavedChanges ? 'dirty' : 'idle';
     this.serverLayoutSaveMessage = hasUnsavedChanges ? '有未保存更改' : '';
     this.ensureWidgetCenterSelections();
     this.syncDesktopBodyState();
-  },
-
-  hasUnsavedDesktopChanges() {
-    return this.serverLayoutMutationVersion !== this.serverLayoutSavedMutationVersion;
   },
 
   discardDesktopEditingChanges() {

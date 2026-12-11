@@ -143,7 +143,7 @@ export const pluginsGroup: ConfigGroupDefinition = {
         { $formkit: 'switch', id: 'plugins_shop_dock_entry_enabled', name: 'dock_entry_enabled', label: 'Dock 入口', value: false }]
       }, {
         $formkit: 'switch', id: 'plugins_shop_enable_coverflow', name: 'enable_coverflow',
-        label: 'CoverFlow 展廊', value: true
+        label: 'CoverFlow 展廊', help: '首页配置两件有效推荐商品后显示入口。', value: true
       }, {
         $formkit: 'group', name: 'navigation', label: '分类与外观', value: { sidebar_categories: [], category_appearances: [] }, children: [{
           $formkit: 'ecommerceProductCategorySelect', id: 'plugins_shop_sidebar_categories', name: 'sidebar_categories', label: '侧栏精选分类', multiple: true, sortable: true, clearable: true, searchable: true, allowCreate: false,

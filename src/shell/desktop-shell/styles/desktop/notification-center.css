@@ -1810,6 +1810,20 @@ body.notification-widget-drop-active .notification-center-widget-dropzone {
   }
 }
 
+@media (prefers-reduced-transparency: reduce) {
+  .notification-center::before {
+    background: var(--sky-glass-solid-fallback, #f4f5f8);
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .notification-center::before,
+  .notification-center * {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .notification-center,
   .notification-center *,

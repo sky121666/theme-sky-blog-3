@@ -12,7 +12,7 @@ import {
   renderDesktopIconGraphic,
   serializeDeletedIconTombstone,
 } from '../../icons/index.js';
-import { cloneJsonValue, escapeHtml, toPositiveInt } from '../../shared/utils.js';
+import { cloneJsonValue, toPositiveInt } from '../../shared/utils.js';
 import {
   isCoveredNativeBeforeUnload,
   isNavigationReady,
@@ -22,7 +22,6 @@ import {
 } from '../../../../../core/navigation/client.js';
 import { computeAnchoredPosition, openOverlay } from '../../../../../core/overlay/index.ts';
 import { showToast } from '../../../../../core/motion/index.ts';
-import { computeRightAlignedIconPlacements } from './layout-projection.js';
 import { inferPageAppFromUrl } from '../../../../../shell-core/runtime/route-manifest.js';
 import { initLazyImages } from '../../shared/lazy-media.js';
 import { initLazyComments } from '../../shared/lazy-comment.js';
@@ -69,7 +68,7 @@ import {
 /* ── Mixin modules ── */
 import { gridMethods } from './grid.js';
 import { placementMethods } from './placement.js';
-import { createDefaultDesktopIcons } from './layout-projection.js';
+import { computeAlignedIconPlacements, createDefaultDesktopIcons } from './layout-projection.js';
 import { reconcileEarlyDesktopSurface } from './early-surface.js';
 import { signalStartupReady, markStartupRecoveryReload } from '../../../../../shared/startup-signals.js';
 
@@ -106,6 +105,7 @@ export function registerDesktopSurface(Alpine) {
     widgetDataController: null,
     hideOnMobile: false,
     editEnabled: false,
+    iconArrangeDirection: 'right',
     viewportWidth: 0,
     columns: 12,
     currentColumns: 12,
@@ -668,9 +668,9 @@ export function registerDesktopSurface(Alpine) {
       const bootstrap = normalizeDesktopWidgetProtocol(rawProtocol);
       if (!bootstrap.isHome || !bootstrap.sources.hydrated) return false;
 
-      // The persistent desktop layout is already initialized on a non-home
-      // direct load. Returning home should hydrate Finder/plugin data only;
-      // replacing layout state here would discard unsaved widget/icon edits.
+      // Refresh home data and the next arrange action's direction while
+      // preserving the current layout and any unsaved edits.
+      this.iconArrangeDirection = bootstrap.iconArrangeDirection;
       this.modules = bootstrap.modules;
       this.sources = bootstrap.sources;
 
@@ -808,6 +808,7 @@ export function registerDesktopSurface(Alpine) {
       this.homeDataHydrated = bootstrap.sources?.hydrated === true;
       this.hideOnMobile = !!bootstrap.hideOnMobile;
       this.editEnabled = !!bootstrap.editEnabled;
+      this.iconArrangeDirection = bootstrap.iconArrangeDirection;
       this.columns = toPositiveInt(bootstrap.columns, 12);
       this.gap = toPositiveInt(bootstrap.gap, 18);
       this.layoutVersion = bootstrap.layoutVersion || 'v1';
@@ -1197,7 +1198,10 @@ export function registerDesktopSurface(Alpine) {
 
     get desktopContextMenuPositionStyle() {
       const menuWidth = 188;
-      const menuHeight = this.desktopContextMenu.targetKind === 'desktop' ? 210 : 252;
+      /* 编辑态菜单底部多一行快捷键提示；非编辑态维持原有估算高度。 */
+      const menuHeight = this.isEditing
+        ? (this.desktopContextMenu.targetKind === 'desktop' ? 258 : 300)
+        : (this.desktopContextMenu.targetKind === 'desktop' ? 210 : 252);
       const anchored = computeAnchoredPosition({
         triggerRect: {
           left: this.desktopContextMenu.x,
@@ -1219,24 +1223,66 @@ export function registerDesktopSurface(Alpine) {
       };
     },
 
-    get saveShortcutHintMarkup() {
-      const isMac = navigator.platform.toUpperCase().indexOf('MAC') >= 0;
-      const modKey = isMac ? '⌘' : 'Ctrl';
-      const feedback = this.serverLayoutSaveMessage
-        ? `<div class="desktop-save-hint-item desktop-save-hint-item--state is-${this.serverLayoutSaveState}"><span class="label">${escapeHtml(this.serverLayoutSaveMessage)}</span></div>`
-        : '';
-      return `
-        <div class="desktop-save-hint-item">
-          <kbd>${modKey}</kbd> <span>+</span> <kbd>S</kbd> <span class="label">保存</span>
-        </div>
-        <div class="desktop-save-hint-item">
-          <kbd>${modKey}</kbd> <span>+</span> <kbd>A</kbd> <span class="label">整理图标</span>
-        </div>
-        <div class="desktop-save-hint-item">
-          <kbd>Esc</kbd> <span class="label">退出</span>
-        </div>
-        ${feedback}
-      `;
+    get desktopShortcutModifier() {
+      const platform = String(navigator.userAgentData?.platform || navigator.platform || '');
+      return /mac|iphone|ipad|ipod/i.test(platform) ? '⌘' : 'Ctrl';
+    },
+
+    get desktopEditStatusText() {
+      if (this.serverLayoutSaving || this.serverLayoutSaveState === 'saving') return '保存中…';
+      if (this.serverLayoutSaveState === 'failed') {
+        const message = this.serverLayoutSaveMessage || '';
+        if (/刷新页面/.test(message)) return '需刷新页面后重新编辑';
+        if (/其他窗口/.test(message)) return '其他窗口已更新，请重新编辑';
+        if (/资源加载失败/.test(message)) return '资源加载失败';
+        if (/登录状态|后台权限/.test(message)) return '请检查登录或权限';
+        return '保存失败';
+      }
+      return this.hasUnsavedDesktopChanges() ? '未保存' : '';
+    },
+
+    /* 只按状态切换播报，连续拖动时不会反复宣读同一句“未保存”。 */
+    get desktopEditStatusAnnouncement() {
+      if (!this.isEditing) return '';
+      if (this.serverLayoutSaving || this.serverLayoutSaveState === 'saving') return '正在保存桌面布局';
+      if (this.serverLayoutSaveState === 'failed') {
+        const text = this.serverLayoutSaveMessage || this.desktopEditStatusText;
+        return text.startsWith('保存失败') ? text : `保存失败：${text}`;
+      }
+      if (this.hasUnsavedDesktopChanges()) return '桌面布局有未保存更改';
+      return '';
+    },
+
+    get desktopEditStatusVisible() {
+      if (!this.isEditing || this.showWidgetCenter || this.editStage !== 'decorate') return false;
+      if (!this.canManageDefaultDesktopLayout) return false;
+      return Boolean(
+        this.serverLayoutSaving
+        || this.serverLayoutSaveState === 'saving'
+        || this.serverLayoutSaveState === 'failed'
+        || this.hasUnsavedDesktopChanges()
+      );
+    },
+
+    get desktopEditStatusClass() {
+      if (this.serverLayoutSaving || this.serverLayoutSaveState === 'saving') return 'desktop-edit-feedback is-saving';
+      if (this.serverLayoutSaveState === 'failed') return 'desktop-edit-feedback is-failed';
+      return 'desktop-edit-feedback is-dirty';
+    },
+
+    get desktopEditStatusAction() {
+      if (this.serverLayoutSaving) return '保存';
+      if (this.serverLayoutSaveState === 'failed') {
+        return /刷新页面|其他窗口/.test(this.serverLayoutSaveMessage || '') ? '' : '重试';
+      }
+      return this.hasUnsavedDesktopChanges() ? '保存' : '';
+    },
+
+    /* 实时区只在状态真正变化时写入，避免拖动图标时反复宣读同一句未保存提示。 */
+    syncDesktopEditAnnouncement(element) {
+      if (!element) return;
+      const text = this.desktopEditStatusAnnouncement;
+      if (element.textContent !== text) element.textContent = text;
     },
 
     get desktopLayoutSaveFeedbackText() {
@@ -1681,6 +1727,10 @@ export function registerDesktopSurface(Alpine) {
           modules: this.modules
         }
       }));
+    },
+
+    hasUnsavedDesktopChanges() {
+      return this.serverLayoutMutationVersion !== this.serverLayoutSavedMutationVersion;
     },
 
     markDesktopLayoutDirty(message = '有未保存更改') {
@@ -2175,10 +2225,8 @@ export function registerDesktopSurface(Alpine) {
     },
 
     /**
-     * 一键整理桌面图标（原生 macOS 风格）：
-     * - 从右上角开始右侧列优先排列，严格限定在可视列 1..cols 内；
-     * - 仅避让桌面可见组件（忽略 hidden 与 notification-center），绝不移动任何组件；
-     * - 非编辑态触发时自动进入 decorate 编辑态以展示保存/取消入口，并提供撤销 Toast。
+     * 从站长设置的一侧自上而下逐列整理图标，桌面组件保持原位。
+     * 可编辑时进入 decorate 编辑态，提供保存、取消和撤销入口。
      */
     reArrangeIcons() {
       if (!this.icons.length) {
@@ -2190,7 +2238,8 @@ export function registerDesktopSurface(Alpine) {
       const curCols = Math.max(1, Number(this.currentColumns || this.columns) || 12);
       const savedCols = Math.max(curCols, Number(this.serverLayoutPayload?.columns || this.columns) || curCols);
       const rows = Math.max(1, Number(this.maxVisibleRows) || 8);
-      const desktopWidgets = this.widgets.filter((w) => w && !w.hidden && w.surface !== 'notification-center');
+      const direction = this.iconArrangeDirection;
+      const side = direction === 'left' ? '左侧' : '右侧';
 
       const previousIcons = this.icons.map((icon) => ({
         key: icon.key,
@@ -2200,22 +2249,16 @@ export function registerDesktopSurface(Alpine) {
         baseY: icon.baseY
       }));
 
-      const viewSlots = computeRightAlignedIconPlacements({
+      const arrangeOptions = {
         icons: this.icons,
-        widgets: desktopWidgets,
-        columns: curCols,
+        widgets: this.widgets,
         rows,
-        useBaseCoords: false
-      });
+        direction
+      };
+      const viewSlots = computeAlignedIconPlacements({ ...arrangeOptions, columns: curCols });
       const baseSlots = curCols >= savedCols
         ? viewSlots
-        : computeRightAlignedIconPlacements({
-            icons: this.icons,
-            widgets: desktopWidgets,
-            columns: savedCols,
-            rows,
-            useBaseCoords: true
-          });
+        : computeAlignedIconPlacements({ ...arrangeOptions, columns: savedCols, useBaseCoords: true });
 
       let changed = false;
       this.icons.forEach((icon, index) => {
@@ -2233,10 +2276,11 @@ export function registerDesktopSurface(Alpine) {
       });
 
       if (!changed) {
-        this.serverLayoutSaveMessage = '图标已按右侧整齐排列';
+        const message = `图标已按${side}整齐排列`;
+        this.serverLayoutSaveMessage = message;
         if (canUseDom && !this.isEditing) {
           showToast({
-            message: '图标已按右侧整齐排列',
+            message,
             durationMs: 2400
           });
         }
@@ -2275,14 +2319,14 @@ export function registerDesktopSurface(Alpine) {
       });
 
       this.syncResponsiveVisibility();
-      this.markDesktopLayoutDirty('图标已整理，保存后生效');
+      this.markDesktopLayoutDirty(`图标已按${side}整理，保存后生效`);
       const arrangedMutationVersion = this.serverLayoutMutationVersion;
-      desktopDebug('icons rearranged', { count: this.icons.length, columns: curCols, savedCols, align: 'right' });
+      desktopDebug('icons rearranged', { count: this.icons.length, columns: curCols, savedCols, align: direction });
 
       if (canUseDom) {
         const prevMap = new Map(previousIcons.map((item) => [item.key, item]));
         showToast({
-          message: '已按右侧列优先整理图标',
+          message: `已按${side}列优先整理图标`,
           undoLabel: '撤销',
           durationMs: 5000,
           onUndo: () => {

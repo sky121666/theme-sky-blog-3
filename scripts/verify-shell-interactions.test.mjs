@@ -126,6 +126,34 @@ test('a closed notification panel keeps the newest layout without loading its re
   assert.deepEqual(loads, ['system.weather', 'weather-data']);
 });
 
+test('notification open places keyboard focus inside after an animated entry declines early focus', async () => {
+  const f = fixture();
+  const menu = f.components.get('menuBar')();
+  const started = deferred();
+  const settled = deferred();
+  const trigger = {};
+  let canFocus = false;
+  const closeButton = { focus() { if (canFocus) document.activeElement = this; } };
+  menu.$refs = {
+    notificationCenterPanel: { contains: (element) => element === closeButton },
+    notificationCenterClose: closeButton
+  };
+  menu.$nextTick = () => Promise.resolve();
+  menu.notificationCenterAuthResolved = true;
+  menu.notificationMotion = { open() { started.resolve(); return settled.promise; } };
+  document.body.classList.add = () => {};
+  document.activeElement = trigger;
+
+  const opening = menu.openNotificationCenter();
+  await started.promise;
+  assert.equal(document.activeElement, trigger);
+  settled.resolve();
+  await opening;
+  canFocus = true;
+  f.paint();
+  assert.equal(document.activeElement, closeButton);
+});
+
 test('notification exit preserves a new focus selected while the panel is closing', async () => {
   const f = notificationFixture();
   const pending = f.component.closeNotificationCenter();

@@ -407,6 +407,11 @@
   scrollbar-width: none;
 }
 
+/* 作者样式的 display:flex 会覆盖 UA [hidden]，必须显式隐藏普通推荐区，避免与展廊双展示。 */
+.shop-home-featured[hidden] {
+  display: none !important;
+}
+
 .shop-hero-carousel::-webkit-scrollbar, .shop-editorial-carousel::-webkit-scrollbar, .shop-gallery-carousel::-webkit-scrollbar {
   display: none;
 }
@@ -602,6 +607,53 @@
 
 .shop-editorial-carousel {
   margin-bottom: 32px;
+}
+
+.shop-home-coverflow-toggle {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 3;
+  display: inline-flex;
+  width: 32px;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--shop-border);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--shop-text) 6%, transparent);
+  color: var(--shop-text);
+  cursor: pointer;
+}
+
+.shop-home-coverflow-toggle:hover {
+  background: var(--shop-hover-bg);
+}
+
+.shop-home-coverflow-toggle.is-active {
+  background: var(--shop-active-bg);
+}
+
+.shop-home-coverflow-toggle[hidden] {
+  display: none;
+}
+
+.shop-cf-item {
+  overflow: hidden;
+  border-radius: 14px;
+  background: #1c1c1e;
+}
+
+.shop-cf-caption {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 10px 12px;
+  color: #fff;
+  font-size: 13px;
+  text-align: center;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
 }
 
 .shop-editorial-card {

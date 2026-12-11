@@ -32,7 +32,7 @@ export const THEME_PLUGIN_MANIFEST = Object.freeze([
   { id: 'restricted-reading', expectedVersion: '1.9.4', aliases: ['plugin-restricted-reading'] },
   { id: 'vote', expectedVersion: '1.1.3', aliases: ['plugin-vote'] },
   { id: 'ai-assistant', expectedVersion: '3.1.0', aliases: ['plugin-ai-assistant'] },
-  { id: 'plugin-ncm', expectedVersion: '0.1.1', aliases: ['halo-plugin-ncm'] }
+  { id: 'plugin-ncm', expectedVersion: '1.0.1', aliases: ['halo-plugin-ncm'] }
 ].map((entry) => Object.freeze({
   ...entry,
   aliases: Object.freeze([...entry.aliases])

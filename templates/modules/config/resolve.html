@@ -52,6 +52,7 @@
       headerIconAuth = ${v1Menubar?.icons?.auth?.value ?: (theme.config.header?.icons?.auth?.value ?: '')},
       headerIconThemeLight = ${v1Menubar?.icons?.theme_light?.value ?: (theme.config.header?.icons?.theme_light?.value ?: '')},
       headerIconThemeDark = ${v1Menubar?.icons?.theme_dark?.value ?: (theme.config.header?.icons?.theme_dark?.value ?: '')},
+      desktopIconArrangeDirection = ${widgetsConf?.icons?.arrange_direction == 'left' ? 'left' : 'right'},
       desktopCustomIcons = ${theme.config.widgets?.icons?.custom_icons != null ? theme.config.widgets.icons.custom_icons : (theme.config.desktop?.icons?.custom_icons ?: {})},
       desktopCategories = ${widgetsSourceRequest ? {} : (theme.config.widgets?.icons?.categories != null ? theme.config.widgets.icons.categories : (theme.config.desktop?.icons?.categories ?: {}))},
       desktopTags = ${widgetsSourceRequest ? {} : (theme.config.widgets?.icons?.tags != null ? theme.config.widgets.icons.tags : (theme.config.desktop?.icons?.tags ?: {}))},

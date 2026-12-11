@@ -54,7 +54,8 @@
                   )}"></th:block>
               </div>
 </th:block>
-<th:block th:fragment="titlebarTrailing (windowScene)">
+<th:block th:fragment="titlebarTrailing (windowScene)"
+          th:with="enableCoverflow=${theme.config.plugins?.photos?.enable_coverflow == null or #strings.toLowerCase(#strings.toString(theme.config.plugins.photos.enable_coverflow)) == 'true'}">
               <div class="photos-titlebar-toolbar" data-photos-toolbar th:if="${windowScene != 'detail'}">
                   <div class="photos-titlebar-group photos-titlebar-group--mode" data-photos-layout-group>
                       <button type="button"
@@ -77,6 +78,7 @@
                       </button>
                       <button type="button"
                               class="photos-titlebar-btn photos-titlebar-segment"
+                              th:if="${enableCoverflow}"
                               data-photos-coverflow-toggle
                               aria-label="Cover Flow 3D 视图"
                               aria-pressed="false"

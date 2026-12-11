@@ -72,7 +72,7 @@ Sky Blog 3 是面向 Halo 的 macOS 桌面风格博客主题。把文章、生�
 
 ## 开发
 
-Node `>=24.21.0 <25`，固定使用 pnpm `12.5.1`：
+Node `>=24.23.0 <25`，固定使用 pnpm `12.25.1`。
 
 ```bash
 pnpm install --frozen-lockfile

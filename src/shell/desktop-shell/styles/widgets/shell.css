@@ -779,94 +779,162 @@ body.desktop-widget-center-open .dock-container {
   filter: blur(6px);
 }
 
-/* ── Save Hint ── */
-
-.desktop-save-hint {
+/* The dock reserve leaves room for save feedback below the desktop grid. */
+.desktop-edit-feedback {
   position: absolute;
-  bottom: 24px;
-  left: 24px;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+  right: 12px;
+  bottom: -34px;
+  display: inline-flex;
+  align-items: center;
   gap: 8px;
-  padding: 12px 14px;
-  border-radius: 16px;
-  --sky-glass-density: 0.72;
+  max-width: min(300px, calc(100vw - 24px));
+  padding: 3px 8px 3px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.01)),
+    rgba(20, 23, 30, 0.66);
+  color: rgba(255, 255, 255, 0.9);
+  box-shadow:
+    0 10px 24px rgba(6, 8, 12, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(14px) saturate(130%);
+  -webkit-backdrop-filter: blur(14px) saturate(130%);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: 0.01em;
   z-index: 1000;
   pointer-events: none;
 }
 
-.desktop-save-hint-item {
-  display: flex;
-  align-items: center;
-  gap: 6px;
+.desktop-edit-feedback::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--theme-accent, #2e5fbd) 82%, white);
 }
 
-.desktop-save-hint-item--state {
-  max-width: 240px;
-  margin-top: 2px;
-  padding: 6px 10px;
-  border-radius: 10px;
+.desktop-edit-feedback.is-saving {
+  border-color: color-mix(in srgb, var(--theme-accent, #2e5fbd) 32%, rgba(255, 255, 255, 0.1));
+}
+
+.desktop-edit-feedback.is-saving::before {
+  animation: desktop-edit-feedback-pulse 1.1s ease-in-out infinite;
+}
+
+.desktop-edit-feedback.is-failed {
+  border-color: color-mix(in srgb, var(--theme-danger, #ef4444) 38%, rgba(255, 255, 255, 0.1));
+  color: rgba(255, 232, 232, 0.96);
+}
+
+.desktop-edit-feedback.is-failed::before {
+  background: color-mix(in srgb, var(--theme-danger, #ef4444) 88%, white);
+}
+
+.desktop-edit-feedback-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.desktop-edit-feedback-action {
+  appearance: none;
+  flex: none;
+  min-height: 24px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
   background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-}
-
-:root:not(.dark) .desktop-save-hint-item--state {
-  background: rgba(15, 23, 42, 0.06);
-  border-color: rgba(15, 23, 42, 0.08);
-}
-
-.desktop-save-hint-item--state.is-saving,
-.desktop-save-hint-item--state.is-saved {
-  border-color: color-mix(in srgb, var(--theme-accent) 22%, rgba(255, 255, 255, 0.08));
-}
-
-.desktop-save-hint-item--state.is-failed {
-  border-color: color-mix(in srgb, var(--theme-danger, #ef4444) 28%, rgba(255, 255, 255, 0.08));
-}
-
-.desktop-save-hint-item kbd {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 24px;
-  height: 24px;
-  padding: 0 6px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  color: inherit;
+  font: inherit;
   font-size: 11px;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.95);
-  background: rgba(255, 255, 255, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  border-bottom-width: 2px;
-  border-radius: 6px;
+  line-height: 1.4;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: background-color 140ms ease, border-color 140ms ease;
 }
 
-.desktop-save-hint-item span.label {
-  font-size: 12px;
-  font-weight: 500;
-  color: rgba(255, 255, 255, 0.9);
-  margin-left: 2px;
-  letter-spacing: 0.02em;
+.desktop-edit-feedback-action:hover {
+  background: rgba(255, 255, 255, 0.16);
 }
 
-.desktop-save-hint-item span:not(.label) {
-  font-size: 11px;
-  color: rgba(255, 255, 255, 0.4);
-  font-family: inherit;
+.desktop-edit-feedback-action:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--theme-accent, #2e5fbd) 72%, white);
+  outline-offset: 2px;
 }
 
-:root:not(.dark) .desktop-save-hint:not([data-glass-ink='light']) .desktop-save-hint-item kbd {
-  color: rgba(0, 0, 0, 0.85);
-  background: rgba(255, 255, 255, 0.9);
-  border-color: rgba(0, 0, 0, 0.12);
-  border-bottom-width: 2px;
+.desktop-edit-feedback-action:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
-:root:not(.dark) .desktop-save-hint:not([data-glass-ink='light']) .desktop-save-hint-item span.label {
-  color: rgba(0, 0, 0, 0.85);
+.desktop-edit-feedback-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
 }
 
-:root:not(.dark) .desktop-save-hint:not([data-glass-ink='light']) .desktop-save-hint-item span:not(.label) {
-  color: rgba(0, 0, 0, 0.4);
+:root:not(.dark) .desktop-edit-feedback {
+  border-color: rgba(15, 23, 42, 0.12);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.62)),
+    rgba(248, 250, 252, 0.82);
+  color: rgba(20, 24, 32, 0.88);
+  box-shadow:
+    0 10px 24px rgba(15, 23, 42, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+:root:not(.dark) .desktop-edit-feedback.is-failed {
+  border-color: color-mix(in srgb, var(--theme-danger, #ef4444) 30%, rgba(15, 23, 42, 0.1));
+  color: color-mix(in srgb, var(--theme-danger, #ef4444) 72%, rgba(15, 23, 42, 0.88));
+}
+
+:root:not(.dark) .desktop-edit-feedback-action {
+  border-color: rgba(15, 23, 42, 0.16);
+  background: rgba(15, 23, 42, 0.06);
+}
+
+:root:not(.dark) .desktop-edit-feedback-action:hover {
+  background: rgba(15, 23, 42, 0.1);
+}
+
+@keyframes desktop-edit-feedback-pulse {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 1; }
+}
+
+@media (max-width: 640px) {
+  .desktop-edit-feedback {
+    right: 8px;
+    bottom: -30px;
+    max-width: min(220px, calc(100vw - 16px));
+    padding-block: 2px;
+    font-size: 11.5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .desktop-edit-feedback {
+    transition: none !important;
+  }
+
+  .desktop-edit-feedback.is-saving::before {
+    animation: none;
+  }
+
+  .desktop-edit-feedback-action {
+    transition: none;
+  }
 }

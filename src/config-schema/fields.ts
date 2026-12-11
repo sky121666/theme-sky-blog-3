@@ -87,12 +87,16 @@ export const DESKTOP_FIELDS = Object.freeze([
   f('desktop.notification_center.guest_title', 'sidebar.notification_center.guest_title', 'notifications', '未登录名称', 'text', '小组件'),
   f('desktop.notification_center.default_open', 'sidebar.notification_center.default_open', 'notifications', '默认展开', 'boolean', false)
 ]);
+export const ICON_ARRANGE_DIRECTION_FIELD = f('widgets.icons.arrange_direction', undefined, 'widgets', '图标整理方向', 'select', 'right', {
+  options: opts([['left', '靠左'], ['right', '靠右']])
+});
 export const WIDGETS_FIELDS = Object.freeze([
   f('widgets.behavior.enabled', 'widgets.behavior.enabled', 'widgets', '启用桌面小组件', 'boolean', true), f('widgets.behavior.hide_on_mobile', 'widgets.behavior.hide_on_mobile', 'widgets', '手机端隐藏桌面小组件', 'boolean', false),
   f('widgets.behavior.edit_enabled', 'widgets.behavior.edit_enabled', 'widgets', '允许编辑桌面布局', 'boolean', true),
   f('widgets.behavior.fallback_cover', 'widgets.behavior.fallback_cover', 'widgets', '组件回退封面', 'image', '', { accepts: STANDARD_IMAGE_ACCEPTS }),
   f('widgets.weather.city_name', 'widgets.modules.weather.city_name', 'widgets', '默认城市', 'text', '北京'),
   f('widgets.weather.refresh_minutes', 'widgets.modules.weather.refresh_minutes', 'widgets', '天气刷新间隔（分钟）', 'number', 30, { min: 10, max: 180, step: 1 }),
+  ICON_ARRANGE_DIRECTION_FIELD,
   f('widgets.icons.custom_icons', 'desktop.icons.custom_icons', 'widgets', '自定义桌面图标', 'custom-icons', []), f('widgets.icons.categories', 'desktop.icons.categories', 'widgets', '桌面分类文件夹', 'content-list', [], { source: 'categories' }),
   f('widgets.icons.tags', 'desktop.icons.tags', 'widgets', '桌面标签文件夹', 'content-list', [], { source: 'tags' }), f('widgets.icons.posts', 'desktop.icons.posts', 'widgets', '桌面文章文稿', 'content-list', [], { source: 'posts' }),
   f('widgets.icons.single_pages', 'desktop.icons.single_pages', 'widgets', '桌面独立单页', 'content-list', [], { source: 'singlepages' }),

@@ -27,7 +27,9 @@
                      archiveIndex=${archives},
                      activeArchive=${archives != null and !#lists.isEmpty(archives.items) ? archives.items[0] : null},
                      activeMonth=${activeArchive != null and !#lists.isEmpty(activeArchive.months) ? activeArchive.months[0] : null},
-                     activeMonthPage=${activeArchive != null and activeMonth != null ? postFinder.archives(1, archivePageSize * archives.page, activeArchive.year, activeMonth.month) : null}">
+                     activeMonthPage=${activeArchive != null and activeMonth != null ? postFinder.archives(1, archivePageSize * archives.page, activeArchive.year, activeMonth.month) : null},
+                     enableTimeMachine=${theme.config.pages?.archives?.enable_time_machine == null or #strings.toLowerCase(#strings.toString(theme.config.pages.archives.enable_time_machine)) == 'true'},
+                     defaultViewTimeMachine=${enableTimeMachine and #strings.equals(theme.config.pages?.archives?.default_view, 'time-machine')}">
     <div class="archive-shell" data-app-root="explorer-archives">
       <h1 class="sr-only">文章归档</h1>
       <script type="application/json" data-app-props="explorer-archives">{"version":1,"appId":"explorer-archives","data":{"view":"archives"}}</script>
@@ -42,7 +44,8 @@
                     data-active-month-key=${activeArchive.year + '-' + activeMonth.month},
                     data-active-month-label=${activeArchive.year + ' 年 ' + activeMonth.month + ' 月'},
                     data-current-page=${archives.page},
-                    data-page-size=${archivePageSize}"
+                    data-page-size=${archivePageSize},
+                    data-archive-default-view=${defaultViewTimeMachine ? 'time-machine' : 'split'}"
            x-data="archiveExplorer">
         <aside class="archive-sidebar surface-vibrancy-sidebar">
           <p class="archive-sidebar-title">年份</p>
@@ -67,7 +70,7 @@
             <span>年份索引暂时不完整。</span>
             <button type="button" @click="loadArchiveCatalog({ force: true })">重试</button>
           </div>
-          <div class="archive-sidebar-footer">
+          <div class="archive-sidebar-footer" th:if="${enableTimeMachine}">
             <button type="button"
                     class="archive-tm-toggle"
                     data-archive-tm-toggle
@@ -236,6 +239,7 @@
         </section>
         <section class="archive-tm-stage"
                  data-archive-tm-container
+                 th:if="${enableTimeMachine}"
                  hidden
                  aria-label="时光机归档视图"
                  tabindex="-1"></section>
