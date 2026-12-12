@@ -191,7 +191,7 @@ test('navigation runtime implements plugin-ncm 1.0 Swup 4 continuity and card-pa
 
 test('reader styles cover both plugin-ncm 1.0 card DOM generations', () => {
   const css = read('src/apps/reader/styles/post.css');
-  assert.match(css, /@halo-contract plugin=plugin-ncm surface=css-vars,custom:music-card contract=1\.0\.1/);
+  assert.match(css, /@halo-contract plugin=plugin-ncm surface=css-vars,custom:music-card contract=1\.0\.2\s/);
   assert.match(css, /\.music-card\[data-music-card\]/, 'new card host must be styled');
   assert.match(css, /\.ncm-card\[data-ncm-card\]/, 'legacy card host must stay styled');
   for (const cls of ['ncm-card__head', 'ncm-card__cover', 'ncm-card__title', 'ncm-card__play', 'ncm-card__tracks', 'ncm-card__track']) {
@@ -232,4 +232,85 @@ test('docsme hydrates official comment permalinks & surface.css exposes plugin-n
     assert.ok(surfaceCss.includes(token), `surface.css missing ${token}`);
   }
   assert.doesNotMatch(surfaceCss, /--halo-search-widget-color-/);
+});
+
+test('plugin-ncm bridge stops replying after a completed Swup visit and destroy', async t => {
+  const { build } = await import('esbuild');
+  const { chromium } = await import('playwright');
+  const { outputFiles } = await build({
+    absWorkingDir: root, entryPoints: ['src/core/navigation/index.ts'],
+    bundle: true, write: false, format: 'iife', globalName: 'navigationFixture'
+  });
+  const browser = await chromium.launch({ headless: true });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ serviceWorkers: 'block' });
+  page.setDefaultTimeout(5000);
+  await page.route('**/*', route => {
+    const { origin, pathname } = new URL(route.request().url());
+    if (route.request().method() !== 'GET' || origin !== 'https://theme.test' || !['/', '/next'].includes(pathname)) {
+      return route.abort();
+    }
+    return route.fulfill({
+      contentType: 'text/html',
+      body: `<!doctype html><title>Test</title><main id="window-frame-root"><a href="/next">${pathname}</a></main>`
+    });
+  });
+  await page.goto('https://theme.test/');
+  await page.addScriptTag({ content: outputFiles[0].text });
+  await page.evaluate(() => {
+    window.replies = [];
+    document.addEventListener('ncm:swup-ready', event => window.replies.push(event.detail));
+    window.active = navigationFixture.initNavigation();
+  });
+  await page.waitForSelector('html.swup-enabled');
+  await page.locator('a').click();
+  await page.waitForFunction(() => window.active?.visit.done && document.querySelector('a')?.textContent === '/next');
+  const observed = await page.evaluate(async () => {
+    document.dispatchEvent(new Event('ncm:request-swup'));
+    const before = window.replies.length;
+    await window.active.destroy();
+    document.dispatchEvent(new Event('ncm:request-swup'));
+    return { before, after: window.replies.length, same: window.replies.every(swup => swup === window.active) };
+  });
+  assert.deepEqual(observed, { before: 2, after: 2, same: true });
+});
+
+test('both generations of music cards inherit shell colors and use cover lengths', async t => {
+  const { chromium } = await import('playwright');
+  const browser = await chromium.launch({ headless: true });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ serviceWorkers: 'block' });
+  await page.route('**/*', route => route.abort());
+  const shell = read('src/shell/desktop-shell/styles/desktop/surface.css').replace(/@import [^;]+;/g, '');
+  const reader = read('src/apps/reader/styles/post.css');
+  // Reproduce the per-host defaults in the upstream 1.0.2 stylesheet.
+  await page.setContent(`<!doctype html><style>${shell}\n${reader}</style><style>
+    .ncm-card[data-ncm-card] { --ncm-card-accent: #ec4141; --ncm-card-bg: transparent; --ncm-card-radius: 12px; }
+    html.dark .ncm-card[data-ncm-card] { --ncm-card-accent: #f05a5a; --ncm-card-shadow: none; }
+  </style><article id="article-content" class="post-content">
+    <div class="music-card ncm-card" data-music-card><img class="ncm-card__cover" alt=""></div>
+    <div class="ncm-card" data-ncm-card><img class="ncm-card__cover" alt=""></div>
+  </article>`);
+  for (const [width, size] of [[1280, '72px'], [390, '56px']]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const mode of ['light', 'dark']) {
+      const rows = await page.evaluate(mode => {
+        document.documentElement.className = mode;
+        document.documentElement.dataset.colorScheme = mode;
+        return Array.from(document.querySelectorAll('.ncm-card'), el => {
+          const css = getComputedStyle(el);
+          const cover = getComputedStyle(el.querySelector('img'));
+          const names = ['accent', 'bg', 'radius', 'shadow', 'muted', 'text', 'line', 'hover'];
+          const inherited = names.every(name => {
+            const key = '--ncm-card-' + name;
+            return css.getPropertyValue(key).trim() === getComputedStyle(document.body).getPropertyValue(key).trim();
+          });
+          return [inherited, css.getPropertyValue('--ncm-card-cover').trim(), cover.width, cover.height, css.backgroundColor];
+        });
+      }, mode);
+      const background = mode === 'dark' ? 'rgba(34, 34, 38, 0.9)' : 'rgba(255, 255, 255, 0.88)';
+      const expected = [true, size, size, size, background];
+      assert.deepEqual(rows, [expected, expected], mode + ' at ' + width);
+    }
+  }
 });

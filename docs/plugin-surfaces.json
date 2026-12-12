@@ -1,0 +1,834 @@
+{
+  "bindings": [
+    {
+      "plugin": "plugin-bilibili-bangumi",
+      "surface": "list",
+      "interfaces": ["route", "template", "finder"],
+      "checks": ["20261213-markers", "20261213-bangumis"],
+      "checkedDigest": "7e1d934459e41100829c2cc5c8a7331cd0d316435c8386ffc945b29bf093d5c0"
+    },
+    {
+      "plugin": "plugin-docsme",
+      "surface": "projects-core",
+      "interfaces": ["route", "template", "finder"],
+      "checks": ["20261213-markers", "20261213-docs", "20261213-shared-stamps", "20261213-upgrade-hosts"],
+      "checkedDigest": "acf071a34a0fcd91f6925f0559d0b8a097ac808e4cf6d87ad4112bf2f219160d"
+    },
+    {
+      "plugin": "plugin-docsme",
+      "surface": "document-core",
+      "interfaces": ["route", "template", "fragment"],
+      "checks": ["20261213-markers", "20261213-docs-detail", "20261213-shared-stamps", "20261213-upgrade-hosts"],
+      "checkedDigest": "e458322f6919c2c16f36be813453f95d43f6d0a99414842bf07d90486ad6a5d8"
+    },
+    {
+      "plugin": "plugin-docsme",
+      "surface": "catalog-core",
+      "interfaces": ["fragment", "finder"],
+      "checks": ["20261213-markers", "20261213-shared-stamps", "20261213-upgrade-hosts"],
+      "checkedDigest": "f8b42d714ddd730db38e786c469fe9932bd281611be9f4e47367919ad8e5d093"
+    },
+    {
+      "plugin": "plugin-docsme",
+      "surface": "permissions-language-version",
+      "interfaces": ["permission", "fragment"],
+      "checks": ["20261213-markers", "20261213-shared-stamps", "20261213-upgrade-hosts"],
+      "checkedDigest": "e8cff39ba8e940efba2a8d764f4647b9b497d92c22e39a619919d5584d9254d9"
+    },
+    {
+      "plugin": "PluginPhotos",
+      "surface": "library",
+      "interfaces": ["route", "template", "finder", "rest-api"],
+      "checks": ["20261213-markers", "20261213-photos"],
+      "checkedDigest": "8ce74b69ceceef6e180a2b61adf2984c9ae4461dbfae0ec0a8facd81c02b4071"
+    },
+    {
+      "plugin": "PluginPhotos",
+      "surface": "detail",
+      "interfaces": ["route", "template", "finder"],
+      "checks": ["20261213-markers", "20261213-photos-detail", "20261213-upgrade-hosts"],
+      "checkedDigest": "7d72eaf3809aa59844aa01ff9980a3692cc7b71a0d44afea53a914d4b51517db"
+    },
+    {
+      "plugin": "PluginMoments",
+      "surface": "list",
+      "interfaces": ["route", "template", "finder", "rest-api", "rss-feed"],
+      "checks": ["20261213-markers", "20261213-moments"],
+      "checkedDigest": "d9598146764e77671d3d28a441acaf8fca2a7d58ff09d2cc992f0e2f642179e1"
+    },
+    {
+      "plugin": "PluginMoments",
+      "surface": "detail",
+      "interfaces": ["route", "template", "rest-api"],
+      "checks": ["20261213-markers", "20261213-moments-detail", "20261213-upgrade-hosts"],
+      "checkedDigest": "1ac42dd84b46014ee303f0deb0103efd8f07a24bcba03877628bce8b4bf9dbb4"
+    },
+    {
+      "plugin": "PluginMoments",
+      "surface": "author-moments",
+      "interfaces": ["finder", "template"],
+      "checks": ["20261213-markers"],
+      "checkedDigest": "128f2e2f868cc2690e8e61d3d0f14295a19a43ff46c5fcdadf605c087b209afc"
+    },
+    {
+      "plugin": "PluginLinks",
+      "surface": "public-list",
+      "interfaces": ["route", "template", "finder"],
+      "checks": ["20261213-markers", "20261213-links", "20261213-upgrade-hosts"],
+      "checkedDigest": "86033f62c15319f3c176d0c434475c130b5dcb900e40c07b7327e0762f0252d7"
+    },
+    {
+      "plugin": "PluginLinks",
+      "surface": "public-feed",
+      "interfaces": ["rss-finder", "rest-api"],
+      "checks": ["20261213-markers", "20261213-links-friends", "20261213-upgrade-hosts"],
+      "checkedDigest": "597d61ca43ef12d1738867fe41a810dc0edebd2065779d284d893c0dd624816b"
+    },
+    {
+      "plugin": "PluginLinks",
+      "surface": "visitor-application",
+      "interfaces": ["application-form", "rest-api"],
+      "checks": ["20261213-markers", "20261213-upgrade-hosts"],
+      "checkedDigest": "e5002d43d63a58c1bf4883fb53459a2a9c3c496de51ef77c030e9b41a6e5a74e"
+    },
+    {
+      "plugin": "PluginLinks",
+      "surface": "protected-feed-and-management",
+      "interfaces": ["rest-api"],
+      "checks": ["20261213-markers", "20261213-upgrade-hosts"],
+      "checkedDigest": "727bc20311009493c79bc7a6977de7ae445befe071e9ad33cc7beec5cd352148"
+    },
+    {
+      "plugin": "steam",
+      "surface": "library",
+      "interfaces": ["route", "template", "finder", "rest-api"],
+      "checks": ["20261213-markers", "20261213-steam"],
+      "checkedDigest": "3c5eec580dd47b082874d1d7789ca1bf8a9f7db462cf59ead5f6757c8209dde3"
+    },
+    {
+      "plugin": "equipment",
+      "surface": "library",
+      "interfaces": ["route", "template", "finder"],
+      "checks": ["20261213-markers", "20261213-equipments"],
+      "checkedDigest": "46070993291a4329086a2f3e804b7cd9d159f26dee0febf2fdfd36228468634b"
+    },
+    {
+      "plugin": "PluginCommentWidget",
+      "surface": "post-comments",
+      "interfaces": ["template-tag", "permalink", "css-vars", "color-scheme"],
+      "sources": {"src/shell/desktop-shell/styles/desktop/surface.css": "--halo-cw-", "src/shell/desktop-shell/runtime/shared/lazy-comment.js": "IntersectionObserver", "src/core/navigation/index.ts": "isCommentPageOnlyNavigation", "src/shell/desktop-shell/runtime/shared/page-app.js": "initLazyComments(root, extra)", "src/shared/comment-permalink.js": "followReplyLayout"},
+      "checks": ["20261213-markers", "20261213-comment-swap-fixture", "20261213-comment-swap-fixed", "20261213-shared-stamps", "20261213-navigation-comments", "20261213-upgrade-comments352", "20261213-review-comments"],
+      "checkedDigest": "8fc801ef5085f28fb996e33c86648b0bfecbb3b254905c5f62cce075fffcc335"
+    },
+    {
+      "plugin": "PluginCommentWidget",
+      "surface": "page-comments",
+      "interfaces": ["template-tag", "permalink", "css-vars", "color-scheme"],
+      "sources": {"src/shell/desktop-shell/styles/desktop/surface.css": "--halo-cw-", "src/shell/desktop-shell/runtime/shared/lazy-comment.js": "IntersectionObserver", "src/core/navigation/index.ts": "isCommentPageOnlyNavigation", "src/shell/desktop-shell/runtime/shared/page-app.js": "initLazyComments(root, extra)", "src/shared/comment-permalink.js": "followReplyLayout"},
+      "checks": ["20261213-markers", "20261213-comment-swap-fixture", "20261213-comment-swap-fixed", "20261213-navigation-comments", "20261213-upgrade-comments352", "20261213-review-comments"],
+      "checkedDigest": "c96ee008ddc8109b8e1ac83966ab17b7d7134b74dcb1316ad73c1400576c2aae"
+    },
+    {
+      "plugin": "PluginCommentWidget",
+      "surface": "moments-comments",
+      "interfaces": ["template-tag", "permalink", "css-vars", "color-scheme"],
+      "sources": {"src/shell/desktop-shell/styles/desktop/surface.css": "--halo-cw-", "src/shell/desktop-shell/runtime/shared/lazy-comment.js": "IntersectionObserver", "src/core/navigation/index.ts": "isCommentPageOnlyNavigation", "src/shell/desktop-shell/runtime/shared/page-app.js": "initLazyComments(root, extra)", "src/shared/comment-permalink.js": "followReplyLayout"},
+      "checks": ["20261213-markers", "20261213-comment-swap-fixture", "20261213-comment-swap-fixed", "20261213-navigation-comments", "20261213-upgrade-comments352", "20261213-review-comments"],
+      "checkedDigest": "da5a91f1d611002d4f66e5049f8092b7f452644ca30be7f760d905e9c14dcb0f"
+    },
+    {
+      "plugin": "PluginCommentWidget",
+      "surface": "photos-comments",
+      "interfaces": ["template-tag", "permalink", "css-vars", "color-scheme"],
+      "sources": {"src/shell/desktop-shell/styles/desktop/surface.css": "--halo-cw-", "src/shell/desktop-shell/runtime/shared/lazy-comment.js": "IntersectionObserver", "src/core/navigation/index.ts": "isCommentPageOnlyNavigation", "src/shell/desktop-shell/runtime/shared/page-app.js": "initLazyComments(root, extra)", "src/shared/comment-permalink.js": "followReplyLayout"},
+      "checks": ["20261213-markers", "20261213-comment-swap-fixture", "20261213-comment-swap-fixed", "20261213-navigation-comments", "20261213-upgrade-comments352", "20261213-review-comments"],
+      "checkedDigest": "1e359147620b5218206d803349c71338f76554e7618a04c3e0fb9bcaa97246ea"
+    },
+    {
+      "plugin": "PluginCommentWidget",
+      "surface": "docsme-comments",
+      "interfaces": ["template-tag", "permalink", "css-vars", "color-scheme"],
+      "sources": {"src/shell/desktop-shell/styles/desktop/surface.css": "--halo-cw-", "src/shell/desktop-shell/runtime/shared/lazy-comment.js": "IntersectionObserver", "src/core/navigation/index.ts": "isCommentPageOnlyNavigation", "src/apps/docsme/hydrate.js": "watchCommentPermalink", "src/shell/desktop-shell/runtime/shared/page-app.js": "initLazyComments(root, extra)", "src/shared/comment-permalink.js": "followReplyLayout"},
+      "checks": ["20261213-markers", "20261213-comment-swap-fixture", "20261213-comment-swap-fixed", "20261213-shared-stamps", "20261213-navigation-comments", "20261213-upgrade-comments352", "20261213-review-comments"],
+      "checkedDigest": "f7df9be340e8a2b86fba519c5db6771886173ea11ab4c055b55b55a80c56f464"
+    },
+    {
+      "plugin": "PluginCommentWidget",
+      "surface": "links-comments",
+      "interfaces": ["template-tag", "permalink", "css-vars", "color-scheme"],
+      "sources": {"src/shell/desktop-shell/styles/desktop/surface.css": "--halo-cw-", "src/shell/desktop-shell/runtime/shared/lazy-comment.js": "IntersectionObserver", "src/core/navigation/index.ts": "isCommentPageOnlyNavigation", "src/shell/desktop-shell/runtime/shared/page-app.js": "initLazyComments(root, extra)", "src/shared/comment-permalink.js": "followReplyLayout"},
+      "checks": ["20261213-markers", "20261213-comment-swap-fixture", "20261213-comment-swap-fixed", "20261213-navigation-comments", "20261213-upgrade-comments352", "20261213-review-comments"],
+      "checkedDigest": "3af54bf378b80b9cc7bdf9f85a8c4dda4034c17eba21258ab163386ff30adb65"
+    },
+    {
+      "plugin": "PluginSearchWidget",
+      "surface": "search-entry",
+      "interfaces": ["availability-guard", "js-api", "css-vars", "color-scheme"],
+      "sources": {"src/shared/search-widget.js": "openSearchWidget"},
+      "checks": ["20261213-markers", "20261213-search-entry-retest", "20261213-header-search", "20261213-upgrade-hosts", "20261213-review-search"],
+      "checkedDigest": "edf4ff1487297c7bcbf166c301819d40f4db08ac1e1b50664f99433b52ab0e20"
+    },
+    {
+      "plugin": "auth-passkey",
+      "surface": "auth-fragment",
+      "interfaces": ["login-template", "auth-flow"],
+      "checks": ["20261213-markers"],
+      "checkedDigest": "920b6f9a8a4c3f8be09dd118f90e2c2318e5bc0c018948280f872b3ffcc91544"
+    },
+    {
+      "plugin": "shiki",
+      "surface": "post-rich-content",
+      "interfaces": ["code-dom", "script-injection", "color-scheme"],
+      "checks": ["20261213-markers", "20261213-lifecycle", "20261213-shiki", "20261213-shared-stamps", "20261213-upgrade-hosts"],
+      "checkedDigest": "6b696c78aa217ec06ad7b10abfdfdfe2be837c0d2aba07cb10fb8e992a75554f"
+    },
+    {
+      "plugin": "shiki",
+      "surface": "page-rich-content",
+      "interfaces": ["code-dom", "script-injection", "color-scheme"],
+      "checks": ["20261213-markers", "20261213-upgrade-hosts"],
+      "checkedDigest": "aebd8e15d058b1bec29ebc2b4dc645210fe8f44f0453c7167f836dce41b36ec0"
+    },
+    {
+      "plugin": "shiki",
+      "surface": "docsme-rich-content",
+      "interfaces": ["code-dom", "script-injection", "color-scheme"],
+      "checks": ["20261213-markers", "20261213-shared-stamps", "20261213-upgrade-hosts"],
+      "checkedDigest": "a6a39c33d0c254fe2d1f9825dee0032f47cb203967b411b7c57f2e88c2db1032"
+    },
+    {
+      "plugin": "shiki",
+      "surface": "moments-rich-content",
+      "interfaces": ["code-dom", "script-injection", "color-scheme"],
+      "checks": ["20261213-markers", "20261213-upgrade-hosts"],
+      "checkedDigest": "9d3fdd79224aa5e4e31fb36245ed1cf95810a7292dbd001d8845d62ed51df1b7"
+    },
+    {
+      "plugin": "plugin-katex",
+      "surface": "docsme-rich-content",
+      "interfaces": ["dom-selector", "script-injection"],
+      "sources": {"templates/modules/docsme-app/content.html": "katex.min.css", "src/apps/docsme/runtime.js": "DOCSME_KATEX_SELECTOR"},
+      "checks": ["20261213-markers", "20261213-shared-stamps", "20261213-docs-rich", "20261213-upgrade-hosts"],
+      "checkedDigest": "f8c0cd4cbc856a9186d399de6f33fb46e3d817bdd891e231fa75adaaf7714665"
+    },
+    {
+      "plugin": "text-diagram",
+      "surface": "docsme-rich-content",
+      "interfaces": ["dom-selector", "script-injection", "color-scheme"],
+      "sources": {"src/apps/docsme/runtime.js": "DOCSME_MERMAID_ASSET"},
+      "checks": ["20261213-markers", "20261213-shared-stamps", "20261213-docs-rich", "20261213-upgrade-hosts"],
+      "checkedDigest": "cb3ea6d6491592d69a3b2842c09715111bc44bcd060599ab01518a17f64b0fc7"
+    },
+    {
+      "plugin": "seo-tools",
+      "surface": "head-pjax",
+      "interfaces": ["custom:seo-head"],
+      "sources": {"templates/modules/shell/head-meta.html": "seoPluginAvailable", "src/core/navigation/index.ts": "normalizeSeoHead(incomingHead)", "src/core/navigation/plugin-lifecycle.ts": "readSignedWechatShareData", "src/core/navigation/seo-head.ts": "normalizeSeoHead"},
+      "checks": ["20261213-markers", "20261213-shared-stamps", "20261213-head-links", "20261213-upgrade-seo1111", "20261213-review-seo"],
+      "checkedDigest": "eb210e14cf5a7cf656c01e45321cfca4636462a998af955949472f74691d256a"
+    },
+    {
+      "plugin": "PluginLightGallery",
+      "surface": "reader-lightbox",
+      "interfaces": ["dom-selector", "script-injection"],
+      "checks": ["20261213-markers", "20261213-shared-stamps", "20261213-upgrade-hosts"],
+      "checkedDigest": "9636210f0dbdd8dafaf7ee05a374164c69b7ecf0332e9562aff316b1796ac6e9"
+    },
+    {
+      "plugin": "online",
+      "surface": "page-monitor",
+      "interfaces": ["script-injection", "websocket", "reading-progress"],
+      "checks": ["20261213-markers", "20261213-shared-stamps", "20261213-upgrade-hosts"],
+      "checkedDigest": "6d29d25733d33ec9e3f12e5ff88074382f2fccf19ee16d7c2dd9f89df9a2242f"
+    },
+    {
+      "plugin": "plugin-douban",
+      "surface": "public-list",
+      "interfaces": ["route", "template", "finder", "rest-api"],
+      "checks": ["20261213-markers", "20261213-douban"],
+      "checkedDigest": "f939ed39656a23480eb517c3aa93286e04c00a1030005a11934c62602da5cda3"
+    },
+    {
+      "plugin": "PluginFeed",
+      "surface": "rss-discovery",
+      "interfaces": ["route", "rss-feed"],
+      "sources": {"templates/modules/shell/head-meta.html": "PluginFeed"},
+      "checks": ["20261213-markers", "20261213-rss", "20261213-shared-stamps", "20261213-head-links", "20261213-upgrade-hosts"],
+      "checkedDigest": "d442c4fc33d4e6e0f4785ca5d3d4b5f3fba17e6b22ead75895b1cbe677c6fb62"
+    },
+    {
+      "plugin": "PluginContactForm",
+      "surface": "global-resources",
+      "interfaces": ["custom:script-injection"],
+      "sources": {"src/shell/desktop-shell/runtime/shared/plugin-compat.js": "stageContactFormsFromDocument", "src/shell/desktop-shell/runtime/desktop/shell.js": "contactFormHeads.get(incomingDoc)", "src/core/navigation/index.ts": "requiresPluginDocument(visit.to.document)", "src/core/navigation/plugin-bootstrap.ts": "autoContactFrom"},
+      "checks": ["20261213-markers", "20261213-shared-stamps", "20261213-contact-swup", "20261213-upgrade-contact211", "20261213-review-form"],
+      "checkedDigest": "dc41846f6b5ecdcf715e8882750162d053c4154c0e1418dd55df25b47bcd2824"
+    },
+    {
+      "plugin": "editor-hyperlink-card",
+      "surface": "global-resources",
+      "interfaces": ["script-injection"],
+      "checks": ["20261213-markers", "20261213-hyperlink", "20261213-shared-stamps", "20261213-injected-scripts", "20261213-upgrade-hosts"],
+      "checkedDigest": "a7453142a3ad8cb6804c8f9a1b1b0739e832b7305956f783ea3dd6f92defe739"
+    },
+    {
+      "plugin": "lottery",
+      "surface": "global-resources",
+      "interfaces": ["custom:script-injection"],
+      "checks": ["20261213-markers", "20261213-shared-stamps", "20261213-injected-scripts", "20261213-upgrade-hosts"],
+      "checkedDigest": "8dde3e05a7becf5fefa238eb92fbf5e10350084b2b56ae11f1cf123253ca0589"
+    },
+    {
+      "plugin": "restricted-reading",
+      "surface": "global-resources",
+      "interfaces": ["custom:script-injection"],
+      "sources": {"src/core/navigation/index.ts": "requiresPluginDocument(visit.to.document)", "src/core/navigation/plugin-bootstrap.ts": "content-restrict-widget"},
+      "checks": ["20261213-markers", "20261213-shared-stamps", "20261213-injected-scripts", "20261213-upgrade-conditional", "20261213-review-restricted"],
+      "checkedDigest": "3be6529185fd0feffc9fcac50769faded9a5970c44e852288081e2a73ae0fd63"
+    },
+    {
+      "plugin": "vote",
+      "surface": "global-resources",
+      "interfaces": ["custom:script-injection"],
+      "checks": ["20261213-markers", "20261213-vote", "20261213-shared-stamps", "20261213-injected-scripts", "20261213-upgrade-hosts"],
+      "checkedDigest": "0f51cab6ba71add207f890c6d30ec54944e890f3676bd3c18257484683f6f581"
+    },
+    {
+      "plugin": "ai-assistant",
+      "surface": "global-resources",
+      "interfaces": ["custom:script-injection"],
+      "sources": {"src/core/navigation/index.ts": "requiresPluginDocument(visit.to.document)", "src/core/navigation/plugin-bootstrap.ts": "ai-summary-widget"},
+      "checks": ["20261213-markers", "20261213-shared-stamps", "20261213-ai-assets", "20261213-upgrade-conditional", "20261213-review-ai"],
+      "checkedDigest": "602934d82a657ca7679e74782bc3355827ca2d44a8d824fcbbe6b1fff1e087b7"
+    },
+    {
+      "plugin": "editor-hyperlink-card",
+      "surface": "post-content-elements",
+      "interfaces": ["script-injection", "color-scheme"],
+      "checks": ["20261213-markers", "20261213-hyperlink", "20261213-shared-stamps", "20261213-post-elements", "20261213-upgrade-hosts"],
+      "checkedDigest": "7bf909d070ce2309c19a26c4a487ccf345caf40acaf5996538a13be34147e34c"
+    },
+    {
+      "plugin": "lottery",
+      "surface": "post-content-elements",
+      "interfaces": ["custom:dom-upgrade"],
+      "checks": ["20261213-markers", "20261213-shared-stamps", "20261213-post-elements", "20261213-upgrade-hosts"],
+      "checkedDigest": "2d3d3f123b03f204baed98477f1233b9edd88858e41c7a616ba9305e4a0c6eb7"
+    },
+    {
+      "plugin": "vote",
+      "surface": "post-content-elements",
+      "interfaces": ["custom:dom-upgrade"],
+      "checks": ["20261213-markers", "20261213-vote", "20261213-shared-stamps", "20261213-post-elements", "20261213-upgrade-hosts"],
+      "checkedDigest": "836a9d53c5aef1365bd68aee445d4e7c187b5fcd6e6f20cd4b60e5137e4aa250"
+    },
+    {
+      "plugin": "plugin-bilibili-bangumi",
+      "surface": "widget:plugin-bangumis.recent",
+      "interfaces": ["finder", "custom:desktop-widget"],
+      "sources": {"src/widgets/plugin/bangumis-recent/render.js": "renderWidget"},
+      "checks": ["20261213-markers", "20261213-shared-stamps", "20261213-upgrade-hosts"],
+      "checkedDigest": "58327ece6c88444a38cddc54d978907186e80921b6da98a75956b31b6ca8e355"
+    },
+    {
+      "plugin": "plugin-docsme",
+      "surface": "widget:plugin-docsme.quick",
+      "interfaces": ["finder", "custom:desktop-widget"],
+      "sources": {"src/widgets/plugin/docsme-quick/render.js": "renderWidget"},
+      "checks": ["20261213-markers", "20261213-shared-stamps", "20261213-upgrade-hosts"],
+      "checkedDigest": "1200206e8974d104ab82a68069218e6ae7e0e51a279c6df6a0d449e7412952b1"
+    },
+    {
+      "plugin": "PluginPhotos",
+      "surface": "widget:plugin-photos.gallery",
+      "interfaces": ["finder", "custom:desktop-widget"],
+      "sources": {"src/widgets/plugin/photos/render.js": "renderWidget"},
+      "checks": ["20261213-markers", "20261213-shared-stamps", "20261213-upgrade-hosts"],
+      "checkedDigest": "e6ac46e75e6f019fe96d7845cfb477b42b075e80e46ad9083fe48208bbda9668"
+    },
+    {
+      "plugin": "PluginMoments",
+      "surface": "widget:plugin-moments.recent",
+      "interfaces": ["finder", "rss-feed", "custom:desktop-widget"],
+      "sources": {"src/widgets/plugin/moments-recent/render.js": "renderWidget"},
+      "checks": ["20261213-markers", "20261213-shared-stamps", "20261213-upgrade-hosts"],
+      "checkedDigest": "50e0e9e943ca82b8474aec77292ef3861a8d056c929f83d9715a74e1296ff36f"
+    },
+    {
+      "plugin": "PluginLinks",
+      "surface": "widget:plugin-links.feed",
+      "interfaces": ["rss-finder", "custom:desktop-widget"],
+      "sources": {"src/widgets/plugin/links-feed/render.js": "renderWidget"},
+      "checks": ["20261213-markers", "20261213-links-feed-retest", "20261213-shared-stamps", "20261213-upgrade-hosts", "20261213-review-feed"],
+      "checkedDigest": "bf01b77e6717980ae6962d32c28b0402f6f2ba0f3b37d55e8294d9053270edad"
+    },
+    {
+      "plugin": "steam",
+      "surface": "widget:plugin-steam.summary",
+      "interfaces": ["finder", "rest-api", "custom:desktop-widget"],
+      "sources": {"src/widgets/plugin/steam-summary/render.js": "renderWidget"},
+      "checks": ["20261213-markers", "20261213-shared-stamps", "20261213-upgrade-hosts"],
+      "checkedDigest": "f2d01be85a930300282adafb4c817de7e4cecce8fed7efffc599b9316a4e6a19"
+    },
+    {
+      "plugin": "plugin-douban",
+      "surface": "widget:plugin-douban.showcase",
+      "interfaces": ["finder", "rest-api", "custom:desktop-widget"],
+      "sources": {"src/widgets/plugin/douban-showcase/render.js": "renderWidget"},
+      "checks": ["20261213-markers", "20261213-shared-stamps", "20261213-upgrade-hosts"],
+      "checkedDigest": "353a9e010b1c2c2af8301bdee71f040e42e9df1b545c6789a83e38ad325c22a7"
+    },
+    {
+      "plugin": "plugin-ncm",
+      "surface": "swup-bridge",
+      "interfaces": ["availability-guard", "js-api", "css-vars", "color-scheme"],
+      "sources": {"src/core/navigation/index.ts": "installNcmSwupBridge", "templates/modules/shell/header.html": "pluginFinder.available('plugin-ncm')", "src/shell/desktop-shell/runtime/desktop/ncm-menubar-player.js": "window.NcmThemePlayer", "src/shell/desktop-shell/styles/desktop/menubar.css": ".menubar-ncm-trigger", "src/shell/desktop-shell/styles/desktop/surface.css": "--ncm-player-accent"},
+      "checks": ["20261213-markers", "20261213-navigation-retest", "20261213-ncm-swup-continuity", "20261213-shared-stamps", "20261213-upgrade-ncm102", "20261213-review-bridge"],
+      "checkedDigest": "80f36883880650e813c0e53211fb9d88ef0115a75ef9df42cb166660af25d615"
+    },
+    {
+      "plugin": "plugin-ncm",
+      "surface": "music-card",
+      "interfaces": ["script-injection", "css-vars", "color-scheme"],
+      "sources": {"src/core/navigation/plugin-lifecycle.ts": "readNcmCardAssets", "src/apps/reader/styles/post.css": "music-card", "src/shell/desktop-shell/styles/desktop/surface.css": "--ncm-card-cover"},
+      "checks": ["20261213-markers", "20261213-lifecycle", "20261213-music-resource", "20261213-shared-stamps", "20261213-upgrade-ncm102", "20261213-review-cards"],
+      "checkedDigest": "e70c44f36a979ac51adbd3304788343d909d61d2df627da50af9d63db89c7538"
+    }
+  ],
+  "checks": {
+    "20261213-markers": {
+      "date": "2026-12-13",
+      "kind": "static",
+      "result": "passed",
+      "scope": "每个接入点的宿主标记、矩阵和测试引用",
+      "evidence": "node scripts/verify-plugin-contract-markers.mjs，25 个插件、53 个场景、55 个标记、48 条测试记录，零错误。",
+      "exclusions": "只核对声明与引用，不代表所有插件都已启用。"
+    },
+    "20261213-lifecycle": {
+      "date": "2026-12-13",
+      "kind": "fixture",
+      "result": "passed",
+      "scope": "评论锚点、搜索延迟载入、插件生命周期、音乐桥接及卡片的相关子集",
+      "evidence": "node --test scripts/verify-halo-comment-permalinks.test.mjs scripts/verify-search-lazy.test.mjs scripts/verify-swup-plugin-lifecycle.test.mjs scripts/verify-ncm-and-plugin-parity.test.mjs，合计 45 项通过。",
+      "exclusions": "各宿主共用逻辑的模拟测试，未逐页写入评论或验证账号。"
+    },
+    "20261213-links": {
+      "date": "2026-12-13",
+      "kind": "render",
+      "result": "passed",
+      "scope": "Halo 2.27.4 匿名预览 /links",
+      "evidence": "GET 200，标题非空，资源归属本主题，data-app-id=links。",
+      "exclusions": "仅服务端入口，未覆盖交互、分页、权限或写入。"
+    },
+    "20261213-links-friends": {
+      "date": "2026-12-13",
+      "kind": "render",
+      "result": "passed",
+      "scope": "Halo 2.27.4 匿名预览 /links?view=friends",
+      "evidence": "GET 200，标题非空，资源归属本主题，data-app-id=links。",
+      "exclusions": "仅服务端入口，未覆盖交互、分页、权限或写入。"
+    },
+    "20261213-photos": {
+      "date": "2026-12-13",
+      "kind": "render",
+      "result": "passed",
+      "scope": "Halo 2.27.4 匿名预览 /photos",
+      "evidence": "GET 200，标题非空，资源归属本主题，data-app-id=photos。",
+      "exclusions": "仅服务端入口，未覆盖交互、分页、权限或写入。"
+    },
+    "20261213-moments": {
+      "date": "2026-12-13",
+      "kind": "render",
+      "result": "passed",
+      "scope": "Halo 2.27.4 匿名预览 /moments",
+      "evidence": "GET 200，标题非空，资源归属本主题，data-app-id=moments。",
+      "exclusions": "仅服务端入口，未覆盖交互、分页、权限或写入。"
+    },
+    "20261213-docs": {
+      "date": "2026-12-13",
+      "kind": "render",
+      "result": "passed",
+      "scope": "Halo 2.27.4 匿名预览 /docs",
+      "evidence": "GET 200，标题非空，资源归属本主题，data-app-id=docsme。",
+      "exclusions": "仅服务端入口，未覆盖交互、分页、权限或写入。"
+    },
+    "20261213-bangumis": {
+      "date": "2026-12-13",
+      "kind": "render",
+      "result": "passed",
+      "scope": "Halo 2.27.4 匿名预览 /bangumis",
+      "evidence": "GET 200，标题非空，资源归属本主题，data-app-id=bangumis。",
+      "exclusions": "仅服务端入口，未覆盖交互、分页、权限或写入。另观察到 page=abc 返回 200，非法参数的具体适用范围与运行版本待核对。"
+    },
+    "20261213-douban": {
+      "date": "2026-12-13",
+      "kind": "render",
+      "result": "passed",
+      "scope": "Halo 2.27.4 匿名预览 /douban",
+      "evidence": "GET 200，标题非空，资源归属本主题，data-app-id=douban。",
+      "exclusions": "仅服务端入口，未覆盖交互、分页、权限或写入。"
+    },
+    "20261213-steam": {
+      "date": "2026-12-13",
+      "kind": "render",
+      "result": "passed",
+      "scope": "Halo 2.27.4 匿名预览 /steam",
+      "evidence": "GET 200，标题非空，资源归属本主题，data-app-id=steam。",
+      "exclusions": "仅服务端入口，未覆盖交互、分页、权限或写入。"
+    },
+    "20261213-equipments": {
+      "date": "2026-12-13",
+      "kind": "render",
+      "result": "passed",
+      "scope": "Halo 2.27.4 匿名预览 /equipments",
+      "evidence": "GET 200，标题非空，资源归属本主题，data-app-id=equipments。",
+      "exclusions": "仅服务端入口，未覆盖交互、分页、权限或写入。"
+    },
+    "20261213-photos-detail": {
+      "date": "2026-12-13",
+      "kind": "render",
+      "result": "passed",
+      "scope": "Halo 2.27.4 匿名预览，从 /photos 提取首个实体链接",
+      "evidence": "详情 GET 200、标题非空、页面标识和主题正确。响应中存在 Photo 主体。",
+      "exclusions": "未验证翻页、授权访问或互动。"
+    },
+    "20261213-moments-detail": {
+      "date": "2026-12-13",
+      "kind": "render",
+      "result": "passed",
+      "scope": "Halo 2.27.4 匿名预览，从 /moments 提取首个实体链接",
+      "evidence": "详情 GET 200、标题非空、页面标识和主题正确。响应中存在 Moment 主体。",
+      "exclusions": "未验证翻页、授权访问或互动。"
+    },
+    "20261213-docs-detail": {
+      "date": "2026-12-13",
+      "kind": "render",
+      "result": "passed",
+      "scope": "Halo 2.27.4 匿名预览，从 /docs 提取首个实体链接",
+      "evidence": "详情 GET 200、标题非空、页面标识和主题正确。响应中存在 DocTree 主体。",
+      "exclusions": "未验证翻页、授权访问或互动。"
+    },
+    "20261213-rss": {
+      "date": "2026-12-13",
+      "kind": "browser",
+      "result": "passed",
+      "scope": "普通文章 RSS 发现",
+      "evidence": "Chromium 在 /archives/editor-feature-demo 检出 1 个 application/rss+xml 链接。",
+      "exclusions": "未验证订阅内容与更新。"
+    },
+    "20261213-hyperlink": {
+      "date": "2026-12-13",
+      "kind": "browser",
+      "result": "passed",
+      "scope": "文章内自定义元素加载",
+      "evidence": "Chromium 在 /archives/editor-feature-demo 确认 hyperlink-card 及 hyperlink-inline-card 存在且注册成功。",
+      "exclusions": "未验证链接跳转、写入、投票或计数更新。",
+      "assetVersion": "1.9.2"
+    },
+    "20261213-vote": {
+      "date": "2026-12-13",
+      "kind": "browser",
+      "result": "passed",
+      "scope": "文章内自定义元素加载",
+      "evidence": "Chromium 在 /archives/editor-feature-demo 确认 vote-block 存在且注册成功。",
+      "exclusions": "未验证链接跳转、写入、投票或计数更新。",
+      "assetVersion": "1.1.3"
+    },
+    "20261213-search": {
+      "date": "2026-12-13",
+      "kind": "browser",
+      "result": "passed",
+      "scope": "/archives/editor-feature-demo 搜索入口、弹层关闭与焦点恢复",
+      "evidence": "本地 Halo 2.27.4，Chromium 1440×1000，匿名 preview-theme，入口 js/shell-core/index.js SHA-256 477e13239f1f38023c9bf328690d0aee404a91c5c75dc31e30031934f6440b9a 与本地已生成资源相同。弹层打开，水平位移 0 px。Escape 与单击 .modal__layer 均关闭，焦点回到入口。",
+      "exclusions": "本轮限制同源只读，阻断统计 POST 产生 halo-tracker.js 的 Failed to fetch，未证明整包或全部源码与构建相同。未提交搜索或验证结果权限。先前固定坐标点到菜单栏未关闭，改为点击真实遮罩后通过。",
+      "assetVersion": "1.8.0"
+    },
+    "20261213-post-comment": {
+      "date": "2026-12-13",
+      "kind": "browser",
+      "result": "passed",
+      "scope": "/archives/editor-feature-demo 普通文章 Post 评论挂载",
+      "evidence": "本地 Halo 2.27.4，Chromium 1440×1000，匿名 preview-theme，入口 js/shell-core/index.js SHA-256 477e13239f1f38023c9bf328690d0aee404a91c5c75dc31e30031934f6440b9a 与本地已生成资源相同。滚动到评论区后 comment-widget 的 Shadow DOM 非空，主体为 Post。",
+      "exclusions": "本轮限制同源只读，阻断统计 POST 产生 halo-tracker.js 的 Failed to fetch，未证明整包或全部源码与构建相同。不含 SinglePage、评论发布、私密回复及管理操作。",
+      "assetVersion": "3.5.1"
+    },
+    "20261213-shiki": {
+      "date": "2026-12-13",
+      "kind": "browser",
+      "result": "passed",
+      "scope": "/archives/FLQkQJLg 代码文章冷加载",
+      "evidence": "本地 Halo 2.27.4，Chromium 1440×1000，匿名 preview-theme，入口 js/shell-core/index.js SHA-256 477e13239f1f38023c9bf328690d0aee404a91c5c75dc31e30031934f6440b9a 与本地已生成资源相同。3 个 shiki-code 均显示。检查嵌套 shiki-code-mac-variant 的 Shadow DOM，分别检出 76、108、418 个着色或行节点。",
+      "exclusions": "本轮限制同源只读，阻断统计 POST 产生 halo-tracker.js 的 Failed to fetch，未证明整包或全部源码与构建相同。首层 Shadow DOM 不是代码内容层。未验切页、亮暗切换、语言排除项。",
+      "assetVersion": "1.5.2"
+    },
+    "20261213-music-resource": {
+      "date": "2026-12-13",
+      "kind": "render",
+      "result": "passed",
+      "scope": "仅核对页面音乐资源版本",
+      "evidence": "本地 Halo 2.27.4，Chromium 1440×1000，匿名 preview-theme，入口 js/shell-core/index.js SHA-256 477e13239f1f38023c9bf328690d0aee404a91c5c75dc31e30031934f6440b9a 与本地已生成资源相同。两篇文章都引用 plugin-ncm 资源，版本参数为 1.0.4，高于已知共享基线 1.0.2。",
+      "exclusions": "仅资源标识，不能推断实际安装版本、卡片接口及续播通过。",
+      "assetVersion": "1.0.4"
+    },
+    "20261213-navigation-retest": {
+      "date": "2026-12-13",
+      "kind": "fixture",
+      "result": "passed",
+      "scope": "构建 dfb02de5516e 的评论宿主、分页与导航生命周期、音乐桥接",
+      "evidence": "verify-comment-integration.mjs 覆盖 30 个主体状态和 10 个瞬间初始化状态，verify-lazy-comment-lifecycle.mjs、verify-reader-comment-anchor.mjs 均通过。node --test 运行 verify-{halo-comment-permalinks,search-lazy,swup-plugin-lifecycle,ncm-and-plugin-parity,comment-page-url,pure-swup-navigation,motion-and-ncm-menubar}.test.mjs，68 项通过，无跳过。",
+      "exclusions": "仅离线验证。页面替换后的评论组件挂载与音乐播放另有浏览器记录。"
+    },
+    "20261213-comments-direct": {
+      "date": "2026-12-13",
+      "kind": "browser",
+      "result": "passed",
+      "scope": "文章 Post、独立页 SinglePage、瞬间 Moment、照片 Photo、文档 DocTree、友链 Plugin 的评论入口",
+      "evidence": "本地 Halo 2.27.4 匿名预览，Chromium 159，1440×1000，构建 dfb02de5516e。实载主题 JS/CSS 与该构建逐一比对一致。直接打开文章和独立页并滚动到评论区，瞬间用测试用 #halo-comment 锚点切换到官方组件，照片打开评论抽屉，文档滚至 #comment，友链打开留言板。六处均为 HTTP 200，评论接口返回 200，唯一 comment-widget 的 group、kind、name 与服务端主体相符，Shadow DOM 非空且可见，样式变量生效。",
+      "exclusions": "仅验证直接打开和入口交互。未提交评论、回复或执行管理操作。测试拦截写请求，文章和独立页的统计上报因此失败。",
+      "assetVersion": "3.5.1"
+    },
+    "20261213-comments-swup-return": {
+      "date": "2026-12-13",
+      "kind": "browser",
+      "result": "failed",
+      "scope": "六个评论宿主在 Swup 切页后重新挂载",
+      "evidence": "构建 dfb02de5516e，分别从六个已挂载页面经 Swup 进入 /archives，再用浏览器后退并重开原评论区。六处均完成两次导航，主文档未换，评论容器已进入视口，主体占位节点和 data-pjax 初始化脚本仍在。等待 6.1 秒后均为 0 个 comment-widget。从归档直接点击进入文章或友链留言板也复现。仅在隔离会话中对原主体调用官方模块 init，六处均恢复为单个可见组件。",
+      "exclusions": "手动初始化仅用于定位故障，未改运行代码。瞬间仅验证锚点调起的官方组件。未验证实际评论定位、写入、审核或账号权限。",
+      "assetVersion": "3.5.1"
+    },
+    "20261213-ncm-swup-continuity": {
+      "date": "2026-12-13",
+      "kind": "browser",
+      "result": "passed",
+      "scope": "Swup 4.10.0 播放连续性、桥接事件和明暗样式",
+      "evidence": "本地 Halo 2.27.4 匿名预览，Chromium 159，构建 dfb02de5516e，实载主题 JS/CSS 与构建一致。播放器资源参数为 1.0.4-dev.6-fba5f6c0。公开音频返回 206，播放开始后从 /archives 点击进入 /music 并后退，往返两轮。主文档、播放器 iframe 及其文档、播放器 API、曲目和 Swup 实例均保持不变，五次采样均在播放，进度依次为 0.32、1.69、2.98、4.16、5.37 秒。ncm:request-swup 每次得到一次 ncm:swup-ready 响应，data-color-scheme 为 auto，--ncm-player-glass-tint 随系统明暗切换。",
+      "exclusions": "资源参数含预发布后缀，不能据此确认安装版本。旁路搜索出现 429，另一次预检有歌词请求返回 502，未影响本次续播。未测账号、会员、收藏或音乐卡片。"
+    },
+    "20261213-comment-swap-fixture": {
+      "date": "2026-12-13",
+      "kind": "fixture",
+      "result": "passed",
+      "scope": "Swup 换页后的评论初始化与取消",
+      "evidence": "scripts/verify-swup-plugin-lifecycle.test.mjs 在 Chromium 中用六种宿主标记运行真实页面激活逻辑。修复前等待 comment-widget 超时，修复后均只初始化一次。覆盖首次加载、重复初始化、已取消导航、已有组件和其他评论提供者。评论门控、懒加载、锚点及 Swup 导航专项检查通过。",
+      "exclusions": "隔离测试使用本地模拟的官方模块。实际插件的可见性和切页行为见同一场景的浏览器记录。"
+    },
+    "20261213-comment-swap-fixed": {
+      "date": "2026-12-13",
+      "kind": "browser",
+      "result": "passed",
+      "scope": "文章、独立页、瞬间、照片、文档与友链留言板的直达、切页和后退",
+      "evidence": "本地 Halo 2.27.4 匿名预览，构建 ce70878feb98，实载主题 JS/CSS 与构建一致。Chromium 159 在 1440×1000 和 390×844 触屏模拟下，六处各直接打开一次，再经 Swup 进入归档并后退两轮。共 36 次核对，均只有一个可见的 comment-widget，group、kind、name 与服务端主体一致，Shadow DOM 非空，评论接口返回 200。另从归档点击文章及友链留言板均成功，主文档未替换。全程未手动调用 init。",
+      "exclusions": "瞬间使用测试锚点调起官方组件。未核验具体评论内容定位、发布、审核或账号权限。已拦截统计写请求。移动端使用浏览器模拟。",
+      "assetVersion": "3.5.1"
+    },
+    "20261213-search-entry-retest": {
+      "date": "2026-12-13",
+      "kind": "browser",
+      "result": "passed",
+      "scope": "菜单栏搜索入口、明暗外观与关闭后焦点",
+      "evidence": "本地 Halo 2.27.4 匿名预览，构建 ce70878feb98，Chromium 159，1440×1000。在文章页分别以浅色和深色打开搜索，输入框获得焦点，弹层宽度 640 px，居中偏差及入口水平位移均为 0 px。Escape 与点击遮罩均关闭弹层，焦点返回入口。verify-search-lazy.test.mjs 和 verify-search-widget-contrast.test.mjs 均通过。",
+      "exclusions": "仅核验本地入口及交互。结果导航使用隔离样本，未向站点提交搜索，未验证结果权限。",
+      "assetVersion": "1.8.0"
+    },
+    "20261213-links-feed-retest": {
+      "date": "2026-12-13",
+      "kind": "browser",
+      "result": "passed",
+      "scope": "PluginLinks 首页朋友圈小组件的数据与渲染",
+      "evidence": "本地 Halo 2.27.4 匿名预览，构建 ce70878feb98，Chromium 159，1440×1000。首页桌面小组件数据包含 5 条动态，大尺寸组件展示 4 条，标题区域有内容，4 个外链均匹配数据源，带有 noopener 和 noreferrer。verify-widget-query-gating.mjs、verify-links-adaptation.mjs 和 verify-links-feed-widget.test.mjs 的 10 个渲染用例通过。",
+      "exclusions": "首页实测大尺寸，小、中尺寸及空状态用隔离样本验证。未打开外部站点，未改动桌面布局。"
+    },
+    "20261213-shared-stamps": {
+      "date": "2026-12-13",
+      "kind": "static",
+      "result": "passed",
+      "scope": "全局布局、文章正文与文档模板中的宿主、接口和版本",
+      "evidence": "对比三个模板，只有 13 行 Thymeleaf 解析期注释新增。核对 32 条受影响绑定的宿主、源码锚点、契约版本和接口。原生检查通过 25 个插件、53 个场景、55 个宿主标记、48 条测试记录及 30 个校验器自测。共享扫描检出 62 个印章，未发现接口缺口。",
+      "exclusions": "仅核对源码声明和引用。沿用矩阵采用的契约版本，不将静态覆盖计作插件业务验收。"
+    },
+    "20261213-head-links": {
+      "date": "2026-12-13",
+      "kind": "browser",
+      "result": "passed",
+      "scope": "页面规范链接与 RSS 发现",
+      "evidence": "本地 Halo 匿名预览，构建 cb20cf228425，Chromium 159。首页、归档、文档项目与详情、编辑器示例和抽奖文章均返回 200。每页各有一个 canonical 和一个指向 /rss.xml 的 RSS 链接，规范链接不含预览参数。响应中没有输出共享印章。",
+      "exclusions": "仅检查直达页输出，未验证重定向、社交分享、订阅内容或元数据由哪个插件生成。"
+    },
+    "20261213-injected-scripts": {
+      "date": "2026-12-13",
+      "kind": "browser",
+      "result": "passed",
+      "scope": "链接卡片、投票、抽奖和限制阅读的资源单实例",
+      "evidence": "本地 Halo 匿名预览，构建 cb20cf228425，Chromium 159。在首页、归档、两个文档页和两篇文章中，各有一份对应脚本。四项版本参数依次为 1.9.2、1.1.3、1.0.2、1.9.4。主题入口与加载的主题 JS、CSS 对应本地构建。",
+      "exclusions": "仅检查加载与脚本数量。版本参数不能证明已安装版本，未测试受限正文解锁、提交和支付。"
+    },
+    "20261213-post-elements": {
+      "date": "2026-12-13",
+      "kind": "browser",
+      "result": "passed",
+      "scope": "文章内嵌投票、链接卡片与抽奖元素升级",
+      "evidence": "本地 Halo 匿名预览，构建 cb20cf228425，Chromium 159。编辑器示例正文有 2 个 vote-block、3 个 hyperlink-card 和 1 个 hyperlink-inline-card。抽奖文章正文有 1 个 lottery-card。全部元素均已注册并通过 :defined 检查。",
+      "exclusions": "未提交投票、参与抽奖、发送验证码或打开外链。"
+    },
+    "20261213-docs-rich": {
+      "date": "2026-12-13",
+      "kind": "fixture",
+      "result": "passed",
+      "scope": "文档公式和图表的生成、去重与降级",
+      "evidence": "以 verify-docsme.mjs 的独立富文本用例和原断言运行真实主题逻辑。实际插件资源渲染行内与块级公式共 2 个，两次配色下各有 1 个 SVG。重复初始化、并发队列、资源缺失和渲染异常时的回退断言通过。",
+      "exclusions": "独立浏览器夹具使用本地资源。完整文档站环境检查未完成，未将夹具结果写入真页实测版本。"
+    },
+    "20261213-contact-swup": {
+      "date": "2026-12-13",
+      "kind": "fixture",
+      "result": "passed",
+      "scope": "多次导航时的联系表单草稿与自动展示",
+      "evidence": "verify-contact-form-pjax.mjs 使用官方 PluginContactForm 2.1.1 资源和 Swup 访问事件。在 1440 和 390 像素宽度下验证失败或取消保留草稿、旧地址的取消事件或旧文档的就绪事件不会回滚新目标、成功换页清空旧实例、重复就绪保留新草稿。冷加载与资源失败重试通过。",
+      "exclusions": "所有表单请求由测试拦截。未在真实页面投放或提交表单，未验证站点展示配置。"
+    },
+    "20261213-ai-assets": {
+      "date": "2026-12-13",
+      "kind": "static",
+      "result": "passed",
+      "scope": "AI 助手的问答和总结静态资源",
+      "evidence": "本地发行包 manifest 确认 ai-assistant 3.1.0。匿名 GET 读取 rag-ui/rag-ui.js、ai-summary/index.js 与 ai-summary/index.css，均为 200 且与对应包内文件逐字节相同。",
+      "exclusions": "抽查的六个页面均未观察到自动注入。未验证气泡挂载、搜索接管、模型调用或内容生成。"
+    },
+    "20261213-header-search": {
+      "date": "2026-12-13",
+      "kind": "browser",
+      "result": "passed",
+      "scope": "菜单栏变更后的搜索入口、焦点和位置",
+      "evidence": "本地 Halo 匿名预览，构建 cb20cf228425，Chromium 159。在文章页以浅色和深色打开搜索，输入框获得焦点。弹层居中偏差与入口位移均为 0，Escape 和点击遮罩关闭后焦点均返回入口。",
+      "exclusions": "仅检查搜索入口与关闭交互，未发送搜索请求或验证结果权限。"
+    },
+    "20261213-navigation-comments": {
+      "date": "2026-12-13",
+      "kind": "browser",
+      "result": "passed",
+      "scope": "Swup 导航变更后六处评论的直接访问与两轮后退",
+      "evidence": "本地 Halo 匿名预览，构建 cb20cf228425，Chromium 159。在桌面和触屏模拟中，文章、独立页、瞬间、照片、文档与友链各检查直达和两轮经过归档的返回，共 36 次。每次均只有一个可见评论组件，主体信息正确，加载的主题资源与本次构建相符。",
+      "exclusions": "未发布评论，不覆盖管理权限。触屏使用浏览器模拟。"
+    },
+    "20261213-upgrade-hosts": {
+      "date": "2026-12-13",
+      "kind": "static",
+      "result": "passed",
+      "scope": "共享模板影响的 33 个非目标场景",
+      "evidence": "构建 c9601f5ec4a7。逐行比较宿主，差异仅为本轮插件的注释版本。原接口、锚点与历史测试引用均保留。verify-plugin-contract-markers.mjs 通过 55 个标记及 48 条历史测试的引用检查，配套自测 30 项通过。 见 docs/插件适配契约.md#contract-20261213。",
+      "exclusions": "未将宿主静态核对扩大为这些插件的真实业务测试。"
+    },
+    "20261213-upgrade-comments352": {
+      "date": "2026-12-13",
+      "kind": "fixture",
+      "result": "passed",
+      "scope": "六处评论的分页、原生同页锚点及长回复",
+      "evidence": "构建 c9601f5ec4a7。verify-comment-352.browser.test.mjs 显式指定 3.5.2 发行包通过 8 项，verify-links-adaptation.mjs 通过友链历史回归。公开页隔离替换 3.5.2 与本轮主题后，两种宽度 28 项通过。 见 docs/插件适配契约.md#contract-20261213。",
+      "exclusions": "匿名原站为 3.5.1。未发布或审核真实评论。"
+    },
+    "20261213-upgrade-ncm102": {
+      "date": "2026-12-13",
+      "kind": "fixture",
+      "result": "passed",
+      "scope": "1.0.2 菜单与 Swup 桥接、两代卡片",
+      "evidence": "构建 c9601f5ec4a7。verify-ncm-and-plugin-parity.test.mjs 与 verify-motion-and-ncm-menubar.test.mjs 通过。发行包隔离验证早到、晚到、两代卡片、关闭、缺席共五组，销毁后无旧响应。 见 docs/插件适配契约.md#contract-20261213。",
+      "exclusions": "本轮匿名资源为 1.0.4-dev.8 系列。未实播或操作账号。"
+    },
+    "20261213-upgrade-seo1111": {
+      "date": "2026-12-13",
+      "kind": "fixture",
+      "result": "passed",
+      "scope": "1.11.1 头部优先级和集合身份",
+      "evidence": "构建 c9601f5ec4a7。verify-seo-head-navigation.test.mjs 检查直达与 Swup、歧义值和其他实体。隔离载入公开集合响应，5 个检查点共用同一文档。 见 docs/插件适配契约.md#contract-20261213。",
+      "exclusions": "仅浏览器侧修正。未更改服务器原始 HTML，未核实服务器处理器版本或社交分享。"
+    },
+    "20261213-upgrade-contact211": {
+      "date": "2026-12-13",
+      "kind": "fixture",
+      "result": "passed",
+      "scope": "2.1.1 自动表单与草稿生命周期",
+      "evidence": "构建 c9601f5ec4a7。verify-conditional-plugin-navigation.test.mjs 覆盖真实 Swup 清理顺序与严格解析。verify-contact-form-pjax.mjs 使用 2.1.1 发行前端，桌面、窄屏各 8 个检查点通过。 见 docs/插件适配契约.md#contract-20261213。",
+      "exclusions": "配置及业务响应来自夹具，未提交真实表单。"
+    },
+    "20261213-upgrade-conditional": {
+      "date": "2026-12-13",
+      "kind": "fixture",
+      "result": "passed",
+      "scope": "限制阅读 1.9.4 与 AI 助手 3.1.0 条件入口",
+      "evidence": "构建 c9601f5ec4a7。verify-conditional-plugin-navigation.test.mjs 检查冷入口、相同入口、RAG 挂载切换及模块失败。两项发行前端参与 8 组共 46 个隔离检查点的交叉验证。 见 docs/插件适配契约.md#contract-20261213。",
+      "exclusions": "未真实解锁、支付或调用模型。全组检查点包含表单与无插件对照。"
+    },
+    "20261213-review-comments": {
+      "date": "2026-12-13",
+      "kind": "fixture",
+      "result": "passed",
+      "scope": "六个评论宿主的换页重挂、原生锚点、分页与长回复",
+      "evidence": "隔离构建 e770d09b7693。verify-comment-352.browser.test.mjs 校验官方包后 8 项通过。verify-swup-plugin-lifecycle.test.mjs、verify-links-adaptation.mjs、verify-plugin-history.test.mjs 覆盖重复挂载、友链重绑、移动端返回与替换。模板属性配对回放 28/28 通过。 见 docs/插件适配契约.md#review-20261213。",
+      "exclusions": "匿名响应声明 3.5.1，隔离载入 3.5.2。未在站点发布、编辑或审核评论。"
+    },
+    "20261213-review-search": {
+      "date": "2026-12-13",
+      "kind": "fixture",
+      "result": "passed",
+      "scope": "搜索入口的模板守卫、按需加载和取消",
+      "evidence": "隔离构建 e770d09b7693。核对 config/resolve.html 与 shell/header.html 的可用性、显示开关和 openSearch 绑定。verify-search-lazy.test.mjs 通过 15 项，覆盖插件缺席、并发、取消、失败重试与项目范围。 见 docs/插件适配契约.md#review-20261213。",
+      "exclusions": "未在本构建上重新观测实站浮层外观与焦点。"
+    },
+    "20261213-review-feed": {
+      "date": "2026-12-13",
+      "kind": "fixture",
+      "result": "passed",
+      "scope": "友链动态小组件的查询条件和渲染",
+      "evidence": "隔离构建 e770d09b7693。verify-widget-query-gating.mjs、verify-widget-finder-sources.test.mjs 和 verify-widget-renderer-lifecycle.test.mjs 通过。以 5 条合成数据调用基线 renderWidget，核对数组及分页输入、不可用、待加载、空列表、三种尺寸、预览无外链和正式渲染的外链属性。 见 docs/插件适配契约.md#review-20261213。",
+      "exclusions": "未读取站点动态、访问外链或修改用户布局。"
+    },
+    "20261213-review-seo": {
+      "date": "2026-12-13",
+      "kind": "fixture",
+      "result": "passed",
+      "scope": "SEO 头部去重、同源集合页标识与切页",
+      "evidence": "隔离构建 e770d09b7693。verify-seo-head-navigation.test.mjs 检验直达、切页、歧义和其他实体。配对回放覆盖 5 个集合页检查点。 见 docs/插件适配契约.md#review-20261213。",
+      "exclusions": "只验证浏览器侧逻辑，未更改服务端 HTML 或验证爬虫和分享客户端。"
+    },
+    "20261213-review-form": {
+      "date": "2026-12-13",
+      "kind": "fixture",
+      "result": "passed",
+      "scope": "表单头部配置、草稿保留和失败回滚",
+      "evidence": "隔离构建 e770d09b7693。verify-conditional-plugin-navigation.test.mjs 核对清理顺序与严格解析。verify-contact-form-pjax.mjs 载入 2.1.1 发行前端，1440 和 390 像素各 8 个检查点通过。 见 docs/插件适配契约.md#review-20261213。",
+      "exclusions": "合成表单与受控响应，未提交真实表单。"
+    },
+    "20261213-review-restricted": {
+      "date": "2026-12-13",
+      "kind": "fixture",
+      "result": "passed",
+      "scope": "限制阅读的条件入口与文档交接",
+      "evidence": "隔离构建 e770d09b7693。verify-conditional-plugin-navigation.test.mjs 验证首次载入和复用同一入口。1.9.4 发行前端参与隔离交叉验证。 见 docs/插件适配契约.md#review-20261213。",
+      "exclusions": "未执行真实解锁、登录或支付。"
+    },
+    "20261213-review-ai": {
+      "date": "2026-12-13",
+      "kind": "fixture",
+      "result": "passed",
+      "scope": "AI 总结、RAG 与搜索入口的文档切换",
+      "evidence": "隔离构建 e770d09b7693。verify-conditional-plugin-navigation.test.mjs 覆盖冷入口、相同入口与 RAG 变化。verify-plugin-history.test.mjs 核对重载后的移动端返回及前进。3.1.0 发行前端参与隔离交叉验证。 见 docs/插件适配契约.md#review-20261213。",
+      "exclusions": "未调用真实模型或提交用户内容。"
+    },
+    "20261213-review-bridge": {
+      "date": "2026-12-13",
+      "kind": "fixture",
+      "result": "passed",
+      "scope": "音乐播放器菜单快照和 Swup 桥接生命周期",
+      "evidence": "隔离构建 e770d09b7693。verify-ncm-and-plugin-parity.test.mjs 与 verify-motion-and-ncm-menubar.test.mjs 验证菜单及销毁后解绑。1.0.2 发行前端隔离验证早到、晚到、关闭和缺席。 见 docs/插件适配契约.md#review-20261213。",
+      "exclusions": "未实播或操作用户账号。"
+    },
+    "20261213-review-cards": {
+      "date": "2026-12-13",
+      "kind": "fixture",
+      "result": "passed",
+      "scope": "新旧音乐卡片的颜色、封面尺寸与连续导航",
+      "evidence": "隔离构建 e770d09b7693。verify-ncm-and-plugin-parity.test.mjs 验证两代 DOM、样式继承和整页交接。1.0.2 发行前端隔离卡片用例保留目标锚点。 见 docs/插件适配契约.md#review-20261213。",
+      "exclusions": "合成卡片与模拟接口，未增加真实文章或实播结论。"
+    }
+  }
+}

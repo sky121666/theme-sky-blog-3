@@ -347,6 +347,34 @@ assert.equal(typeof explorerFactory, 'function');
     explorer.destroy();
     visit(`/links?view=friends${commentHash}`);
     expectView(explorer, 'friends', 'destroy removes the permalink lifecycle');
+    // Links rebinds the permalink watcher inside popstate, before hashchange.
+    const board = environment('/links?view=board&comment-page=2');
+    board.win.__browserSyncUiHistoryState = ({ mode, url }) => {
+      assert.equal(mode, 'replace');
+      board.win.history.replaceState({ source: 'swup' }, '', url);
+    };
+    const fragment = (hash, state = null) => {
+      board.win.history.state = state;
+      board.win.location.hash = hash;
+      const href = board.win.location.href;
+      board.win.dispatchEvent(new Event('popstate'));
+      board.win.dispatchEvent(new Event('hashchange'));
+      assert.equal(board.win.location.href, href);
+      return href;
+    };
+    fragment('#section');
+    fragment('#halo-comment=');
+    const owned = { source: 'other', index: 7 };
+    fragment(commentHash, owned);
+    assert.equal(board.win.history.state, owned);
+    assert.deepEqual(board.historyWrites, []);
+    const href = fragment(commentHash + '&reply=reply-1');
+    board.win.dispatchEvent(new Event('hashchange'));
+    assert.deepEqual(board.historyWrites, [{ mode: 'replace', url: href }]);
+    board.explorer.destroy();
+    fragment(commentHash);
+    assert.equal(board.historyWrites.length, 1);
+
     const pending = environment('/links');
     let widgetLocationEvents = 0;
     pending.win.addEventListener('hashchange', () => widgetLocationEvents++);

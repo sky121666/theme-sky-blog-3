@@ -572,7 +572,7 @@ button.menubar-mobile-trigger {
   transform: translate3d(105%, 0, 0);
 }
 
-/* @halo-contract plugin=plugin-ncm surface=css-vars,color-scheme contract=0.1.1 */
+/* @halo-contract plugin=plugin-ncm surface=css-vars,color-scheme contract=1.0.2 */
 .menubar-ncm-wrap {
   display: inline-flex;
   align-items: center;

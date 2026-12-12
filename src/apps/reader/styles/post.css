@@ -1572,11 +1572,24 @@ body[data-page-app="reader"] .macos-window[data-window-narrow="true"] .post-outl
   color: var(--sky-canvas-muted);
 }
 
-/* @halo-contract plugin=plugin-ncm surface=css-vars,custom:music-card contract=1.0.1 */
+/* @halo-contract plugin=plugin-ncm surface=css-vars,custom:music-card contract=1.0.2 */
 /* plugin-ncm 1.0.x renders new .music-card[data-music-card] markup and rewrites
    legacy .ncm-card[data-ncm-card] markup into .ncm-card__* children. The plugin
    card.css only covers the legacy .ncm-pc__* children, so the host supplies the
    shared layout for both card generations here. */
+#article-content .ncm-card[data-ncm-card] {
+  /* card.css defines these on the legacy host, masking the shell palette. */
+  --ncm-card-accent: inherit;
+  --ncm-card-bg: inherit;
+  --ncm-card-text: inherit;
+  --ncm-card-muted: inherit;
+  --ncm-card-line: inherit;
+  --ncm-card-hover: inherit;
+  --ncm-card-radius: inherit;
+  --ncm-card-shadow: inherit;
+  --ncm-card-cover: inherit;
+}
+
 #article-content :is(.music-card[data-music-card], .ncm-card[data-ncm-card]) {
   box-sizing: border-box;
   display: block;
@@ -1613,8 +1626,8 @@ body[data-page-app="reader"] .macos-window[data-window-narrow="true"] .post-outl
 
 #article-content .ncm-card__cover {
   flex: none;
-  width: 72px;
-  height: 72px;
+  width: var(--ncm-card-cover, 72px);
+  height: var(--ncm-card-cover, 72px);
   border-radius: 10px;
   background: var(--ncm-card-hover, rgba(15, 23, 42, 0.04));
   object-fit: cover;
@@ -1735,12 +1748,11 @@ body[data-page-app="reader"] .macos-window[data-window-narrow="true"] .post-outl
 
 @media (max-width: 480px) {
   #article-content :is(.music-card[data-music-card], .ncm-card[data-ncm-card]) {
+    --ncm-card-cover: 56px;
     padding: 12px 13px;
   }
 
   #article-content .ncm-card__cover {
-    width: 56px;
-    height: 56px;
     border-radius: 8px;
   }
 }

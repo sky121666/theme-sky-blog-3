@@ -1,5 +1,5 @@
 /* @halo-contract plugin=shiki surface=code-dom,script-injection contract=1.5.2 */
-/* @halo-contract plugin=plugin-ncm surface=script-injection,custom:music-card contract=1.0.1 */
+/* @halo-contract plugin=plugin-ncm surface=script-injection,custom:music-card contract=1.0.2 */
 const WECHAT_SDK_URL = 'https://res.wx.qq.com/open/js/jweixin-1.6.0.js';
 const WECHAT_DATA_SLOT = '__SIGNED_SHARE_DATA__';
 const WECHAT_SHARE_ENVELOPE = `(function () {

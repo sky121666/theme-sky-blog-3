@@ -18,6 +18,45 @@ const COMMENT_SECTION_SELECTOR = '[data-lazy-comment]';
 let _observer = null;
 const _observedSections = new Set();
 
+// Swup inserts inert HTML. Only restore Halo's own comment mounts, leaving
+// the initial document and other comment providers to their native scripts.
+const COMMENT_HOSTS = [
+  ['#post-comments .post-comments-shell', 'content.halo.run', 'Post'],
+  ['#post-comments .post-comments-shell', 'content.halo.run', 'SinglePage'],
+  ['#moment-comments [data-moment-official-comments]', 'moment.halo.run', 'Moment'],
+  ['#photos-detail-comments-panel section', 'core.halo.run', 'Photo'],
+  ['#comment.docsme-comment', 'doc.halo.run', 'DocTree'],
+  ['#links-comments', 'plugin.halo.run', 'Plugin']
+];
+const COMMENT_IMPORT = /^\s*import\s*\{\s*init\s*\}\s*from\s*["'](\/plugins\/PluginCommentWidget\/assets\/static\/comment-widget\.js(?:\?version=[\w.-]+)?)["']/;
+const initializedMounts = new WeakSet();
+
+function restoreCommentWidgets(root, signal) {
+  for (const [host, group, kind] of COMMENT_HOSTS) {
+    const prefix = 'comment-' + group.replaceAll('.', '-') + '-' + kind + '-';
+    const mount = root.querySelector(`${host} > div[id^="${prefix}"]`);
+    if (!mount || mount.childElementCount || initializedMounts.has(mount)) continue;
+    const script = mount.nextElementSibling;
+    if (!script?.matches('script[type="module"][data-pjax]:not([src])')) continue;
+    const source = script.textContent;
+    const url = source.match(COMMENT_IMPORT)?.[1];
+    const name = source.match(/\bname:\s*["']([\w.-]+)["']/)?.[1];
+    if (!url || !name || mount.id !== (prefix + name).replace(/-+/g, '-')) continue;
+
+    // init owns lazy visibility and permalink observers. An empty mount may
+    // already be waiting for the drawer or tab to open.
+    import(/* @vite-ignore */ url).then(({ init }) => {
+      if (signal?.aborted || !mount.isConnected || mount.childElementCount ||
+          initializedMounts.has(mount) || document.getElementById(mount.id) !== mount) return;
+      init('#' + CSS.escape(mount.id), { group, kind, name });
+      initializedMounts.add(mount);
+    }).catch(error => {
+      if (!signal?.aborted && mount.isConnected)
+        console.warn('[theme] Comment widget initialization failed', error);
+    });
+  }
+}
+
 function revealCommentSection(section) {
   if (!section?.querySelector) return false;
 
@@ -89,9 +128,10 @@ function getObserver() {
  * Scan `root` for `[data-lazy-comment]` sections and set up lazy initialization.
  * @param {HTMLElement|Document} root
  */
-export function initLazyComments(root = document) {
+export function initLazyComments(root = document, { reason, signal } = {}) {
   if (!root?.querySelectorAll) return;
 
+  if (reason?.startsWith('swup-') && !signal?.aborted) restoreCommentWidgets(root, signal);
   const sections = Array.from(root.querySelectorAll(COMMENT_SECTION_SELECTOR));
   if (root.matches?.(COMMENT_SECTION_SELECTOR)) {
     sections.unshift(root);

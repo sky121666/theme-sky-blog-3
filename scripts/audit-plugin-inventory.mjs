@@ -15,7 +15,7 @@ export const THEME_PLUGIN_MANIFEST = Object.freeze([
   { id: 'PluginLinks', expectedVersion: '2.5.0', aliases: ['plugin-links'] },
   { id: 'halo-plugin-steam', expectedVersion: '1.0.0', aliases: ['steam', 'PluginSteam', 'plugin-steam'] },
   { id: 'plugin-equipment', expectedVersion: '1.1.1', aliases: ['equipment'] },
-  { id: 'PluginCommentWidget', expectedVersion: '3.5.1', aliases: ['plugin-comment-widget'] },
+  { id: 'PluginCommentWidget', expectedVersion: '3.5.2', aliases: ['plugin-comment-widget'] },
   { id: 'PluginSearchWidget', expectedVersion: '1.8.0', aliases: ['plugin-search-widget'] },
   { id: 'auth-passkey', expectedVersion: '2.0.0', aliases: [] },
   { id: 'plugin-shiki', expectedVersion: '1.5.2', aliases: ['shiki'] },
@@ -32,7 +32,7 @@ export const THEME_PLUGIN_MANIFEST = Object.freeze([
   { id: 'restricted-reading', expectedVersion: '1.9.4', aliases: ['plugin-restricted-reading'] },
   { id: 'vote', expectedVersion: '1.1.3', aliases: ['plugin-vote'] },
   { id: 'ai-assistant', expectedVersion: '3.1.0', aliases: ['plugin-ai-assistant'] },
-  { id: 'plugin-ncm', expectedVersion: '1.0.1', aliases: ['halo-plugin-ncm'] }
+  { id: 'plugin-ncm', expectedVersion: '1.0.2', aliases: ['halo-plugin-ncm'] }
 ].map((entry) => Object.freeze({
   ...entry,
   aliases: Object.freeze([...entry.aliases])

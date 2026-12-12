@@ -171,8 +171,8 @@ body {
   --mac-accent-surface-dark: color-mix(in srgb, var(--theme-accent) 76%, black);
   --mac-wallpaper-overlay: rgba(0, 0, 0, 0.12);
   /* @halo-contract plugin=PluginSearchWidget surface=css-vars,color-scheme contract=1.8.0 */
-  /* @halo-contract plugin=PluginCommentWidget surface=css-vars,color-scheme contract=3.5.1 */
-  /* @halo-contract plugin=plugin-ncm surface=css-vars,color-scheme contract=0.1.1 */
+  /* @halo-contract plugin=PluginCommentWidget surface=css-vars,color-scheme contract=3.5.2 */
+  /* @halo-contract plugin=plugin-ncm surface=css-vars,color-scheme contract=1.0.2 */
   --halo-search-widget-base-font-size: 14.5px;
   --halo-search-widget-base-font-family: var(--font-sans);
   --halo-search-widget-base-rounded: 14px;
@@ -232,7 +232,7 @@ body {
   --ncm-card-hover: rgba(15, 23, 42, 0.04);
   --ncm-card-radius: 14px;
   --ncm-card-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
-  --ncm-card-cover: rgba(15, 23, 42, 0.06);
+  --ncm-card-cover: 72px;
 }
 
 .dark body, [data-color-scheme='dark'] body {
@@ -298,7 +298,6 @@ body {
   --ncm-card-line: rgba(255, 255, 255, 0.1);
   --ncm-card-hover: rgba(255, 255, 255, 0.06);
   --ncm-card-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
-  --ncm-card-cover: rgba(255, 255, 255, 0.08);
 }
 
 .mac-comment-title {
