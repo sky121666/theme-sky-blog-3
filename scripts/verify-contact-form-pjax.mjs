@@ -39,6 +39,26 @@ const bundle = await build({
     resolveDir: path.dirname(compatPath), loader: 'js'
   }, bundle: true, format: 'iife', write: false, logLevel: 'silent'
 });
+// Use the same destination and scope as the Swup adapter. A failed visit
+// and a cancelled visit both dispatch sky:visit:abort.
+const visit = (page, phase, id, scope = 'content') => page.evaluate(({ phase, id, scope }) => {
+  const toUrl = new URL('/target/' + id, location.href).href;
+  const detail = { fromUrl: location.href, toUrl, scope };
+  if (phase === 'abort') detail.abortedToNative = false;
+  if (phase === 'ready') detail.incomingDocument = window.__contactDocs.get(id);
+  document.dispatchEvent(new CustomEvent('sky:visit:' + phase, { detail }));
+}, { phase, id, scope });
+
+const stageForms = async (page, forms, id) => {
+  await visit(page, 'start', id, 'window');
+  await page.evaluate(async ({ forms, id }) => {
+    const doc = new DOMParser().parseFromString(
+      '<script>var autoContactFrom = ' + JSON.stringify(forms) + '</script>', 'text/html');
+    window.__contactDocs ??= new Map();
+    window.__contactDocs.set(id, doc);
+    await window.__contactCompat.preparePluginCompatibilityFromResponse('', { document: doc });
+  }, { forms, id });
+};
 const config = (name) => ({
   displayFormConfig: {
     asideButtonBackgroundColor: '#2563eb', asideButtonIcon: 'message',
@@ -178,40 +198,44 @@ try {
       assert.deepEqual(state, { sameAuto: true, connected: true, sameForm: true, sameInput: true, value: draft, open: true, count: 1 },
         `${viewport.width}px ${checkpoint}: pending or failed navigation must preserve the real instance, draft and open dialog`);
     };
-    const stage = (forms, intentId) => draftPage.evaluate(async ({ forms, intentId }) => {
-      document.dispatchEvent(new CustomEvent('theme:navigation-accepted', { detail: { intentId } }));
-      await window.__contactCompat.preparePluginCompatibilityFromResponse(`<script>var autoContactFrom = ${JSON.stringify(forms)}<\/script>`);
-    }, { forms, intentId });
-    const settle = (intentId, outcome) => draftPage.evaluate(({ intentId, outcome }) => {
-      document.dispatchEvent(new CustomEvent('theme:navigation-settled', { detail: { intentId, outcome } }));
-    }, { intentId, outcome });
+    const stage = (forms, id) => stageForms(draftPage, forms, id);
+    const abort = (id) => visit(draftPage, 'abort', id);
     await checkDraft('before navigation');
     await draftPage.screenshot({ path: path.join(reportDir, `${reportName}-${viewport.width}-before.png`) });
     // This catches premature removal or disconnect/reconnect. Real custom
     // elements reset their child form on reconnect even if the root is reused.
     await stage([], 1);
     await checkDraft('staged unassigned target');
-    await settle(1, 'failed');
+    await abort(1);
     await checkDraft('failed unassigned target');
     assert.deepEqual(await draftPage.evaluate(() => window.autoContactFrom.map((item) => item.formId)), ['draft-a']);
     await stage([config('draft-b')], 2);
     await checkDraft('staged different target');
-    await settle(2, 'cancelled');
+    await abort(2);
     await checkDraft('cancelled different target');
     await stage([], 3);
     await stage([config('draft-b')], 4);
-    await settle(3, 'failed');
-    await draftPage.evaluate(() => document.dispatchEvent(new CustomEvent('theme:pjax-ready', { detail: { intentId: 3, mode: 'content' } })));
+    await abort(3);
+    await visit(draftPage, 'ready', 3);
+    await draftPage.evaluate(() => {
+      // A repeat visit can share a URL with an older response.
+      document.dispatchEvent(new CustomEvent('sky:visit:ready', { detail: {
+        toUrl: new URL('/target/4', location.href).href,
+        incomingDocument: window.__contactDocs.get(3), scope: 'content'
+      } }));
+    });
+    assert.deepEqual(await draftPage.evaluate(() => window.autoContactFrom.map((item) => item.formId)), ['draft-b'],
+      'late abort and ready events must leave the newer pending configuration intact');
     await checkDraft('stale failure and readiness');
-    await settle(4, 'failed');
-    await settle(4, 'failed');
+    await abort(4);
+    await abort(4);
     await checkDraft('repeated failed navigation');
     await draftPage.screenshot({ path: path.join(reportDir, `${reportName}-${viewport.width}-rollback.png`) });
     // A new page may use identical placement data. Config equality must not
     // carry a prior page's open dialog and answers into a successful commit.
     await stage([config('draft-a')], 5);
     await checkDraft('staged identical placement');
-    await draftPage.evaluate(() => document.dispatchEvent(new CustomEvent('theme:pjax-ready', { detail: { intentId: 5, mode: 'content' } })));
+    await visit(draftPage, 'ready', 5);
     assert.equal(await draftPage.evaluate(() => window.__originalAuto.isConnected), false,
       'successful same-App navigation with identical placement must dispose the original draft instance');
     await draftPage.getByRole('button', { name: '开发验收表单（勿提交）', exact: true }).waitFor();
@@ -224,7 +248,7 @@ try {
       window.__committedContactInput = input;
       window.__committedContactAuto = document.querySelector('body > halo-contact-form-auto-display');
     });
-    await draftPage.evaluate(() => document.dispatchEvent(new CustomEvent('theme:pjax-ready', { detail: { intentId: 5, mode: 'content' } })));
+    await visit(draftPage, 'ready', 5);
     assert.equal(await field.inputValue(), committedDraft, 'duplicate readiness must not clear the new target draft');
     assert.equal(await field.evaluate((input) => input === window.__committedContactInput
       && input.isConnected && window.__committedContactAuto === document.querySelector('body > halo-contact-form-auto-display')), true,
@@ -233,15 +257,12 @@ try {
     run.identicalPlacementCommit = { oldInstanceDisposed: true, targetInitiallyEmpty: true, targetInitiallyClosed: true, duplicateReadyPreserved: true };
     // A successful commit must still retire the old instance and draft.
     await stage([], 6);
-    await draftPage.evaluate(() => {
-      document.dispatchEvent(new Event('pjax:success'));
-      document.dispatchEvent(new CustomEvent('theme:pjax-ready', { detail: { intentId: 6, mode: 'full' } }));
-      document.dispatchEvent(new CustomEvent('theme:pjax-ready', { detail: { intentId: 6, mode: 'full' } }));
-    });
+    await visit(draftPage, 'ready', 6, 'window');
+    await visit(draftPage, 'ready', 6, 'window');
     assert.equal(await draftPage.locator('body > halo-contact-form-auto-display').count(), 0, 'successful navigation clears automatic form');
     assert.equal(await draftPage.evaluate(() => window.__originalAuto.isConnected), false, 'successful navigation disposes original instance');
     await stage([config('draft-a')], 7);
-    await draftPage.evaluate(() => document.dispatchEvent(new CustomEvent('theme:pjax-ready', { detail: { intentId: 7, mode: 'content' } })));
+    await visit(draftPage, 'ready', 7);
     await draftPage.getByRole('button', { name: '开发验收表单（勿提交）', exact: true }).click();
     assert.equal(await field.inputValue(), '', 'returning after a successful navigation starts a fresh form when recovery is disabled');
     await draftPage.close();
@@ -259,7 +280,7 @@ try {
   });
   await page.goto('https://contact.fixture/a');
   await page.evaluate((initial) => { window.autoContactFrom = initial; }, [config('fixture-a')]);
-  // The real 2.1.0 loader, runtime, display and floating component are loaded
+  // The official loader, runtime, display and floating component are loaded
   // from the installed official JAR; no copied plugin implementation ships here.
   await page.addScriptTag({ url: 'https://contact.fixture/plugins/PluginContactForm/assets/static/contact-form-loader.iife.js?build=fixture' });
   await page.addScriptTag({ content: bundle.outputFiles[0].text });
@@ -272,14 +293,8 @@ try {
     mounts: document.querySelectorAll('body > halo-contact-form-auto-display, body > halo-contact-form-auto-loader').length,
     manual: document.querySelectorAll('#manual-owned-by-content').length
   }));
-  const prepare = (forms, intentId) => page.evaluate(async ({ forms, intentId }) => {
-    document.dispatchEvent(new CustomEvent('theme:navigation-accepted', { detail: { intentId } }));
-    await window.__contactCompat.preparePluginCompatibilityFromResponse(`<html><head><script class="pjax">var autoContactFrom = ${JSON.stringify(forms)}<\/script></head></html>`);
-  }, { forms, intentId });
-  const ready = (intentId, full = false) => page.evaluate(({ intentId, full }) => {
-    if (full) document.dispatchEvent(new Event('pjax:success'));
-    document.dispatchEvent(new CustomEvent('theme:pjax-ready', { detail: { intentId, mode: full ? 'full' : 'content', root: document } }));
-  }, { intentId, full });
+  const prepare = (forms, id) => stageForms(page, forms, id);
+  const ready = (id, full = false) => visit(page, 'ready', id, full ? 'window' : 'content');
   const waitForForm = (name) => page.waitForFunction((name) => {
     const nodes = document.querySelectorAll('body > halo-contact-form-auto-display');
     return nodes.length === 1 && JSON.parse(nodes[0].config || '{}').formId === name;
@@ -292,25 +307,25 @@ try {
   await prepare([config('fixture-c')], 2);
   await ready(2);
   await waitForForm('fixture-c');
-  assert.deepEqual(await snapshot(), { names: ['fixture-c'], mounts: 1, manual: 1 }, 'same-App content navigation must mount the target without a global pjax:success replay');
+  assert.deepEqual(await snapshot(), { names: ['fixture-c'], mounts: 1, manual: 1 }, 'same-App content navigation must mount the target without a full window swap');
   await ready(2);
   assert.equal((await snapshot()).mounts, 1, 'duplicate readiness must not duplicate automatic instances');
   assert.equal(await page.evaluate(() => window.__manualForm === document.querySelector('#manual-owned-by-content')), true, 'manual content nodes must preserve identity');
 
   await prepare([], 3);
-  await page.evaluate(() => document.dispatchEvent(new CustomEvent('theme:navigation-settled', { detail: { intentId: 3, outcome: 'failed' } })));
+  await visit(page, 'abort', 3);
   await waitForForm('fixture-c');
   assert.deepEqual((await snapshot()).names, ['fixture-c'], 'failed committed response must restore the last ready page configuration');
 
   await prepare([config('fixture-d')], 4);
-  await page.evaluate(() => document.dispatchEvent(new CustomEvent('theme:navigation-settled', { detail: { intentId: 3, outcome: 'failed' } })));
+  await visit(page, 'abort', 3);
   await ready(4);
   await waitForForm('fixture-d');
   assert.deepEqual((await snapshot()).names, ['fixture-d'], 'stale navigation failure must not roll back a newer response');
 
   await prepare([], 5);
   await ready(5);
-  await page.evaluate(() => window.__contactCompat.preparePluginCompatibilityFromResponse('<script class="pjax">var autoContactFrom = []; window.__executedContactPayload = true;<\/script>'));
+  await page.evaluate(() => window.__contactCompat.preparePluginCompatibilityFromResponse('<script>var autoContactFrom = []; window.__executedContactPayload = true;<\/script>'));
   assert.equal(await page.evaluate(() => window.__executedContactPayload), undefined, 'response configuration must be parsed as data, never executed');
   assert.equal((await snapshot()).mounts, 0);
 
@@ -329,7 +344,7 @@ try {
   });
   await cold.goto('https://contact.fixture/empty');
   await cold.addScriptTag({ content: bundle.outputFiles[0].text });
-  await cold.evaluate(async (target) => {
+  await cold.evaluate(() => {
     window.autoContactFrom = [];
     // Keep the observed loader URL but omit its polling, reproducing the state
     // after the plugin has stopped its 30-second automatic-placement polling.
@@ -338,10 +353,9 @@ try {
     loader.src = '/plugins/PluginContactForm/assets/static/contact-form-loader.iife.js?build=fixture';
     document.head.append(loader);
     window.__contactCompat.initPluginCompatibility();
-    document.dispatchEvent(new CustomEvent('theme:navigation-accepted', { detail: { intentId: 1 } }));
-    await window.__contactCompat.preparePluginCompatibilityFromResponse(`<script class="pjax">var autoContactFrom = ${JSON.stringify(target)}<\/script>`);
-    document.dispatchEvent(new CustomEvent('theme:pjax-ready', { detail: { intentId: 1, mode: 'content' } }));
-  }, [config('fixture-cold')]);
+  });
+  await stageForms(cold, [config('fixture-cold')], 1);
+  await visit(cold, 'ready', 1);
   await cold.waitForSelector('body > halo-contact-form-auto-display halo-contact-form-floating', { state: 'attached' });
   await cold.getByRole('button', { name: '开发验收表单（勿提交）', exact: true }).waitFor();
   assert.equal(await cold.evaluate(() => document.querySelectorAll('body > halo-contact-form-auto-display').length), 1);
@@ -373,12 +387,11 @@ try {
   await recovered.locator('script[src*="/contact-form.iife.js"][data-contact-form-script-state="error"]').waitFor({ state: 'attached' });
   await recovered.clock.fastForward(31_000);
   await recovered.addScriptTag({ content: bundle.outputFiles[0].text });
-  await recovered.evaluate(async (target) => {
+  await recovered.evaluate(() => {
     window.__contactCompat.initPluginCompatibility();
-    document.dispatchEvent(new CustomEvent('theme:navigation-accepted', { detail: { intentId: 1 } }));
-    await window.__contactCompat.preparePluginCompatibilityFromResponse(`<script class="pjax">var autoContactFrom = ${JSON.stringify(target)}<\/script>`);
-    document.dispatchEvent(new CustomEvent('theme:pjax-ready', { detail: { intentId: 1, mode: 'content' } }));
-  }, [config('fixture-recovered')]);
+  });
+  await stageForms(recovered, [config('fixture-recovered')], 1);
+  await visit(recovered, 'ready', 1);
   await recovered.getByRole('button', { name: '开发验收表单（勿提交）', exact: true }).waitFor({ timeout: 5000 });
   assert.equal(runtimeAttempts, 2, 'the failed official runtime URL must be requested again exactly once');
   assert.equal(await recovered.locator('script[src*="/contact-form.iife.js"]').count(), 1, 'retry must replace the failed runtime node');
@@ -387,7 +400,7 @@ try {
   assert.equal(requests.some((request) => request.method !== 'GET' && !request.path.endsWith('/analytics/events')), false, 'lifecycle acceptance must not submit or mutate form data');
   report.passed = true;
   report.requests = requests;
-  console.log(`ContactForm ${pluginVersion} real-runtime PJAX lifecycle passed: real draft/dialog/instance rollback at 1440/390px, successful cleanup, same-App mount, stale event, cold assets, failed asset retry, no submission`);
+  console.log(`ContactForm ${pluginVersion} real-runtime Swup lifecycle passed: real draft/dialog/instance rollback at 1440/390px, successful cleanup, same-App mount, stale event, cold assets, failed asset retry, no submission`);
 } catch (error) {
   report.failure = { name: error.name, message: error.message };
   throw error;

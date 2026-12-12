@@ -1,3 +1,4 @@
+/* @halo-contract plugin=PluginCommentWidget surface=permalink contract=3.5.2 */
 import { readCommentPageUrl } from './comment-page-url.js';
 export function parseCommentPermalink(hash = '') {
   const fragment = String(hash).replace(/^#/, '');
@@ -37,18 +38,31 @@ export function watchCommentPermalink(root, onChange) {
     if (disposed)
       return;
     const hash = host.location.hash || '';
-    const current = `${pageKey(host.location)}#${hash}`;
+    const key = pageKey(host.location);
+    const current = `${key}#${hash}`;
+    const ownsPage = root?.isConnected !== false && key === page;
+    const target = parseCommentPermalink(hash);
+    // Links can rebind during popstate. The new watcher has already rendered
+    // this hash, but hashchange still needs to claim the native history entry.
+    if (ownsPage && target && host.history?.state === null &&
+        (event?.type === 'popstate' || event?.type === 'hashchange')) {
+      host.__browserSyncUiHistoryState?.({ url: host.location.href, mode: 'replace', nativeEntry: true });
+    }
     if (current === previous)
       return;
     previous = current;
     cleanupChange?.();
     cleanupChange = null;
-    if (root?.isConnected === false || pageKey(host.location) !== page)
+    if (!ownsPage)
       return;
-    const target = parseCommentPermalink(hash);
     const notifyWidget = event?.type === 'sky:visit:ready' && (target || previousTarget);
     previousTarget = target;
-    cleanupChange = onChange(target) || null;
+    const cleanupView = onChange(target);
+    const cleanupReply = target?.reply && followReplyLayout(root, target);
+    cleanupChange = () => {
+      cleanupReply && cleanupReply();
+      cleanupView?.();
+    };
     if (notifyWidget)
       host.dispatchEvent(new Event('hashchange'));
   };
@@ -64,6 +78,38 @@ export function watchCommentPermalink(root, onChange) {
     host.removeEventListener('popstate', sync);
     ownerDocument.removeEventListener?.('sky:visit:ready', sync);
   };
+}
+// The official component positions the reply once. Images and highlighted
+// code above it can then grow. Follow only that exact target, briefly, and
+// surrender immediately to user input, URL changes or page disposal.
+function followReplyLayout(root, target) {
+  const mount = root?.querySelector?.('div[id^="comment-"]:has(+ script[type="module"][data-pjax])');
+  if (!mount || typeof ResizeObserver !== 'function') return;
+  const controller = new AbortController();
+  const { signal } = controller;
+  const url = window.location.href;
+  const observer = new ResizeObserver(() => {
+    if (signal.aborted || !mount.isConnected || window.location.href !== url) return;
+    const widget = mount.querySelector(':scope > comment-widget');
+    const detail = widget?.shadowRoot?.querySelector('comment-detail');
+    const item = detail?.shadowRoot?.querySelector('comment-item');
+    if (item?.comment?.metadata?.name !== target.comment) return;
+    const replies = item.shadowRoot?.querySelector('comment-replies');
+    const reply = replies?.shadowRoot?.querySelector('reply-item.target-reply');
+    if (reply?.reply?.metadata?.name === target.reply && reply.getClientRects().length) {
+      reply.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+    }
+  });
+  const timeout = window.setTimeout(stop, 3000);
+  function stop() {
+    observer.disconnect();
+    window.clearTimeout(timeout);
+    controller.abort();
+  }
+  for (const type of ['pointerdown', 'wheel', 'touchstart', 'keydown'])
+    window.addEventListener(type, stop, { signal, passive: true, capture: true });
+  observer.observe(mount);
+  return stop;
 }
 export function scrollCommentContainer(section, root = section) {
   const host = window;

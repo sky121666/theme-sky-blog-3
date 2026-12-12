@@ -1,4 +1,4 @@
-/* @halo-contract plugin=PluginCommentWidget surface=permalink contract=3.5.1 */
+/* @halo-contract plugin=PluginCommentWidget surface=permalink contract=3.5.2 */
 import { invokeAlpineDestroyHooks } from '../../shared/alpine-destroy.js';
 import { scrollCommentContainer, watchCommentPermalink } from '../../shared/comment-permalink.js';
 import { queuePageAppRegistrar, registerPageAppLifecycle } from '../../shared/page-app-bridge.js';

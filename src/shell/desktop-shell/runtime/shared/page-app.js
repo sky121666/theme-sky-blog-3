@@ -135,11 +135,11 @@ function syncDocumentStateToShell(documentState) {
   }
 }
 
-export function runPageInitializers(root = document) {
+export function runPageInitializers(root = document, extra = {}) {
   runAllLifecycleSteps([
     ...getPageAppRegistry().pageInitializers.map((initializer) => () => initializer(root)),
     () => initLazyImages(root),
-    () => initLazyComments(root)
+    () => initLazyComments(root, extra)
   ], 'Page initialization failed');
 }
 
@@ -185,7 +185,7 @@ export function activatePageApp(appId, root = document, extra = {}) {
       protocol: null
     };
     try {
-      runPageInitializers(root);
+      runPageInitializers(root, extra);
       bindAppCollapsibleSubheaders(root, subheaderAbort?.signal);
     } catch (error) {
       deactivateCurrentPageApp();
@@ -219,7 +219,7 @@ export function activatePageApp(appId, root = document, extra = {}) {
         : null,
       context
     );
-    runPageInitializers(appRoot);
+    runPageInitializers(appRoot, extra);
     bindAppCollapsibleSubheaders(appRoot, subheaderAbort?.signal);
     syncDocumentStateToShell(registry.activeApp.documentState);
   } catch (error) {

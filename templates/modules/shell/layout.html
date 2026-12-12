@@ -1,14 +1,14 @@
 <!doctype html>
-<!-- plugin-contract: seo-tools; surface: head-pjax; contract-version: 1.9.5; status: confirmed; source: docs/插件适配契约.md#pc-seo -->
+<!-- plugin-contract: seo-tools; surface: head-pjax; contract-version: 1.11.1; status: confirmed; source: docs/插件适配契约.md#pc-seo -->
 <!-- plugin-contract: PluginLightGallery; surface: reader-lightbox; contract-version: 1.2.1; status: confirmed; source: docs/插件适配契约.md#pc-lightgallery -->
 <!-- plugin-contract: online; surface: page-monitor; contract-version: 1.0.5; status: confirmed; source: docs/插件适配契约.md#pc-online -->
 <!-- plugin-contract: PluginFeed; surface: rss-discovery; contract-version: 1.5.0; status: confirmed; source: docs/插件适配契约.md#pc-feed -->
-<!-- plugin-contract: PluginContactForm; surface: global-resources; contract-version: 2.1.0; status: confirmed; source: docs/插件适配契约.md#pc-contact-form-resources -->
+<!-- plugin-contract: PluginContactForm; surface: global-resources; contract-version: 2.1.1; status: confirmed; source: docs/插件适配契约.md#pc-contact-form-resources -->
 <!-- plugin-contract: editor-hyperlink-card; surface: global-resources; contract-version: 1.9.2; status: confirmed; source: docs/插件适配契约.md#pc-hyperlink-resources -->
 <!-- plugin-contract: lottery; surface: global-resources; contract-version: 1.0.2; status: confirmed; source: docs/插件适配契约.md#pc-lottery-resources -->
-<!-- plugin-contract: restricted-reading; surface: global-resources; contract-version: 1.8.1; status: confirmed; source: docs/插件适配契约.md#pc-restricted-reading-resources -->
+<!-- plugin-contract: restricted-reading; surface: global-resources; contract-version: 1.9.4; status: confirmed; source: docs/插件适配契约.md#pc-restricted-reading-resources -->
 <!-- plugin-contract: vote; surface: global-resources; contract-version: 1.1.3; status: confirmed; source: docs/插件适配契约.md#pc-vote-resources -->
-<!-- plugin-contract: ai-assistant; surface: global-resources; contract-version: 2.2.4; status: confirmed; source: docs/插件适配契约.md#pc-ai-assistant-resources -->
+<!-- plugin-contract: ai-assistant; surface: global-resources; contract-version: 3.1.0; status: confirmed; source: docs/插件适配契约.md#pc-ai-assistant-resources -->
 <!-- plugin-contract: plugin-bilibili-bangumi; surface: widget:plugin-bangumis.recent; contract-version: 1.4.1; status: confirmed; source: docs/插件适配契约.md#pc-bangumi-widget -->
 <!-- plugin-contract: plugin-docsme; surface: widget:plugin-docsme.quick; contract-version: 1.10.3; status: confirmed; source: docs/插件适配契约.md#pc-docsme-widget -->
 <!-- plugin-contract: PluginPhotos; surface: widget:plugin-photos.gallery; contract-version: 2.1.2; status: confirmed; source: docs/插件适配契约.md#pc-photos-widget -->
@@ -16,7 +16,7 @@
 <!-- plugin-contract: PluginLinks; surface: widget:plugin-links.feed; contract-version: 2.5.0; status: confirmed; source: docs/插件适配契约.md#pc-links-widget -->
 <!-- plugin-contract: steam; surface: widget:plugin-steam.summary; contract-version: 1.0.0; status: confirmed; source: docs/插件适配契约.md#pc-steam-widget -->
 <!-- plugin-contract: plugin-douban; surface: widget:plugin-douban.showcase; contract-version: 1.2.7; status: confirmed; source: docs/插件适配契约.md#pc-douban-widget -->
-<!-- plugin-contract: plugin-ncm; surface: swup-bridge; contract-version: 1.0.1; status: confirmed; source: docs/插件适配契约.md#pc-ncm-swup -->
+<!-- plugin-contract: plugin-ncm; surface: swup-bridge; contract-version: 1.0.2; status: confirmed; source: docs/插件适配契约.md#pc-ncm-swup -->
 <!--/* @halo-contract plugin=PluginLightGallery surface=dom-selector,script-injection contract=1.2.1 */-->
 <!--/* @halo-contract plugin=online surface=script-injection,websocket,reading-progress contract=1.0.5 */-->
 <!--/* @halo-contract plugin=plugin-bilibili-bangumi surface=finder,custom:desktop-widget contract=1.4.1 */-->
@@ -26,7 +26,15 @@
 <!--/* @halo-contract plugin=PluginLinks surface=rss-finder,custom:desktop-widget contract=2.5.0 */-->
 <!--/* @halo-contract plugin=steam surface=finder,rest-api,custom:desktop-widget contract=1.0.0 */-->
 <!--/* @halo-contract plugin=plugin-douban surface=finder,rest-api,custom:desktop-widget contract=1.2.7 */-->
-<!--/* @halo-contract plugin=plugin-ncm surface=js-api,css-vars,color-scheme,custom:swup-bridge contract=1.0.1 */-->
+<!--/* @halo-contract plugin=plugin-ncm surface=js-api,css-vars,color-scheme,custom:swup-bridge contract=1.0.2 */-->
+<!--/* @halo-contract plugin=seo-tools surface=custom:seo-head contract=1.11.1 */-->
+<!--/* @halo-contract plugin=PluginFeed surface=route,rss-feed contract=1.5.0 */-->
+<!--/* @halo-contract plugin=PluginContactForm surface=custom:script-injection contract=2.1.1 */-->
+<!--/* @halo-contract plugin=editor-hyperlink-card surface=script-injection contract=1.9.2 */-->
+<!--/* @halo-contract plugin=lottery surface=custom:script-injection contract=1.0.2 */-->
+<!--/* @halo-contract plugin=restricted-reading surface=custom:script-injection contract=1.9.4 */-->
+<!--/* @halo-contract plugin=vote surface=custom:script-injection contract=1.1.3 */-->
+<!--/* @halo-contract plugin=ai-assistant surface=custom:script-injection contract=3.1.0 */-->
 <html
   lang="zh-CN"
   th:lang="${#locale != null ? #locale.toLanguageTag() : 'zh-CN'}"

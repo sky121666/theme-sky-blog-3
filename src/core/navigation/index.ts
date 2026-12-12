@@ -1,6 +1,6 @@
-/* @halo-contract plugin=plugin-ncm surface=js-api,custom:swup-bridge contract=1.0.1 */
-/* @halo-contract plugin=PluginCommentWidget surface=permalink contract=3.5.1 */
-import Swup from 'swup';
+/* @halo-contract plugin=plugin-ncm surface=js-api,custom:swup-bridge contract=1.0.2 */
+/* @halo-contract plugin=PluginCommentWidget surface=permalink contract=3.5.2 */
+import Swup, { type Visit } from 'swup';
 import SwupHeadPlugin from '@swup/head-plugin';
 import SwupA11yPlugin from '@swup/a11y-plugin';
 import type { FetchPageRequestOptions, FetchPageResult, FormSubmitInput, LeaveGuard, NavigateOptions, NavigationAdapters, SkyVisitDetail, SkyVisitStartDetail, StructuredLeaveGuard, VisitScope, VisitTrigger } from './types.ts';
@@ -415,6 +415,34 @@ export async function submitFormVisit(form: HTMLFormElement, submitter?: HTMLEle
   dispatchSkyEvent(SKY_VISIT_END_EVENT, detail);
   return true;
 }
+
+class WindowSwup extends Swup {
+  disposePluginHooks?: () => void;
+
+  override async destroy() {
+    // Swup 4.10 skips disable hooks once the last visit is done.
+    this.disposePluginHooks?.();
+    await super.destroy();
+  }
+}
+
+// Inert head data belongs to the parsed response, even on overlapping visits.
+export const contactFormHeads = new WeakMap<Document, string[]>();
+async function loadPluginHead() {
+  // The optional helpers must not hold a visit open on a failed or stalled load.
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      import('./plugin-bootstrap.ts'),
+      new Promise<null>(resolve => { timer = setTimeout(() => resolve(null), 3000); })
+    ]);
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export function initNavigation(adapters: NavigationAdapters = {}): Swup {
   runtimeAdapters = { ...runtimeAdapters, ...adapters };
   if (activeSwup)
@@ -424,6 +452,9 @@ export function initNavigation(adapters: NavigationAdapters = {}): Swup {
     browserLeaveGuards.register(createOfficialCommentDraftGuard(window, document));
   }
   ensureHistoryScrollKey();
+  if (document.head?.querySelector?.('[data-theme-seo-fallback], meta[name^="twitter:"], script[type="application/ld+json"]')) {
+    void loadPluginHead().then(plugin => plugin?.normalizeSeoHead(document.head));
+  }
   browserLifecycle.beginPageSession(document, document);
   const visitMeta = new WeakMap<any, {
     fromUrl: URL;
@@ -437,11 +468,21 @@ export function initNavigation(adapters: NavigationAdapters = {}): Swup {
   let currentHistoryIndex = Number(window.history.state?.__skyHistIdx ?? 0);
   let rollingBackPopstate = false;
   let lastAcceptedUrl = window.location.href;
-  const stampHistoryIndex = () => {
+  let knownHistoryLength = window.history.length;
+  // Native hash changes can push or replace a record, both with null state.
+  // The Navigation API distinguishes them even when a push truncates forward history.
+  let entryAction: NavigationType | null | undefined;
+  const trackEntry = (event: NavigationCurrentEntryChangeEvent) => {
+    entryAction = event.navigationType;
+  };
+  const stampHistoryIndex = (pushed = false) => {
+    knownHistoryLength = window.history.length;
     try {
       const state = window.history.state || {};
       if (typeof state.__skyHistIdx !== 'number') {
-        window.history.replaceState({ ...state, __skyHistIdx: currentHistoryIndex }, '', window.location.href);
+        const next = currentHistoryIndex + (pushed ? 1 : 0);
+        window.history.replaceState({ ...state, __skyHistIdx: next }, '', window.location.href);
+        currentHistoryIndex = next;
       }
       else {
         currentHistoryIndex = state.__skyHistIdx;
@@ -450,6 +491,12 @@ export function initNavigation(adapters: NavigationAdapters = {}): Swup {
     catch { }
   };
   stampHistoryIndex();
+  const acceptVisitHistory = (visit: Visit) => {
+    // Swup has already pushed or replaced its record before content:replace.
+    // A traversal or replacement keeps the destination's existing index.
+    stampHistoryIndex(!visit.history.popstate && visit.history.action !== 'replace');
+    lastAcceptedUrl = window.location.href;
+  };
   const hostWin = window as Window & {
     __SKY_NAVIGATE__?: typeof navigate;
     __SKY_REGISTER_GUARD__?: typeof registerLeaveGuard;
@@ -459,6 +506,7 @@ export function initNavigation(adapters: NavigationAdapters = {}): Swup {
       url?: string;
       title?: string;
       mode?: 'push' | 'replace';
+      nativeEntry?: boolean;
       chrome?: {
         windowTitle?: string;
         windowSubtitle?: string;
@@ -475,13 +523,17 @@ export function initNavigation(adapters: NavigationAdapters = {}): Swup {
     }
     return navigate(fallback);
   };
-  hostWin.__browserSyncUiHistoryState = ({ url, title = document.title, mode = 'push', chrome = {} } = {}) => {
+  hostWin.__browserSyncUiHistoryState = ({ url, title = document.title, mode = 'push', nativeEntry = false, chrome = {} } = {}) => {
     try {
       const target = new URL(String(url || window.location.href), window.location.href);
       if (target.origin !== window.location.origin)
         return false;
-      const nextIdx = mode === 'push' ? ++currentHistoryIndex : currentHistoryIndex;
+      const nativePush = nativeEntry && window.history.state === null &&
+        (entryAction == null ? window.history.length > knownHistoryLength : entryAction === 'push');
+      const nextIdx = currentHistoryIndex + (mode === 'push' || nativePush ? 1 : 0);
       updateLocalHistory(target.href, { title, __browserNavChrome: chrome, __skyHistIdx: nextIdx }, mode === 'replace' ? 'replace' : 'push');
+      currentHistoryIndex = nextIdx;
+      knownHistoryLength = window.history.length;
       lastAcceptedUrl = window.location.href;
       return true;
     }
@@ -489,28 +541,31 @@ export function initNavigation(adapters: NavigationAdapters = {}): Swup {
       return false;
     }
   };
-  const swup = new Swup({
+  const swup = new WindowSwup({
     containers: ['#window-frame-root'], linkSelector: 'a[href]', native: false,
     animationSelector: false, animateHistoryBrowsing: true, cache: true, timeout: 15000, requestHeaders: { Accept: 'text/html, application/xhtml+xml' }, ignoreVisit: (url, { el, event } = {}) => shouldIgnoreVisit(url, {
       currentUrl: window.location.href, el: el as any, event: event as any
     }), resolveUrl: (url) => resolveCanonicalVisitUrl(url, window.location.origin), plugins: [{
       name: 'SkyHeadSanitizerPlugin', isSwupPlugin: true as const, mount() {
-        this.swup.hooks.before('content:replace', (visit: any) => {
+        this.swup.hooks.before('content:replace', async (visit: any) => {
           if (visit?.meta?.ncmMusic === true)
             return;
           const incomingHead: HTMLHeadElement | null | undefined = visit?.to?.document?.head;
           if (!incomingHead)
             return;
+          const plugin = await loadPluginHead();
+          if (visit.done || swup.visit !== visit) return;
           const meta = visitMeta.get(visit);
           const cardAssets = readNcmCardAssets(visit.to.document);
           if (meta)
             meta.ncmCardAssets = cardAssets;
-          if (shouldForceNativeNcmCardReload(visit.to.document, cardAssets)) {
+          if (shouldForceNativeNcmCardReload(visit.to.document, cardAssets) || plugin?.requiresPluginDocument(visit.to.document)) {
             if (meta)
               meta.abortedToNative = true;
             const nativeTarget = new URL(visit.to.url, window.location.origin);
             if (visit.to.hash)
               nativeTarget.hash = visit.to.hash;
+            acceptVisitHistory(visit);
             visit.abort();
             // Swup has already moved history to the target. Reload also handles an existing hash.
             if (window.location.href === nativeTarget.href)
@@ -519,12 +574,17 @@ export function initNavigation(adapters: NavigationAdapters = {}): Swup {
               window.location.replace(nativeTarget.href);
             return;
           }
+          plugin?.normalizeSeoHead(incomingHead);
           incomingHead.querySelectorAll('#shell-core-style, [data-app-css], [data-app-script], [data-initial-app-script], [data-shell-core-preload], [data-docsme-layout-preference], link[rel="modulepreload"]').forEach((node) => node.remove());
+          const forms: string[] = [];
           incomingHead.querySelectorAll('script').forEach((script) => {
+            if (!script.hasAttribute('src') && /^\s*var\s+autoContactFrom\s*=/.test(script.textContent || ''))
+              forms.push(script.textContent || '');
             if (script.id !== 'theme-seo-fallback-config' && script.getAttribute('type') !== 'application/ld+json') {
               script.remove();
             }
           });
+          if (forms.length) contactFormHeads.set(visit.to.document, forms);
         });
       }, unmount() { }
     } as any,
@@ -668,14 +728,7 @@ export function initNavigation(adapters: NavigationAdapters = {}): Swup {
   swup.hooks.replace('content:replace', async (visit: any, args: any, defaultHandler: any) => {
     if (visit?.meta?.ncmMusic === true) {
       defaultHandler?.(visit, args);
-      if (!visit.history.popstate) {
-        currentHistoryIndex += 1;
-        try {
-          window.history.replaceState({ ...(window.history.state || {}), __skyHistIdx: currentHistoryIndex }, '', window.location.href);
-        }
-        catch { }
-      }
-      lastAcceptedUrl = window.location.href;
+      acceptVisitHistory(visit);
       return;
     }
     const incomingDoc: Document | undefined = visit.to.document;
@@ -710,15 +763,8 @@ export function initNavigation(adapters: NavigationAdapters = {}): Swup {
           alpine.initTree(liveEl);
       }
     }
-    if (!visit.history.popstate) {
-      currentHistoryIndex += 1;
-      try {
-        window.history.replaceState({ ...(window.history.state || {}), __skyHistIdx: currentHistoryIndex }, '', window.location.href);
-      }
-      catch { }
-    }
+    acceptVisitHistory(visit);
     ensureHistoryScrollKey();
-    lastAcceptedUrl = window.location.href;
     const signal = browserLifecycle.beginPageSession(incomingDoc, document, {
       ncmCardAssets: meta?.ncmCardAssets ?? null
     });
@@ -771,7 +817,12 @@ export function initNavigation(adapters: NavigationAdapters = {}): Swup {
     });
   });
   activeSwup = swup;
-  installNcmSwupBridge(swup, document);
+  const disposeNcmBridge = installNcmSwupBridge(swup, document);
+  window.navigation?.addEventListener?.('currententrychange', trackEntry);
+  swup.disposePluginHooks = () => {
+    window.navigation?.removeEventListener?.('currententrychange', trackEntry);
+    disposeNcmBridge();
+  };
   bindNavigationEngine({
     isReady: () => activeSwup !== null, registerLeaveGuard: (guard) => browserLeaveGuards.register(guard),
     updateLocalHistory: (urlLike, extraState, mode) => updateLocalHistory(urlLike, extraState, mode), navigate: (urlLike, opts) => navigate(urlLike, opts),

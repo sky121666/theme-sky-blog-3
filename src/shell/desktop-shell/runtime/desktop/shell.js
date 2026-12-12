@@ -1,4 +1,4 @@
-import { initNavigation } from '../../../../core/navigation/index.ts';
+import { contactFormHeads, initNavigation } from '../../../../core/navigation/index.ts';
 import { ensureAppAssetsLoaded, markAppAssetsLoaded, stageAppCssForNavigation, syncAppCss, warmAppAssets } from '../../../../shell-core/runtime/app-loader.js';
 import { inferPageAppFromUrl } from '../../../../shell-core/runtime/route-manifest.js';
 import { activateCurrentPageApp, deactivateCurrentPageApp, prepareActivePageAppLocalNavigation } from '../shared/page-app.js';
@@ -295,7 +295,7 @@ export function registerShellComponents(Alpine) {
       }, tryLocalNavigation: (url, opts) => Boolean(prepareActivePageAppLocalNavigation(url, { sourceUrl: window.location.href, historyMode: opts?.historyMode || 'push' })?.commit()), onBeforeSwap: ({ incomingDoc }) => {
         window.dispatchEvent(new CustomEvent('theme-menubar-close'));
         disposePluginUiBeforeNavigationCommit();
-        void preparePluginCompatibilityFromResponse('', { document: incomingDoc });
+        void preparePluginCompatibilityFromResponse('', { document: incomingDoc, contactFormHead: contactFormHeads.get(incomingDoc) });
         syncHomeDesktopWidgetProtocolFromDocument(incomingDoc, window);
       }, onAfterSwap: () => {
         const windowManager = Alpine.store('windowManager');

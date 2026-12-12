@@ -16,7 +16,7 @@ const CONTACT_FORM_AUTO_SELECTOR = 'body > halo-contact-form-auto-loader, body >
 const lightGalleryKeyboardBindings = new WeakMap();
 const LIGHT_GALLERY_INTERACTIVE_SELECTOR = 'a[href], button, input, select, textarea, summary, [contenteditable]:not([contenteditable="false"]), [role="button"], [role="link"], [role="checkbox"], [role="radio"], [role="switch"], [role="tab"], [role="menuitem"], [role="option"], [role="combobox"], [role="textbox"], [role="slider"], [role="spinbutton"], [role="treeitem"]';
 const contactFormAssets = new Map();
-let contactFormIntentId = null;
+let contactFormTarget = null;
 let stagedContactForms = null;
 let committedContactForms = null;
 let contactFormGeneration = 0;
@@ -24,12 +24,13 @@ function contactFormAutoNodes() {
   return Array.from(document.querySelectorAll(CONTACT_FORM_AUTO_SELECTOR));
 }
 function clearAutomaticContactForms() { contactFormAutoNodes().forEach((node) => node.remove()); }
-function stageContactFormsFromDocument(targetDoc) {
+function stageContactFormsFromDocument(targetDoc, head = []) {
   if (!targetDoc)
     return;
   let forms = null;
-  for (const script of targetDoc.querySelectorAll('script:not([src])')) {
-    const match = (script.textContent || '').match(/^\s*var\s+autoContactFrom\s*=\s*(\[[\s\S]*\])\s*;?\s*$/);
+  const inline = Array.from(targetDoc.querySelectorAll('script:not([src])'), script => script.textContent || '');
+  for (const code of [...head, ...inline]) {
+    const match = code.match(/^\s*var\s+autoContactFrom\s*=\s*(\[[\s\S]*\])\s*;?\s*$/);
     if (!match)
       continue;
     try {
@@ -43,7 +44,7 @@ function stageContactFormsFromDocument(targetDoc) {
     return;
   forms ??= [];
   committedContactForms ??= Array.isArray(window.autoContactFrom) ? window.autoContactFrom : [];
-  stagedContactForms = { forms, intentId: contactFormIntentId };
+  stagedContactForms = { forms, toUrl: contactFormTarget, document: targetDoc };
   contactFormGeneration += 1;
   window.autoContactFrom = forms;
 }
@@ -150,8 +151,15 @@ async function refreshAutomaticContactForms() {
     document.body.appendChild(node);
   });
 }
-function settleContactForms(_event, rollback = false) {
+function settleContactForms(event, rollback = false) {
   if (!stagedContactForms)
+    return;
+  // A superseded visit can finish after the next response has been staged.
+  // Ready identifies the incoming document even after a redirect. Abort only has a URL.
+  const { incomingDocument, toUrl } = event?.detail || {};
+  if (incomingDocument
+    ? incomingDocument !== stagedContactForms.document
+    : toUrl && stagedContactForms.toUrl && toUrl !== stagedContactForms.toUrl)
     return;
   window.autoContactFrom = rollback ? committedContactForms : stagedContactForms.forms;
   if (!rollback) {
@@ -533,7 +541,7 @@ function installOnlineMonitorHistoryBridge() {
 export function preparePluginCompatibilityFromResponse(responseText, options = {}) {
   const targetDoc = options.document || (responseText && typeof DOMParser === 'function'
     ? new DOMParser().parseFromString(responseText, 'text/html') : null);
-  stageContactFormsFromDocument(targetDoc);
+  stageContactFormsFromDocument(targetDoc, options.contactFormHead);
   if (options.stageOnlineHistory) {
     stageOnlineMonitorHistoryState(responseText, options.targetUrl, targetDoc);
   }
@@ -585,20 +593,20 @@ export function initPluginCompatibility() {
     .then(({ installCommentEditReadiness }) => installCommentEditReadiness(window)).catch((error) => console.warn('[theme] Comment edit protection unavailable:', error));
   installOnlineMonitorHistoryBridge();
   const refreshAfterNavigation = (event) => {
-    if (event?.detail?.mode === 'local')
-      return; settleContactForms(event); scheduleLightGalleryRefresh(event?.detail?.root || document);
-  };
-  const recoverAfterNavigationError = (event) => {
-    syncOnlineMonitorMetaFromHistoryState(window.history?.state);
-    refreshAfterNavigation(event);
+    if (event?.detail?.scope === 'local' || event?.detail?.mode === 'local')
+      return;
+    if (event.type === 'sky:visit:ready')
+      settleContactForms(event);
+    scheduleLightGalleryRefresh(event?.detail?.root || document);
   };
   const recoverAfterSettledNavigation = (event) => {
     if (event?.detail?.abortedToNative)
       return;
     settleContactForms(event, true);
-    recoverAfterNavigationError(event);
+    syncOnlineMonitorMetaFromHistoryState(window.history?.state);
+    scheduleLightGalleryRefresh(document);
   };
-  document.addEventListener('sky:visit:start', (event) => { contactFormIntentId = event?.detail?.toUrl ?? null; });
+  document.addEventListener('sky:visit:start', (event) => { contactFormTarget = event?.detail?.toUrl ?? null; });
   document.addEventListener('sky:visit:abort', recoverAfterSettledNavigation);
   document.addEventListener('sky:visit:ready', refreshAfterNavigation);
   window.addEventListener('pageshow', refreshAfterNavigation);

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
@@ -8,7 +9,9 @@ import { chromium } from 'playwright';
 // The real plugin owns validation and submission. Only HTTP is replaced, so
 // copying a draft into an empty placeholder cannot satisfy these checks.
 const root = fileURLToPath(new URL('../', import.meta.url));
-const jar = process.env.COMMENT_WIDGET_PLUGIN_JAR || path.resolve(root, '../../plugins/PluginCommentWidget-3.5.1.jar');
+const targetJar = path.resolve(root, '../../plugins/PluginCommentWidget-3.5.2.jar');
+const jar = process.env.COMMENT_WIDGET_PLUGIN_JAR || (existsSync(targetJar)
+  ? targetJar : path.resolve(root, '../../plugins/PluginCommentWidget-3.5.1.jar'));
 const pluginManifest = execFileSync('unzip', ['-p', jar, 'plugin.yaml'], { encoding: 'utf8' });
 const testedVersion = pluginManifest.match(/^\s+version:\s*["']?([^\s"']+)/m)?.[1] || 'unknown';
 const asset = (name) => execFileSync('unzip', ['-p', jar, `static/${name}`], { maxBuffer: 3 * 1024 * 1024 });
@@ -17,7 +20,9 @@ const permalink = await fs.readFile(path.join(root, 'src/shared/comment-permalin
 const pageUrl = await fs.readFile(path.join(root, 'src/shared/comment-page-url.js'), 'utf8');
 const permalinkModule = permalink.replace("from './comment-page-url.js'", `from 'data:text/javascript;base64,${Buffer.from(pageUrl).toString('base64')}'`);
 const deadline = await fs.readFile(path.join(root, 'src/shared/request-deadline.js'), 'utf8');
+const navigation = await fs.readFile(path.join(root, 'src/core/navigation/client.js'), 'utf8');
 const moduleSource = interactions
+  .replace("from '../../core/navigation/client.js'", `from 'data:text/javascript;base64,${Buffer.from(navigation).toString('base64')}'`)
   .replace("from '../../shared/request-deadline.js'", `from 'data:text/javascript;base64,${Buffer.from(deadline).toString('base64')}'`)
   .replace("from '../../shared/comment-permalink.js'", `from 'data:text/javascript;base64,${Buffer.from(permalinkModule).toString('base64')}'`);
 const browser = await chromium.launch({ headless: true });
