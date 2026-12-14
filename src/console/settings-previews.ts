@@ -49,16 +49,40 @@ export function createSettingsPreviews(form: HTMLFormElement, lookup?: LookupFor
     const id = ids[0];
     const controls = ids.map(key => form.querySelector<HTMLInputElement>('#' + key));
     const control = controls[0];
-    const host = form.querySelector<HTMLElement>('.sky-host-' + id)
+    const schemaHost = form.querySelector<HTMLElement>('.sky-host-' + id);
+    const host = schemaHost
       || control?.closest<HTMLElement>('.formkit-outer') || control?.parentElement;
     const old = mounted.get(id);
     if (!host && !old) return;
     const nodes = ids.map(key => lookup?.(key));
-    const sources = [host, ...controls, ...nodes];
-    if (old && host?.contains(old.root) && sources.every((v, i) => old.sources[i] === v)) return;
+    const isCards = kind === 'mode-cards';
+    // Halo toggles can render a grid directly in the field, without an inner
+    // wrapper or even an input id. Only take over the dedicated schema host.
+    const native: Element[] = [];
+    if (isCards && schemaHost) {
+      const metadata = [
+        '.formkit-label', '.formkit-legend', '.formkit-help', '.formkit-messages', '.formkit-message',
+        '[role="alert"]', 'legend', 'h1', 'h2', 'h3', 'h4', '[role="heading"]', `label[for="${id}"]`,
+      ].join(',');
+      function collect(parent: Element) {
+        for (const child of parent.children) {
+          if (child === old?.root || child.matches(metadata)) continue;
+          if (child.querySelector(metadata)) collect(child);
+          else native.push(child);
+        }
+      }
+      collect(schemaHost);
+    } else if (isCards && control && host?.contains(control)) {
+      const inner = control.closest('.formkit-inner');
+      native.push(inner && inner !== host && host.contains(inner) ? inner : control);
+    }
+    const sources = [host, ...controls, ...nodes, ...native];
+    if (old && host?.contains(old.root) && sources.length === old.sources.length
+      && sources.every((v, i) => old.sources[i] === v)) return;
+    const hadFocus = old?.root.contains(doc.activeElement);
     old?.dispose();
     mounted.delete(id);
-    if (!host) return;
+    if (!host || (isCards && (!nodes[0]?.input || !native.length))) return;
     const root = doc.createElement('div');
     root.setAttribute('data-sky-' + kind, id);
     const cleanup: Array<() => void> = [];
@@ -73,7 +97,7 @@ export function createSettingsPreviews(form: HTMLFormElement, lookup?: LookupFor
       void nodes[0]?.input?.(value, false);
       if (control && 'value' in control && control.type !== 'radio') {
         control.value = value;
-        if (typeof Event !== 'undefined' && typeof control.dispatchEvent === 'function') {
+        if (!isCards && typeof Event !== 'undefined' && typeof control.dispatchEvent === 'function') {
           for (const type of ['input', 'change']) control.dispatchEvent(new Event(type, { bubbles: true }));
         }
       }
@@ -105,8 +129,12 @@ export function createSettingsPreviews(form: HTMLFormElement, lookup?: LookupFor
     update();
     if (before && typeof host.insertBefore === 'function') host.insertBefore(root, host.children[0] || null);
     else host.append(root);
+    const transferFocus = native.some(el => el.contains(doc.activeElement));
+    for (const el of native) el.setAttribute('data-sky-native-choice', '');
+    if (hadFocus || transferFocus) root.querySelector<HTMLElement>('[aria-checked="true"]')?.focus();
     mounted.set(id, { root, sources, dispose() {
       for (const fn of cleanup) fn();
+      for (const el of native) el.removeAttribute('data-sky-native-choice');
       root.remove();
     } });
   }

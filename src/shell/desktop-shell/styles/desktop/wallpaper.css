@@ -1,21 +1,18 @@
 @import './wallpaper-palette.css';
 
+/* The still image and dark overlay stay on body, including on the gateway. */
 .desktop-wallpaper { display: none; }
 @media (prefers-reduced-motion: no-preference) {
   body.wallpaper-flow > .desktop-wallpaper {
     display: block;
     position: fixed;
-    inset: -4%;
+    inset: 0;
     z-index: 0;
     pointer-events: none;
     contain: strict;
-    background: var(--sky-wallpaper-image) center / cover no-repeat;
   }
-  :is(.dark, [data-color-scheme='dark'], [data-theme='dark']) body.wallpaper-flow > .desktop-wallpaper::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: var(--mac-wallpaper-dark-overlay);
+  :is(.dark, [data-color-scheme='dark'], [data-theme='dark']) body.wallpaper-flow > .desktop-wallpaper {
+    opacity: .72;
   }
 }
 @media (update: slow), (prefers-reduced-data: reduce) {

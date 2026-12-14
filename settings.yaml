@@ -1328,7 +1328,7 @@ spec:
               outer-class: "sky-flat-group"
               value:
                 show_toc: true
-                show_copyright: true
+                show_copyright: false
                 default_license: CC BY-NC-SA 4.0
                 default_license_url: "https://creativecommons.org/licenses/by-nc-sa/4.0/"
                 show_ai_disclosure: true
@@ -1341,9 +1341,9 @@ spec:
                 - $formkit: switch
                   id: pages_reader_show_copyright
                   name: show_copyright
-                  label: 版权声明卡
-                  help: 文章注解可覆盖
-                  value: true
+                  label: 默认显示版权声明卡
+                  help: 可在文章元数据中单独设置或隐藏声明卡。
+                  value: false
                 - $formkit: text
                   id: pages_reader_default_license
                   name: default_license

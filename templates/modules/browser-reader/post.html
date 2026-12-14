@@ -40,15 +40,12 @@
            th:with="
              readerConf=${theme.config.pages?.reader},
              showReaderToc=${readerConf?.show_toc != null ? readerConf.show_toc : true},
-             showReaderCopyright=${readerConf?.show_copyright != null ? readerConf.show_copyright : true},
+             showReaderCopyright=${readerConf?.show_copyright == true},
              showReaderAiDisclosure=${readerConf?.show_ai_disclosure != null ? readerConf.show_ai_disclosure : true},
-             defaultLicenseName=${!#strings.isEmpty(readerConf?.default_license) ? readerConf.default_license : 'CC BY-NC-SA 4.0'},
-             defaultLicenseUrl=${!#strings.isEmpty(readerConf?.default_license_url) ? readerConf.default_license_url : 'https://creativecommons.org/licenses/by-nc-sa/4.0/'},
-             postCreationType=${#annotations.getOrDefault(post, 'creation_type', 'original')},
-             postLicenseType=${#annotations.getOrDefault(post, 'license_type', '')},
-             postSourceUrl=${#annotations.getOrDefault(post, 'source_url', '')},
-             postAiDisclosureNote=${#annotations.getOrDefault(post, 'ai_disclosure_note', '')},
-             safeSourceUrl=${!#strings.isEmpty(postSourceUrl) and (postSourceUrl.startsWith('https://') or postSourceUrl.startsWith('http://')) ? postSourceUrl : ''}"
+             copyrightMode=${#strings.trim(#annotations.getOrDefault(post, 'copyright_mode', ''))},
+             usePostFields=${copyrightMode == 'custom' or copyrightMode == ''},
+             postCreationType=${usePostFields ? #strings.trim(#annotations.getOrDefault(post, 'creation_type', '')) : ''},
+             postAiDisclosureNote=${usePostFields and (copyrightMode == '' or postCreationType == 'ai-assisted') ? #strings.trim(#annotations.getOrDefault(post, 'ai_disclosure_note', '')) : ''}"
            th:attr="data-post-name=${post.metadata.name},data-creation-type=${postCreationType}">
         <header class="post-header">
           <h1 class="post-title" th:text="${post.spec.title}"></h1>
@@ -139,7 +136,7 @@
              th:if="${showReaderAiDisclosure and (postCreationType == 'ai-assisted' or !#strings.isEmpty(postAiDisclosureNote))}"
              data-post-ai-disclosure>
             <span class="icon-[lucide--sparkles]" aria-hidden="true"></span>
-            <span th:text="${!#strings.isEmpty(postAiDisclosureNote) ? postAiDisclosureNote : '本文包含 AI 辅助校对或结构整理，核心观点与事实均由作者人工审定。'}"></span>
+            <span th:text="${!#strings.isEmpty(postAiDisclosureNote) ? postAiDisclosureNote : '本文使用了 AI 辅助创作。'}"></span>
           </p>
           <p class="post-summary" th:if="${!#strings.isEmpty(post.status.excerpt)}" th:text="${post.status.excerpt}"></p>
           <figure class="post-cover" th:if="${!#strings.isEmpty(post.spec.cover)}">
@@ -152,21 +149,38 @@
         <div class="post-body-layout">
           <div class="post-main-column">
             <article id="article-content" class="post-content" th:utext="${post.content.content}"></article>
-            <aside class="post-copyright-card"
-                   th:if="${showReaderCopyright and postLicenseType != 'none'}"
-                   data-post-copyright>
-              <div class="post-copyright-row">
-                <span class="post-copyright-badge"
-                      th:text="${postCreationType == 'repost' ? '转载整理' : (postCreationType == 'ai-assisted' ? 'AI 辅助创作' : (postCreationType == 'derivative' ? '翻译 / 二创' : '原创文章'))}">原创文章</span>
-                <span class="post-copyright-license"
-                      th:text="${postLicenseType == 'all-rights-reserved' ? '保留所有权利（未经授权禁止转载）' : (!#strings.isEmpty(postLicenseType) ? postLicenseType : defaultLicenseName)}">CC BY-NC-SA 4.0</span>
-              </div>
-              <div class="post-copyright-source"
-                   th:if="${!#strings.isEmpty(safeSourceUrl) and (postCreationType == 'repost' or postCreationType == 'derivative')}">
-                <span>原文出处：</span>
-                <a th:href="${safeSourceUrl}" target="_blank" rel="noopener noreferrer" th:text="${safeSourceUrl}"></a>
-              </div>
-            </aside>
+            <th:block th:if="${copyrightMode != 'hide'}"
+                      th:with="
+                        postLicenseType=${#strings.trim(#annotations.getOrDefault(post, 'license_type', ''))},
+                        postLicenseUrl=${usePostFields ? #strings.trim(#annotations.getOrDefault(post, 'license_url', '')) : ''},
+                        creationLabel=${postCreationType == 'original' ? '原创文章' : (postCreationType == 'repost' ? '转载整理' : (postCreationType == 'derivative' ? '翻译 / 二创' : (postCreationType == 'ai-assisted' ? 'AI 辅助创作' : '')))},
+                        hasSource=${postCreationType == 'repost' or postCreationType == 'derivative'},
+                        sourceAuthor=${hasSource ? #strings.trim(#annotations.getOrDefault(post, 'source_author', '')) : ''},
+                        sourceUrl=${hasSource ? #strings.trim(#annotations.getOrDefault(post, 'source_url', '')) : ''},
+                        httpPattern=${'(?i:https?://)(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)*[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?::(?:[0-9]{1,4}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5]))?(?:[/?#][^\x00-\x20\x7f\\\x22\x3c\x3e]*)?'},
+                        safeSourceUrl=${#strings.length(sourceUrl) &lt;= 2048 and sourceUrl matches httpPattern ? sourceUrl : ''},
+                        safePostLicenseUrl=${#strings.length(postLicenseUrl) &lt;= 2048 and postLicenseUrl matches httpPattern ? postLicenseUrl : ''},
+                        customCopyright=${copyrightMode == 'custom' or (copyrightMode == '' and (creationLabel != '' or postLicenseType != '' or safePostLicenseUrl != ''))},
+                        licenseName=${customCopyright ? postLicenseType : #strings.trim(readerConf?.default_license ?: '')},
+                        defaultLicenseUrl=${#strings.trim(readerConf?.default_license_url ?: '')},
+                        licenseUrl=${customCopyright ? safePostLicenseUrl : (#strings.length(defaultLicenseUrl) &lt;= 2048 and defaultLicenseUrl matches httpPattern ? defaultLicenseUrl : '')}">
+              <aside class="post-copyright-card"
+                     th:if="${postLicenseType != 'none' and (customCopyright or showReaderCopyright) and (creationLabel != '' or licenseName != '' or licenseUrl != '')}"
+                     data-post-copyright>
+                <div class="post-copyright-row">
+                  <span class="post-copyright-badge" th:if="${creationLabel != ''}" th:text="${creationLabel}"></span>
+                  <span class="post-copyright-license" th:if="${licenseName != '' or licenseUrl != ''}"
+                        th:with="licenseText=${licenseName == 'all-rights-reserved' or licenseName == 'All Rights Reserved' ? '保留所有权利（未经授权禁止转载）' : (licenseName != '' ? licenseName : '许可协议')}">
+                    <a th:if="${licenseUrl != ''}" th:href="${licenseUrl}" target="_blank" rel="noopener noreferrer" th:text="${licenseText}"></a>
+                    <th:block th:unless="${licenseUrl != ''}" th:text="${licenseText}"></th:block>
+                  </span>
+                </div>
+                <div class="post-copyright-source" th:if="${sourceAuthor != '' or safeSourceUrl != ''}">
+                  <span th:if="${sourceAuthor != ''}" th:text="${'原作者 / 来源：' + sourceAuthor}"></span>
+                  <a th:if="${safeSourceUrl != ''}" th:href="${safeSourceUrl}" target="_blank" rel="noopener noreferrer">原文出处</a>
+                </div>
+              </aside>
+            </th:block>
             <section class="post-tail"
                      th:with="postCursor=${postFinder.cursor(post.metadata.name)}"
                      th:if="${(post.tags != null and !#lists.isEmpty(post.tags)) or (postCursor != null ? (postCursor.hasPrevious() or postCursor.hasNext()) : false)}">

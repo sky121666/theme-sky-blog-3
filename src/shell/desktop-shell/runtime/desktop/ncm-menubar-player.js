@@ -4,6 +4,8 @@ import { openOverlay } from '../../../../core/overlay/index.ts';
 const SAFE_COVER_URL_RE = /^(?:https?:\/\/|\/(?!\/))/i;
 const LOOP_ORDER = ['off', 'all', 'one'];
 const MOBILE_BREAKPOINT = 640;
+const PREVIEW_NOTE = '当前账号仅可试听此歌曲';
+const MEMBER_NOTE = /^(?:(?:网易云|QQ|酷狗|酷我|咪咕)(?:\s*音乐)?\s*)?需要会员才能播放$/;
 
 export function formatPlayerTime(seconds) {
   const num = Number(seconds);
@@ -248,6 +250,24 @@ export function registerNcmMenubarPlayer(Alpine) {
       if (this.loopMode === 'one') return '单曲循环';
       if (this.loopMode === 'all') return '列表循环';
       return '关闭循环';
+    },
+
+    get trialHint() {
+      if (this.note === PREVIEW_NOTE || /^试听\s*\d+\s*秒$/.test(this.note)) return this.note;
+      return this.trial ? PREVIEW_NOTE : '';
+    },
+
+    get memberHint() {
+      return MEMBER_NOTE.test(this.note) ? this.note : '';
+    },
+
+    get visibleNote() {
+      const note = this.note;
+      if (!note || note === this.trialHint || note === this.memberHint || note === this.statusHint) return '';
+      if (this.playingElsewhere && note === '正在其他页面播放') return '';
+      if (this.needsUserGesture && this.statusHint && note === '点击播放') return '';
+      if (this.bindingRequired && (note === '前往绑定账号' || note === '请先在音乐页绑定账号')) return '';
+      return note;
     },
 
     get statusHint() {

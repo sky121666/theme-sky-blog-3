@@ -281,7 +281,11 @@ test('Speculative preload: 80ms dwell gate, keyboard focus, and teardown on disa
         use(plugin) { swup.plugin = plugin; swup.preload = preload; }
       };
       installSwupPreloadExtension(swup, {
-        warmAppAssets: async (appId) => { warmed.push(appId); return 1; },
+        warmAppAssets: (appId, options) => {
+          assert.equal(options?.speculative, true);
+          warmed.push(appId);
+          return Promise.resolve(1);
+        },
         inferAppId: (href) => (href.includes('/posts/') || href.includes('/tags/') ? 'reader' : '')
       });
       const ids = (delay) => [...timers].filter(([, timer]) => timer.delay === delay).map(([id]) => id);

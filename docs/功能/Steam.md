@@ -1,6 +1,6 @@
 # Steam
 
-> 操作说明已同步 v0.9.60 改动；插件契约见[适配契约](../插件适配契约.md)，本轮桌面与手机模拟验证见[最终集中验收](../2026-11-17-最终集中验收.md)。
+> 插件版本见[适配契约](../插件适配契约.md)。v0.9.60 的桌面与手机模拟验证见[最终集中验收](../2026-11-17-最终集中验收.md)。
 
 ## 界面截图
 
@@ -8,7 +8,7 @@
 
 ## 当前验收边界
 
-`steam` 是安装清单的 canonical ID，`halo-plugin-steam` 为项目/插件称呼。列表契约与已登记真页 testedVersion 均为 `1.0.0`；小组件在逐 surface 表中仍是独立实现项。游戏库从插件页面 `/steam/page/{page}` 取下一页 HTML，热图使用插件公开 heatmap API；失败与有效空页分开，PJAX 销毁时取消未完成请求。源码见 `src/apps/steam/runtime.js`、`templates/modules/steam-app/list.html`。插件后台同步、真实跨页数据变化和真机触摸没有因页面检查自动完成。
+`steam` 是安装清单的 canonical ID，`halo-plugin-steam` 为项目/插件称呼。列表契约与已登记真页 testedVersion 均为 `1.0.0`；小组件在逐 surface 表中仍是独立实现项。游戏库从插件页面 `/steam/page/{page}` 取下一页 HTML，热图使用插件公开 heatmap API；失败与有效空页分开，离开窗口时取消未完成请求。源码见 `src/apps/steam/runtime.js`、`templates/modules/steam-app/list.html`。插件后台同步、真实跨页数据变化和真机触摸没有因页面检查自动完成。
 
 
 `/steam` 现在按独立 App 设计，覆盖 `halo-plugin-steam` 插件默认页面。
@@ -39,7 +39,7 @@
 
 ## 主题设置
 
-后台主题设置的 `Steam / 背景` 可配置 Steam App 的窗口背景和资料横幅图。留空时使用主题内置的游戏背景。
+后台「主题设置 → 应用 → Steam」或前台「系统设置 → 应用 → Steam」可配置 Steam App 的窗口背景和资料横幅图。留空时使用主题内置的游戏背景。
 
 ## 数据
 
@@ -60,7 +60,7 @@ Finder 调用需要判空。插件请求失败、Steam 隐私未公开或 API Ke
 - 头图优先 `headerImageUrl`，回退 `realHeaderImage`；图片加载失败再使用主题占位图。
 - 优先使用插件格式化游玩时长；只有原始分钟时稳定格式化为 `2h 5m`、`45m`，不显示小数小时。
 - `delisted` 游戏禁用跳转，输出占位图、`aria-disabled` 和不可聚焦状态。
-- 热力图和分页请求均支持取消；PJAX dispose 后不保留旧请求或旧页面回调。
+- 热力图和分页请求均支持取消；离开游戏库后不保留旧请求或旧页面回调。
 
 ## 桌面小组件边界
 

@@ -16,7 +16,7 @@ const cssUrl = `/assets/css/apps/reader/index.css${query}`;
 const jsUrl = `/assets/js/apps/reader/index.js${query}`;
 const flush = async () => { for (let turn = 0; turn < 35; turn++) await Promise.resolve(); };
 
-function fixture(entries = {}, { fetchManifest } = {}) {
+function fixture(entries = {}, { fetchManifest, prefetch = false } = {}) {
   const elements = [];
   const appended = [];
   const timers = new Map();
@@ -43,6 +43,7 @@ function fixture(entries = {}, { fetchManifest } = {}) {
     createElement(tag) {
       const events = new Map();
       const node = {
+        relList: { supports: (rel) => rel === 'prefetch' && prefetch },
         tag, dataset: {}, disabled: false, sheet: null,
         getAttribute(name) {
           if (name.startsWith('data-')) {
@@ -115,6 +116,40 @@ test('warmup downloads versioned styles and modules without applying or evaluati
   assert.ok(run.appended.every((node) => node.tag === 'link' && node.rel !== 'stylesheet'));
   assert.equal(run.elements.length, 0, 'settled hints must not accumulate in the document');
   assert.equal(run.timers.size, 0, 'settled hints must release deadlines');
+});
+
+test('speculation uses low-priority CSS prefetch and shares hints with a visit', async () => {
+  const run = fixture({}, { prefetch: true });
+  const speculation = run.warm('reader', { speculative: true });
+  await flush();
+  const visit = run.warm();
+  await flush();
+  assert.deepEqual(run.appended.map(({ rel, href, fetchPriority }) => [rel, href, fetchPriority]), [
+    ['prefetch', origin + cssUrl, 'low'],
+    ['modulepreload', origin + jsUrl, 'low']
+  ]);
+  for (const hint of run.elements.slice()) hint.dispatch('load');
+  assert.deepEqual(await Promise.all([speculation, visit]), [2, 2]);
+  assert.equal(run.timers.size, 0);
+});
+
+test('without prefetch, speculative CSS stays eligible for visit preload', async () => {
+  const run = fixture();
+  const speculation = run.warm('reader', { speculative: true });
+  await flush();
+  assert.deepEqual(run.appended.map((node) => node.rel), ['modulepreload']);
+  run.elements[0].dispatch('load');
+  assert.equal(await speculation, 1);
+  assert.equal(run.timers.size, 0);
+  assert.equal(run.call('pendingAssetWarmups.size'), 0);
+  const visit = run.warm();
+  await flush();
+  assert.deepEqual(run.elements.map(({ rel, as, href }) => [rel, as, href]), [
+    ['preload', 'style', origin + cssUrl]
+  ]);
+  run.elements[0].dispatch('load');
+  assert.equal(await visit, 2);
+  assert.equal(run.timers.size, 0);
 });
 
 test('concurrent and completed warmups reuse one hint per exact build URL', async () => {

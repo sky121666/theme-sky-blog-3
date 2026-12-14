@@ -108,3 +108,60 @@
     transition: none;
   }
 }
+
+/* Only the catalog keeps its controls below the overlaid window title. */
+.shop-app[data-shop-display-view="catalog"] .shop-titlebar[data-scrolled="true"] {
+  background: var(--shop-bg);
+}
+
+.shop-app[data-shop-display-view="catalog"] .shop-main {
+  --shop-catalog-bar-height: 52px;
+  /* Sticky offsets start at the scrollport's content edge. */
+  padding-top: 0;
+  scroll-padding-top: 140px;
+}
+
+.shop-app[data-shop-display-view="catalog"] .shop-main-header {
+  margin-top: 60px;
+}
+
+.shop-app[data-shop-display-view="catalog"] .shop-catalog-toolbar {
+  position: sticky;
+  z-index: 2;
+  top: var(--shop-catalog-bar-height);
+  margin-block: -6px 14px;
+  padding-block: 6px;
+  background: var(--shop-bg);
+}
+
+@media (max-width: 767px) {
+  .shop-app[data-shop-display-view="catalog"] .shop-main {
+    --shop-catalog-bar-height: 44px;
+    scroll-padding-top: 164px;
+  }
+
+  .shop-app[data-shop-display-view="catalog"] .shop-main-header {
+    margin-top: max(64px, env(safe-area-inset-top));
+  }
+
+  /* Let the search row scroll under the 44px title, keeping both filter rows. */
+  .shop-app[data-shop-display-view="catalog"] .shop-catalog-toolbar {
+    top: 0;
+    margin-bottom: 12px;
+  }
+
+  .shop-app[data-shop-display-view="catalog"] .shop-catalog-toolbar:has(.shop-mobile-search:focus-within) {
+    top: var(--shop-catalog-bar-height);
+  }
+}
+
+/* Catch taps inside the scrollport so wheels and touch scrolling still work. */
+.shop-app[data-shop-display-view="catalog"] .shop-main::before {
+  position: sticky;
+  z-index: 3;
+  top: 0;
+  display: block;
+  height: var(--shop-catalog-bar-height);
+  margin-bottom: calc(-1 * var(--shop-catalog-bar-height));
+  content: "";
+}

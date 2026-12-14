@@ -75,6 +75,7 @@ export interface NavigationAdapters {
   stageAppCssForNavigation?: (appId: string) => void;
   syncAppCss?: (appId: string) => void;
   warmAppAssets?: (appId: string, opts?: {
+    speculative?: boolean;
     signal?: AbortSignal;
   }) => Promise<number | void>;
   inferAppId?: (url: string, triggerEl?: Element | null) => string;

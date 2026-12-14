@@ -135,7 +135,7 @@ function hasRequestedWarmAsset(href, kind) {
     return normalizeAssetUrl(actual) === href;
   });
 }
-function warmAssetHint(appId, value, kind, timeoutMs) {
+function warmAssetHint(appId, value, kind, timeoutMs, speculative = false) {
   const href = getWarmAssetUrl(value, kind);
   if (!href)
     return Promise.resolve(0);
@@ -150,9 +150,18 @@ function warmAssetHint(appId, value, kind, timeoutMs) {
   if (pendingAssetWarmups.size >= MAX_PENDING_WARM_HINTS)
     return Promise.resolve(0);
   const hint = document.createElement('link');
-  hint.rel = kind === 'css' ? 'preload' : 'modulepreload';
-  if (kind === 'css')
+  if (kind === 'css' && speculative) {
+    if (!hint.relList?.supports?.('prefetch'))
+      return Promise.resolve(0);
+    hint.rel = 'prefetch';
+  }
+  else if (kind === 'css') {
+    hint.rel = 'preload';
     hint.as = 'style';
+  }
+  else {
+    hint.rel = 'modulepreload';
+  }
   hint.href = href;
   hint.dataset.appAssetWarm = appId;
   hint.fetchPriority = 'low';
@@ -207,7 +216,7 @@ export async function warmAppAssets(appId, options = {}) {
   const pending = [];
   for (let index = 0; index < Math.max(css.length, js.length); index++) {
     if (index < css.length)
-      pending.push(warmAssetHint(normalized, css[index], 'css', timeoutMs));
+      pending.push(warmAssetHint(normalized, css[index], 'css', timeoutMs, options.speculative));
     if (index < js.length)
       pending.push(warmAssetHint(normalized, js[index], 'js', timeoutMs));
   }

@@ -28,3 +28,19 @@ test('defines Equipment 7-finish 3D card annotations, Post copyright/AI disclosu
     }
   }
 });
+
+test('Post copyright is optional and only custom mode exposes declaration fields', () => {
+  const post = fs.readFileSync('annotation-setting.yaml', 'utf8').split(/^---$/m)
+    .find((doc) => doc.includes('kind: Post\n'));
+  const [mode, ...details] = post.split(/^    - \$formkit: /m).slice(1);
+  assert.match(mode, /^radio\n/);
+  assert.match(mode, /name: copyright_mode/);
+  assert.deepEqual([...mode.matchAll(/value: "([^"]+)"/g)].map((m) => m[1]), ['inherit', 'inherit', 'custom', 'hide']);
+  assert.doesNotMatch(post, /required/);
+  for (const name of ['creation_type', 'source_author', 'source_url', 'ai_disclosure_note', 'license_type', 'license_url']) {
+    const field = details.find((item) => item.includes('name: ' + name + '\n'));
+    assert.match(field, /if: "\$get\(post_copyright_mode\)\.value === 'custom'/);
+    assert.match(field, /^      value: ""$/m);
+    if (field.startsWith('select')) assert.match(field, /^          value: ""$/m);
+  }
+});

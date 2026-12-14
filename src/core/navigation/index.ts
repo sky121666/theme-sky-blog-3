@@ -635,7 +635,8 @@ export function initNavigation(adapters: NavigationAdapters = {}): Swup {
   });
   installSwupPreloadExtension(swup, { warmAppAssets: runtimeAdapters.warmAppAssets, inferAppId: runtimeAdapters.inferAppId });
   swup.hooks.before('history:popstate', supersedePresentation);
-  swup.hooks.replace('link:click', async (visit: any, args: any, defaultHandler: any) => {
+  let clicksEnabled = true;
+  swup.hooks.replace('link:click', (visit, args, defaultHandler) => {
     const { el, event } = args;
     const intent = ++navigationIntent;
     event.preventDefault();
@@ -643,16 +644,24 @@ export function initNavigation(adapters: NavigationAdapters = {}): Swup {
     if (toUrl.pathname === window.location.pathname && toUrl.search === window.location.search && !toUrl.hash && runtimeAdapters.restoreMinimizedWindowIfSameRoute?.()) {
       return;
     }
-    const allowed = await browserLeaveGuards.evaluate({ fromUrl: new URL(window.location.href), toUrl, trigger: 'click' });
-    if (!allowed)
-      return;
-    if (intent !== navigationIntent) return;
-    if (runtimeAdapters.tryLocalNavigation?.(toUrl.href, { historyMode: 'push' })) {
-      lastAcceptedUrl = window.location.href;
+    const follow = (allowed: boolean) => {
+      if (!allowed || intent !== navigationIntent || !clicksEnabled || activeSwup !== swup) return;
+      if (runtimeAdapters.tryLocalNavigation?.(toUrl.href, { historyMode: 'push' })) {
+        lastAcceptedUrl = window.location.href;
+        return;
+      }
+      if (visit.from.url !== visit.to.url) supersedePresentation();
+      defaultHandler?.(visit, args);
+    };
+    let verdict: boolean | Promise<boolean>;
+    try {
+      verdict = browserLeaveGuards.evaluateSyncIfPossible({ fromUrl: new URL(window.location.href), toUrl, trigger: 'click' });
+    } catch {
       return;
     }
-    if (visit.from.url !== visit.to.url) supersedePresentation();
-    defaultHandler?.(visit, args);
+    // Swup calls this hook synchronously. Only guard failures veto the click.
+    if (verdict instanceof Promise) void verdict.then(follow, () => false);
+    else follow(verdict);
   });
   function guardHistoryVisit(event: PopStateEvent) {
     navigationIntent++;
@@ -844,6 +853,7 @@ export function initNavigation(adapters: NavigationAdapters = {}): Swup {
   swup.hooks.on('visit:abort', visit => abortVisit(visit));
   swup.hooks.before('visit:fail', visit => abortVisit(visit));
   swup.hooks.on('disable', () => {
+    clicksEnabled = false;
     if (activeVisit) abortVisit(activeVisit.visit);
     supersedePresentation();
   });
@@ -851,6 +861,7 @@ export function initNavigation(adapters: NavigationAdapters = {}): Swup {
   swup.disposeNcmBridge = installNcmSwupBridge(swup, document);
   window.navigation?.addEventListener?.('currententrychange', trackEntry);
   swup.disposeHistory = () => {
+    clicksEnabled = false;
     pendingPop = null;
     window.removeEventListener('popstate', guardHistoryVisit, true);
     window.removeEventListener('hashchange', syncNativeHash);

@@ -777,7 +777,7 @@ button.menubar-mobile-trigger {
 .menubar-ncm-track {
   font-size: 13.5px;
   font-weight: 650;
-  line-height: 1.25;
+  line-height: 16px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -785,22 +785,53 @@ button.menubar-mobile-trigger {
 
 .menubar-ncm-artist {
   font-size: 12px;
+  line-height: 14px;
   color: var(--sky-canvas-muted);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.menubar-ncm-badge {
-  display: inline-flex;
-  align-self: flex-start;
-  margin-top: 2px;
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: rgba(120, 120, 128, 0.16);
+/* 16px title + 14px artist + two 2px gaps + 14px status = 48px cover. */
+.menubar-ncm-status {
+  display: flex;
+  align-items: center;
+  flex: 0 0 14px;
+  min-height: 0;
+  gap: 4px;
   color: var(--sky-canvas-muted);
+  font-size: 11.5px;
+  line-height: 14px;
+  white-space: nowrap;
+}
+
+.menubar-ncm-badges {
+  display: flex;
+  flex: none;
+  gap: 4px;
+}
+
+.menubar-ncm-badge {
+  --badge-color: var(--ncm-player-accent, var(--mac-accent, #007aff));
+  padding: 0 4px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--badge-color) 14%, transparent);
+  color: color-mix(in srgb, var(--badge-color) 35%, var(--sky-canvas-ink));
   font-size: 10.5px;
-  line-height: 1.4;
+  font-weight: 600;
+  line-height: 14px;
+  white-space: nowrap;
+}
+
+.menubar-ncm-badge.is-member {
+  --badge-color: #da890e;
+}
+
+.menubar-ncm-note,
+.menubar-ncm-hint {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .menubar-ncm-open {
@@ -819,19 +850,9 @@ button.menubar-mobile-trigger {
   color: var(--sky-canvas-ink);
 }
 
-.menubar-ncm-hint {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 5px 9px;
-  border-radius: 8px;
-  background: rgba(120, 120, 128, 0.14);
-  font-size: 11.5px;
-  color: var(--sky-canvas-muted);
-}
-
 .menubar-ncm-bind-link {
+  flex: none;
+  padding-block: 5px;
   color: var(--ncm-player-accent, var(--mac-accent));
   font-weight: 600;
   text-decoration: none;

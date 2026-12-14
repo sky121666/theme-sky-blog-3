@@ -18,14 +18,6 @@
   border-radius: 12px;
   box-shadow: inset 0 0 0 1px var(--sky-ui-border);
 }
-@media (prefers-reduced-motion: no-preference) {
-  .sky-wallpaper-stage.wallpaper-flow::before {
-    content: "";
-    position: absolute;
-    inset: -4%;
-    background: inherit;
-  }
-}
 .sky-host-visual_background_preset [data-sky-mode-cards] {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -609,7 +601,7 @@
 }
 
 /* Keep native values, labels and validation in FormKit. */
-.formkit-outer:has(> [data-sky-mode-cards]) .formkit-inner { display: none; }
+[data-sky-native-choice] { display: none !important; }
 [data-sky-mode-cards] {
   display: flex;
   gap: 8px;

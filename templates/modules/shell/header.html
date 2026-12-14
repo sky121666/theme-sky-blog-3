@@ -138,7 +138,20 @@
               <div class="menubar-ncm-meta">
                 <strong class="menubar-ncm-track" x-text="title"></strong>
                 <span class="menubar-ncm-artist" x-text="artist || (size > 0 ? '播放队列共 ' + size + ' 首' : '网易云音乐')"></span>
-                <span class="menubar-ncm-badge" x-show="note" x-text="note"></span>
+                <span class="menubar-ncm-status" role="status">
+                  <span class="menubar-ncm-badges" x-show="trialHint || memberHint">
+                    <span class="menubar-ncm-badge" x-show="trialHint" role="note"
+                          :title="trialHint" :aria-label="trialHint">试听</span>
+                    <span class="menubar-ncm-badge is-member" x-show="memberHint" role="note"
+                          :title="memberHint" :aria-label="memberHint">会员</span>
+                  </span>
+                  <span class="menubar-ncm-note" x-show="visibleNote" x-text="visibleNote" :title="visibleNote"></span>
+                  <span class="menubar-ncm-hint" x-show="statusHint" x-text="statusHint" :title="statusHint"></span>
+                  <a x-show="bindingRequired"
+                     href="/uc/music"
+                     class="menubar-ncm-bind-link"
+                     @click="closePopover({ restoreFocus: false })">前往绑定账号</a>
+                </span>
               </div>
               <a href="/music"
                  class="menubar-ncm-open"
@@ -147,13 +160,6 @@
                  title="打开音乐页">
                 <span class="icon-[lucide--arrow-up-right]" aria-hidden="true"></span>
               </a>
-            </div>
-            <div class="menubar-ncm-hint" x-show="statusHint || bindingRequired">
-              <span x-show="statusHint" x-text="statusHint"></span>
-              <a x-show="bindingRequired"
-                 href="/uc/music"
-                 class="menubar-ncm-bind-link"
-                 @click="closePopover({ restoreFocus: false })">前往绑定账号</a>
             </div>
             <div class="menubar-ncm-progress">
               <span class="menubar-ncm-time" x-text="formattedPosition">0:00</span>

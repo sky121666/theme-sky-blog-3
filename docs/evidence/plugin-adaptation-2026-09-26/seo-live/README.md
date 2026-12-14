@@ -45,8 +45,8 @@ R2 `/tags?p=2` 的真实原始片段：
 
 修改文件：
 
-- [seo.js](../../../../src/shell/desktop-shell/runtime/desktop/pjax/seo.js)：可信 canonical 检查；[当前页面身份修补](../../../../src/shell/desktop-shell/runtime/desktop/pjax/seo.js)；[结构化数据入口](../../../../src/shell/desktop-shell/runtime/desktop/pjax/seo.js)。
-- [verify-seo-contract.mjs](../../../../scripts/verify-seo-contract.mjs)：真实反例、不能改写的边界、幂等性与 PJAX 往返回归。
+- [seo.js（v0.9.47）](https://github.com/sky121666/theme-sky-blog-3/blob/v0.9.47/src/shell/desktop-shell/runtime/desktop/pjax/seo.js) 负责可信 canonical 检查、当前页面身份修补和结构化数据处理。
+- [verify-seo-contract.mjs（v0.9.47）](https://github.com/sky121666/theme-sky-blog-3/blob/v0.9.47/scripts/verify-seo-contract.mjs) 覆盖真实反例、不可改写的边界、幂等性与 PJAX 往返。
 
 修补条件全部成立才修改：
 

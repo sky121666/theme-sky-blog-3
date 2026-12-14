@@ -157,6 +157,37 @@ test('applyBrokenImageFallback converts failed links-feed avatars into initial b
   assert.equal(sibling.style.display, 'flex');
 });
 
+test('menubar player shortens only explicit access notes and clears badges on track change', async () => {
+  const { registerNcmMenubarPlayer } = await import('../src/shell/desktop-shell/runtime/desktop/ncm-menubar-player.js');
+  let player;
+  registerNcmMenubarPlayer({ data(_, create) { player = create(); } });
+  const preview = '当前账号仅可试听此歌曲';
+  const member = '网易云音乐需要会员才能播放';
+  const check = (snapshot, trialHint, memberHint, visibleNote = '') => {
+    player.applySnapshot(snapshot);
+    assert.deepEqual([player.trialHint, player.memberHint, player.visibleNote], [trialHint, memberHint, visibleNote]);
+  };
+  check({ note: preview }, preview, '');
+  check({ trial: true, note: preview }, preview, '');
+  check({ note: '试听 30 秒' }, '试听 30 秒', '');
+  check({ bindingRequired: true, note: '前往绑定账号' }, '', '');
+  check({ trial: true, note: '' }, preview, '');
+  check({ track: { id: '1' }, trial: true, note: member }, preview, member);
+  check({ track: { id: '2', title: '会员试听' }, duration: 30, vip: true, bindingRequired: true }, '', '');
+  for (const note of ['QQ音乐需要会员才能播放', 'QQ 音乐需要会员才能播放', '网易云需要会员才能播放', '需要会员才能播放']) {
+    check({ note }, '', note);
+  }
+  for (const note of ['可能需要会员才能播放', '网易云音乐可能需要会员才能播放', '需要会员或购买才能播放', '请先登录', '请先绑定账号']) {
+    check({ note }, '', '', note);
+  }
+  check({ trial: true, note: '播放失败' }, preview, '', '播放失败');
+  check({ playingElsewhere: true, note: '其他标签页正在播放' }, '', '');
+  check({ playingElsewhere: true, note: '正在其他页面播放' }, '', '');
+  check({ bindingRequired: true, note: '请先在音乐页绑定账号' }, '', '');
+  check({ needsUserGesture: true, note: '点击播放' }, '', '');
+  check({ needsUserGesture: true, note: '音源加载失败' }, '', '', '音源加载失败');
+});
+
 test('normalizeNcmSnapshot handles plugin-ncm 0.1.1 snapshot schema and rejects unsafe cover schemes', async () => {
   const { formatPlayerTime, nextLoopMode, normalizeNcmSnapshot } = await import(
     '../src/shell/desktop-shell/runtime/desktop/ncm-menubar-player.js'
@@ -211,6 +242,13 @@ test('normalizeNcmSnapshot handles plugin-ncm 0.1.1 snapshot schema and rejects 
 test('static wiring preserves CSP safety, showcase bindings, and plugin-ncm floating owner separation', () => {
   const headerHtml = fs.readFileSync('templates/modules/shell/header.html', 'utf8');
   assert.ok(headerHtml.includes("pluginFinder.available('plugin-ncm')"), 'ncm menubar widget must guard on pluginFinder.available');
+  const meta = headerHtml.split('class="menubar-ncm-meta"')[1].split('</div>')[0];
+  assert.match(meta, /menubar-ncm-artist[\s\S]*x-show="trialHint \|\| memberHint"/);
+  for (const [hint, label] of [['trialHint', '试听'], ['memberHint', '会员']]) {
+    assert.ok(meta.includes(`:title="${hint}" :aria-label="${hint}">${label}</span>`));
+  }
+  assert.ok(meta.includes('x-show="visibleNote" x-text="visibleNote"'));
+  assert.doesNotMatch(meta, /x-html|x-text="note"/);
   assert.ok(headerHtml.includes('data-ncm-player-controls'), 'ncm menubar controls must prevent floating vinyl collapse');
   assert.ok(!headerHtml.includes('data-ncm-floating-owner="theme"'), 'must not forcefully hijack plugin floating vinyl');
   assert.ok(headerHtml.includes('x-teleport="body"'), 'ncm liquid-glass popover must teleport to body to prevent glass-on-glass nesting');

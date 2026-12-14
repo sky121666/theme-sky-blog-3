@@ -416,3 +416,56 @@ test('the native range follows a changed track, then accepts a keyboard step and
   assert.ok(seeks[1] > 12 && seeks[1] < 30);
   assert.deepEqual(errors, []);
 });
+
+test('menubar status changes keep the same player controls in place', async t => {
+  const { chromium, webkit } = await import('playwright');
+  const { build } = await import('esbuild');
+  const { outputFiles } = await build({
+    entryPoints: ['src/shell/desktop-shell/runtime/desktop/ncm-menubar-player.js'],
+    bundle: true, format: 'iife', globalName: 'player', write: false
+  });
+  const browser = await (process.env.SKY_NCM_WEBKIT === '1' ? webkit : chromium).launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ offline: true });
+  const css = read('src/shell/desktop-shell/styles/desktop/menubar.css');
+  const body = read('templates/modules/shell/header.html').match(/<div class="menubar-ncm-head">[\s\S]*?(?=<\/section>)/)[0];
+  await page.setContent(`<style>*{box-sizing:border-box}${css}</style>
+    <section class="menubar-ncm-popover" x-data="ncmMenubarPlayer">${body}</section>`);
+  await page.addScriptTag({ content: outputFiles[0].text });
+  await page.evaluate(() => {
+    window.NcmThemePlayer = { subscribe(fn) { window.update = fn; return () => {}; } };
+    document.addEventListener('alpine:init', () => window.player.registerNcmMenubarPlayer(window.Alpine));
+  });
+  await page.addScriptTag({ path: fileURLToPath(import.meta.resolve('alpinejs/dist/cdn.min.js')) });
+  await page.waitForFunction(() => !!window.update, null, { timeout: 3000 });
+  const measure = state => page.evaluate(async state => {
+    window.update({ track: { id: 'a', title: '歌名', artist: '艺人' }, ...state });
+    await window.Alpine.nextTick();
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    return ['track', 'artist', 'cover', 'scrubber', 'btn--primary'].map(name => {
+      const { x, y } = document.querySelector('.menubar-ncm-' + name).getBoundingClientRect();
+      return [name, x, y];
+    });
+  }, state);
+  const note = '播放失败，请稍后再试'.repeat(6);
+  for (const width of [292, 260]) {
+    await page.locator('section').evaluate((el, width) => el.style.width = width + 'px', width);
+    const baseline = await measure({});
+    for (const state of [{ trial: true }, { note: '需要会员才能播放' }, { note: '加载中' },
+      { playingElsewhere: true }, { trial: true, note, needsUserGesture: true, bindingRequired: true }]) {
+      assert.deepEqual(await measure(state), baseline);
+    }
+    const status = page.locator('.menubar-ncm-status');
+    assert.equal((await status.boundingBox()).height, 14);
+    assert.equal(await status.locator('.menubar-ncm-badge:visible').innerText(), '试听');
+    assert.equal(await status.locator('.menubar-ncm-hint').getAttribute('title'), '点按播放以启用声音');
+    const error = page.locator('.menubar-ncm-note');
+    assert.equal(await error.getAttribute('title'), note);
+    assert.ok(await error.evaluate(el => el.clientWidth > 0 && el.scrollWidth > el.clientWidth));
+    const link = page.locator('.menubar-ncm-bind-link');
+    assert.ok((await link.boundingBox()).height >= 24);
+    await link.focus();
+    assert.ok(await link.evaluate(el => document.activeElement === el));
+    assert.deepEqual(await measure({}), baseline);
+  }
+});

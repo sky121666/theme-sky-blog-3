@@ -104,7 +104,7 @@ export const WIDGETS_FIELDS = Object.freeze([
   f('widgets.layout_json', 'default_layout.layout_json', 'widgets', '已发布默认桌面布局', 'external-editor', '', { writable: false, editor: 'desktop-layout' })
 ]);
 export const PAGES_FIELDS = Object.freeze([
-  f('pages.reader.show_toc', undefined, 'apps', '显示文章大纲目录', 'boolean', true), f('pages.reader.show_copyright', undefined, 'apps', '默认显示文章版权声明卡', 'boolean', true),
+  f('pages.reader.show_toc', undefined, 'apps', '显示文章大纲目录', 'boolean', true), f('pages.reader.show_copyright', undefined, 'apps', '默认显示版权声明卡', 'boolean', false),
   f('pages.reader.default_license', undefined, 'apps', '默认知识共享协议名称', 'text', 'CC BY-NC-SA 4.0'),
   f('pages.reader.default_license_url', undefined, 'apps', '默认知识共享协议链接', 'url', 'https://creativecommons.org/licenses/by-nc-sa/4.0/'),
   f('pages.reader.show_ai_disclosure', undefined, 'apps', '展示文章 AI 参与声明横幅', 'boolean', true), f('pages.archives.default_view', undefined, 'apps', '归档默认视图', 'select', 'split', {

@@ -101,6 +101,43 @@ try {
     assert.equal(heights.length, 4);
     assert.ok(heights.every((height) => Math.abs(height - 32) <= 1), `Control outer heights: ${heights.join(', ')}px`);
   });
+  for (const width of [1076, 820, 390, 320]) {
+    await scenario(`${width}px scrolled catalog keeps controls below the title and prices readable`, { width }, async (page) => {
+      await page.setViewportSize({ width, height: 620 });
+      const result = await page.evaluate(() => {
+        document.documentElement.classList.add('dark');
+        document.querySelector('.shop-window').style.setProperty('--content-body-bg', '#1c1c1e');
+        const app = document.querySelector('.shop-app');
+        app.dataset.shopLayout = 'list';
+        app.dataset.shopSize = 'small';
+        const main = app.querySelector('.shop-main');
+        main.insertAdjacentHTML('beforebegin', '<div class="shop-titlebar" data-scrolled="true">商品</div>');
+        const grid = main.querySelector('[data-shop-catalog]');
+        grid.innerHTML = grid.innerHTML.repeat(8);
+        const price = grid.querySelector('.shop-product-price');
+        price.insertAdjacentHTML('beforeend', '<s>¥29.00</s>');
+        main.scrollTop = main.scrollHeight;
+        const bar = app.querySelector('.shop-titlebar').getBoundingClientRect();
+        const controls = [...main.querySelectorAll('.shop-catalog-toolbar :is(select,button)')];
+        return {
+          scrolled: main.scrollTop > bar.height,
+          titleHit: document.elementFromPoint(bar.left + bar.width / 2, bar.top + 20) === main,
+          visible: controls.filter((control) => {
+            const r = control.getBoundingClientRect();
+            return r.top >= bar.bottom && control.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+          }).length,
+          background: getComputedStyle(price).backgroundColor,
+          original: getComputedStyle(price.querySelector('s')).color,
+          current: getComputedStyle(price).color,
+        };
+      });
+      assert.ok(result.scrolled);
+      assert.ok(result.titleHit, 'The title must route pointer input to the scroller, never hidden controls');
+      assert.equal(result.visible, 5);
+      assert.notEqual(result.background, 'rgb(242, 242, 247)');
+      assert.notEqual(result.original, result.current);
+    });
+  }
   await scenario('390px filters and display controls form separate complete rows', { width: 390 }, async (page) => {
     const geometry = await page.evaluate(() => {
       const rect = (selector) => { const r = document.querySelector(selector).getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width }; };

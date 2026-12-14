@@ -121,7 +121,9 @@ assert.match(clockCalendarRenderer, /--desktop-clock-duration:60s;--desktop-cloc
 assert.match(widgetBaseCss, /@keyframes desktop-widget-clock-rotate[\s\S]*?rotate\(360deg\)/, 'clock hands must keep moving independently of Alpine DOM refreshes');
 assert.doesNotMatch([desktopTemplate, desktopSurface, windowManager].join('\n'), /clockRenderTick|notificationWidgetClockTick|TICK_SENSITIVE_WIDGETS/, 'CSS-driven clocks must not trigger redundant per-second widget HTML re-rendering');
 assert.match(notificationCenterCss, /@media \(width <= 640px\)[\s\S]*?--nc-panel-content-width:[^;]+;[\s\S]*?--nc-width:[^;]+;/, 'mobile notification center must recompute derived width variables in the same scope');
-assert.match(swupNavigationRuntime, /const allowed = await browserLeaveGuards\.evaluate\([\s\S]*?if \(!allowed\)\s+return;/, 'Swup must reject a navigation denied by the shared leave guard registry');
+const clickHook = swupNavigationRuntime.slice(swupNavigationRuntime.indexOf("swup.hooks.replace('link:click'"), swupNavigationRuntime.indexOf('function guardHistoryVisit('));
+assert.match(clickHook, /browserLeaveGuards\.evaluateSyncIfPossible\(\{[^}]*trigger: 'click'/, 'Swup clicks must consult the shared leave guard registry');
+assert.match(clickHook, /if \(!allowed\b[^;]*\)\s*return;[\s\S]*?tryLocalNavigation[\s\S]*?defaultHandler/, 'A veto must stop both local and default Swup navigation');
 assert.match(desktopSurface, /registerLeaveGuard\(\{\s*id: 'desktop-layout',[\s\S]*?commit: \(snapshot\) =>/, 'desktop layout discard must happen only in the shared guard commit phase');
 assert.match(desktopSurface, /window\.addEventListener\('theme-open-widget-center', this\.handleOpenWidgetCenter\)/, 'notification-center edit action must be handled by the persistent desktop surface');
 assert.match(desktopSurface, /window\.addEventListener\('beforeunload', this\.handleBeforeUnload\)/, 'full-page exits must retain native unsaved-layout protection');

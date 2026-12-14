@@ -905,14 +905,21 @@ export function registerDesktopSurface(Alpine) {
       };
       this.routeSyncHandler = async (event) => {
         if (event?.detail?.mode === 'local') return;
-        this.startCalendarRollover();
-        this.syncViewportState();
+        const wasHome = this.isHome;
         this.isHome = window.location.pathname === '/';
+        const skipDesktopRefresh = event?.type === SKY_VISIT_READY_EVENT
+          && this.startupSurfaceReady && !wasHome && !this.isHome
+          && !this.isEditing && !this.dragState.active && !this.hasUnsavedDesktopChanges()
+          && !this.widgetDataPromise && !this.resizeVisibilityTimer && !this.hasPendingWidgetCenterOpen();
+        if (!skipDesktopRefresh) {
+          this.startCalendarRollover();
+          this.syncViewportState();
+        }
         if (this.enabled && this.isHome && !this.homeDataHydrated) {
           desktopDebugWarn('desktop home protocol was not hydrated before navigation ready');
         }
         this.closeDesktopContextMenu();
-        this.invalidateWidgetCache();
+        if (!skipDesktopRefresh) this.invalidateWidgetCache();
         if (!this.isHome) {
           this.cancelWidgetConfigOptions?.();
           if (this.isEditing && typeof this.exitEditMode === 'function') {
@@ -926,6 +933,7 @@ export function registerDesktopSurface(Alpine) {
           await this.consumePendingWidgetCenterOpen();
         }
         this.syncDesktopBodyState();
+        if (skipDesktopRefresh) return;
         this.scheduleDesktopRenderCheck();
         this.scheduleDesktopWidgetEnhancement();
       };

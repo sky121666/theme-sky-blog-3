@@ -563,7 +563,7 @@ export function mountVisualSettingsPolish(
       const color = sanitizeHexColor(read('solid_color'), '#0f172a').toLowerCase();
       const url = mode === 'image' ? sanitizeWallpaperUrl(read('image_url')) : '';
       const preset = getWallpaperPreset(read('preset'));
-      const flow = !solid && !url && read('flow') !== false;
+      const flow = mode === 'preset' && read('flow') !== false;
       stage.className = 'sky-wallpaper-stage' + (flow ? ' wallpaper-flow wallpaper-' + preset.value : '');
       stage.style.background = solid ? color : url ? `url("${url}") center / cover no-repeat`
         : `url("${preset.image}") center / cover no-repeat`;

@@ -330,7 +330,7 @@ Apple 的 Loading、Motion 和 Progress indicators 指南作为设计原则参�
 - Shell 引导：[layout.html](../../../templates/modules/shell/layout.html)、[entry-main.js](../../../src/shell/desktop-shell/entry-main.js)。
 - 桌面布局：[desktop-widgets.html](../../../templates/modules/shell/desktop-widgets.html)、[surface/index.js](../../../src/shell/desktop-shell/runtime/desktop/surface/index.js)、[surface/grid.js](../../../src/shell/desktop-shell/runtime/desktop/surface/grid.js)。
 - Auth 入口及模板：[auth/entry.js](../../../src/apps/auth/entry.js)、[auth/hydrate.js](../../../src/apps/auth/hydrate.js)、[gateway layout](../../../templates/gateway_fragments/layout.html)、[gateway login](../../../templates/gateway_fragments/login.html)。
-- 导航协议：[主题导航契约](../../主题导航契约.md)、[PJAX runtime](../../../src/shell/desktop-shell/runtime/desktop/pjax/index.js)。
+- 导航协议：[主题导航契约](../../主题导航契约.md)、[PJAX runtime（v0.9.47）](https://github.com/sky121666/theme-sky-blog-3/blob/v0.9.47/src/shell/desktop-shell/runtime/desktop/pjax/index.js)。
 
 ### 官方与上游来源
 

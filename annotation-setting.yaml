@@ -310,13 +310,14 @@ spec:
     group: content.halo.run
     kind: Post
   formSchema:
-    - $formkit: toggle
+    - $formkit: radio
+      options-class: flex flex-wrap gap-3
       id: post_copyright_mode
       name: copyright_mode
       label: 本文版权与创作声明
       value: "inherit"
       options:
-        - label: 跟随全站默认
+        - label: 跟随全站
           value: "inherit"
         - label: 自定义声明
           value: "custom"
@@ -327,12 +328,14 @@ spec:
       id: post_creation_type
       name: creation_type
       label: 创作类型
-      value: "original"
+      value: ""
       if: "$get(post_copyright_mode).value === 'custom'"
       options:
+        - label: 不声明创作类型
+          value: ""
         - label: 原创作品
           value: "original"
-          description: 由作者独立撰写与校对
+          description: 由作者原创
           icon: "lucide:pen-tool"
         - label: 授权转载 / 翻译
           value: "repost"
@@ -340,7 +343,7 @@ spec:
           icon: "lucide:share-2"
         - label: AI 辅助创作
           value: "ai-assisted"
-          description: 人类主导构思与审校，披露 AI 参与环节
+          description: 可说明 AI 参与的环节
           icon: "lucide:bot"
         - label: 二创 / 演绎改编
           value: "derivative"
@@ -369,16 +372,18 @@ spec:
       name: ai_disclosure_note
       label: AI 参与说明
       value: ""
-      placeholder: "如：Claude / Gemini 辅助代码片段生成与文字润色，全文经作者人工核验"
+      placeholder: "如：AI 辅助文字润色"
       if: "$get(post_copyright_mode).value === 'custom' && $get(post_creation_type).value === 'ai-assisted'"
 
     - $formkit: select
       id: post_license_type
       name: license_type
       label: 许可协议
-      value: "CC BY-NC-SA 4.0"
+      value: ""
       if: "$get(post_copyright_mode).value === 'custom'"
       options:
+        - label: 不声明许可协议
+          value: ""
         - label: CC BY-NC-SA 4.0（署名-非商业性使用-相同方式共享）
           value: "CC BY-NC-SA 4.0"
         - label: CC BY 4.0（署名）

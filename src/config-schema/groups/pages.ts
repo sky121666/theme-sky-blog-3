@@ -13,12 +13,12 @@ export const pagesGroup: ConfigGroupDefinition = {
       segmentsId: SEGMENTS_ID, segmentValue: 'reader', sectionLabel: '页面 · 阅读', children: [{
         $formkit: 'group', id: 'pages_reader_group',
         name: 'reader', 'outer-class': 'sky-flat-group', value: {
-          show_toc: true, show_copyright: true, default_license: 'CC BY-NC-SA 4.0',
+          show_toc: true, show_copyright: false, default_license: 'CC BY-NC-SA 4.0',
           default_license_url: 'https://creativecommons.org/licenses/by-nc-sa/4.0/',
           show_ai_disclosure: true
         }, children: [{ $formkit: 'switch', id: 'pages_reader_show_toc', name: 'show_toc', label: '章节目录', value: true }, {
           $formkit: 'switch', id: 'pages_reader_show_copyright',
-          name: 'show_copyright', label: '版权声明卡', help: '文章注解可覆盖', value: true
+          name: 'show_copyright', label: '默认显示版权声明卡', help: '可在文章元数据中单独设置或隐藏声明卡。', value: false
         }, {
           $formkit: 'text', id: 'pages_reader_default_license', name: 'default_license', label: '默认许可协议',
           if: '$get(pages_reader_show_copyright).value === true', value: 'CC BY-NC-SA 4.0'

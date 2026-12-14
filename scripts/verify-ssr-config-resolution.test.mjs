@@ -98,3 +98,38 @@ test('gateway prefers v1 settings and shares the desktop image guard and preset 
   assert.match(gateway, /bgConf\?\.flow == false .* wallpaper-flow/);
   assert.match(gateway, /class="desktop-wallpaper"/);
 });
+
+test('reader defaults to no declaration and keeps legacy fields separate from explicit inherit and hide', async () => {
+  const { PAGES_FIELDS } = await import('../src/config-schema/fields.ts');
+  assert.equal(PAGES_FIELDS.find((f) => f.v1Path === 'pages.reader.show_copyright').default, false);
+  const settings = fs.readFileSync('settings.yaml', 'utf8');
+  assert.match(settings, /show_copyright: false/);
+  assert.match(settings, /name: show_copyright\n\s+label: 默认显示版权声明卡\n\s+help: .+\n\s+value: false/);
+  const post = fs.readFileSync('templates/modules/browser-reader/post.html', 'utf8');
+  assert.match(post, /readerConf\?\.show_copyright == true/);
+  assert.match(post, /copyrightMode == 'custom' or copyrightMode == ''/);
+  assert.match(post, /copyrightMode != 'hide'/);
+  assert.match(post, /postLicenseType != 'none' and \(customCopyright or showReaderCopyright\)/);
+  assert.match(post, /creationLabel != '' or licenseName != '' or licenseUrl != ''/);
+  assert.match(post, /showReaderAiDisclosure and \(postCreationType == 'ai-assisted' or/);
+  assert.doesNotMatch(post, /'creation_type', 'original'|CC BY-NC-SA|人工审定/);
+});
+
+test('source and license links share a bounded HTTP(S) pattern and escaped output', () => {
+  const post = fs.readFileSync('templates/modules/browser-reader/post.html', 'utf8');
+  const pattern = post.match(/httpPattern=\$\{'([^']+)'\}/)[1];
+  // Java Matcher.matches() covers the entire input.
+  const url = new RegExp('^' + pattern.replace('(?i:https?://)', 'https?://') + '$', 'i');
+  for (const value of ['https://example.org/a?x=1&y=2', 'HTTP://localhost:8090/中文', 'https://example.com#license']) {
+    assert.ok(url.test(value), value);
+  }
+  for (const value of ['//example.org', 'javascript:alert(1)', 'https://', 'http:///a', 'https://a..b', 'https://a:65536', 'https://a/ b', 'https://a/\\b', 'https://a/"']) {
+    assert.ok(!url.test(value), value);
+  }
+  for (const field of ['sourceUrl', 'postLicenseUrl', 'defaultLicenseUrl']) {
+    assert.ok(post.includes('#strings.length(' + field + ') &lt;= 2048 and ' + field + ' matches httpPattern'));
+  }
+  assert.match(post, /th:href="\$\{licenseUrl\}" target="_blank" rel="noopener noreferrer" th:text="\$\{licenseText\}"/);
+  assert.match(post, /th:href="\$\{safeSourceUrl\}" target="_blank" rel="noopener noreferrer"/);
+  assert.match(post, /th:text="\$\{'原作者 \/ 来源：' \+ sourceAuthor\}"/);
+});

@@ -237,3 +237,30 @@ test('early Dock count excludes hidden and disabled settings items before fittin
   assert.equal(fixture.properties.get('--dock-fit-scale'), 1);
   assert.equal(fixture.properties.get('--desktop-dock-reserve'), '102px');
 });
+
+test('ready non-home visits keep desktop cleanup without rescheduling widget work', async () => {
+  const { surface } = fixture();
+  window.location.pathname = '/categories';
+  window.addEventListener = document.addEventListener = () => {};
+  const calls = [];
+  for (const name of ['$nextTick', 'installNavigationGuard', 'dispatchNotificationWidgetsChange', 'syncWidgetRuntimes',
+    'startCalendarRollover', 'syncViewportState', 'closeDesktopContextMenu', 'cancelWidgetConfigOptions',
+    'syncDesktopBodyState', 'invalidateWidgetCache', 'scheduleDesktopRenderCheck', 'scheduleDesktopWidgetEnhancement']) {
+    surface[name] = () => calls.push(name);
+  }
+  await surface.init();
+  const visit = { type: 'sky:visit:ready' };
+  window.location.pathname = '/tags';
+  calls.length = 0;
+  await surface.routeSyncHandler(visit);
+  assert.ok(calls.includes('scheduleDesktopRenderCheck'));
+
+  surface.startupSurfaceReady = true;
+  window.location.pathname = '/archives';
+  calls.length = 0;
+  await surface.routeSyncHandler(visit);
+  assert.deepEqual(calls, ['closeDesktopContextMenu', 'cancelWidgetConfigOptions', 'syncDesktopBodyState']);
+
+  await surface.routeSyncHandler({ type: 'pageshow' });
+  assert.ok(calls.includes('scheduleDesktopWidgetEnhancement'));
+});

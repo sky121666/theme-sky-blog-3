@@ -2,6 +2,7 @@ import { resolveCanonicalVisitUrl, shouldIgnoreVisit } from './policy.ts';
 import { restoringPostRow } from './window-scroll.ts';
 export interface PreloadSetupOptions {
   warmAppAssets?: (appId: string, opts?: {
+    speculative?: boolean;
     signal?: AbortSignal;
   }) => Promise<number | void>;
   inferAppId?: (url: string, triggerEl?: Element | null) => string;
@@ -87,7 +88,7 @@ export function installSwupPreloadExtension(swup: any, options: PreloadSetupOpti
       return;
     }
     const appId = infer?.(anchor.href, anchor);
-    if (appId) void warm?.(appId).catch(() => {});
+    if (appId) void warm?.(appId, { speculative: true }).catch(() => {});
     // Shop links only warm JS/CSS. Never queue transaction HTML for idle replay.
     if (isShopPath(key)) return;
     if (typeof swup.preload === 'function')

@@ -350,7 +350,7 @@ test('19 个纯 v1 控件支持预览、撤销、冲突保护及增量保存回�
   await fixture.open();
   const fields = core.SETTINGS_FIELDS.filter(f => !f.legacyPath && !f.path.startsWith('visual.glass_'));
   assert.equal(fields.length, 19);
-  const edits = fields.map(f => [f.path, f.type === 'boolean' ? false : f.options?.find(o => o.value !== f.default)?.value
+  const edits = fields.map(f => [f.path, f.type === 'boolean' ? !f.default : f.options?.find(o => o.value !== f.default)?.value
     ?? (f.type === 'url' ? 'https://example.test/license' : 'CC BY')]);
   const edit = () => edits.forEach(([key, value]) => store.update(key, value));
   edit();

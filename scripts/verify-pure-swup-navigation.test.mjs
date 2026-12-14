@@ -478,15 +478,54 @@ test('browser visits own their feedback through same-URL replacement, failure an
   assert.deepEqual(swaps[0].motion.postTitle, { key: 'same', text: '文章', rect });
   assert.equal(swaps[0].motion.signal.aborted, false);
 
-  const guard = Promise.withResolvers();
-  const unregister = registerLeaveGuard(({ trigger }) => trigger === 'click' ? guard.promise : true);
-  const lateClick = swup.hooks.call('link:click', swup.createVisit({ to: '/old' }),
-    { el: { href: '/old' }, event: { preventDefault() {} } }, () => assert.fail('stale guard won'));
+  const warnings = t.mock.method(console, 'warn');
+  const followed = [];
+  function click(to, follow = visit => { followed.push(visit.to.url); }) {
+    const event = new Event('click', { cancelable: true });
+    const result = swup.hooks.callSync('link:click', swup.createVisit({ to, hash: '' }),
+      { el: { href: to }, event }, follow);
+    assert.equal(event.defaultPrevented, true);
+    assert.equal(result, undefined);
+    assert.equal(warnings.mock.calls.some(({ arguments: [message] }) =>
+      String(message).includes("will not await Promises in handler for synchronous hook 'link:click'")), false);
+  }
+  let decide = () => true;
+  const unregister = registerLeaveGuard(({ trigger }) => trigger === 'click' ? decide() : true);
+  click('/sync');
+  assert.deepEqual(followed, ['/sync']);
+  assert.throws(() => click('/error', () => { throw new Error('navigation failed'); }), /navigation failed/);
+  for (const veto of [
+    () => false, async () => false,
+    () => { throw new Error('guard'); }, async () => { throw new Error('guard'); }
+  ]) {
+    decide = veto;
+    click('/blocked');
+    await tick();
+  }
+  decide = async () => true;
+  click('/async');
+  assert.deepEqual(followed, ['/sync']);
   await tick();
+  assert.deepEqual(followed, ['/sync', '/async']);
+  click('/older');
+  decide = () => false;
+  click('/newer');
+  await tick();
+  assert.deepEqual(followed, ['/sync', '/async'], 'even a vetoed click supersedes the prior intent');
+  decide = async () => true;
+  click('/before-back');
+  window.dispatchEvent(new Event('popstate'));
+  await tick();
+  assert.deepEqual(followed, ['/sync', '/async'], 'a traversal supersedes the prior click');
+
+  const guard = Promise.withResolvers();
+  decide = () => guard.promise;
+  click('/old');
   const broken = navigate('/broken');
   await tick();
   guard.resolve(true);
-  await lateClick;
+  await tick();
+  assert.deepEqual(followed, ['/sync', '/async']);
   unregister();
   assert.equal(swaps[0].motion.signal.aborted, true, 'cancel presentation at the start of the next request');
   assert.equal(swaps[0].detail.signal.aborted, false, 'keep the current app usable until the swap');
@@ -524,9 +563,7 @@ test('browser visits own their feedback through same-URL replacement, failure an
   assert.equal(await clipped, false);
   assert.equal(swaps[1].motion.signal.aborted, true);
   assert.equal(swaps[1].detail.signal.aborted, false);
-  const latest = swup.createVisit({ to: '/latest', hash: '' });
-  await swup.hooks.call('link:click', latest, { el: { href: '/latest' }, event: { preventDefault() {} } },
-    () => swup.performNavigation(latest));
+  click('/latest', visit => { void swup.performNavigation(visit); });
   assert.equal(await queued, false);
   assert.equal(loads.length, 5);
   entering.resolve();
@@ -563,6 +600,16 @@ test('browser visits own their feedback through same-URL replacement, failure an
   assert.match(window.history.state.__skyScrollKey, /^sky-/);
   assert.equal(window.location.pathname, '/recovery', 'the failed queue cannot run after a later success');
   assert.equal(loads.length, 8);
+
+  const pending = Promise.withResolvers();
+  const removeGuard = registerLeaveGuard(() => pending.promise);
+  click('/after-destroy');
+  swup.clickDelegate = { destroy() {} };
+  await swup.destroy();
+  pending.resolve(true);
+  await tick();
+  removeGuard();
+  assert.deepEqual(followed, ['/sync', '/async']);
 });
 
 test('history metadata preserves existing scroll keys and plugin state without redundant writes', async t => {

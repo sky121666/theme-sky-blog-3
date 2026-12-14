@@ -385,8 +385,10 @@ test('纯 v1 设置按搜索结果进入真实面板并聚焦、编辑对应控�
     if (field.options) {
       assert.deepEqual(await control.locator('option').evaluateAll(opts => opts.map(o => o.value)), field.options.map(o => o.value));
       await control.selectOption(field.options.find(o => o.value !== field.default).value);
-    } else if (field.type === 'boolean') await control.uncheck();
-    else await control.fill(field.type === 'url' ? 'https://example.test/license' : 'CC BY');
+    } else if (field.type === 'boolean') {
+      assert.equal(await control.isChecked(), field.default, field.path);
+      await control.setChecked(!field.default);
+    } else await control.fill(field.type === 'url' ? 'https://example.test/license' : 'CC BY');
     assert.ok(await page.evaluate(key => settings.dirtyPaths.includes(key), field.path), field.path);
   }
 });
