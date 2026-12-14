@@ -29,6 +29,35 @@ function readPaginationPage(doc, html, requestUrl, response) {
   return cards;
 }
 
+function nearestStageCard(cards, scroller) {
+  const center = scroller.scrollTop + scroller.clientHeight / 2;
+  const delta = card => card.offsetTop + card.offsetHeight / 2 - center;
+  // The theme stacks direct children in normal block flow. Keep the original
+  // scan for custom grid/flex layouts where DOM order need not match height.
+  const style = getComputedStyle(scroller);
+  if (style.display !== 'block' || style.writingMode !== 'horizontal-tb' || style.columnCount !== 'auto' || style.columnWidth !== 'auto') {
+    let nearest = 0;
+    let distance = Infinity;
+    cards.forEach((card, index) => {
+      const gap = Math.abs(delta(card));
+      if (gap < distance) { distance = gap; nearest = index; }
+    });
+    return nearest;
+  }
+
+  // Find the first center at or below the viewport midpoint. Read live
+  // geometry so height changes never invalidate a table of cached offsets.
+  let low = 0, high = cards.length;
+  while (low < high) {
+    const mid = Math.floor((low + high) / 2);
+    if (delta(cards[mid]) < 0) low = mid + 1;
+    else high = mid;
+  }
+  if (low === 0) return 0;
+  if (low === cards.length || -delta(cards[low - 1]) <= delta(cards[low])) return low - 1;
+  return low;
+}
+
 export function registerEquipmentsExplorer(Alpine) {
   Alpine.data('equipmentsExplorer', () => ({
     nextUrl: '',
@@ -37,6 +66,8 @@ export function registerEquipmentsExplorer(Alpine) {
     loadError: false,
     currentIndex: 0,
     itemCount: 0,
+    _stageCards: null,
+    _stageScroller: null,
     _stageTargetIndex: null,
     _stageInputHandler: null,
     _stageScrollHandler: null,
@@ -68,12 +99,14 @@ export function registerEquipmentsExplorer(Alpine) {
       this._observer?.disconnect();
       this._observer = null;
       this.removeScrollFallback();
-      const scroller = this.$root.querySelector('.equipments-stage-scroller');
+      const scroller = this._stageScroller;
       if (scroller && this._stageScrollHandler) scroller.removeEventListener('scroll', this._stageScrollHandler);
       if (scroller && this._stageInputHandler) {
         for (const event of ['wheel', 'pointerdown', 'keydown']) scroller.removeEventListener(event, this._stageInputHandler);
       }
       if (this._stageScrollFrame != null) cancelAnimationFrame(this._stageScrollFrame);
+      this._stageCards = null;
+      this._stageScroller = null;
       this._stageTargetIndex = null;
       this._stageInputHandler = null;
       this._stageScrollHandler = null;
@@ -81,32 +114,28 @@ export function registerEquipmentsExplorer(Alpine) {
     },
 
     readCards() {
-      this.itemCount = this.$root.querySelectorAll('[data-equipment-card]').length;
+      this._stageScroller = this.$root.querySelector('.equipments-stage-scroller');
+      this._stageCards = this._stageScroller?.querySelectorAll(':scope > [data-equipment-card]');
+      this.itemCount = this._stageCards?.length ?? 0;
       this.currentIndex = Math.min(this.currentIndex, Math.max(0, this.itemCount - 1));
     },
 
     installStageNavigation() {
-      const scroller = this.$root.querySelector('.equipments-stage-scroller');
+      const scroller = this._stageScroller;
       if (!scroller || this._stageScrollHandler) return;
-      this._stageScrollHandler = () => {
-        if (this._stageScrollFrame != null) return;
+      const onScroll = () => {
+        if (this._stageScrollHandler !== onScroll || this._stageScrollFrame != null) return;
         this._stageScrollFrame = requestAnimationFrame(() => {
+          if (this._stageScrollHandler !== onScroll || this._destroyed) return;
           this._stageScrollFrame = null;
-          if (this._destroyed) return;
-          const cards = Array.from(this.$root.querySelectorAll('[data-equipment-card]'));
-          const center = scroller.scrollTop + scroller.clientHeight / 2;
-          let distance = Infinity;
-          let nearest = 0;
-          cards.forEach((card, index) => {
-            const delta = Math.abs(card.offsetTop + card.offsetHeight / 2 - center);
-            if (delta < distance) { distance = delta; nearest = index; }
-          });
+          const nearest = nearestStageCard(this._stageCards, scroller);
           // A second button press starts at its previous destination, even mid-scroll.
           if (this._stageTargetIndex !== null && nearest !== this._stageTargetIndex) return;
           this._stageTargetIndex = null;
           this.currentIndex = nearest;
         });
       };
+      this._stageScrollHandler = onScroll;
       scroller.addEventListener('scroll', this._stageScrollHandler, { passive: true });
       this._stageInputHandler = () => { this._stageTargetIndex = null; this._stageScrollHandler(); };
       for (const event of ['wheel', 'pointerdown', 'keydown']) scroller.addEventListener(event, this._stageInputHandler, { passive: true });
@@ -116,10 +145,14 @@ export function registerEquipmentsExplorer(Alpine) {
       if (this._destroyed || this.loading) return;
       const next = this.currentIndex + direction;
       if (next < 0) return;
-      if (next >= this.itemCount && this.hasMore) await this.loadNext();
+      if (next >= this.itemCount && this.hasMore) {
+        const owner = this._stageScrollHandler;
+        await this.loadNext();
+        if (owner !== this._stageScrollHandler) return;
+      }
       if (this._destroyed || next >= this.itemCount) return;
-      const card = this.$root.querySelectorAll('[data-equipment-card]')[next];
-      const scroller = this.$root.querySelector('.equipments-stage-scroller');
+      const card = this._stageCards?.[next];
+      const scroller = this._stageScroller;
       if (!card || !scroller) return;
       this._stageTargetIndex = next;
       this.currentIndex = next;
@@ -276,6 +309,7 @@ export function registerEquipmentsExplorer(Alpine) {
         window.Alpine?.initTree?.(card);
       });
       this.readCards();
+      this.$root.dispatchEvent?.(new CustomEvent('equipments:cards-appended', { detail: { cards } }));
     },
 
     updatePaginationFrom(doc) {

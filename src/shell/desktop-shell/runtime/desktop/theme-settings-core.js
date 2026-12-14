@@ -30,7 +30,7 @@ export const THEME_SETTINGS_ICON_FIELDS = Object.freeze(SETTINGS_FIELDS.filter((
 export const THEME_SETTINGS_IMAGE_FIELDS = Object.freeze(SETTINGS_FIELDS.filter((field) => field.type === 'image'));
 const WRITABLE_PATHS = new Set();
 for (const field of SETTINGS_FIELDS) {
-  if (!field.writable)
+  if (!field.writable || field.consoleOnly)
     continue;
   WRITABLE_PATHS.add(field.path);
   if (field.v1Path)
@@ -160,7 +160,7 @@ function validateThemeSettingValue(field, value) {
   if (field.type === 'category-appearances')
     validateCategoryAppearances(value);
   if ((field.type === 'image' || field.type === 'url') && value && (typeof value !== 'string' || !isThemeImageUrl(value.trim()))) {
-    throw new Error('请输入有效的图片地址（HTTP、HTTPS 或站内路径）');
+    throw new Error(field.type === 'url' ? '请输入有效的链接（HTTP、HTTPS 或站内路径）' : '请输入有效的图片地址（HTTP、HTTPS 或站内路径）');
   }
   if (field.type === 'icon') {
     if (value !== '' && (!isRecord(value) || typeof value.value !== 'string')) {

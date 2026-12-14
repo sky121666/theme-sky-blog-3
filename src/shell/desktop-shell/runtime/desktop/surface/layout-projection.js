@@ -2,11 +2,15 @@
 import { computeDefaultDesktopIconPlacement, normalizeDesktopIconInstance } from '../../icons/bootstrap.js';
 import { placementMethods } from './placement.js';
 
-export function measureDesktopGrid({ width, height, gap = 18, topInset = 0 }) {
-  const cellSize = width <= 640 ? 64 : width <= 820 ? 60 : 68;
+export function measureDesktopGrid({ width, height, gap = 18, topInset = 0, suppressWidgets = false }) {
+  // Keep pairs of 2-column widgets together on phones. Only the projection changes.
+  const base = width <= 640 ? 64 : width <= 820 ? 60 : 68;
+  const phone = !suppressWidgets && width <= 420;
+  const currentColumns = phone ? 4 : Math.max(4, Math.floor((width + gap) / (base + gap)));
+  const cellSize = phone ? Math.max(1, Math.floor((width - 3 * gap) / 4)) : base;
   return {
     cellSize,
-    currentColumns: Math.max(4, Math.floor((width + gap) / (cellSize + gap))),
+    currentColumns,
     maxVisibleRows: Math.max(1, Math.floor((Math.max(cellSize, height - topInset) + gap) / (cellSize + gap)))
   };
 }

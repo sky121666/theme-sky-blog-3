@@ -402,6 +402,9 @@
   stroke-linecap: round;
   transform-box: view-box;
   transform-origin: 50px 50px;
+  /* Static angle mirrors the SVG presentation attribute so the hand keeps one
+     rotation center when animation is disabled; keyframes still drive the run. */
+  transform: rotate(var(--desktop-clock-angle, 0deg));
   animation-name: desktop-widget-clock-rotate;
   animation-duration: var(--desktop-clock-duration);
   animation-delay: var(--desktop-clock-delay);

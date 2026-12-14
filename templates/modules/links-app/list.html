@@ -43,6 +43,7 @@
                data-feed-next-published-at=${feedPageData != null ? feedPageData.nextBeforePublishedAt : ''},
                data-feed-next-id=${feedPageData != null ? feedPageData.nextBeforeId : ''}">
       <aside class="links-rail" aria-label="链接应用功能">
+        <span class="links-rail-material surface-liquid-glass" aria-hidden="true"></span>
         <div class="links-rail-drag"
           @pointerdown="$dispatch('theme-window-drag-start', { surface: $el.closest('[data-window-surface]'), sourceEvent: $event })">
           <th:block th:replace="~{modules/shell/window-controls :: trafficLights(maximizable=false)}"></th:block>
@@ -227,14 +228,18 @@
             <span class="icon-[lucide--chevron-left]" aria-hidden="true"></span>
           </button>
           <div class="links-detail-heading">
-            <strong x-text="detailTitle()">链接</strong>
+            <strong id="links-apply-title" role="heading" aria-level="2" x-text="detailTitle()">链接</strong>
             <span class="links-detail-subtitle"
-              x-show="!(activeView === 'friends' && !selectedFeedItem && feedLinkName && activeFeedSource())"
+              x-show="detailSubtitle() && !(activeView === 'friends' && !selectedFeedItem && feedLinkName && activeFeedSource())"
               x-text="detailSubtitle()"></span>
             <span class="links-detail-source-meta"
               x-show="activeView === 'friends' && !selectedFeedItem && feedLinkName && activeFeedSource()"
               x-text="`${readableLinkHost(activeFeedSource()?.url || '')} · ${feedItemCount} 条动态`"></span>
           </div>
+          <button type="button" class="links-secondary-action links-board-apply" x-show="activeView === 'board'" @click="showApply()">
+            <span class="icon-[lucide--user-round-plus]" aria-hidden="true"></span>
+            申请友链
+          </button>
           <a class="links-detail-source-link"
             x-show="activeView === 'friends' && !selectedFeedItem && feedLinkName && activeFeedSource()"
             :href="activeFeedSource()?.url || '#'" target="_blank" rel="noopener noreferrer"
@@ -396,32 +401,30 @@
           <section id="view-apply" class="links-submit-panel" x-data="linkSubmitForm"
             x-show="activeView === 'apply'" aria-labelledby="links-apply-title"
             th:attr="data-link-application-enabled=${linkApplicationEnabled == true}">
-            <div class="links-panel-intro">
-              <span class="links-panel-intro-icon icon-[lucide--user-round-plus]" aria-hidden="true"></span>
-              <div>
-                <h2 id="links-apply-title">添加友链</h2>
-                <p th:text="${linkApplicationEnabled == true ? '访客可提交官方审核申请；管理员仍可直接添加链接。' : '访客仅生成留言草稿，不会提交审核；管理员仍可直接添加链接。'}">访客仅生成留言草稿，不会提交审核；管理员仍可直接添加链接。</p>
-              </div>
-            </div>
             <div class="links-submit-mode" :data-state="capabilityStatus">
               <span class="links-submit-mode-icon" :class="capabilityIcon()" aria-hidden="true"></span>
               <div>
                 <strong x-text="capabilityLabel()">正在确认提交方式</strong>
-                <p x-text="capabilityDescription()">只在登录后检查官方后台权限。</p>
+                <p x-text="capabilityDescription()" x-show="capabilityDescription()"></p>
               </div>
             </div>
             <form class="links-extract-form" @submit.prevent="autofillFromUrl">
               <label for="links-apply-site-url">网站地址</label>
               <div class="links-extract-row">
                 <input id="links-apply-site-url" class="links-input" type="url"
-                  x-model="form.url" required data-link-meta-input placeholder="https://your-site.example.com" />
+                  x-model="form.url" required data-link-meta-input autocomplete="url" inputmode="url" autocapitalize="none" spellcheck="false" placeholder="https://example.com" />
                 <button type="submit" class="links-helper-btn"
                   data-link-meta-action="autofill" :disabled="fetchingMeta"
-                  x-text="fetchingMeta ? '识别中…' : '识别信息'">识别信息</button>
+                  :aria-busy="fetchingMeta">
+                  <span class="icon-[lucide--scan-line]" aria-hidden="true"></span>
+                  <span x-text="fetchingMeta ? '识别中…' : '识别信息'">识别信息</span>
+                </button>
                 <button type="button" class="links-helper-btn links-helper-btn--ghost"
-                  data-link-meta-action="manual" :disabled="fetchingMeta" @click="fillFromUrl">手动填写</button>
+                  data-link-meta-action="manual" :disabled="fetchingMeta" @click="fillFromUrl">
+                  <span class="icon-[lucide--pencil]" aria-hidden="true"></span>
+                  手动填写
+                </button>
               </div>
-              <p th:text="${linkApplicationEnabled == true ? '识别失败时可以手动填写；正式申请会进入管理员审核队列。' : '识别失败时可以手动填写；访客仅生成留言草稿，不会提交审核。'}">识别失败时可以手动填写；访客仅生成留言草稿，不会提交审核。</p>
             </form>
             <div class="links-preview" x-show="previewVisible">
               <span class="links-preview-logo">
@@ -509,14 +512,6 @@
             </div>
           </section>
           <div id="view-board" class="links-board-view" x-show="activeView === 'board'">
-            <section class="links-board-compose">
-              <span class="links-panel-intro-icon icon-[lucide--message-circle]" aria-hidden="true"></span>
-              <div>
-                <h2>留言板</h2>
-                <p>这里用于友链申请与站点留言，申请助手可以自动生成完整内容。</p>
-              </div>
-              <button type="button" class="links-secondary-action" @click="showApply()">填写友链申请</button>
-            </section>
             <section class="links-comments" id="links-comments"
               th:if="${haloCommentEnabled}">
               <halo:comment group="plugin.halo.run" kind="Plugin" th:attr="name=${pluginName}"></halo:comment>

@@ -1,6 +1,9 @@
 <th:block xmlns:th="https://www.thymeleaf.org" th:fragment="host (authenticated, themeName, configEndpoint)">
   <span hidden data-theme-settings-protocol th:data-authenticated="${authenticated}" th:data-theme-name="${themeName}" th:data-config-endpoint="${configEndpoint}"
         th:data-site-logo="${site.logo}"
+        th:data-app-photos="${pluginFinder.available('PluginPhotos')}"
+        th:data-app-docsme="${pluginFinder.available('plugin-docsme')}"
+        th:data-app-bangumis="${pluginFinder.available('plugin-bilibili-bangumi')}"
         th:data-app-moments="${pluginFinder.available('PluginMoments')}"
         th:data-app-douban="${pluginFinder.available('plugin-douban')}"
         th:data-app-links="${pluginFinder.available('PluginLinks')}"
@@ -12,6 +15,9 @@
 <th:block xmlns:th="https://www.thymeleaf.org" th:fragment="window (authenticated, themeName, configEndpoint)">
   <span hidden data-theme-settings-protocol th:data-authenticated="${authenticated}" th:data-theme-name="${themeName}" th:data-config-endpoint="${configEndpoint}"
         th:data-site-logo="${site.logo}"
+        th:data-app-photos="${pluginFinder.available('PluginPhotos')}"
+        th:data-app-docsme="${pluginFinder.available('plugin-docsme')}"
+        th:data-app-bangumis="${pluginFinder.available('plugin-bilibili-bangumi')}"
         th:data-app-moments="${pluginFinder.available('PluginMoments')}"
         th:data-app-douban="${pluginFinder.available('plugin-douban')}"
         th:data-app-links="${pluginFinder.available('PluginLinks')}"
@@ -40,12 +46,13 @@
         <button type="button" class="theme-settings-sidebar-backdrop" :class="{ 'is-open': $store.themeSettings.mobileSidebarOpen }" tabindex="-1" aria-hidden="true" aria-label="收起设置分类" @click="$store.themeSettings.closeMobileSidebar()"></button>
         <aside id="theme-settings-sidebar" class="theme-settings-sidebar surface-vibrancy-sidebar" :class="{ 'is-open': $store.themeSettings.mobileSidebarOpen }"
                :inert="$store.themeSettings.isMobileViewport && !$store.themeSettings.mobileSidebarOpen" :aria-hidden="($store.themeSettings.isMobileViewport && !$store.themeSettings.mobileSidebarOpen).toString()"
+               @keydown="$store.themeSettings.handleSearchKey($event)"
                @keydown.tab="$store.themeSettings.handleMobileSidebarFocusTrap($event)" aria-label="设置分类">
-          <label class="theme-settings-search"><span class="icon-[lucide--search]" aria-hidden="true"></span><input type="search" x-model.debounce.150ms="$store.themeSettings.query" placeholder="搜索设置" aria-label="搜索设置" /></label>
+          <label class="theme-settings-search"><span class="icon-[lucide--search]" aria-hidden="true"></span><input type="search" x-model="$store.themeSettings.query" placeholder="搜索设置" aria-label="搜索设置" /></label>
           <div class="theme-settings-sidebar-scroll">
-            <nav class="theme-settings-navigation" aria-label="主题设置分类">
-              <template x-for="(item, index) in $store.themeSettings.filteredNavItems()" :key="item.id">
-                <button type="button" :class="{ 'is-active': $store.themeSettings.activePane === item.id, 'is-group-start': index > 0 && item.group !== $store.themeSettings.filteredNavItems()[index - 1]?.group }"
+            <nav class="theme-settings-navigation" x-show="!$store.themeSettings.query.trim()" aria-label="主题设置分类">
+              <template x-for="(item, index) in $store.themeSettings.navItems" :key="item.id">
+                <button type="button" :class="{ 'is-active': $store.themeSettings.activePane === item.id, 'is-group-start': index > 0 && item.group !== $store.themeSettings.navItems[index - 1]?.group }"
                         :aria-current="$store.themeSettings.activePane === item.id ? 'page' : null" @click="$store.themeSettings.switchPane(item.id)">
                   <span class="theme-settings-navigation-icon" :data-pane-icon="item.id" :data-icon-color="item.color"><span :class="item.icon" aria-hidden="true"></span></span>
                   <strong x-text="item.label"></strong><span class="theme-settings-dirty-dot" x-show="$store.themeSettings.paneDirtyCount(item.id) > 0" :aria-label="$store.themeSettings.paneDirtyCount(item.id) + ' 项未应用修改'"></span>
@@ -53,9 +60,8 @@
               </template>
             </nav>
             <div class="theme-settings-search-results" x-show="$store.themeSettings.query.trim()">
-              <p class="theme-settings-search-caption" x-show="$store.themeSettings.searchResults().length">匹配的设置</p>
               <template x-for="result in $store.themeSettings.searchResults()" :key="result.path"><button type="button" @click="$store.themeSettings.focusSetting(result.path)"><strong x-text="result.label"></strong><small x-text="result.paneLabel"></small></button></template>
-              <p class="theme-settings-search-empty" x-show="!$store.themeSettings.searchResults().length && !$store.themeSettings.filteredNavItems().length">没有找到相关设置</p>
+              <p class="theme-settings-search-empty" x-show="!$store.themeSettings.searchResults().length">没有找到相关设置</p>
             </div>
           </div>
         </aside>

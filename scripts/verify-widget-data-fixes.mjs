@@ -1,3 +1,4 @@
+import { mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { renderWidget } from '../src/widgets/halo/latest-posts/render.js';
 import { renderWeatherWidget } from '../src/widgets/shared/weather.js';
@@ -120,6 +121,40 @@ try {
   await assert.rejects(fetchLatestPostsByCategory('timeout', { timeoutMs: 10 }), /aborted/);
   setGlobal('fetch', async () => response([post('retry', 'timeout')]));
   assert.equal((await fetchLatestPostsByCategory('timeout'))[0].metadata.name, 'retry', '失败请求必须退出并发去重表');
+
+  mock.timers.enable({ apis: ['setTimeout'] });
+  for (const stage of ['fetch', 'json']) {
+    const late = deferred();
+    const fresh = deferred();
+    const signals = [];
+    setGlobal('fetch', (_url, { signal }) => {
+      signals.push(signal);
+      if (signals.length > 1) return fresh.promise;
+      return stage === 'fetch' ? late.promise : { ok: true, json: () => late.promise };
+    });
+    const first = fetchLatestPostsByCategory(stage);
+    assert.equal(fetchLatestPostsByCategory(' ' + stage), first);
+    const result = Promise.allSettled([first]);
+    await tick();
+    mock.timers.tick(8000);
+    const settled = await Promise.race([result, tick()]);
+    assert.ok(settled, stage + ' 忽略取消时仍应按时结算');
+    assert.equal(settled[0].status, 'rejected');
+    assert.equal(settled[0].reason.name, 'AbortError');
+    assert.equal(signals[0].aborted, true);
+    assert.equal(signals.length, 1, '超时不能自动重试');
+
+    const retry = fetchLatestPostsByCategory(stage);
+    await tick();
+    const stale = [post('stale', stage)];
+    late.resolve(stage === 'fetch' ? response(stale) : { items: stale });
+    await tick();
+    assert.equal(fetchLatestPostsByCategory(stage), retry, '迟到响应不能清除同分类的新请求');
+    assert.equal(signals.length, 2);
+    fresh.resolve(response([post('fresh', stage)]));
+    assert.equal((await retry)[0].metadata.name, 'fresh');
+  }
+  mock.timers.reset();
 
   // W2: exercise the actual config-submit method and the shared weather renderer.
   const weatherWidget = { key: 'weather', widget: 'system.weather', size: 'medium', meta: { cityName: '上海' } };
@@ -309,6 +344,7 @@ try {
   assert.equal(buildWidgetCatalog({ photosAvailable: true }).filter((entry) => entry.widget === 'plugin-photos.gallery').length, 3);
   console.log('widget data fixes passed (W1-W3, category races/sharing/timeout and weather host lifecycle)');
 } finally {
+  mock.timers.reset();
   for (const [key, descriptor] of globals) {
     if (descriptor) Object.defineProperty(globalThis, key, descriptor);
     else delete globalThis[key];

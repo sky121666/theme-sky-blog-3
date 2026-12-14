@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import { isCompleteHtmlDocument, isHtmlDocumentResponse } from '../src/shared/html-document.js';
 import { createCatalogController } from '../src/core/catalog/index.ts';
 const read = (file) => fs.readFileSync(file, 'utf8');
-const strip = (source) => source.replace(/^import[\s\S]*?;\n/gm, '').replace(/^export \{[^\n]*\} from [^\n]*;\n/gm, '').replace(/\bexport /g, '');
+const strip = (source) => source.replace(/^import[\s\S]*?;\n/gm, '').replace(/^export \{[^\n]*\}(?: from [^\n]*)?;\n/gm, '').replace(/\bexport /g, '');
 const flush = async () => {
   for (let i = 0; i < 40; i++)
     await Promise.resolve();
@@ -31,8 +31,10 @@ function environment(extra = {}) {
     vm.runInContext(strip(read('src/shared/request-deadline.js')), context);
   return { context, timers, expire() { const pending = [...timers.values()]; timers.clear(); pending.forEach(({ fn }) => fn()); } };
 }
-function component(file, register, extra = {}) {
+function component(file, register, extra = {}, dependencies = []) {
   const env = environment(extra);
+  for (const dependency of dependencies)
+    vm.runInContext(strip(read(dependency)), env.context, { filename: dependency });
   vm.runInContext(strip(read(file)) + `\n${register}({data(_name, factory){ globalThis.__factory = factory; }});`, env.context);
   return { ...env, app: env.context.__factory() };
 }
@@ -165,7 +167,9 @@ await check('photos: stalled pagination body exposes retry and clears skeletons'
   assert.equal(next.href, '/photos/page/2');
 });
 await check('links: stalled feed JSON preserves cursor and releases loading', async () => {
-  const env = component('src/apps/links/runtime.js', 'registerLinksExplorer');
+  const env = component('src/apps/links/runtime.js', 'registerLinksExplorer', {}, [
+    'src/apps/links/site-text.js', 'src/apps/links/site-metadata.js'
+  ]);
   Object.assign(env.app, { $root: { querySelector: () => null }, feedHasNext: true, feedNextId: 'cursor', feedNextPublishedAt: '2026-01-01', feedItemCount: 1 });
   hangingResponse(env, 'json');
   const task = env.app.fetchFeedPage({ replace: false });

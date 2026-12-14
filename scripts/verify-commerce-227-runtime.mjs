@@ -23,11 +23,15 @@ const report = {
 };
 const browser = await chromium.launch({ headless: true });
 const imageData = await readFile(path.join(root, 'scripts/fixtures/images/product-virtual.png'));
-async function run(name, options, check) {
+const scenarios = [];
+function register(name, options, check) {
+  scenarios.push({ name, options, check });
+}
+async function run({ name, options, check }, index) {
   const requests = [], errors = [], blocked = [];
   const context = await browser.newContext({ viewport: options.mobile ? { width: 390, height: 844 } : { width: 1280, height: 900 }, locale: 'zh-CN', serviceWorkers: 'block', ...(options.userAgent ? { userAgent: options.userAgent } : {}) });
   const result = { name, requests, errors, blocked };
-  report.results.push(result);
+  report.results[index] = result;
   await context.addInitScript((targetUrl) => {
     if (targetUrl)
       history.replaceState({}, '', targetUrl);
@@ -66,7 +70,7 @@ async function run(name, options, check) {
     }
     if (request.method() === 'GET' && url.pathname.startsWith('/fixture/images/'))
       return respond(imageData, 200, 'image/png');
-    if (options.route && await options.route({ request, entry, url, route, respond }))
+    if (options.route && await options.route({ request, requests, entry, url, route, respond }))
       return;
     const api = fixture.api, orderPath = `${api}/orders/${fixture.orderCode}`, guestPath = `/shop/order/${fixture.orderCode}`;
     if (request.method() === 'GET') {
@@ -138,7 +142,7 @@ async function run(name, options, check) {
   }
 }
 try {
-  await run('subscription-month-year', { tag: 'shop-buy-box', addCart: true, targetUrl: `${origin}/shop/product/fixture-subscription` }, async ({ page }) => {
+  register('subscription-month-year', { tag: 'shop-buy-box', addCart: true, targetUrl: `${origin}/shop/product/fixture-subscription` }, async ({ page }) => {
     await page.getByText('标准月付', { exact: true }).first().waitFor();
     assert.equal(await page.locator('input[name="items[0].productVariantId"]').first().inputValue(), '1903');
     await page.getByRole('tab', { name: /按年|年付|年度/ }).first().click();
@@ -152,11 +156,11 @@ try {
     assert.deepEqual(await page.evaluate(() => window.__fixtureGatewayCalls), ['/shop/cart']);
     assert.equal(new URL(page.url()).pathname, '/shop/product/fixture-subscription');
   });
-  await run('subscription-existing', { tag: 'shop-buy-box', subscriptions: [{ id: 6901, planId: 5901, status: 'ACTIVE', planName: '标准月付', paidThroughAt: '2026-12-01T00:00:00Z' }] }, async ({ page }) => {
+  register('subscription-existing', { tag: 'shop-buy-box', subscriptions: [{ id: 6901, planId: 5901, status: 'ACTIVE', planName: '标准月付', paidThroughAt: '2026-12-01T00:00:00Z' }] }, async ({ page }) => {
     await page.locator('a[href*="/uc/shop/subscriptions/6901"]').first().waitFor();
     assert.equal(await page.locator('form[action^="/shop/checkout/prepare"]').count(), 0);
   });
-  await run('purchase-limit', { tag: 'shop-buy-box', productId: 902 }, async ({ page }) => {
+  register('purchase-limit', { tag: 'shop-buy-box', productId: 902 }, async ({ page }) => {
     const quantity = page.locator('.shop-quantity__input').first();
     await quantity.waitFor();
     await quantity.fill('99');
@@ -164,13 +168,13 @@ try {
     await page.waitForFunction(() => document.querySelector('.shop-quantity__input')?.value === '2');
     assert.equal(await quantity.getAttribute('max'), '2');
   });
-  await run('purchase-out-of-stock', { tag: 'shop-buy-box', productId: 902, variant: { stock: 0 } }, async ({ page }) => {
+  register('purchase-out-of-stock', { tag: 'shop-buy-box', productId: 902, variant: { stock: 0 } }, async ({ page }) => {
     await page.locator('.buy-box__actions').waitFor();
     for (const button of await page.locator('.buy-box__actions button').all())
       assert.equal(await button.isDisabled(), true);
     assert.equal(await page.locator('input[name="items[0].quantity"]').inputValue(), '0');
   });
-  await run('subscription-quantity-plan-switch', { tag: 'shop-buy-box', plans: [plans[0], { ...plans[1], minQuantity: 4, maxQuantity: 5 }], addCart: true, }, async ({ page, requests }) => {
+  register('subscription-quantity-plan-switch', { tag: 'shop-buy-box', plans: [plans[0], { ...plans[1], minQuantity: 4, maxQuantity: 5 }], addCart: true, }, async ({ page, requests }) => {
     const quantity = page.locator('.shop-quantity__input');
     await quantity.waitFor();
     await quantity.fill('99');
@@ -184,7 +188,7 @@ try {
     assert.deepEqual(requests.find(r => r.path.endsWith('/cart-items')).body, { productVariantId: 1904, quantity: 4 });
   });
   for (const status of ['EXPIRED', 'CANCELLED']) {
-    await run(`subscription-repurchase-${status.toLowerCase()}`, {
+    register(`subscription-repurchase-${status.toLowerCase()}`, {
       tag: 'shop-buy-box', subscriptions: [{ id: 6901, planId: 5901, status }],
     }, async ({ page }) => {
       await page.locator('form[action^="/shop/checkout/prepare"]').waitFor();
@@ -192,13 +196,13 @@ try {
       assert.equal(await page.locator('.shop-subscription__notice').count(), 1);
     });
   }
-  await run('subscription-multiple', { tag: 'shop-buy-box', singleSubscription: false, subscriptions: [{ id: 6901, planId: 5901, status: 'ACTIVE' }, { id: 6902, planId: 5902, status: 'EXPIRED' }], }, async ({ page }) => {
+  register('subscription-multiple', { tag: 'shop-buy-box', singleSubscription: false, subscriptions: [{ id: 6901, planId: 5901, status: 'ACTIVE' }, { id: 6902, planId: 5902, status: 'EXPIRED' }], }, async ({ page }) => {
     await page.locator('a[href="/uc/shop/subscriptions/6901"]').waitFor();
     assert.equal(await page.locator('a[href="/uc/shop/subscriptions/6902"]').count(), 1);
     assert.equal(await page.locator('form[action^="/shop/checkout/prepare"]').count(), 1);
     assert.equal(await page.locator('.shop-subscription__plan-trial').count(), 0);
   });
-  await run('subscription-cart-auth-recovery', {
+  register('subscription-cart-auth-recovery', {
     tag: 'shop-buy-box', targetUrl: `${origin}/shop/product/fixture-subscription`,
     route: async ({ entry, respond }) => {
       if (entry.path.endsWith('/cart-items')) {
@@ -220,7 +224,7 @@ try {
     assert.equal(requests.filter(r => r.path.endsWith('/cart-items')).length, 2, 'no automatic mutation retry');
   });
   for (const shipping of [false, true]) {
-    await run(`guest-checkout-${shipping ? 'physical' : 'virtual'}`, { tag: 'shop-page-checkout', shipping, mobile: true }, async ({ page, requests }) => {
+    register(`guest-checkout-${shipping ? 'physical' : 'virtual'}`, { tag: 'shop-page-checkout', shipping, mobile: true }, async ({ page, requests }) => {
       const email = page.locator('input[type="email"]');
       await email.waitFor();
       assert.equal(await email.getAttribute('required') !== null, true);
@@ -256,7 +260,7 @@ try {
       assert.equal(new URL(page.url()).pathname, '/fixture/227');
     });
   }
-  await run('signed-in-checkout-address-switch', { tag: 'shop-page-checkout', shipping: true, authenticated: true, }, async ({ page, requests }) => {
+  register('signed-in-checkout-address-switch', { tag: 'shop-page-checkout', shipping: true, authenticated: true, }, async ({ page, requests }) => {
     const address = page.locator('#address-selector');
     await address.waitFor();
     await page.waitForFunction(() => document.querySelector('#address-selector')?.value === '3901');
@@ -273,7 +277,7 @@ try {
     assert.equal(await page.locator('[name="saveAsNewAddress"]').inputValue(), 'false');
   });
   for (const locked of [401, 403, 404]) {
-    await run(`legacy-order-access-${locked}`, { locked, authenticated: true, storefrontApi: false }, async ({ page, requests }) => {
+    register(`legacy-order-access-${locked}`, { locked, authenticated: true, storefrontApi: false }, async ({ page, requests }) => {
       await page.waitForFunction(() => document.querySelector('shop-page-payments .shop-order-locked, shop-page-payments .shop-empty'));
       assert.equal(await page.locator('input[type="email"]').count(), 0, '2.26 must not offer the 2.27 email-access route');
       await page.getByText('加载订单信息失败，请刷新重试', { exact: true }).waitFor();
@@ -287,7 +291,7 @@ try {
       assert.equal(requests.some(r => r.method !== 'GET'), false, 'legacy recovery must not issue any transaction writes');
       assert.equal(requests.some(r => r.path.startsWith('/shop/order/')), false, 'legacy recovery must not call storefront order routes');
     });
-    await run(`guest-order-access-${locked}`, { locked }, async ({ page, requests }) => {
+    register(`guest-order-access-${locked}`, { locked }, async ({ page, requests }) => {
       const email = page.locator('input[type="email"]');
       await email.waitFor();
       await email.fill('fixture@example.test');
@@ -303,7 +307,7 @@ try {
   const wechatMethod = [{ id: 4903, name: '微信支付', provider: 'WECHAT_PAY' }];
   const wechatPayload = responseType => ({ ...fixture.payment, paymentProvider: 'WECHAT_PAY', payload: { success: true, responseType, payload: { wechatPay: responseType === 'REDIRECT_URL' ? { h5: { h5Url: `${origin}/fixture/provider` } } : { nativePay: { codeUrl: 'fixture-non-payable' } } } } });
   for (const scenario of [{ name: 'wechat-mobile', ua: mobileUa, type: 'REDIRECT_URL' }, { name: 'wechat-embedded', ua: mobileUa + ' MicroMessenger/8.0', type: 'QRCODE_URL' }, { name: 'wechat-desktop', type: 'QRCODE_URL' }]) {
-    await run(scenario.name, { mobile: !!scenario.ua, userAgent: scenario.ua, methods: wechatMethod, payment: wechatPayload(scenario.type) }, async ({ page, requests }) => {
+    register(scenario.name, { mobile: !!scenario.ua, userAgent: scenario.ua, methods: wechatMethod, payment: wechatPayload(scenario.type) }, async ({ page, requests }) => {
       await page.waitForFunction(type => type === 'REDIRECT_URL' ? !!document.querySelector('a[href$="/fixture/provider"]') : !!document.querySelector('.shop-qrcode-image'), scenario.type);
       const posts = requests.filter(r => r.path.endsWith('/initiate-payment'));
       assert.equal(posts.length, 1);
@@ -314,12 +318,12 @@ try {
     });
   }
   for (const mobile of [false, true]) {
-    await run(`alipay-${mobile ? 'mobile' : 'desktop'}`, {
+    register(`alipay-${mobile ? 'mobile' : 'desktop'}`, {
       mobile, userAgent: mobile ? mobileUa : undefined, methods: [{ id: 4904, name: '支付宝', provider: 'ALIPAY' }],
       payment: { ...fixture.payment, paymentProvider: 'ALIPAY', payload: { success: true, responseType: 'REDIRECT_URL', payload: { alipay: { redirectUrl: `${origin}/fixture/provider` } } } },
     }, async ({ page }) => { const link = page.locator('a[href$="/fixture/provider"]'); await link.waitFor(); assert.equal(await link.getAttribute('target'), mobile ? '_self' : '_blank'); });
   }
-  await run('signed-in-guest-order-access', {
+  register('signed-in-guest-order-access', {
     authenticated: true, targetUrl: `${origin}/shop/order/${fixture.orderCode}/payments`,
   }, async ({ page, requests }) => {
     await page.locator('.shop-qrcode-image').waitFor();
@@ -329,10 +333,10 @@ try {
     const post = requests.find(r => r.path.endsWith('/initiate-payment'));
     assert.equal(post.body.returnUrl, `${origin}/shop/order/${fixture.orderCode}/payments`);
   });
-  await run('payment-initialize-retry', {
-    methods: [fixture.methods[0]], route: async ({ entry, respond }) => {
+  register('payment-initialize-retry', {
+    methods: [fixture.methods[0]], route: async ({ entry, requests, respond }) => {
       if (entry.path.endsWith('/initiate-payment')) {
-        const count = report.results.at(-1).requests.filter(r => r.path.endsWith('/initiate-payment')).length;
+        const count = requests.filter(r => r.path.endsWith('/initiate-payment')).length;
         await respond(count === 1 ? { detail: '隔离支付暂时不可用' } : fixture.payment, count === 1 ? 503 : 200);
         return true;
       }
@@ -349,7 +353,7 @@ try {
   });
   for (const status of ['FAILED', 'EXPIRED', 'CANCELLED']) {
     let initiations = 0;
-    await run(`payment-session-${status.toLowerCase()}`, {
+    register(`payment-session-${status.toLowerCase()}`, {
       clock: true, methods: [fixture.methods[0]], route: async ({ entry, respond }) => {
         if (entry.path.endsWith('/initiate-payment')) {
           initiations += 1;
@@ -384,7 +388,7 @@ try {
   }
   for (const status of ['CANCELLED', 'FAILED', 'EXPIRED']) {
     let orderReads = 0;
-    await run(`payment-${status.toLowerCase()}-order-paid`, {
+    register(`payment-${status.toLowerCase()}-order-paid`, {
       clock: true, status, route: async ({ entry, respond }) => {
         if (entry.method === 'GET' && entry.path === `/shop/order/${fixture.orderCode}`) {
           orderReads += 1;
@@ -405,14 +409,17 @@ try {
       assert.equal(await page.evaluate(() => window.__fixtureGatewayCalls.length), 1, 'paid reconciliation navigates only once');
     });
   }
-  for (const mobile of [false, true]) {
-    for (const status of ['CANCELLED', 'FAILED', 'EXPIRED']) {
+  for (const status of ['CANCELLED', 'FAILED', 'EXPIRED']) {
+    for (const mobile of [false, true]) {
       for (const recoveredStatus of ['PAID', 'PENDING']) {
         let orderReads = 0;
+        // Keep real retry timing for a desktop/mobile pair. Advance only the duplicate backoff waits.
+        const clock = status !== 'CANCELLED';
+        const releaseRead = Promise.withResolvers();
         let recovering = false;
         let recovered = false;
-        await run(`payment-${status.toLowerCase()}-order-read-recovery-${recoveredStatus.toLowerCase()}-${mobile ? 'mobile' : 'desktop'}`, {
-          mobile, status, route: async ({ entry, respond }) => {
+        register(`payment-${status.toLowerCase()}-order-read-recovery-${recoveredStatus.toLowerCase()}-${mobile ? 'mobile' : 'desktop'}`, {
+          clock, mobile, status, route: async ({ entry, respond }) => {
             if (entry.method === 'GET' && entry.path === `/shop/order/${fixture.orderCode}`) {
               orderReads += 1;
               if (orderReads === 1)
@@ -420,7 +427,7 @@ try {
               else if (!recovering)
                 await respond({ title: 'Order temporarily unavailable' }, 503);
               else {
-                await new Promise(resolve => setTimeout(resolve, 150));
+                await releaseRead.promise;
                 recovered = true;
                 await respond({ ...fixture.order, paymentStatus: recoveredStatus });
               }
@@ -430,7 +437,13 @@ try {
           },
         }, async ({ page, requests }) => {
           const recheck = page.getByRole('button', { name: '重新查询订单状态', exact: true });
-          await recheck.waitFor();
+          async function waitForRecheck() {
+            // Network callbacks run outside the page clock. Bound the advance and always await the button.
+            for (let step = 0; clock && step < 6 && !await recheck.isVisible(); step++)
+              await page.clock.runFor(500);
+            await recheck.waitFor({ state: 'visible' });
+          }
+          await waitForRecheck();
           const paymentWrites = () => requests.filter(r => r.path.endsWith('/initiate-payment')).length;
           assert.equal(paymentWrites(), 1, 'unknown order status must not create another payment');
           assert.equal(await page.getByRole('button', { name: '重试', exact: true }).count(), 0);
@@ -441,13 +454,19 @@ try {
           const failedRead = page.waitForResponse(response => response.url().endsWith(`/shop/order/${fixture.orderCode}`) && response.status() === 503);
           await recheck.click();
           await failedRead;
-          await recheck.waitFor({ state: 'visible' });
+          await waitForRecheck();
           assert.ok(orderReads > before);
           assert.equal(paymentWrites(), 1);
           recovering = true;
-          await recheck.click();
-          for (const method of await page.locator('input[name="paymentMethod"]').all()) {
-            assert.equal(await method.isDisabled(), true, 'order recovery remains read-only while pending');
+          try {
+            const read = page.waitForRequest(r => r.method() === 'GET' && r.url().endsWith(`/shop/order/${fixture.orderCode}`));
+            await Promise.all([read, recheck.click()]);
+            const methods = await page.locator('input[name="paymentMethod"]').all();
+            assert.ok(methods.length, 'recovery must exercise at least one method');
+            for (const method of methods)
+              assert.equal(await method.isDisabled(), true, 'order recovery remains read-only while pending');
+          } finally {
+            releaseRead.resolve();
           }
           if (recoveredStatus === 'PAID') {
             await page.waitForFunction(() => window.__fixtureGatewayCalls.length === 1);
@@ -468,7 +487,7 @@ try {
       }
     }
   }
-  await run('payment-poll-timeout-resume', { clock: true }, async ({ page, requests }) => {
+  register('payment-poll-timeout-resume', { clock: true }, async ({ page, requests }) => {
     await page.locator('.shop-qrcode-image').waitFor();
     await page.clock.runFor(100);
     assert.ok(requests.some(r => r.path.endsWith('/status')));
@@ -483,7 +502,7 @@ try {
     assert.ok(requests.filter(r => r.path.endsWith('/status')).length > before, 'resume must restart status reads');
     assert.equal(requests.filter(r => r.path.endsWith('/initiate-payment')).length, 1, 'poll resume must not create another payment');
   });
-  await run('payment-pending-leave-remount', { clock: true }, async ({ page, requests, tag }) => {
+  register('payment-pending-leave-remount', { clock: true }, async ({ page, requests, tag }) => {
     await page.locator('.shop-qrcode-image').waitFor();
     await page.clock.runFor(100);
     await page.evaluate(tag => {
@@ -517,11 +536,11 @@ try {
     }
     assert.deepEqual(await page.evaluate(() => window.__fixtureGatewayCalls), []);
   });
-  await run('paid-order-no-payment-start', { order: { paymentStatus: 'PAID' } }, async ({ page, requests }) => {
+  register('paid-order-no-payment-start', { order: { paymentStatus: 'PAID' } }, async ({ page, requests }) => {
     await page.getByRole('link', { name: '查看订单详情', exact: true }).waitFor();
     assert.equal(requests.some(r => /payment-methods|initiate-payment|\/status$/.test(r.path)), false);
   });
-  await run('guest-success-leave', { success: true }, async ({ page, requests, tag }) => {
+  register('guest-success-leave', { success: true }, async ({ page, requests, tag }) => {
     await page.getByRole('status').filter({ hasText: '支付成功' }).waitFor();
     await page.locator(tag).evaluate(element => element.remove());
     await page.waitForTimeout(2200);
@@ -530,6 +549,24 @@ try {
     await page.waitForTimeout(2100);
     assert.equal(requests.length, count);
   });
+  function priority({ name }) {
+    return name === 'guest-success-leave' || name.includes('-order-read-recovery-') ? 1 : 0;
+  }
+  const queue = [...scenarios.entries()];
+  assert.ok(queue.length, 'No commerce scenarios registered');
+  assert.equal(new Set(scenarios.map(({ name }) => name)).size, queue.length, 'Duplicate scenario name');
+  queue.sort(([, left], [, right]) => priority(right) - priority(left));
+  const pending = queue.values();
+  async function worker() {
+    for (const [index, scenario] of pending) {
+      await run(scenario, index);
+    }
+  }
+  const workers = await Promise.allSettled(Array.from({ length: 3 }, worker));
+  for (const result of workers) {
+    if (result.status === 'rejected') throw result.reason;
+  }
+  assert.equal(report.results.length, scenarios.length);
 }
 finally {
   await browser.close();

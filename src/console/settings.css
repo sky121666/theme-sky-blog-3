@@ -1,3 +1,32 @@
+.sky-setting-segments [hidden] {
+  display: none !important;
+}
+
+.sky-settings-details > summary::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-block-start: 1.5px solid currentColor;
+  border-inline-end: 1.5px solid currentColor;
+  transform: rotate(45deg);
+  opacity: .68;
+}
+
+.sky-settings-details[open] > summary::after {
+  transform: rotate(135deg);
+}
+
+.sky-settings-details[open] > summary {
+  margin-bottom: 12px;
+}
+
+@media (pointer: coarse) {
+  .sky-settings-details > summary,
+  .sky-setting-segments .formkit-options .formkit-wrapper {
+    min-height: 44px;
+  }
+}
+
 .sky-settings-errors {
   margin-block: 8px 16px;
   max-width: 36rem;
@@ -222,7 +251,7 @@
 
 .sky-glass-preview-win {
   --_alpha: calc(0.2 + var(--sky-preview-clarity, 0.5) * 0.68);
-  --_blur: calc(6px + var(--sky-preview-clarity, 0.5) * 16px);
+  --_blur: calc(6px + var(--sky-preview-clarity, 0.5) * 14px);
   display: grid;
   grid-template-columns: 58px 1fr;
   width: 78%;

@@ -13,9 +13,14 @@ registerPageAppLifecycle('equipments', {
       void Promise.all([
         import('../../core/showcase/holo-card.ts'), typeof document !== 'undefined' ? import('../../core/showcase/holo-card.css') : null
       ]).then(([mod]) => {
-        if (!ac.signal.aborted)
-          mod.mountHoloCards(root, { signal: ac.signal });
-      });
+        const { signal } = ac;
+        if (signal.aborted) return;
+        // A first scan includes any page that arrived during import.
+        mod.mountHoloCards(root, { signal });
+        root.addEventListener('equipments:cards-appended', ({ detail }) => {
+          mod.mountHoloCards(root, { signal, cards: detail.cards });
+        }, { signal });
+      }).catch(() => ac.abort());
     }
     return null;
   }, dispose(root) { showcaseCleanups.get(root)?.abort(); showcaseCleanups.delete(root); invokeAlpineDestroyHooks(root, '[x-data="equipmentsExplorer"]'); }, getDocumentState(root, context) {

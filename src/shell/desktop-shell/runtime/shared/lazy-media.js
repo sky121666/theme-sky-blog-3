@@ -173,8 +173,14 @@ function getObserver() {
 
   _observer = new IntersectionObserver((entries) => {
     for (const entry of entries) {
-      if (!entry.isIntersecting) continue;
       const el = entry.target;
+      // unobserve() does not retract entries already queued before a page swap.
+      if (!_observedImages.has(el)) continue;
+      if (el.isConnected === false || el.hasAttribute('data-no-lazy')) {
+        stopObserving(el);
+        continue;
+      }
+      if (!entry.isIntersecting) continue;
       prepareLazyImage(el);
       loadLazyImage(el);
       stopObserving(el);
@@ -229,7 +235,7 @@ export function disposeLazyImages(root = document) {
   Array.from(_observedImages).forEach((img) => {
     const belongsToRoot = img === root
       || (typeof root.contains === 'function' && root.contains(img));
-    if (belongsToRoot) {
+    if (belongsToRoot || img.isConnected === false) {
       stopObserving(img);
     }
   });

@@ -2,10 +2,58 @@ export interface SpringPreset {
   duration: number;
   easing: string;
 }
-export const SPRING_PRESETS = Object.freeze({ snappy: Object.freeze({ duration: 280, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }), windowMorph: Object.freeze({ duration: 380, easing: 'linear(0, 0.009, 0.037 2.1%, 0.153 4.6%, 0.776 13.8%, 0.968 18.4%, 1.035 21.8%, 1.051 24.4%, 1.038 28.6%, 1.01 35.2%, 0.999 42%, 1)' }), popover: Object.freeze({ duration: 210, easing: 'cubic-bezier(0.34, 1.32, 0.64, 1)' }) });
+export const SPRING_PRESETS = Object.freeze({
+  snappy: Object.freeze({ duration: 280, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }),
+  windowMorph: Object.freeze({ duration: 300, easing: 'cubic-bezier(0.2, 0.88, 0.26, 1)' }),
+  popover: Object.freeze({ duration: 210, easing: 'cubic-bezier(0.34, 1.32, 0.64, 1)' })
+});
+function motionQuery() {
+  return globalThis.window?.matchMedia?.('(prefers-reduced-motion: reduce)');
+}
 export function prefersReducedMotion(): boolean {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-    return false;
+  return Boolean(motionQuery()?.matches);
+}
+
+// Internal WAAPI lifetime shared by windows, reorders and feedback. Explicit
+// cancellation must release ownership synchronously, before the next measurement.
+export function startMotion(
+  create: () => unknown,
+  onEnd: (completed: boolean) => void,
+  signal?: AbortSignal
+): (() => void) | undefined {
+  if (signal?.aborted) return;
+  let animation: Animation;
+  try {
+    animation = create() as Animation;
+  } catch {
+    // An unsupported effect must not block the underlying action.
+    return;
   }
-  return Boolean(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  if (typeof animation?.cancel !== 'function') return;
+  const query = motionQuery();
+  let settled = false;
+  function finish(completed: boolean) {
+    if (settled) return;
+    settled = true;
+    query?.removeEventListener?.('change', onPreference);
+    signal?.removeEventListener('abort', cancel);
+    onEnd(completed);
+  }
+  function cancel() {
+    if (settled) return;
+    try { animation.cancel(); }
+    finally { finish(false); }
+  }
+  function onPreference() {
+    if (query?.matches) cancel();
+  }
+  if (animation.finished) {
+    animation.finished.then(() => finish(true), () => finish(false));
+  } else {
+    animation.onfinish = () => finish(true);
+    animation.oncancel = () => finish(false);
+  }
+  query?.addEventListener?.('change', onPreference);
+  signal?.addEventListener('abort', cancel, { once: true });
+  return cancel;
 }

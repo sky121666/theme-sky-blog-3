@@ -68,3 +68,17 @@ test('syncs frontend theme-settings model with config-schema including live --sk
   assert.equal(savedLayoutCfg.widgets.active_sources.has_moments, true);
   assert.equal(savedLayoutCfg.widgets.active_sources.has_steam, false);
 });
+
+test('wallpaper preview uses the actual solid color or the preset without loading another image', async (t) => {
+  const { sampleWallpaperOptics } = await import('../src/design-system/materials/wallpaper-optics.ts');
+  const body = { style: { backgroundColor: 'rgb(0, 0, 0)' } };
+  const previous = { document: globalThis.document, getComputedStyle: globalThis.getComputedStyle };
+  t.after(() => Object.assign(globalThis, previous));
+  globalThis.document = { body };
+  globalThis.getComputedStyle = () => ({ getPropertyValue: (key) => key === '--sky-preset-luma' ? '0.21' : '' });
+  assert.equal((await sampleWallpaperOptics('')).luma, 0);
+  body.style.backgroundColor = 'rgb(255, 255, 255)';
+  assert.equal((await sampleWallpaperOptics('')).luma, 1);
+  body.style.backgroundColor = '';
+  assert.equal((await sampleWallpaperOptics('')).luma, 0.21);
+});

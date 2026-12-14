@@ -48,7 +48,7 @@ async function waitForPhotosView(page, expectedUrl, expectedView) {
         && document.body?.dataset?.appId === 'photos'
         && root?.dataset?.photosView === view
         && frame
-        && !frame.classList.contains('pjax-loading');
+        && !document.documentElement.hasAttribute('data-swup-busy');
     },
     { path: expectedPath, view: expectedView },
     { timeout: navigationTimeoutMs }
@@ -177,7 +177,8 @@ async function installViewTransitionProbe(page) {
       };
     }
 
-    document.addEventListener('pjax:same-variant-complete', () => {
+    document.addEventListener('sky:visit:end', ({ detail }) => {
+      if (detail?.appId !== 'photos' || detail.scope !== 'content') return;
       window.__PHOTOS_VIEW_TRANSITION_PROBE__.sameVariantCompleteCount += 1;
     });
 
@@ -416,7 +417,7 @@ async function assertDetailStepTransition(page, beforeState, {
   assert.equal(
     state.sameVariantCompleteCount,
     beforeState.sameVariantCompleteCount + 1,
-    `${label}: 必须新增且仅新增一次 PJAX 完成事件`
+    `${label}: 必须新增且仅新增一次 Swup 完成事件`
   );
   assert.equal(state.records.length, beforeState.records.length + 1, `${label}: 必须新增一条过渡记录`);
 
@@ -669,6 +670,7 @@ async function assertDetailLayout(page, expectedSidebarHrefs, expectedPhotoName)
         .map((link) => `${new URL(link.href).pathname}${new URL(link.href).search}`),
       legacySidebarCount: shell?.querySelectorAll(':scope > .photos-detail-sidebar').length || 0,
       filmstripCount: filmstrip?.querySelectorAll('a.photos-detail-neighbor').length || 0,
+      emptySources: filmstrip?.querySelectorAll('img[data-photos-thumb][src=""]').length || 0,
       currentCount: current.length,
       currentPhotoName: document.querySelector('.photos-detail-figure[data-photo-name]')?.dataset.photoName || '',
       currentHref: current[0]?.getAttribute('href') || '',
@@ -689,6 +691,7 @@ async function assertDetailLayout(page, expectedSidebarHrefs, expectedPhotoName)
   assert.ok(state.filmstrip && state.stage, '详情必须包含主舞台和底部胶片条');
   assert.notEqual(state.filmstripDisplay, 'none', '底部胶片条必须保留完整 DOM');
   assert.ok(state.filmstripCount > 1, '底部胶片条必须提供附近照片');
+  assert.equal(state.emptySources, 0, '尚未进入可见区域的缩略图不得因空 src 触发加载失败');
   assert.equal(state.currentCount, 1, '底部胶片条必须唯一标记当前照片');
   assert.equal(state.currentPhotoName, expectedPhotoName, '详情主图必须对应点击的照片');
   assert.equal(state.filmstripPosition, 'absolute', '胶片条必须作为浮层，避免显隐时重排主图');
@@ -1284,28 +1287,28 @@ async function verifyFilmstripIdleLifecycle(browser, detailHref) {
     await idlePage.evaluate(() => document.activeElement?.blur?.());
     await idlePage.locator('.photos-detail-stage').hover({ position: { x: 24, y: 24 } });
     await waitForHidden();
-    const beforePjax = await readFilmstripLifecycleState(idlePage);
-    assert.ok(beforePjax.nextHref && beforePjax.nextHref !== '#', '空闲 PJAX 回归必须提供下一张');
+    const beforeVisit = await readFilmstripLifecycleState(idlePage);
+    assert.ok(beforeVisit.nextHref && beforeVisit.nextHref !== '#', '空闲 Swup 回归必须提供下一张');
     await idlePage.evaluate(() => {
       window.__PHOTOS_IDLE_OLD_ROOT__ = document.querySelector('.photos-detail-shell');
     });
     await idlePage.keyboard.press('ArrowRight');
-    await waitForPhotosView(idlePage, beforePjax.nextHref, 'detail');
+    await waitForPhotosView(idlePage, beforeVisit.nextHref, 'detail');
     await idlePage.waitForFunction(
       () => document.querySelector('.photos-detail-shell')?.dataset.photosFilmstripState === 'visible',
       null,
       { timeout: navigationTimeoutMs }
     );
-    const afterPjax = await readFilmstripLifecycleState(idlePage);
-    assert.equal(afterPjax.state, 'visible', '详情 PJAX 切换后新胶片条必须重新短暂显示');
+    const afterVisit = await readFilmstripLifecycleState(idlePage);
+    assert.equal(afterVisit.state, 'visible', '详情 Swup 切换后新胶片条必须重新短暂显示');
     const oldRootState = await idlePage.evaluate(() => ({
       connected: window.__PHOTOS_IDLE_OLD_ROOT__?.isConnected || false,
       state: window.__PHOTOS_IDLE_OLD_ROOT__?.dataset.photosFilmstripState || '',
       idleDelay: window.__PHOTOS_IDLE_OLD_ROOT__?.dataset.photosFilmstripIdleDelay || '',
     }));
-    assert.equal(oldRootState.connected, false, 'PJAX 后旧详情根必须断开');
-    assert.equal(oldRootState.state, '', 'PJAX 销毁时必须清理旧胶片条状态');
-    assert.equal(oldRootState.idleDelay, '', 'PJAX 销毁时必须清理旧胶片条计时契约');
+    assert.equal(oldRootState.connected, false, 'Swup 后旧详情根必须断开');
+    assert.equal(oldRootState.state, '', 'Swup 销毁时必须清理旧胶片条状态');
+    assert.equal(oldRootState.idleDelay, '', 'Swup 销毁时必须清理旧胶片条计时契约');
     assert.deepEqual(idleErrors, [], `胶片条空闲回归出现运行时错误：\n${idleErrors.join('\n')}`);
   } finally {
     await idleContext.close();
@@ -1437,7 +1440,7 @@ async function verifyReducedMotionFallback(browser) {
     assert.equal(state.callCount, 0, 'reduced-motion 详情步进不得调用 startViewTransition');
     assert.equal(state.callbackCount, 0, 'reduced-motion 详情步进不得执行 View Transition 回调');
     assert.equal(state.records.length, 0, 'reduced-motion 详情步进不得产生 View Transition 记录');
-    assert.equal(state.sameVariantCompleteCount, beforeNext.sameVariantCompleteCount + 1, 'reduced-motion 详情步进仍必须完成一次 PJAX');
+    assert.equal(state.sameVariantCompleteCount, beforeNext.sameVariantCompleteCount + 1, 'reduced-motion 详情步进仍必须完成一次 Swup');
     const reducedImageCount = await reducedPage.evaluate(() => window.__PHOTOS_REDUCED_IMAGE_COUNT__ || 0);
     assert.equal(reducedImageCount, 0, 'reduced-motion 详情步进不得创建脱离 DOM 的预载图片');
     const reducedNext = await readDetailSwitchState(reducedPage);
@@ -1848,7 +1851,7 @@ try {
     await waitForPhotosView(page, decodeTimeoutState.nextHref, 'detail');
     state = await probeState(page);
     assert.equal(state.callCount, beforeColdTarget.callCount, '无已就绪目标缩略图时不得启动空白过渡');
-    assert.equal(state.sameVariantCompleteCount, beforeColdTarget.sameVariantCompleteCount + 1, '冷图降级仍必须完成一次 PJAX');
+    assert.equal(state.sameVariantCompleteCount, beforeColdTarget.sameVariantCompleteCount + 1, '冷图降级仍必须完成一次 Swup');
     assert.equal(await page.evaluate(() => window.__PHOTOS_PRELOAD_COUNT__), 0, '冷图不得预载远端原图来决定是否过渡');
     await assertTransitionStateIsClean(page, '缺少目标预览降级');
     await page.waitForFunction(() => {

@@ -1,4 +1,5 @@
 @import '../../../../design-system/index.css';
+@import './wallpaper.css';
 @import './dock.css';
 @import './menubar.css';
 @import './window.css';

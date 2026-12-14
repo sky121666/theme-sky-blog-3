@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { CURRENT_USER_API, LINK_CORE_API, LINK_APPLICATION_API, LINK_DETAIL_API, LINK_FEED_API, LINK_FEED_CONSOLE_API, LINK_FEED_DISCOVERY_API, LINK_FEED_UNREAD_SUMMARY_API, USER_PERMISSIONS_API, buildCsrfHeaders, buildLinkApplicationPayload, buildLinkFeedApiUrl, buildPluginLinkPayload, formatBackendMetadataFailure, formatCreateFailure, formatFeedFailure, formatMetadataFailure, normalizeLinkFeedPage, normalizeLinkCapabilities, normalizeUrl, parseSiteMetadata, prepareLinksLocalNavigation, registerLinksExplorer, registerLinkSubmitForm, resolveMetadataUrl, sanitizePlainText } from '../src/apps/links/runtime.js';
+import { fetchSiteMetadata } from '../src/apps/links/site-metadata.js';
 const linksPage = readFileSync(new URL('../templates/links.html', import.meta.url), 'utf8');
 const linksTemplate = readFileSync(new URL('../templates/modules/links-app/list.html', import.meta.url), 'utf8');
 const linksWindow = readFileSync(new URL('../templates/modules/links-app/window.html', import.meta.url), 'utf8');
@@ -598,6 +599,26 @@ try {
     rssUrl: 'https://metadata.test/rss.xml',
     platform: 'Halo'
   });
+  const metadataUrl = 'https://metadata.test/';
+  const metadataSignal = new AbortController().signal;
+  globalThis.fetch = async (url, options) => {
+    assert.equal(url, metadataUrl);
+    assert.equal(options.signal, metadataSignal);
+    assert.equal(options.referrerPolicy, 'no-referrer');
+    return fakeResponse(200, '<link rel="icon" href="icon.svg">', { url: 'https://redirect.test/blog/' });
+  };
+  await assert.rejects(fetchSiteMetadata('http://metadata.test/', metadataSignal), { code: 'mixed-content' });
+  const redirectedMetadata = await fetchSiteMetadata(metadataUrl, metadataSignal);
+  assert.equal(redirectedMetadata.logo, 'https://redirect.test/blog/icon.svg');
+  globalThis.fetch = async () => fakeResponse(503);
+  await assert.rejects(fetchSiteMetadata(metadataUrl, metadataSignal), { code: 'request-failed', status: 503 });
+  globalThis.fetch = async () => fakeResponse(200, {});
+  await assert.rejects(fetchSiteMetadata(metadataUrl, metadataSignal), { code: 'not-html' });
+  const oversizedPage = fakeResponse(200, '页'.repeat(500001));
+  globalThis.fetch = async () => oversizedPage;
+  oversizedPage.text = async () => assert.fail('oversized response should be rejected before reading');
+  await assert.rejects(fetchSiteMetadata(metadataUrl, metadataSignal), { code: 'too-large' });
+
   const retainedFeedCard = { dataset: { feedId: 'feed-1' } };
   const retainedFeedList = { cards: [retainedFeedCard], replaceChildren() { this.cards = []; }, querySelectorAll() { return this.cards; } };
   const refreshingFeed = explorerFactory();

@@ -156,6 +156,21 @@ function setAuthLockscreenStepState(step, active) {
   step.inert = true;
 }
 
+export function initLockscreenClock(root) {
+  const clock = root.querySelector('[data-auth-lockscreen-clock]');
+  if (!clock) return;
+  const format = new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  let timer;
+  const tick = () => {
+    const now = new Date();
+    clock.textContent = format.format(now);
+    clock.dateTime = now.toISOString();
+    timer = window.setTimeout(tick, 60000 - now.getTime() % 60000);
+  };
+  tick();
+  return () => window.clearTimeout(timer);
+}
+
 export function initAuthLockscreenFlow(root = document) {
   const form = root.querySelector('#login-form');
   const nativeFields = form?.querySelector('[data-auth-lockscreen-native]');

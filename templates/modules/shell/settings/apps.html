@@ -3,12 +3,18 @@
          x-show="$store.themeSettings.activePane === 'apps'" aria-labelledby="theme-settings-title">
   <section class="theme-settings-section theme-settings-app-list" data-settings-app-list x-show="$store.themeSettings.activeApp === null" aria-label="应用设置入口">
     <div class="theme-settings-group">
+      <button type="button" class="theme-settings-link-row theme-settings-app-entry" data-settings-app-entry="reader" :class="{ 'is-unavailable': !$store.themeSettings.appAvailable('reader') }" @click="$store.themeSettings.openApp('reader')"><span class="theme-settings-navigation-icon" data-icon-color="blue" aria-hidden="true"><span class="icon-[lucide--book-open]"></span></span><span class="theme-settings-copy"><strong>阅读</strong></span><span class="theme-settings-app-status" :class="{ 'is-available': $store.themeSettings.appAvailable('reader') }" x-text="$store.themeSettings.appAvailable('reader') ? '已启用' : '未启用'"></span><span class="icon-[lucide--chevron-right]" aria-hidden="true"></span></button>
+      <button type="button" class="theme-settings-link-row theme-settings-app-entry" data-settings-app-entry="archives" :class="{ 'is-unavailable': !$store.themeSettings.appAvailable('archives') }" @click="$store.themeSettings.openApp('archives')"><span class="theme-settings-navigation-icon" data-icon-color="orange" aria-hidden="true"><span class="icon-[lucide--archive]"></span></span><span class="theme-settings-copy"><strong>归档</strong></span><span class="theme-settings-app-status" :class="{ 'is-available': $store.themeSettings.appAvailable('archives') }" x-text="$store.themeSettings.appAvailable('archives') ? '已启用' : '未启用'"></span><span class="icon-[lucide--chevron-right]" aria-hidden="true"></span></button>
+      <button type="button" class="theme-settings-link-row theme-settings-app-entry" data-settings-app-entry="auth" :class="{ 'is-unavailable': !$store.themeSettings.appAvailable('auth') }" @click="$store.themeSettings.openApp('auth')"><span class="theme-settings-navigation-icon" data-icon-color="gray" aria-hidden="true"><span class="icon-[lucide--lock]"></span></span><span class="theme-settings-copy"><strong>登录</strong></span><span class="theme-settings-app-status" :class="{ 'is-available': $store.themeSettings.appAvailable('auth') }" x-text="$store.themeSettings.appAvailable('auth') ? '已启用' : '未启用'"></span><span class="icon-[lucide--chevron-right]" aria-hidden="true"></span></button>
+      <button type="button" class="theme-settings-link-row theme-settings-app-entry" data-settings-app-entry="photos" :class="{ 'is-unavailable': !$store.themeSettings.appAvailable('photos') }" @click="$store.themeSettings.openApp('photos')"><span class="theme-settings-navigation-icon" data-icon-color="green" aria-hidden="true"><span class="icon-[lucide--image]"></span></span><span class="theme-settings-copy"><strong>图库</strong></span><span class="theme-settings-app-status" :class="{ 'is-available': $store.themeSettings.appAvailable('photos') }" x-text="$store.themeSettings.appAvailable('photos') ? '已启用' : '未启用'"></span><span class="icon-[lucide--chevron-right]" aria-hidden="true"></span></button>
+      <button type="button" class="theme-settings-link-row theme-settings-app-entry" data-settings-app-entry="docsme" :class="{ 'is-unavailable': !$store.themeSettings.appAvailable('docsme') }" @click="$store.themeSettings.openApp('docsme')"><span class="theme-settings-navigation-icon" data-icon-color="blue" aria-hidden="true"><span class="icon-[lucide--library]"></span></span><span class="theme-settings-copy"><strong>文档</strong></span><span class="theme-settings-app-status" :class="{ 'is-available': $store.themeSettings.appAvailable('docsme') }" x-text="$store.themeSettings.appAvailable('docsme') ? '已启用' : '未启用'"></span><span class="icon-[lucide--chevron-right]" aria-hidden="true"></span></button>
+      <button type="button" class="theme-settings-link-row theme-settings-app-entry" data-settings-app-entry="bangumis" :class="{ 'is-unavailable': !$store.themeSettings.appAvailable('bangumis') }" @click="$store.themeSettings.openApp('bangumis')"><span class="theme-settings-navigation-icon" data-icon-color="purple" aria-hidden="true"><span class="icon-[lucide--tv]"></span></span><span class="theme-settings-copy"><strong>追番</strong></span><span class="theme-settings-app-status" :class="{ 'is-available': $store.themeSettings.appAvailable('bangumis') }" x-text="$store.themeSettings.appAvailable('bangumis') ? '已启用' : '未启用'"></span><span class="icon-[lucide--chevron-right]" aria-hidden="true"></span></button>
       <button type="button" class="theme-settings-link-row theme-settings-app-entry" data-settings-app-entry="moments" :class="{ 'is-unavailable': !$store.themeSettings.appAvailable('moments') }" @click="$store.themeSettings.openApp('moments')"><span class="theme-settings-navigation-icon" data-icon-color="purple" aria-hidden="true"><span class="icon-[lucide--message-circle]"></span></span><span class="theme-settings-copy"><strong>瞬间</strong></span><span class="theme-settings-app-status" :class="{ 'is-available': $store.themeSettings.appAvailable('moments') }" x-text="$store.themeSettings.appAvailable('moments') ? '已启用' : '未启用'"></span><span class="icon-[lucide--chevron-right]" aria-hidden="true"></span></button>
       <button type="button" class="theme-settings-link-row theme-settings-app-entry" data-settings-app-entry="douban" :class="{ 'is-unavailable': !$store.themeSettings.appAvailable('douban') }" @click="$store.themeSettings.openApp('douban')"><span class="theme-settings-navigation-icon" data-icon-color="green" aria-hidden="true"><span class="icon-[lucide--book-open]"></span></span><span class="theme-settings-copy"><strong>豆瓣</strong></span><span class="theme-settings-app-status" :class="{ 'is-available': $store.themeSettings.appAvailable('douban') }" x-text="$store.themeSettings.appAvailable('douban') ? '已启用' : '未启用'"></span><span class="icon-[lucide--chevron-right]" aria-hidden="true"></span></button>
       <button type="button" class="theme-settings-link-row theme-settings-app-entry" data-settings-app-entry="links" :class="{ 'is-unavailable': !$store.themeSettings.appAvailable('links') }" @click="$store.themeSettings.openApp('links')"><span class="theme-settings-navigation-icon" data-icon-color="blue" aria-hidden="true"><span class="icon-[lucide--link]"></span></span><span class="theme-settings-copy"><strong>友链</strong></span><span class="theme-settings-app-status" :class="{ 'is-available': $store.themeSettings.appAvailable('links') }" x-text="$store.themeSettings.appAvailable('links') ? '已启用' : '未启用'"></span><span class="icon-[lucide--chevron-right]" aria-hidden="true"></span></button>
       <button type="button" class="theme-settings-link-row theme-settings-app-entry" data-settings-app-entry="steam" :class="{ 'is-unavailable': !$store.themeSettings.appAvailable('steam') }" @click="$store.themeSettings.openApp('steam')"><span class="theme-settings-navigation-icon" data-icon-color="orange" aria-hidden="true"><span class="icon-[lucide--gamepad-2]"></span></span><span class="theme-settings-copy"><strong>Steam</strong></span><span class="theme-settings-app-status" :class="{ 'is-available': $store.themeSettings.appAvailable('steam') }" x-text="$store.themeSettings.appAvailable('steam') ? '已启用' : '未启用'"></span><span class="icon-[lucide--chevron-right]" aria-hidden="true"></span></button>
       <button type="button" class="theme-settings-link-row theme-settings-app-entry" data-settings-app-entry="equipments" :class="{ 'is-unavailable': !$store.themeSettings.appAvailable('equipments') }" @click="$store.themeSettings.openApp('equipments')"><span class="theme-settings-navigation-icon" data-icon-color="gray" aria-hidden="true"><span class="icon-[lucide--headphones]"></span></span><span class="theme-settings-copy"><strong>装备</strong></span><span class="theme-settings-app-status" :class="{ 'is-available': $store.themeSettings.appAvailable('equipments') }" x-text="$store.themeSettings.appAvailable('equipments') ? '已启用' : '未启用'"></span><span class="icon-[lucide--chevron-right]" aria-hidden="true"></span></button>
-      <button type="button" class="theme-settings-link-row theme-settings-app-entry" data-settings-app-entry="shop" :class="{ 'is-unavailable': !$store.themeSettings.appAvailable('shop') }" @click="$store.themeSettings.openApp('shop')"><span class="theme-settings-navigation-icon" data-icon-color="blue" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 7h14l1 14H4L5 7Z"></path><path d="M9 8V6a3 3 0 0 1 6 0v2"></path></svg></span><span class="theme-settings-copy"><strong>商店</strong></span><span class="theme-settings-app-status" :class="{ 'is-available': $store.themeSettings.appAvailable('shop') }" x-text="$store.themeSettings.appAvailable('shop') ? '入口已开启' : '入口未开启'"></span><span class="icon-[lucide--chevron-right]" aria-hidden="true"></span></button>
+      <button type="button" class="theme-settings-link-row theme-settings-app-entry" data-settings-app-entry="shop" :class="{ 'is-unavailable': !$store.themeSettings.value('shop.display.dock_entry_enabled') }" @click="$store.themeSettings.openApp('shop')"><span class="theme-settings-navigation-icon" data-icon-color="blue" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 7h14l1 14H4L5 7Z"></path><path d="M9 8V6a3 3 0 0 1 6 0v2"></path></svg></span><span class="theme-settings-copy"><strong>商店</strong></span><span class="theme-settings-app-status" :class="{ 'is-available': $store.themeSettings.value('shop.display.dock_entry_enabled') }" x-text="$store.themeSettings.value('shop.display.dock_entry_enabled') ? '入口已开启' : '入口未开启'"></span><span class="icon-[lucide--chevron-right]" aria-hidden="true"></span></button>
     </div>
   </section>
   <section class="theme-settings-section theme-settings-app-section" data-settings-app="moments" x-show="$store.themeSettings.activeApp === 'moments'">
@@ -68,6 +74,11 @@
   <section class="theme-settings-section theme-settings-app-section" data-settings-app="douban" x-show="$store.themeSettings.activeApp === 'douban'">
     <div class="theme-settings-section-heading"><h3 class="theme-settings-section-title"><span class="sky-sidebar-icon--green icon-[lucide--book-open]" aria-hidden="true"></span>豆瓣</h3><span class="ts-title-with-tip"><span class="theme-settings-app-status" :class="{ 'is-available': $store.themeSettings.appAvailable('douban') }" x-text="$store.themeSettings.appAvailable('douban') ? '已启用' : '未启用'"></span><span class="ts-help-tip is-end" x-show="!$store.themeSettings.appAvailable('douban')" tabindex="0" role="note" data-tip="插件启用后自动生效，可预先配置">?</span></span></div>
     <div class="theme-settings-group" :class="{ 'is-preconfig': !$store.themeSettings.appAvailable('douban') }">
+      <label class="theme-settings-group-row" data-setting-path="plugins.douban.enable_3d_books">
+        <span class="theme-settings-copy"><strong>3D 书封</strong></span>
+        <input type="checkbox" class="theme-settings-switch-input" :checked="$store.themeSettings.value('plugins.douban.enable_3d_books')" @change="$store.themeSettings.update('plugins.douban.enable_3d_books', $event.target.checked)" />
+        <span class="theme-settings-switch" aria-hidden="true"></span>
+      </label>
       <div class="theme-settings-group-row" data-setting-path="douban.profile.icon"><span class="theme-settings-copy"><strong title="留空时使用默认书影音图标">页面图标</strong></span><button type="button" class="theme-settings-icon-trigger" aria-label="选择图标：书影音页面" title="更换图标" aria-haspopup="dialog" aria-controls="theme-asset-picker" @click="$store.themeAssets.openIcon('douban.profile.icon')"><span class="theme-settings-icon-sample" aria-hidden="true" x-html="$store.themeSettings.iconPreview('douban.profile.icon')"></span><span class="icon-[lucide--chevrons-up-down] theme-settings-icon-disclosure" aria-hidden="true"></span></button></div>
       <label class="theme-settings-input-row" data-setting-path="douban.profile.display_name">
         <span class="theme-settings-copy"><strong>页面标题</strong></span>
@@ -114,6 +125,18 @@
   <section class="theme-settings-section theme-settings-app-section" data-settings-app="equipments" x-show="$store.themeSettings.activeApp === 'equipments'">
     <div class="theme-settings-section-heading"><h3 class="theme-settings-section-title"><span class="sky-sidebar-icon--teal icon-[lucide--headphones]" aria-hidden="true"></span>装备</h3><span class="ts-title-with-tip"><span class="theme-settings-app-status" :class="{ 'is-available': $store.themeSettings.appAvailable('equipments') }" x-text="$store.themeSettings.appAvailable('equipments') ? '已启用' : '未启用'"></span><span class="ts-help-tip is-end" x-show="!$store.themeSettings.appAvailable('equipments')" tabindex="0" role="note" data-tip="插件启用后自动生效，可预先配置">?</span></span></div>
     <div class="theme-settings-group" :class="{ 'is-preconfig': !$store.themeSettings.appAvailable('equipments') }">
+      <label class="theme-settings-input-row" data-setting-path="plugins.equipments.default_card_finish">
+        <span class="theme-settings-copy"><strong>卡面材质</strong></span>
+        <select :value="$store.themeSettings.value('plugins.equipments.default_card_finish')" @change="$store.themeSettings.update('plugins.equipments.default_card_finish', $event.target.value)">
+          <option value="holo-iridescent">棱镜 × 虹彩</option>
+          <option value="holo">棱镜折射</option>
+          <option value="iridescent">柔光虹彩</option>
+          <option value="pearl">珠光陶瓷</option>
+          <option value="sparkle">星闪微粒</option>
+          <option value="chrome">阳极镜铬</option>
+          <option value="etched">精密蚀刻</option>
+        </select>
+      </label>
       <label class="theme-settings-input-row" data-setting-path="equipments.profile.display_name">
         <span class="theme-settings-copy"><strong>全部装备标题</strong></span>
         <input type="text" placeholder="使用插件设置中的标题" :value="$store.themeSettings.value('equipments.profile.display_name')"
@@ -127,8 +150,13 @@
     </div>
   </section>
   <section class="theme-settings-section theme-settings-app-section" data-settings-app="shop" x-show="$store.themeSettings.activeApp === 'shop'">
-    <div class="theme-settings-section-heading"><h3 class="theme-settings-section-title"><svg class="sky-sidebar-icon--blue" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 7h14l1 14H4L5 7Z"></path><path d="M9 8V6a3 3 0 0 1 6 0v2"></path></svg>商店</h3><span class="ts-title-with-tip"><span class="theme-settings-app-status" :class="{ 'is-available': $store.themeSettings.appAvailable('shop') }" x-text="$store.themeSettings.appAvailable('shop') ? '入口已开启' : '入口未开启'"></span><span class="ts-help-tip is-end" x-show="!$store.themeSettings.appAvailable('shop')" tabindex="0" role="note" data-tip="关闭 Dock 入口仍可直接访问商店">?</span></span></div>
+    <div class="theme-settings-section-heading"><h3 class="theme-settings-section-title"><svg class="sky-sidebar-icon--blue" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 7h14l1 14H4L5 7Z"></path><path d="M9 8V6a3 3 0 0 1 6 0v2"></path></svg>商店</h3><span class="ts-title-with-tip"><span class="theme-settings-app-status" :class="{ 'is-available': $store.themeSettings.value('shop.display.dock_entry_enabled') }" x-text="$store.themeSettings.value('shop.display.dock_entry_enabled') ? '入口已开启' : '入口未开启'"></span><span class="ts-help-tip is-end" x-show="!$store.themeSettings.value('shop.display.dock_entry_enabled')" tabindex="0" role="note" data-tip="关闭 Dock 入口仍可直接访问商店">?</span></span></div>
     <div class="theme-settings-group">
+      <label class="theme-settings-group-row" data-setting-path="plugins.shop.enable_coverflow">
+        <span class="theme-settings-copy"><strong>精选专题 CoverFlow</strong></span>
+        <input type="checkbox" class="theme-settings-switch-input" :checked="$store.themeSettings.value('plugins.shop.enable_coverflow')" @change="$store.themeSettings.update('plugins.shop.enable_coverflow', $event.target.checked)" />
+        <span class="theme-settings-switch" aria-hidden="true"></span>
+      </label>
       <label class="theme-settings-group-row" data-setting-path="shop.display.show_description">
         <span class="theme-settings-copy"><strong title="控制主推和商品列表的短简介，不影响价格和完整详情正文">显示商品简介</strong></span>
         <input type="checkbox" class="theme-settings-switch-input" :checked="$store.themeSettings.value('shop.display.show_description')"
@@ -136,7 +164,7 @@
         <span class="theme-settings-switch" aria-hidden="true"></span>
       </label>
       <label class="theme-settings-group-row" data-setting-path="shop.display.dock_entry_enabled">
-        <span class="theme-settings-copy"><strong title="已启用 Halo 商城时显示商店 Dock 入口；关闭入口后仍可直接访问商店页面">显示商店Dock入口</strong></span>
+        <span class="theme-settings-copy"><strong title="关闭入口后仍可直接访问商店页面">在 Dock 中显示商店</strong></span>
         <input type="checkbox" class="theme-settings-switch-input" :checked="$store.themeSettings.value('shop.display.dock_entry_enabled')"
                @change="$store.themeSettings.update('shop.display.dock_entry_enabled', $event.target.checked)" />
         <span class="theme-settings-switch" aria-hidden="true"></span>
@@ -222,4 +250,104 @@
     </div>
   </section>
 
+  <section class="theme-settings-section theme-settings-app-section" data-settings-app="reader" x-show="$store.themeSettings.activeApp === 'reader'">
+    <div class="theme-settings-section-heading"><h3 class="theme-settings-section-title"><span class="sky-sidebar-icon--blue icon-[lucide--book-open]" aria-hidden="true"></span>阅读</h3><span class="ts-title-with-tip"><span class="theme-settings-app-status" :class="{ 'is-available': $store.themeSettings.appAvailable('reader') }" x-text="$store.themeSettings.appAvailable('reader') ? '已启用' : '未启用'"></span><span class="ts-help-tip is-end" x-show="!$store.themeSettings.appAvailable('reader')" tabindex="0" role="note" data-tip="插件启用后自动生效，可预先配置">?</span></span></div>
+    <div class="theme-settings-group" :class="{ 'is-preconfig': !$store.themeSettings.appAvailable('reader') }">
+      <label class="theme-settings-group-row" data-setting-path="pages.reader.show_toc">
+        <span class="theme-settings-copy"><strong>文章目录</strong></span>
+        <input type="checkbox" class="theme-settings-switch-input" :checked="$store.themeSettings.value('pages.reader.show_toc')" @change="$store.themeSettings.update('pages.reader.show_toc', $event.target.checked)" />
+        <span class="theme-settings-switch" aria-hidden="true"></span>
+      </label>
+      <label class="theme-settings-group-row" data-setting-path="pages.reader.show_copyright">
+        <span class="theme-settings-copy"><strong>版权声明</strong></span>
+        <input type="checkbox" class="theme-settings-switch-input" :checked="$store.themeSettings.value('pages.reader.show_copyright')" @change="$store.themeSettings.update('pages.reader.show_copyright', $event.target.checked)" />
+        <span class="theme-settings-switch" aria-hidden="true"></span>
+      </label>
+      <label class="theme-settings-input-row" data-setting-path="pages.reader.default_license">
+        <span class="theme-settings-copy"><strong>默认协议名称</strong></span>
+        <input type="text" :value="$store.themeSettings.value('pages.reader.default_license')" @input="$store.themeSettings.update('pages.reader.default_license', $event.target.value)" />
+      </label>
+      <label class="theme-settings-input-row" data-setting-path="pages.reader.default_license_url">
+        <span class="theme-settings-copy"><strong>默认协议链接</strong></span>
+        <input type="url" :value="$store.themeSettings.value('pages.reader.default_license_url')" @input="$store.themeSettings.update('pages.reader.default_license_url', $event.target.value)" />
+      </label>
+      <label class="theme-settings-group-row" data-setting-path="pages.reader.show_ai_disclosure">
+        <span class="theme-settings-copy"><strong>AI 参与声明</strong></span>
+        <input type="checkbox" class="theme-settings-switch-input" :checked="$store.themeSettings.value('pages.reader.show_ai_disclosure')" @change="$store.themeSettings.update('pages.reader.show_ai_disclosure', $event.target.checked)" />
+        <span class="theme-settings-switch" aria-hidden="true"></span>
+      </label>
+    </div>
+  </section>
+  <section class="theme-settings-section theme-settings-app-section" data-settings-app="archives" x-show="$store.themeSettings.activeApp === 'archives'">
+    <div class="theme-settings-section-heading"><h3 class="theme-settings-section-title"><span class="sky-sidebar-icon--orange icon-[lucide--archive]" aria-hidden="true"></span>归档</h3><span class="ts-title-with-tip"><span class="theme-settings-app-status" :class="{ 'is-available': $store.themeSettings.appAvailable('archives') }" x-text="$store.themeSettings.appAvailable('archives') ? '已启用' : '未启用'"></span><span class="ts-help-tip is-end" x-show="!$store.themeSettings.appAvailable('archives')" tabindex="0" role="note" data-tip="插件启用后自动生效，可预先配置">?</span></span></div>
+    <div class="theme-settings-group" :class="{ 'is-preconfig': !$store.themeSettings.appAvailable('archives') }">
+      <label class="theme-settings-input-row" data-setting-path="pages.archives.default_view">
+        <span class="theme-settings-copy"><strong>默认视图</strong></span>
+        <select :value="$store.themeSettings.value('pages.archives.default_view')" @change="$store.themeSettings.update('pages.archives.default_view', $event.target.value)">
+          <option value="split">Finder 分栏列表视图</option>
+          <option value="time-machine">Time Machine 时光机景深栈</option>
+        </select>
+      </label>
+      <label class="theme-settings-group-row" data-setting-path="pages.archives.enable_time_machine">
+        <span class="theme-settings-copy"><strong>时光机切换</strong></span>
+        <input type="checkbox" class="theme-settings-switch-input" :checked="$store.themeSettings.value('pages.archives.enable_time_machine')" @change="$store.themeSettings.update('pages.archives.enable_time_machine', $event.target.checked)" />
+        <span class="theme-settings-switch" aria-hidden="true"></span>
+      </label>
+    </div>
+  </section>
+  <section class="theme-settings-section theme-settings-app-section" data-settings-app="auth" x-show="$store.themeSettings.activeApp === 'auth'">
+    <div class="theme-settings-section-heading"><h3 class="theme-settings-section-title"><span class="sky-sidebar-icon--gray icon-[lucide--lock]" aria-hidden="true"></span>登录</h3><span class="ts-title-with-tip"><span class="theme-settings-app-status" :class="{ 'is-available': $store.themeSettings.appAvailable('auth') }" x-text="$store.themeSettings.appAvailable('auth') ? '已启用' : '未启用'"></span><span class="ts-help-tip is-end" x-show="!$store.themeSettings.appAvailable('auth')" tabindex="0" role="note" data-tip="插件启用后自动生效，可预先配置">?</span></span></div>
+    <div class="theme-settings-group" :class="{ 'is-preconfig': !$store.themeSettings.appAvailable('auth') }">
+      <label class="theme-settings-group-row" data-setting-path="pages.auth.lockscreen_clock">
+        <span class="theme-settings-copy"><strong>锁屏时钟</strong></span>
+        <input type="checkbox" class="theme-settings-switch-input" :checked="$store.themeSettings.value('pages.auth.lockscreen_clock')" @change="$store.themeSettings.update('pages.auth.lockscreen_clock', $event.target.checked)" />
+        <span class="theme-settings-switch" aria-hidden="true"></span>
+      </label>
+      <label class="theme-settings-group-row" data-setting-path="pages.auth.lockscreen_glass_card">
+        <span class="theme-settings-copy"><strong>玻璃登录卡</strong></span>
+        <input type="checkbox" class="theme-settings-switch-input" :checked="$store.themeSettings.value('pages.auth.lockscreen_glass_card')" @change="$store.themeSettings.update('pages.auth.lockscreen_glass_card', $event.target.checked)" />
+        <span class="theme-settings-switch" aria-hidden="true"></span>
+      </label>
+    </div>
+  </section>
+  <section class="theme-settings-section theme-settings-app-section" data-settings-app="photos" x-show="$store.themeSettings.activeApp === 'photos'">
+    <div class="theme-settings-section-heading"><h3 class="theme-settings-section-title"><span class="sky-sidebar-icon--green icon-[lucide--image]" aria-hidden="true"></span>图库</h3><span class="ts-title-with-tip"><span class="theme-settings-app-status" :class="{ 'is-available': $store.themeSettings.appAvailable('photos') }" x-text="$store.themeSettings.appAvailable('photos') ? '已启用' : '未启用'"></span><span class="ts-help-tip is-end" x-show="!$store.themeSettings.appAvailable('photos')" tabindex="0" role="note" data-tip="插件启用后自动生效，可预先配置">?</span></span></div>
+    <div class="theme-settings-group" :class="{ 'is-preconfig': !$store.themeSettings.appAvailable('photos') }">
+      <label class="theme-settings-group-row" data-setting-path="plugins.photos.enable_coverflow">
+        <span class="theme-settings-copy"><strong>精选相册 CoverFlow</strong></span>
+        <input type="checkbox" class="theme-settings-switch-input" :checked="$store.themeSettings.value('plugins.photos.enable_coverflow')" @change="$store.themeSettings.update('plugins.photos.enable_coverflow', $event.target.checked)" />
+        <span class="theme-settings-switch" aria-hidden="true"></span>
+      </label>
+      <label class="theme-settings-input-row" data-setting-path="plugins.photos.default_layout">
+        <span class="theme-settings-copy"><strong>默认布局</strong></span>
+        <select :value="$store.themeSettings.value('plugins.photos.default_layout')" @change="$store.themeSettings.update('plugins.photos.default_layout', $event.target.value)">
+          <option value="masonry">自适应瀑布流</option>
+          <option value="grid">等比规整网格</option>
+        </select>
+      </label>
+    </div>
+  </section>
+  <section class="theme-settings-section theme-settings-app-section" data-settings-app="docsme" x-show="$store.themeSettings.activeApp === 'docsme'">
+    <div class="theme-settings-section-heading"><h3 class="theme-settings-section-title"><span class="sky-sidebar-icon--blue icon-[lucide--library]" aria-hidden="true"></span>文档</h3><span class="ts-title-with-tip"><span class="theme-settings-app-status" :class="{ 'is-available': $store.themeSettings.appAvailable('docsme') }" x-text="$store.themeSettings.appAvailable('docsme') ? '已启用' : '未启用'"></span><span class="ts-help-tip is-end" x-show="!$store.themeSettings.appAvailable('docsme')" tabindex="0" role="note" data-tip="插件启用后自动生效，可预先配置">?</span></span></div>
+    <div class="theme-settings-group" :class="{ 'is-preconfig': !$store.themeSettings.appAvailable('docsme') }">
+      <label class="theme-settings-group-row" data-setting-path="plugins.docsme.enable_3d_bookshelf">
+        <span class="theme-settings-copy"><strong>3D 文档书架</strong></span>
+        <input type="checkbox" class="theme-settings-switch-input" :checked="$store.themeSettings.value('plugins.docsme.enable_3d_bookshelf')" @change="$store.themeSettings.update('plugins.docsme.enable_3d_bookshelf', $event.target.checked)" />
+        <span class="theme-settings-switch" aria-hidden="true"></span>
+      </label>
+    </div>
+  </section>
+  <section class="theme-settings-section theme-settings-app-section" data-settings-app="bangumis" x-show="$store.themeSettings.activeApp === 'bangumis'">
+    <div class="theme-settings-section-heading"><h3 class="theme-settings-section-title"><span class="sky-sidebar-icon--purple icon-[lucide--tv]" aria-hidden="true"></span>追番</h3><span class="ts-title-with-tip"><span class="theme-settings-app-status" :class="{ 'is-available': $store.themeSettings.appAvailable('bangumis') }" x-text="$store.themeSettings.appAvailable('bangumis') ? '已启用' : '未启用'"></span><span class="ts-help-tip is-end" x-show="!$store.themeSettings.appAvailable('bangumis')" tabindex="0" role="note" data-tip="插件启用后自动生效，可预先配置">?</span></span></div>
+    <div class="theme-settings-group" :class="{ 'is-preconfig': !$store.themeSettings.appAvailable('bangumis') }">
+      <label class="theme-settings-input-row" data-setting-path="plugins.bangumis.default_tab">
+        <span class="theme-settings-copy"><strong>默认筛选</strong></span>
+        <select :value="$store.themeSettings.value('plugins.bangumis.default_tab')" @change="$store.themeSettings.update('plugins.bangumis.default_tab', $event.target.value)">
+          <option value="watching">在看</option>
+          <option value="wish">想看</option>
+          <option value="done">已看</option>
+        </select>
+      </label>
+    </div>
+  </section>
 </section>

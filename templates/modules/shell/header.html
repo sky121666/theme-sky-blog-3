@@ -22,7 +22,7 @@
        th:data-notification-center-guest-title="${notificationCenterGuestTitle}"
        th:data-notification-center-default-open="${notificationCenterDefaultOpen}"
        th:data-notification-center-authenticated="${notificationCenterAuthenticated}">
-    <div class="menubar-backdrop surface-liquid-glass" aria-hidden="true"></div>
+    <div class="menubar-backdrop surface-liquid-glass" data-glass-adaptive="menubar" aria-hidden="true"></div>
     <template id="theme-header-icon-defaults">
       <span data-icon-path="header.logo.icon">&#63743;</span>
       <span data-icon-path="header.icons.mobile_menu"><th:block th:replace="~{modules/shell/icons :: header_mobile_menu}" /></span>
@@ -56,8 +56,7 @@
              @pointerleave="closeOnLeave($event)"
              @focusout="if (!$el.contains($event.relatedTarget)) closeMenu()"
              @keydown="handleMenuKeydown($event)"
-             @click.outside="closeMenu()"
-             @theme-menubar-close.window="closeMenu()">
+             @click.outside="closeMenu()">
           <a th:if="${#lists.isEmpty(menuItem.children)}"
              th:href="${menuItem.status.href}"
              th:target="${menuItem.spec.target?.name() == 'BLANK' ? '_blank' : '_self'}"
@@ -152,7 +151,7 @@
             <div class="menubar-ncm-hint" x-show="statusHint || bindingRequired">
               <span x-show="statusHint" x-text="statusHint"></span>
               <a x-show="bindingRequired"
-                 href="/music/library"
+                 href="/uc/music"
                  class="menubar-ncm-bind-link"
                  @click="closePopover({ restoreFocus: false })">前往绑定账号</a>
             </div>
@@ -166,6 +165,10 @@
                      :value="displayPosition"
                      :disabled="!canSeek || duration <= 0"
                      :style="{ '--ncm-progress': progressPercent + '%' }"
+                     @pointerdown="_scrubCancelled = false"
+                     @keydown="_scrubCancelled = false"
+                     @pointercancel="cancelScrub()"
+                     @blur.window="cancelScrub()"
                      @input="handleScrubInput($event)"
                      @change="handleScrubCommit($event)"
                      aria-label="播放进度">
@@ -676,9 +679,12 @@
   <div th:fragment="submenu (menuItem, dropdownId)"
        th:if="${!#lists.isEmpty(menuItem.children)}"
        th:id="${dropdownId}"
-       x-show="open"
-       x-transition.opacity.duration.100ms
-       style="display: none;"
+       hidden
+       :hidden="!open"
+       :inert="!open"
+       :aria-hidden="(!open).toString()"
+       :data-instant="instantMenu"
+       x-effect="if (open) positionMenu($el)"
        class="menubar-dropdown surface-liquid-glass sky-popover-menu"
        role="menu">
     <th:block th:each="child, childStat : ${menuItem.children}"
@@ -699,8 +705,9 @@
          th:target="${child.spec.target?.name() == 'BLANK' ? '_blank' : '_self'}"
          class="menubar-dropdown-item"
          role="menuitem"
+         tabindex="-1"
          @click="closeMenu(); $dispatch('theme-menubar-close')">
-        <span class="menubar-dropdown-leading">
+        <span class="menubar-dropdown-leading" aria-hidden="true">
           <img th:if="${childIconType == 'image' and childImageAllowed}"
                class="menubar-dropdown-icon-image"
                th:src="${childImageUrlNormalized}"
@@ -727,14 +734,17 @@
   </div>
   <div th:fragment="mobile_dropdown (headerMenu, searchWidgetAvailable, searchEnabled, authEnabled, mobileMenuEnabled)"
        th:if="${headerMenu != null and !#lists.isEmpty(headerMenu.menuItems)}"
-       x-show="mobileMenuOpen && mobileMenuEnabled"
+       hidden
+       :hidden="!mobileMenuOpen || !mobileMenuEnabled"
+       :inert="!mobileMenuOpen || !mobileMenuEnabled"
+       :aria-hidden="(!mobileMenuOpen || !mobileMenuEnabled).toString()"
+       :data-instant="instantMobileMenu"
+       x-effect="if (mobileMenuOpen && mobileMenuEnabled) positionMobileMenu($el)"
        id="menubar-mobile-menu"
        x-ref="mobileMenuPanel"
        @keydown="handleMobileMenuKeydown($event)"
        @focusout="if (!$el.contains($event.relatedTarget) && $event.relatedTarget !== $refs.mobileMenuTrigger) closeMobileMenu()"
-       x-transition.opacity.duration.100ms
-       @click.outside="closeMobileMenu()"
-       style="display: none; --popover-origin: 50% 0%;"
+       @click.outside="if (!$refs.mobileMenuTrigger?.contains($event.target)) closeMobileMenu()"
        class="menubar-mobile-dropdown surface-liquid-glass sky-popover-menu">
     <div class="menubar-mobile-dropdown-inner">
       <th:block th:if="${headerMenu != null}">

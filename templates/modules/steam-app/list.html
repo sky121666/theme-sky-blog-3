@@ -193,7 +193,8 @@
                         <span>五</span>
                       </div>
                       <div class="steam-heatmap-grid" data-steam-heatmap-grid role="group" aria-label="Steam 游玩活跃度，方向键查看日期"
-                           @keydown="focusHeatmapDay($event)" @focusin="describeHeatmapDay($event)" @pointerover="describeHeatmapDay($event)"></div>
+                           @keydown="focusHeatmapDay($event)" @focusin="describeHeatmapDay($event)"
+                           @pointermove="describeHeatmapDay($event)" @pointerdown="describeHeatmapDay($event)"></div>
                     </div>
                     <div class="steam-heatmap-feedback">
                       <span data-steam-heatmap-detail role="status" aria-live="polite">聚焦日期查看游玩记录</span>

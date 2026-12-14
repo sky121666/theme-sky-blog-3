@@ -7,6 +7,11 @@
         <span>快捷入口</span>
         <span class="ts-help-tip" tabindex="0" role="note" aria-label="读取后台菜单一级项，名称与图标在后台管理" data-tip="读取后台菜单一级项">?</span>
       </h3>
+      <button type="button" class="theme-settings-menu-refresh" aria-label="刷新菜单列表" title="刷新菜单列表"
+              x-show="!$store.themeSettings.resourceState('menus').error" :disabled="$store.themeSettings.resourceState('menus').busy"
+              @click="$store.themeSettings.loadResources('menus')">
+        <span class="icon-[lucide--refresh-cw]" aria-hidden="true"></span>
+      </button>
     </div>
     <div class="theme-settings-group">
       <label class="theme-settings-input-row" data-setting-path="navigation.dock.menu_name">
@@ -18,47 +23,17 @@
         </select>
       </label>
       <label class="theme-settings-group-row" data-setting-path="dock.appearance.settings_enabled">
-        <span class="theme-settings-copy"><strong>显示系统设置</strong></span>
+        <span class="theme-settings-copy"><strong>显示系统设置入口</strong></span>
         <input type="checkbox" class="theme-settings-switch-input" :checked="$store.themeSettings.value('dock.appearance.settings_enabled')"
                @change="$store.themeSettings.update('dock.appearance.settings_enabled', $event.target.checked)" />
         <span class="theme-settings-switch" aria-hidden="true"></span>
       </label>
     </div>
     <div class="theme-settings-resource-error" x-show="$store.themeSettings.resourceState('menus').error" role="alert"><span x-text="$store.themeSettings.resourceState('menus').error"></span><button type="button" class="theme-settings-text-button" @click="$store.themeSettings.loadResources('menus')">重试</button></div>
-    <div class="theme-settings-resource-toolbar"><span class="theme-settings-section-note" x-show="$store.themeSettings.resourceState('menus').busy" role="status">正在加载菜单…</span><button type="button" class="theme-settings-secondary-button" :disabled="$store.themeSettings.resourceState('menus').busy" @click="$store.themeSettings.loadResources('menus')">刷新菜单列表</button><button type="button" class="theme-settings-text-button" x-show="$store.themeSettings.resourceState('menus').hasNext" :disabled="$store.themeSettings.resourceState('menus').busy" @click="$store.themeSettings.loadResources('menus', true)">加载更多</button></div>
+    <div class="theme-settings-resource-toolbar"><span class="theme-settings-section-note" x-show="$store.themeSettings.resourceState('menus').busy" role="status">正在加载菜单…</span><button type="button" class="theme-settings-text-button" x-show="$store.themeSettings.resourceState('menus').hasNext" :disabled="$store.themeSettings.resourceState('menus').busy" @click="$store.themeSettings.loadResources('menus', true)">加载更多</button></div>
   </section>
   <section class="theme-settings-section">
-    <h3 class="theme-settings-section-title">Dock</h3>
-    <div class="theme-settings-group">
-      <label class="theme-settings-group-row" data-setting-path="dock.appearance.show_labels">
-        <span class="theme-settings-copy"><strong>显示名称标签</strong></span>
-        <input type="checkbox" class="theme-settings-switch-input" :checked="$store.themeSettings.value('dock.appearance.show_labels')"
-               @change="$store.themeSettings.update('dock.appearance.show_labels', $event.target.checked)" />
-        <span class="theme-settings-switch" aria-hidden="true"></span>
-      </label>
-      <label class="theme-settings-group-row" data-setting-path="dock.appearance.magnification">
-        <span class="theme-settings-copy"><strong>图标放大</strong></span>
-        <input type="checkbox" class="theme-settings-switch-input" :checked="$store.themeSettings.value('dock.appearance.magnification')"
-               @change="$store.themeSettings.update('dock.appearance.magnification', $event.target.checked)" />
-        <span class="theme-settings-switch" aria-hidden="true"></span>
-      </label>
-    </div>
-
-  </section>
-  <section class="theme-settings-section">
-    <h3 class="theme-settings-section-title">Dock 尺寸与背景</h3>
-    <div class="ts-dock-stage" aria-hidden="true"
-         :style="`--dp-size:${Math.round(($store.themeSettings.value('dock.appearance.icon_size') || 48) * 0.56)}px;--dp-gap:${Math.round(($store.themeSettings.value('dock.appearance.icon_gap') || 4) * 0.85)}px;--dp-pad:${Math.round(($store.themeSettings.value('dock.appearance.dock_padding') || 6) * 0.8)}px;--dp-blur:${Math.round(($store.themeSettings.value('dock.appearance.glass_blur') || 60) * 0.25)}px;--dp-alpha:${(($store.themeSettings.value('dock.appearance.glass_opacity') || 28) / 100).toFixed(2)}`">
-      <div class="ts-dock-tray">
-        <span class="ts-dock-app is-blue"></span>
-        <span class="ts-dock-app is-purple" :class="{ 'has-mag': $store.themeSettings.value('dock.appearance.magnification') }">
-          <em class="ts-dock-label" x-show="$store.themeSettings.value('dock.appearance.show_labels')">归档</em>
-        </span>
-        <span class="ts-dock-app is-pink"></span>
-        <span class="ts-dock-app is-green"></span>
-        <span class="ts-dock-app is-orange" x-show="$store.themeSettings.value('dock.appearance.settings_enabled')"></span>
-      </div>
-    </div>
+    <h3 class="theme-settings-section-title">大小与行为</h3>
     <div class="theme-settings-group">
       <label class="theme-settings-range-row" data-setting-path="dock.appearance.icon_size">
         <span class="theme-settings-copy"><strong>图标大小</strong></span>
@@ -66,37 +41,54 @@
                :value="$store.themeSettings.value('dock.appearance.icon_size')" @input="$store.themeSettings.update('dock.appearance.icon_size', $event.target.value)" />
         <output x-text="$store.themeSettings.value('dock.appearance.icon_size') + ' px'"></output>
       </label>
-      <label class="theme-settings-range-row" data-setting-path="dock.appearance.icon_gap">
-        <span class="theme-settings-copy"><strong>图标间距</strong></span>
-        <input type="range" min="2" max="12" step="1"
-               :value="$store.themeSettings.value('dock.appearance.icon_gap')" @input="$store.themeSettings.update('dock.appearance.icon_gap', $event.target.value)" />
-        <output x-text="$store.themeSettings.value('dock.appearance.icon_gap') + ' px'"></output>
+      <label class="theme-settings-group-row" data-setting-path="dock.appearance.magnification">
+        <span class="theme-settings-copy"><strong>图标放大</strong></span>
+        <input type="checkbox" class="theme-settings-switch-input" :checked="$store.themeSettings.value('dock.appearance.magnification')"
+               @change="$store.themeSettings.update('dock.appearance.magnification', $event.target.checked)" />
+        <span class="theme-settings-switch" aria-hidden="true"></span>
       </label>
-      <label class="theme-settings-range-row" data-setting-path="dock.appearance.dock_padding">
-        <span class="theme-settings-copy"><strong>面板内边距</strong></span>
-        <input type="range" min="4" max="16" step="1"
-               :value="$store.themeSettings.value('dock.appearance.dock_padding')" @input="$store.themeSettings.update('dock.appearance.dock_padding', $event.target.value)" />
-        <output x-text="$store.themeSettings.value('dock.appearance.dock_padding') + ' px'"></output>
-      </label>
-      <label class="theme-settings-range-row" data-setting-path="dock.appearance.magnification_scale">
+      <label class="theme-settings-range-row" data-setting-path="dock.appearance.magnification_scale"
+             data-setting-parent="dock.appearance.magnification" x-show="$store.themeSettings.value('dock.appearance.magnification')">
         <span class="theme-settings-copy"><strong>放大倍率</strong></span>
         <input type="range" min="1" max="2" step="0.1" :disabled="!$store.themeSettings.value('dock.appearance.magnification')"
                :value="$store.themeSettings.value('dock.appearance.magnification_scale')" @input="$store.themeSettings.update('dock.appearance.magnification_scale', $event.target.value)" />
-        <output x-text="$store.themeSettings.value('dock.appearance.magnification_scale') + ' 倍'"></output>
+        <output x-text="$store.themeSettings.value('dock.appearance.magnification_scale') + '×'"></output>
       </label>
-      <label class="theme-settings-range-row" data-setting-path="dock.appearance.glass_blur">
-        <span class="theme-settings-copy"><strong>背景模糊</strong></span>
-        <input type="range" min="20" max="100" step="5"
-               :value="$store.themeSettings.value('dock.appearance.glass_blur')" @input="$store.themeSettings.update('dock.appearance.glass_blur', $event.target.value)" />
-        <output x-text="$store.themeSettings.value('dock.appearance.glass_blur') + ' px'"></output>
-      </label>
-      <label class="theme-settings-range-row" data-setting-path="dock.appearance.glass_opacity">
-        <span class="theme-settings-copy"><strong>背景不透明度</strong></span>
-        <input type="range" min="10" max="80" step="2"
-               :value="$store.themeSettings.value('dock.appearance.glass_opacity')" @input="$store.themeSettings.update('dock.appearance.glass_opacity', $event.target.value)" />
-        <output x-text="$store.themeSettings.value('dock.appearance.glass_opacity') + '%'"></output>
+      <label class="theme-settings-group-row" data-setting-path="dock.appearance.show_labels">
+        <span class="theme-settings-copy"><strong>显示图标名称</strong></span>
+        <input type="checkbox" class="theme-settings-switch-input" :checked="$store.themeSettings.value('dock.appearance.show_labels')"
+               @change="$store.themeSettings.update('dock.appearance.show_labels', $event.target.checked)" />
+        <span class="theme-settings-switch" aria-hidden="true"></span>
       </label>
     </div>
+    <div class="theme-settings-group">
+      <details class="theme-settings-resource-picker theme-settings-fine-tuning">
+        <summary><span class="theme-settings-copy"><strong>间距与背景</strong></span><span class="icon-[lucide--chevron-right]" aria-hidden="true"></span></summary>
+        <label class="theme-settings-range-row" data-setting-path="dock.appearance.icon_gap">
+          <span class="theme-settings-copy"><strong>图标间距</strong></span>
+          <input type="range" min="2" max="12" step="1"
+                 :value="$store.themeSettings.value('dock.appearance.icon_gap')" @input="$store.themeSettings.update('dock.appearance.icon_gap', $event.target.value)" />
+          <output x-text="$store.themeSettings.value('dock.appearance.icon_gap') + ' px'"></output>
+        </label>
+        <label class="theme-settings-range-row" data-setting-path="dock.appearance.dock_padding">
+          <span class="theme-settings-copy"><strong>面板内边距</strong></span>
+          <input type="range" min="4" max="16" step="1"
+                 :value="$store.themeSettings.value('dock.appearance.dock_padding')" @input="$store.themeSettings.update('dock.appearance.dock_padding', $event.target.value)" />
+          <output x-text="$store.themeSettings.value('dock.appearance.dock_padding') + ' px'"></output>
+        </label>
+        <label class="theme-settings-range-row" data-setting-path="dock.appearance.glass_blur">
+          <span class="theme-settings-copy"><strong>背景模糊</strong></span>
+          <input type="range" min="20" max="100" step="5"
+                 :value="$store.themeSettings.value('dock.appearance.glass_blur')" @input="$store.themeSettings.update('dock.appearance.glass_blur', $event.target.value)" />
+          <output x-text="$store.themeSettings.value('dock.appearance.glass_blur') + '%'"></output>
+        </label>
+        <label class="theme-settings-range-row" data-setting-path="dock.appearance.glass_opacity">
+          <span class="theme-settings-copy"><strong>背景不透明度</strong></span>
+          <input type="range" min="10" max="80" step="2"
+                 :value="$store.themeSettings.value('dock.appearance.glass_opacity')" @input="$store.themeSettings.update('dock.appearance.glass_opacity', $event.target.value)" />
+          <output x-text="$store.themeSettings.value('dock.appearance.glass_opacity') + '%'"></output>
+        </label>
+      </details>
+    </div>
   </section>
-
 </section>

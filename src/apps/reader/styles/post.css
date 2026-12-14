@@ -1573,12 +1573,8 @@ body[data-page-app="reader"] .macos-window[data-window-narrow="true"] .post-outl
 }
 
 /* @halo-contract plugin=plugin-ncm surface=css-vars,custom:music-card contract=1.0.2 */
-/* plugin-ncm 1.0.x renders new .music-card[data-music-card] markup and rewrites
-   legacy .ncm-card[data-ncm-card] markup into .ncm-card__* children. The plugin
-   card.css only covers the legacy .ncm-pc__* children, so the host supplies the
-   shared layout for both card generations here. */
-#article-content .ncm-card[data-ncm-card] {
-  /* card.css defines these on the legacy host, masking the shell palette. */
+#article-content :is(.music-card[data-music-card], .ncm-card[data-ncm-card]) {
+  /* Both card generations define local defaults that mask the shell palette. */
   --ncm-card-accent: inherit;
   --ncm-card-bg: inherit;
   --ncm-card-text: inherit;
@@ -1588,9 +1584,6 @@ body[data-page-app="reader"] .macos-window[data-window-narrow="true"] .post-outl
   --ncm-card-radius: inherit;
   --ncm-card-shadow: inherit;
   --ncm-card-cover: inherit;
-}
-
-#article-content :is(.music-card[data-music-card], .ncm-card[data-ncm-card]) {
   box-sizing: border-box;
   display: block;
   max-width: 640px;

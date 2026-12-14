@@ -22,13 +22,16 @@ function backendFields() {
       group = root[1];
       parents.length = 0;
     }
-    const start = lines[index].match(/^(\s*)- \$formkit: (.+)$/);
+    // A sibling disclosure can end the previous group before its first input.
+    const start = lines[index].match(/^(\s*)- \$(formkit|el|cmp): (.+)$/);
     if (!start)
       continue;
     const indent = start[1].length;
     while (parents.length && parents.at(-1).indent >= indent)
       parents.pop();
-    const node = { indent, formkit: scalar(start[2]), options: [], accepts: [] };
+    if (start[2] !== 'formkit')
+      continue;
+    const node = { indent, formkit: scalar(start[3]), options: [], accepts: [] };
     let section = '';
     for (let next = index + 1; next < lines.length; next += 1) {
       if (lines[next].trim() && lines[next].search(/\S/) <= indent)
@@ -92,6 +95,21 @@ test('frontend schema covers all v1.0 6-group backend paths with identical defau
   assert.equal(core.SETTINGS_FIELDS.find(({ path }) => path === 'default_layout.layout_json').type, 'external-editor');
   assert.equal(core.SETTINGS_FIELDS.find(({ path }) => path === 'default_layout.layout_json').editor, 'desktop-layout');
   assert.throws(() => core.updateThemeSettingsDraft(draft, 'default_layout.layout_json', '{}'));
+});
+test('Dock、时间与玻璃在后台与前台搜索中同名，条件性隐藏保留原配置', () => {
+  const fields = backendFields();
+  for (const field of fields) {
+    if (/^(desktop\.dock\.|desktop\.menubar\.time_|visual\.glass_|general\.navigation\.|widgets\.behavior\.(enabled|edit_enabled|hide_on_mobile)$)/.test(field.v1Path))
+      assert.equal(field.label, core.SETTINGS_FIELDS.find((entry) => entry.v1Path === field.v1Path)?.label, field.v1Path);
+  }
+  for (const key of ['desktop.dock.magnification_scale', 'desktop.menubar.login_label', 'desktop.menubar.time_desktop_preset',
+    'desktop.menubar.time_mobile_preset', 'desktop.menubar.time_hour_cycle', 'widgets.behavior.hide_on_mobile',
+    'widgets.behavior.edit_enabled', 'visual.background.flow']) {
+    const field = fields.find((entry) => entry.v1Path === key);
+    assert.ok(field.if, key);
+    assert.equal(field.preserve, true, key);
+  }
+  assert.ok(fields.some((entry) => entry.v1Path === 'widgets.layout_json'));
 });
 test('shop settings default to visible descriptions and a disabled Dock entry', () => {
   const draft = core.buildThemeSettingsDraft({});

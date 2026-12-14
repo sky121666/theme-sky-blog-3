@@ -53,6 +53,7 @@ export const gridMethods = {
   },
 
   syncGridMetrics(options = {}) {
+    if (this.dragState.active && this.dragState.kind !== 'widget') this.resetDesktopIconSelection();
     const { deferVisibility = false, normalizeLayout = true } = options;
     const shellWidth = this.$refs.gridShell?.clientWidth || window.innerWidth;
     this.syncViewportState(shellWidth);
@@ -60,7 +61,7 @@ export const gridMethods = {
     const shellStyle = this.$refs.gridShell ? window.getComputedStyle(this.$refs.gridShell) : null;
     const topInset = shellStyle ? parseFloat(shellStyle.paddingTop || '0') : 0;
     this.gridTopOffset = topInset;
-    Object.assign(this, measureDesktopGrid({ width: shellWidth, height: shellHeight, gap: this.gap, topInset }));
+    Object.assign(this, measureDesktopGrid({ width: shellWidth, height: shellHeight, gap: this.gap, topInset, suppressWidgets: this.shouldSuppressWidgetsOnMobile() }));
     // Dock previews and height-only resizes change the viewport, not the saved placements.
     if (normalizeLayout) this.normalizeVisibleLayout();
     this.gridWidth = this.measureGridWidth();

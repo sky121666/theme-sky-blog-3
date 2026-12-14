@@ -46,7 +46,7 @@ const appHtml = `
     <a id="other-app" href="/links">其它应用</a>
     <a id="base-inherited" href="/docs/base">继承 base target</a>
     <a id="base-empty" href="/docs/self" target="">显式覆盖 base target</a>
-    <main class="docsme-main"><article class="docsme-article"><h1>Docs</h1><h2 id="section">章节</h2></article></main>
+    <main class="docsme-main" style="height:180px;overflow:auto"><article class="docsme-article" style="min-height:1200px"><h1>Docs</h1><h2 id="section">章节</h2></article></main>
   </div>`;
 function html(url, appId = 'docsme', variant = 'docsme', mode = 'browser-docsme') {
   return `<!doctype html><html><head><title>Docs</title>
@@ -94,9 +94,11 @@ try {
     window.__docsmeCalls = [];
     window.__docsmeNative = [];
     window.__docsmeReady = [];
+    window.__docsmeEnded = [];
     document.addEventListener('click', (event) => { window.__docsmeTriggerId = event.target.closest('a')?.id; }, true);
     document.addEventListener('sky:visit:start', ({ detail }) => { window.__docsmeCalls.push({ href: detail.toUrl, id: detail.sourceEl?.id || window.__docsmeTriggerId }); });
     document.addEventListener('sky:visit:ready', ({ detail }) => window.__docsmeReady.push(detail.toUrl));
+    document.addEventListener('sky:visit:end', ({ detail }) => window.__docsmeEnded.push(detail.toUrl));
     window.__verifyDocsmeStart();
     window.addEventListener('click', (event) => {
       window.__docsmeNative.push({ preventedBeforeSink: event.defaultPrevented });
@@ -145,6 +147,50 @@ try {
     app.insertAdjacentHTML('beforeend', '<a id="dynamic" href="/docs/later">后插入文档链接</a>');
   });
   await expectManaged('dynamic');
+  const traversal = await page.evaluate(async () => {
+    const pane = () => document.querySelector('.docsme-main');
+    const read = () => [location.pathname, history.state.__skyHistIdx, history.state.__skyScrollKey, pane().scrollTop];
+    let before;
+    const move = async direction => {
+      before = window.__docsmeCalls.length;
+      const done = new Promise((resolve, reject) => {
+        const timeout = setTimeout(() => reject(new Error('History visit did not settle')), 4000);
+        // Back can be pressed between the prior page's ready and end. Only a
+        // visit started by this traversal can report its restored scroll offset.
+        const onEnd = () => {
+          if (window.__docsmeCalls.length <= before) return;
+          document.removeEventListener('sky:visit:end', onEnd);
+          clearTimeout(timeout);
+          resolve();
+        };
+        document.addEventListener('sky:visit:end', onEnd);
+      });
+      history.go(direction);
+      await done;
+      return read();
+    };
+    let approvals = 0;
+    const guards = [];
+    const unregister = window.__SKY_REGISTER_GUARD__(async () => {
+      approvals++;
+      await new Promise(resolve => setTimeout(resolve, 0));
+      guards.push(window.__docsmeCalls.length === before);
+      return true;
+    });
+    pane().scrollTop = 617;
+    const start = read();
+    const back = await move(-1);
+    const forward = await move(1);
+    unregister();
+    return { start, back, forward, approvals, guards, ready: window.__docsmeReady, ended: window.__docsmeEnded };
+  });
+  assert.equal(traversal.start[3], 617);
+  assert.equal(traversal.back[1], traversal.start[1] - 1);
+  assert.equal(traversal.back[3], 0);
+  assert.deepEqual(traversal.forward, traversal.start, 'an approved traversal retains the original record and reading position');
+  assert.equal(traversal.approvals, 2);
+  assert.deepEqual(traversal.guards, [true, true], 'Swup must wait for approval before starting either visit');
+  assert.deepEqual(traversal.ended, traversal.ready, 'a queued traversal must not relabel the preceding visit');
   const lifecycle = await page.evaluate(() => {
     const app = document.querySelector('.docsme-app');
     Alpine.destroyTree(app);

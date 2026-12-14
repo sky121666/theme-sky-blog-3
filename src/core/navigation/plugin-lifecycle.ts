@@ -1,5 +1,5 @@
 /* @halo-contract plugin=shiki surface=code-dom,script-injection contract=1.5.2 */
-/* @halo-contract plugin=plugin-ncm surface=script-injection,custom:music-card contract=1.0.2 */
+/* @halo-contract plugin=plugin-ncm surface=script-injection,custom:music-card contract=1.0.3 */
 const WECHAT_SDK_URL = 'https://res.wx.qq.com/open/js/jweixin-1.6.0.js';
 const WECHAT_DATA_SLOT = '__SIGNED_SHARE_DATA__';
 const WECHAT_SHARE_ENVELOPE = `(function () {
@@ -70,15 +70,16 @@ function normalizeNcmApiPath(raw: string | null | undefined): string {
   return candidate;
 }
 
-function isNcmCardRuntimeBooted(win: Window | undefined = typeof window !== 'undefined' ? window : undefined): boolean {
-  if (!win)
-    return false;
-  const scope = win as Window & { __ncmCard?: unknown; __haloMusicCard?: unknown };
-  return Boolean(scope.__haloMusicCard) || Boolean(scope.__ncmCard);
+function ncmCardRuntime() {
+  if (typeof window === 'undefined') return null;
+  const scope = window as Window & { __ncmCard?: unknown; __haloMusicCard?: unknown };
+  // Since 1.0.3 the scanner listens for swup:page:view. Older builds set a boolean once.
+  if (typeof scope.__haloMusicCard === 'function') return 'swup';
+  return scope.__haloMusicCard || scope.__ncmCard ? 'once' : null;
 }
 
 export function shouldForceNativeNcmCardReload(doc: Document | null | undefined, assets: NcmCardAssets | null): boolean {
-  return Boolean(assets?.scripts.length && doc?.querySelector('[data-music-card], [data-ncm-card]') && isNcmCardRuntimeBooted());
+  return Boolean(assets?.scripts.length && ncmCardRuntime() === 'once' && doc?.querySelector('[data-music-card], [data-ncm-card]'));
 }
 
 function normalizeSameOriginPluginPath(raw: string | null | undefined, pattern: RegExp): string {
@@ -149,8 +150,7 @@ export function ensureNcmCardAssets(assets: NcmCardAssets | null | undefined, ta
     targetDoc.head.appendChild(link);
     injected = true;
   }
-  const alreadyBooted = isNcmCardRuntimeBooted();
-  if (!alreadyBooted) {
+  if (!ncmCardRuntime()) {
     for (const entry of assets.scripts) {
       const exists = Array.from(targetDoc.querySelectorAll('script[src]'))
         .some((node) => normalizeSameOriginPluginPath(node.getAttribute('src'), SAFE_NCM_SCRIPT_RE) === entry.src);
@@ -159,6 +159,8 @@ export function ensureNcmCardAssets(assets: NcmCardAssets | null | undefined, ta
       const script = targetDoc.createElement('script');
       script.src = entry.src;
       script.defer = true;
+      // Keep the article links usable and allow a later visit to load the script.
+      script.onerror = () => script.remove();
       script.setAttribute('data-ncm-card-js', '');
       script.setAttribute('data-endpoint', entry.endpoint);
       script.setAttribute('data-music-card-api', entry.musicCardApi);

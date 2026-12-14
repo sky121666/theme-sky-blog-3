@@ -209,6 +209,428 @@ test('Structural Schema Invariant Proof (I3): 6 disjoint v1.0 groups, bijective 
   assert.deepEqual(saved.custom_ext, { enabled: true });
 });
 
+test('Speculative preload: 80ms dwell gate, keyboard focus, and teardown on disable', async () => {
+  const prevWindow = globalThis.window;
+  const prevDocument = globalThis.document;
+  const prevNavigator = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  const restore = () => {
+    if (prevWindow === undefined) delete globalThis.window; else globalThis.window = prevWindow;
+    if (prevDocument === undefined) delete globalThis.document; else globalThis.document = prevDocument;
+    if (prevNavigator) Object.defineProperty(globalThis, 'navigator', prevNavigator);
+  };
+  try {
+    let listeners = new Map();
+    let winListeners = new Map();
+    let timers = new Map();
+    let nextId = 1;
+    const anchorOf = (href, { blocked = false, focusVisible = true } = {}) => {
+      const el = {
+        href: `https://blog.test${href}`, isConnected: true,
+        hasAttribute: (name) => blocked && name === 'data-no-swup',
+        getAttribute: () => null,
+        closest(selector) {
+          if (selector === 'a[href]') return el;
+          if (selector === '[data-no-swup], [data-no-pjax]') return blocked ? el : null;
+          return null;
+        },
+        contains: (node) => node === el || el.children.has(node),
+        matches: (selector) => selector === ':focus-visible' && focusVisible,
+        children: new Set()
+      };
+      el.child = { closest: (selector) => (selector === 'a[href]' ? el : null) };
+      el.secondChild = { closest: (selector) => (selector === 'a[href]' ? el : null) };
+      el.children.add(el.child);
+      el.children.add(el.secondChild);
+      return el;
+    };
+    const setup = ({ connection = { effectiveType: '4g' }, editing = false, focusVisible = true, hasPreload = true } = {}) => {
+      listeners = new Map();
+      winListeners = new Map();
+      timers = new Map();
+      nextId = 1;
+      globalThis.document = {
+        hidden: false,
+        body: { classList: { contains: (name) => editing && name === 'desktop-editing' } },
+        addEventListener(type, handler) {
+          if (!listeners.has(type)) listeners.set(type, new Set());
+          listeners.get(type).add(handler);
+        },
+        removeEventListener: (type, handler) => listeners.get(type)?.delete(handler),
+        querySelector: () => null
+      };
+      globalThis.window = {
+        location: { href: 'https://blog.test/', origin: 'https://blog.test' },
+        setTimeout(fn, delay) { const id = nextId++; timers.set(id, { fn, delay }); return id; },
+        clearTimeout: (id) => timers.delete(id),
+        requestIdleCallback(fn) { const id = nextId++; timers.set(id, { fn, delay: 'idle' }); return id; },
+        cancelIdleCallback: (id) => timers.delete(id),
+        addEventListener(type, handler) {
+          if (!winListeners.has(type)) winListeners.set(type, new Set());
+          winListeners.get(type).add(handler);
+        },
+        removeEventListener: (type, handler) => winListeners.get(type)?.delete(handler)
+      };
+      Object.defineProperty(globalThis, 'navigator', { value: { connection }, configurable: true });
+      const preloads = [];
+      const warmed = [];
+      const hooks = {};
+      const preload = async (href, opts) => { preloads.push({ href, priority: opts?.priority }); };
+      const swup = {
+        hooks: { on(name, fn) { hooks[name] = fn; } },
+        preload: hasPreload ? preload : undefined,
+        use(plugin) { swup.plugin = plugin; swup.preload = preload; }
+      };
+      installSwupPreloadExtension(swup, {
+        warmAppAssets: async (appId) => { warmed.push(appId); return 1; },
+        inferAppId: (href) => (href.includes('/posts/') || href.includes('/tags/') ? 'reader' : '')
+      });
+      const ids = (delay) => [...timers].filter(([, timer]) => timer.delay === delay).map(([id]) => id);
+      return {
+        swup, hooks, preloads, warmed, anchor: (href, opts) => anchorOf(href, { focusVisible, ...opts }),
+        emit(type, event) { for (const handler of [...(listeners.get(type) || [])]) handler(event); },
+        winEmit(type, event) { for (const handler of [...(winListeners.get(type) || [])]) handler(event); },
+        listenerCount: (type) => listeners.get(type)?.size || 0,
+        winListenerCount: (type) => winListeners.get(type)?.size || 0,
+        ids,
+        expire(delay) { for (const [id, timer] of [...timers]) { if (timer.delay !== delay || !timers.has(id)) continue; timers.delete(id); timer.fn(); } },
+        async mount() { this.expire('idle'); for (let i = 0; i < 20; i += 1) await Promise.resolve(); }
+      };
+    };
+
+    let fx = setup();
+    const post = fx.anchor('/posts/1');
+    assert.equal(fx.listenerCount('touchstart'), 0, 'touch must never trigger speculative preload handlers');
+    assert.equal(fx.listenerCount('pointerdown'), 0, 'pointer press must never delay navigation');
+    fx.emit('pointerover', { target: post.child });
+    assert.equal(fx.ids(80).length, 1, 'stable pointer must schedule exactly one 80ms dwell');
+    const firstTimer = fx.ids(80)[0];
+    fx.emit('pointerover', { target: post.secondChild });
+    assert.deepEqual(fx.ids(80), [firstTimer], 'moving inside the same anchor must not reset the dwell');
+    fx.emit('pointerout', { target: post.child, relatedTarget: post.secondChild });
+    assert.deepEqual(fx.ids(80), [firstTimer], 'child-to-child pointerout must not cancel the dwell');
+    assert.equal(fx.warmed.length, 0, 'no app assets may be warmed before the dwell elapses');
+    assert.equal(fx.preloads.length, 0, 'no page may be preloaded before the dwell elapses');
+    fx.expire(80);
+    assert.deepEqual(fx.warmed, ['reader']);
+    assert.deepEqual(fx.preloads, [{ href: '/posts/1', priority: true }]);
+    fx.emit('pointerover', { target: post.secondChild });
+    assert.equal(fx.ids(80).length, 0, 'moving inside the already-settled anchor must not schedule another dwell');
+    fx.emit('pointerout', { target: post.child, relatedTarget: null });
+    fx.emit('pointerover', { target: post.child });
+    assert.equal(fx.ids(80).length, 1, 're-entering a link after leaving is a new intent');
+
+    fx = setup();
+    const first = fx.anchor('/posts/1');
+    const second = fx.anchor('/tags/2');
+    fx.emit('pointerover', { target: first.child });
+    fx.emit('pointerover', { target: second.child });
+    assert.equal(fx.ids(80).length, 1, 'changing target keeps a single pending dwell');
+    fx.expire(80);
+    assert.deepEqual(fx.warmed, ['reader']);
+    assert.deepEqual(fx.preloads, [{ href: '/tags/2', priority: true }], 'only the settled target may be preloaded');
+
+    fx = setup();
+    const leaving = fx.anchor('/posts/3');
+    fx.emit('pointerover', { target: leaving.child });
+    fx.emit('pointerout', { target: leaving.child, relatedTarget: null });
+    assert.equal(fx.ids(80).length, 0, 'leaving the anchor must cancel the pending dwell');
+    fx.expire(80);
+    assert.equal(fx.warmed.length, 0);
+    assert.equal(fx.preloads.length, 0);
+
+    fx = setup();
+    const focused = fx.anchor('/posts/4');
+    fx.emit('focusin', { target: focused });
+    assert.deepEqual(fx.warmed, ['reader'], 'real keyboard focus warms immediately');
+    assert.deepEqual(fx.preloads, [{ href: '/posts/4', priority: true }]);
+    assert.equal(fx.ids(80).length, 0, 'keyboard focus must not schedule a dwell');
+
+    fx = setup();
+    for (let i = 0; i < 5; i++) {
+      const link = fx.anchor('/posts/' + i);
+      fx.emit('focusin', { target: link, timeStamp: 10 + i * 20 });
+      if (i < 4) fx.emit('focusout', { target: link, relatedTarget: null });
+    }
+    assert.equal(fx.preloads.length, 1, 'the first keyboard focus stays immediate');
+    fx.expire(80);
+    assert.deepEqual(fx.preloads.map(p => p.href), ['/posts/0', '/posts/4']);
+    assert.equal(fx.warmed.length, 2, 'intermediate keyboard stops do not load assets');
+
+    fx = setup({ focusVisible: false });
+    const pointerFocused = fx.anchor('/posts/5');
+    fx.emit('focusin', { target: pointerFocused });
+    assert.equal(fx.warmed.length, 0, 'pointer-initiated focus must not be speculative');
+    assert.equal(fx.preloads.length, 0);
+
+    for (const [label, opts] of [['save-data', { connection: { saveData: true } }], ['slow-3g', { connection: { effectiveType: '3g' } }], ['editing', { editing: true }]]) {
+      fx = setup(opts);
+      const skipped = fx.anchor('/posts/6');
+      fx.emit('pointerover', { target: skipped.child });
+      fx.emit('focusin', { target: skipped });
+      assert.equal(fx.ids(80).length, 0, `${label} must not schedule speculative preload`);
+      assert.equal(fx.warmed.length, 0, `${label} must not warm app assets`);
+      assert.equal(fx.preloads.length, 0, `${label} must not preload pages`);
+    }
+
+    fx = setup();
+    const blocked = fx.anchor('/posts/7', { blocked: true });
+    fx.emit('pointerover', { target: blocked.child });
+    fx.emit('focusin', { target: blocked });
+    assert.equal(fx.ids(80).length, 0);
+    assert.equal(fx.warmed.length, 0);
+    assert.equal(fx.preloads.length, 0);
+
+    fx = setup();
+    const disabled = fx.anchor('/posts/8');
+    assert.equal(fx.listenerCount('pointercancel'), 1, 'pointercancel listener must be installed');
+    assert.equal(fx.listenerCount('visibilitychange'), 1, 'visibility listener must be installed');
+    assert.equal(fx.winListenerCount('blur'), 1, 'window blur listener must be installed');
+    assert.equal(fx.winListenerCount('pagehide'), 1, 'pagehide listener must be installed');
+    fx.emit('pointerover', { target: disabled.child });
+    assert.equal(fx.ids(80).length, 1);
+    fx.hooks.disable();
+    assert.equal(fx.listenerCount('pointerover'), 0, 'disable must remove pointer listeners');
+    assert.equal(fx.listenerCount('pointerout'), 0);
+    assert.equal(fx.listenerCount('focusin'), 0);
+    assert.equal(fx.listenerCount('focusout'), 0);
+    assert.equal(fx.listenerCount('pointercancel'), 0, 'disable must remove pointercancel listener');
+    assert.equal(fx.listenerCount('visibilitychange'), 0, 'disable must remove visibility listener');
+    assert.equal(fx.winListenerCount('blur'), 0, 'disable must remove window blur listener');
+    assert.equal(fx.winListenerCount('pagehide'), 0, 'disable must remove pagehide listener');
+    assert.equal(fx.ids(80).length, 0, 'disable must clear the pending dwell');
+    fx.emit('pointerover', { target: disabled.child });
+    assert.equal(fx.ids(80).length, 0, 'disabled extension must stay inert');
+    await fx.mount();
+    assert.equal(fx.swup.plugin, undefined, 'disable must prevent the idle plugin mount');
+
+    fx = setup({ hasPreload: false });
+    const queued = fx.anchor('/posts/9?view=full#notes');
+    fx.emit('pointerover', { target: queued.child });
+    fx.expire(80);
+    assert.deepEqual(fx.warmed, ['reader'], 'app warming does not wait for the plugin mount');
+    assert.equal(fx.preloads.length, 0, 'page preload waits for swup.preload to exist');
+    await fx.mount();
+    assert.equal(fx.swup.plugin?.options?.throttle, 4);
+    assert.equal(fx.swup.plugin?.options?.preloadHoveredLinks, false, 'plugin auto hover must be disabled to avoid duplicate batches');
+    assert.equal(fx.swup.plugin?.options?.preloadVisibleLinks?.enabled, false);
+    assert.equal(fx.swup.plugin?.options?.preloadInitialPage, false);
+    assert.deepEqual(fx.preloads, [{ href: '/posts/9?view=full', priority: true }], 'deferred preload uses the same Swup key');
+
+    fx = setup();
+    const mutated = fx.anchor('/posts/20');
+    fx.emit('pointerover', { target: mutated.child });
+    mutated.href = 'https://blog.test/posts/21';
+    fx.expire(80);
+    assert.deepEqual([fx.warmed, fx.preloads], [[], []], 'href changes during the dwell must not warm the replacement target');
+
+    fx = setup();
+    const hashOnly = fx.anchor('/posts/22?view=full');
+    fx.emit('pointerover', { target: hashOnly.child });
+    hashOnly.href = 'https://blog.test/posts/22?view=full#notes';
+    fx.expire(80);
+    assert.deepEqual(fx.preloads, [{ href: '/posts/22?view=full', priority: true }], 'hash-only href changes keep the original pathname+search target');
+
+    fx = setup();
+    const cancelled = fx.anchor('/posts/23');
+    fx.emit('pointerover', { target: cancelled.child });
+    fx.emit('pointercancel', { target: cancelled.child });
+    assert.equal(fx.ids(80).length, 0, 'pointercancel must clear the queued dwell');
+    fx.expire(80);
+    assert.deepEqual([fx.warmed, fx.preloads], [[], []], 'pointercancel must not warm');
+    fx.emit('pointerover', { target: cancelled.child });
+    assert.equal(fx.ids(80).length, 1, 'the same link can be re-armed after pointercancel');
+    fx.expire(80);
+    assert.deepEqual(fx.preloads, [{ href: '/posts/23', priority: true }]);
+
+    fx = setup();
+    const hiddenThenRestored = fx.anchor('/posts/24');
+    fx.emit('pointerover', { target: hiddenThenRestored.child });
+    globalThis.document.hidden = true;
+    fx.emit('visibilitychange', {});
+    globalThis.document.hidden = false;
+    fx.emit('visibilitychange', {});
+    fx.expire(80);
+    assert.deepEqual([fx.warmed, fx.preloads], [[], []], 'a hidden page invalidates the queued dwell even after it becomes visible again');
+    fx.emit('pointerover', { target: hiddenThenRestored.child });
+    assert.equal(fx.ids(80).length, 1, 'the same link can be re-armed after visibility returns');
+    fx.expire(80);
+    assert.deepEqual(fx.preloads, [{ href: '/posts/24', priority: true }]);
+
+    fx = setup();
+    const pageHidden = fx.anchor('/posts/25');
+    fx.emit('pointerover', { target: pageHidden.child });
+    fx.winEmit('pagehide', {});
+    fx.expire(80);
+    assert.deepEqual([fx.warmed, fx.preloads], [[], []], 'pagehide must invalidate the queued dwell');
+
+    fx = setup();
+    const blurred = fx.anchor('/posts/26');
+    fx.emit('pointerover', { target: blurred.child });
+    fx.winEmit('blur', {});
+    fx.expire(80);
+    assert.deepEqual([fx.warmed, fx.preloads], [[], []], 'window blur must invalidate the queued dwell');
+    fx.emit('pointerover', { target: blurred.child });
+    assert.equal(fx.ids(80).length, 1, 'the same link can be re-armed after window focus returns');
+    fx.expire(80);
+    assert.deepEqual(fx.preloads, [{ href: '/posts/26', priority: true }]);
+
+    fx = setup();
+    const stale = fx.anchor('/posts/27');
+    fx.emit('pointerover', { target: stale.child });
+    fx.hooks['visit:start']();
+    fx.emit('pointerover', { target: stale.secondChild });
+    assert.equal(fx.ids(80).length, 0, 'the pointer already over the old page must not re-arm during a visit');
+    fx.expire(80);
+    assert.deepEqual([fx.warmed, fx.preloads], [[], []], 'visit:start suppression must not warm');
+    fx.emit('pointerout', { target: stale.child, relatedTarget: null });
+    fx.emit('pointerover', { target: stale.child });
+    assert.equal(fx.ids(80).length, 1, 'leaving and re-entering the same link is a new intent after visit:start');
+    fx.expire(80);
+    assert.deepEqual(fx.preloads, [{ href: '/posts/27', priority: true }]);
+
+    fx = setup();
+    const originalLink = fx.anchor('/posts/34');
+    fx.emit('pointerover', { target: originalLink.child });
+    fx.hooks['visit:start']();
+    const redrawnLink = fx.anchor('/posts/34');
+    fx.emit('pointerover', { target: redrawnLink.child });
+    assert.equal(fx.ids(80).length, 0, 'a redrawn link under the stationary pointer must stay suppressed after visit:start');
+    fx.expire(80);
+    assert.deepEqual([fx.warmed, fx.preloads], [[], []]);
+    fx.emit('pointerout', { target: redrawnLink.child, relatedTarget: null });
+    fx.emit('pointerover', { target: redrawnLink.child });
+    assert.equal(fx.ids(80).length, 1, 'the redrawn link re-arms after the pointer leaves');
+    fx.expire(80);
+    assert.deepEqual(fx.preloads, [{ href: '/posts/34', priority: true }]);
+
+    fx = setup();
+    const replaced = fx.anchor('/posts/35');
+    const unrelated = fx.anchor('/posts/36');
+    fx.emit('pointerover', { target: replaced.child });
+    fx.hooks['visit:start']();
+    replaced.isConnected = false;
+    fx.emit('pointerover', { target: unrelated.child });
+    assert.equal(fx.ids(80).length, 1, 'a distinct target may arm after the visited node is detached');
+    fx.expire(80);
+    assert.deepEqual(fx.preloads, [{ href: '/posts/36', priority: true }], 'a distinct target warms without an intervening pointerout');
+
+    fx = setup();
+    fx.emit('pointerover', { target: fx.anchor('/posts/35') });
+    fx.hooks['visit:start']();
+    fx.emit('pointerover', { target: { closest: () => null } });
+    fx.emit('pointerover', { target: fx.anchor('/posts/35#heading') });
+    fx.expire(80);
+    assert.deepEqual(fx.preloads.map(p => p.href), ['/posts/35'], 'crossing blank space ends the suppression');
+    fx.emit('pointerover', { target: fx.anchor('/posts/36') });
+    fx.emit('pointerover', { target: fx.anchor('/upload/cover.png') });
+    fx.expire(80);
+    assert.deepEqual(fx.preloads.map(p => p.href), ['/posts/35'], 'an excluded link still ends the previous hover');
+
+    fx = setup();
+    const hashTarget = fx.anchor('/posts/37#head');
+    fx.emit('pointerover', { target: hashTarget.child });
+    fx.hooks['visit:start']();
+    hashTarget.isConnected = false;
+    fx.emit('pointerover', { target: fx.anchor('/posts/37#other').child });
+    assert.equal(fx.ids(80).length, 0, 'a hash-only redraw of the visited target stays suppressed');
+    fx.expire(80);
+    assert.deepEqual([fx.warmed, fx.preloads], [[], []]);
+
+    fx = setup();
+    const leftToText = fx.anchor('/posts/38');
+    fx.emit('pointerover', { target: leftToText.child });
+    fx.emit('pointerover', { target: { closest: () => null } });
+    assert.equal(fx.ids(80).length, 0, 'moving onto non-link content cancels the hover dwell without a pointerout');
+
+    fx = setup();
+    const keyboardQueued = fx.anchor('/posts/39');
+    fx.emit('focusin', { target: keyboardQueued, timeStamp: 0 });
+    assert.deepEqual(fx.preloads, [{ href: '/posts/39', priority: true }], 'first keyboard focus stays immediate');
+    fx.emit('focusin', { target: fx.anchor('/posts/40'), timeStamp: 10 });
+    fx.emit('pointerover', { target: { closest: () => null } });
+    assert.equal(fx.ids(80).length, 1, 'non-link pointerover must not cancel queued keyboard intent');
+    fx.expire(80);
+    assert.deepEqual(fx.preloads.map(p => p.href), ['/posts/39', '/posts/40'], 'queued keyboard intent still warms');
+
+    fx = setup({ hasPreload: false });
+    const deferredHash = fx.anchor('/posts/28?view=full');
+    fx.emit('pointerover', { target: deferredHash.child });
+    fx.expire(80);
+    assert.equal(fx.warmed.length, 1);
+    deferredHash.href = 'https://blog.test/posts/28?view=full#later';
+    await fx.mount();
+    assert.deepEqual(fx.preloads, [{ href: '/posts/28?view=full', priority: true }], 'deferred replay keeps the original pathname+search across hash changes');
+
+    fx = setup({ hasPreload: false });
+    const deferredChanged = fx.anchor('/posts/29');
+    fx.emit('pointerover', { target: deferredChanged.child });
+    fx.expire(80);
+    deferredChanged.href = 'https://blog.test/posts/30';
+    await fx.mount();
+    assert.deepEqual(fx.preloads, [], 'deferred replay must not warm a changed navigation target');
+
+    fx = setup();
+    const focusedLink = fx.anchor('/posts/31');
+    const otherFocused = fx.anchor('/posts/32');
+    fx.emit('focusin', { target: focusedLink, timeStamp: 0 });
+    assert.deepEqual(fx.preloads, [{ href: '/posts/31', priority: true }], 'first keyboard focus remains immediate');
+    fx.emit('focusin', { target: otherFocused, timeStamp: 10 });
+    fx.emit('focusin', { target: focusedLink, timeStamp: 20 });
+    fx.emit('pointerover', { target: focusedLink.child });
+    fx.emit('pointerout', { target: focusedLink.child, relatedTarget: null });
+    assert.equal(fx.ids(80).length, 1, 'pointer leave must not cancel a queued keyboard focus intent');
+    fx.expire(80);
+    assert.deepEqual(fx.preloads.map(p => p.href), ['/posts/31', '/posts/31'], 'queued keyboard focus still warms after the pointer leaves');
+
+    fx = setup({ focusVisible: false });
+    const hoverHeld = fx.anchor('/posts/33');
+    fx.emit('pointerover', { target: hoverHeld.child });
+    fx.emit('focusin', { target: hoverHeld });
+    fx.emit('focusout', { target: hoverHeld, relatedTarget: null });
+    assert.equal(fx.ids(80).length, 1, 'focus leaving must not cancel a queued pointer hover intent');
+    fx.expire(80);
+    assert.deepEqual(fx.preloads, [{ href: '/posts/33', priority: true }], 'queued pointer intent still warms after focus leaves');
+
+    fx = setup();
+    for (const path of ['/', '/#intro', '//other.test/posts/10']) {
+      fx.emit('focusin', { target: fx.anchor(path) });
+    }
+    fx.emit('pointerover', { target: fx.anchor('/posts/10') });
+    document.hidden = true;
+    fx.expire(80);
+    assert.deepEqual([fx.warmed, fx.preloads], [[], []], 'skip self, ambiguous paths and hidden documents');
+
+    for (const pointer of [{ pointerType: 'touch' }, { pointerType: 'mouse', buttons: 1 }]) {
+      fx = setup();
+      fx.emit('pointerover', { target: fx.anchor('/posts/10'), ...pointer });
+      assert.equal(fx.ids(80).length, 0, 'touch and drag do not express hover intent');
+    }
+    fx = setup();
+    fx.emit('pointerover', { target: fx.anchor('/posts/11') });
+    fx.hooks['visit:start']();
+    fx.expire(80);
+    assert.deepEqual([fx.warmed, fx.preloads], [[], []], 'direct navigation owns its own fetch');
+
+    for (const abandon of ['pointerout', 'focusout', 'visit:start', 'detached', 'save-data', 'changed']) {
+      const connection = { effectiveType: '4g' };
+      fx = setup({ hasPreload: false, connection });
+      const target = fx.anchor('/posts/12');
+      fx.emit(abandon === 'focusout' ? 'focusin' : 'pointerover', { target });
+      fx.expire(80);
+      assert.equal(fx.warmed.length, 1);
+      if (abandon === 'visit:start') fx.hooks[abandon]();
+      else if (abandon === 'detached') target.isConnected = false;
+      else if (abandon === 'save-data') connection.saveData = true;
+      else if (abandon === 'changed') target.href = 'https://blog.test/posts/13';
+      else fx.emit(abandon, { target, relatedTarget: null });
+      await fx.mount();
+      assert.deepEqual(fx.preloads, [], abandon + ' must invalidate preload before plugin mount');
+    }
+  } finally {
+    restore();
+  }
+});
+
 test('Formal Proofs Document Synchronization Check', () => {
   const doc = fs.readFileSync('docs/superpowers/specs/2026-12-07-v1-formal-invariants-and-proofs.md', 'utf8');
   for (let i = 1; i <= 15; i += 1) {

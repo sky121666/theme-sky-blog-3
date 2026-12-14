@@ -43,6 +43,7 @@
 <!-- 登录表单 -->
 <div th:fragment="form" class="auth-form-stack auth-login-flow">
     <div class="auth-view-header auth-view-header-centered">
+        <time th:if="${theme.config.pages?.auth?.lockscreen_clock != false}" data-auth-lockscreen-clock aria-live="off"></time>
         <div class="auth-login-badge">
             <span class="auth-login-badge-icon"
                   th:if="${!#strings.isEmpty(headerLogoIcon)}"

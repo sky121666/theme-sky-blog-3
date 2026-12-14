@@ -32,7 +32,7 @@ const RANGE_UNIT_BY_ID: Readonly<Record<string, string>> = Object.freeze({
   desktop_dock_icon_size: ' px',
   desktop_dock_icon_gap: ' px',
   desktop_dock_padding: ' px',
-  desktop_dock_glass_blur: ' px',
+  desktop_dock_glass_blur: '%',
 });
 
 const GLASS_CLARITY_ID = 'visual_glass_clarity';
@@ -263,7 +263,7 @@ export function mountVisualSettingsPolish(
           const leftEnd = doc.createElement('span');
           leftEnd.textContent = '清透';
           const rightEnd = doc.createElement('span');
-          rightEnd.textContent = '着色';
+          rightEnd.textContent = '浓郁';
           scale.append(leftEnd, rightEnd);
 
           preview.append(stage, scale);

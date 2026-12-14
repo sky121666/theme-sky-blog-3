@@ -97,12 +97,14 @@ export function registerArchiveExplorer(Alpine) {
       };
       const makeSpan = (className, text = '') => { const span = document.createElement('span'); span.className = className; span.textContent = text; return span; };
       const yearFragment = document.createDocumentFragment();
+      // The full catalog may arrive after the visitor has already changed months.
+      const sidebarYear = this.$root.querySelector('[data-time-machine-stage] [data-depth-state="active"]')?.dataset?.year || this.activeYear;
       catalog.forEach(({ year }) => {
         const icon = makeSpan('archive-folder-icon archive-folder-icon--sidebar icon-[lucide--folder]');
         icon.setAttribute('aria-hidden', 'true');
         yearFragment.appendChild(makeLink({
           href: `${this.archiveBaseUrl}/${year}`,
-          app: 'explorer-archives', className: 'archive-sidebar-item', current: year === this.activeYear, attributes: {
+          app: 'explorer-archives', className: 'archive-sidebar-item', current: year === sidebarYear, attributes: {
             'data-archive-year-option': '', 'data-year': year,
             'data-year-label': `${year} 年`
           },

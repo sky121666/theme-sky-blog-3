@@ -93,11 +93,15 @@ try {
   frame();
   assert.equal(draggable.width, previousWidth - 90);
   draggable._resizeObserver.deliver();
-  fakeDocument.body.style.userSelect = 'none';
-  fakeDocument.body.style.cursor = 'nwse-resize';
+  fakeDocument.body.style.userSelect = '';
+  fakeDocument.body.style.cursor = '';
+  draggable.startResize('se', { pointerId: 1, button: 0, clientX: 800, clientY: 500 });
+  assert.equal(fakeDocument.body.style.userSelect, 'none');
+  assert.equal(fakeDocument.body.style.cursor, 'nwse-resize');
   draggable.destroy();
   draggable.destroy();
   assert.equal(windowListeners.get('resize')?.size || 0, 0, 'destroy 必须移除 resize listener');
+  assert.equal(windowListeners.get('blur')?.size || 0, 0, 'destroy 必须移除拖动的失焦监听');
   assert.equal(mediaListeners.size, 0, 'destroy 必须移除 media listener');
   assert.equal(activeObservers, 0, 'destroy 必须断开 ResizeObserver');
   assert.equal(frames.size, 0, 'a closed window cannot resize its replacement on the next frame');
@@ -122,6 +126,108 @@ try {
   titlebar.shareFeedbackTimer = setTimeout(() => { }, 10000);
   titlebar.destroy();
   assert.equal(titlebar.shareFeedbackTimer, null, 'windowTitlebar destroy 必须清理反馈 timer');
+  const share = factories.get('windowTitlebar')();
+  let restoredFocus = 0;
+  share.$refs = { sharePanel: { contains: () => true }, shareTrigger: { focus() { restoredFocus++; } } };
+  share.$nextTick = () => {};
+  const writes = [];
+  const fakeNavigator = { clipboard: { writeText(url) {
+    const write = Promise.withResolvers();
+    writes.push({ url, ...write });
+    return write.promise;
+  } } };
+  const navigatorDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  const qr = require('qrcode');
+  const originalToDataURL = qr.toDataURL;
+  try {
+    Object.defineProperty(globalThis, 'navigator', { configurable: true, value: fakeNavigator });
+    share.openSharePanel();
+    const stale = share.copyLink();
+    share.closeSharePanel({ restoreFocus: false });
+    share.openSharePanel();
+    writes[0].resolve();
+    await stale;
+    assert.equal(share.shareOpen, true);
+    assert.equal(share.shareFeedbackTimer, null);
+    assert.equal(restoredFocus, 0);
+
+    const firstCopy = share.copyLink();
+    const latestCopy = share.copyLink('复制成功');
+    assert.equal(writes[2].url, originalShareUrl, '在用户操作中立即调用剪贴板');
+    writes[2].resolve();
+    await latestCopy;
+    const feedbackTimer = share.shareFeedbackTimer;
+    assert.ok(feedbackTimer);
+    writes[1].reject(new Error('late'));
+    await firstCopy;
+    assert.equal(share.shareFeedback, '复制成功');
+    assert.equal(share.shareFeedbackTimer, feedbackTimer);
+    assert.equal(share.shareOpen, false);
+    assert.equal(restoredFocus, 1);
+
+    share.openSharePanel();
+    fakeNavigator.share = async () => { throw new DOMException('取消', 'AbortError'); };
+    await share.shareCurrent();
+    assert.equal(writes.length, 3, '取消系统分享不应补复制');
+    const native = Promise.withResolvers();
+    fakeNavigator.share = () => native.promise;
+    const oldShare = share.shareCurrent();
+    fakeWindow.location.href += '/new';
+    share.sync();
+    native.reject(new Error('late'));
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(writes.length, 3, '过期系统分享不能复制新页面');
+    await oldShare;
+
+    const success = Promise.withResolvers();
+    fakeNavigator.share = () => success.promise;
+    const oldSuccess = share.shareCurrent();
+    const requests = [];
+    qr.toDataURL = url => {
+      const request = Promise.withResolvers();
+      requests.push({ url, ...request });
+      return request.promise;
+    };
+    const oldSave = share.saveWeChatQr();
+    success.resolve();
+    await oldSuccess;
+    assert.equal(share.shareOpen, true, '旧系统分享成功不能关闭新操作的面板');
+    assert.equal(share.shareFeedbackTimer, null);
+    await new Promise(resolve => setImmediate(resolve));
+    share.backToShareActions();
+    fakeWindow.location.href = originalShareUrl;
+    const currentQr = share.openWeChatShare();
+    const sameQr = share.openWeChatShare();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(requests.map(item => item.url), [originalShareUrl + '/new', originalShareUrl]);
+    requests[0].resolve('old');
+    await oldSave;
+    assert.equal(share.wechatQrLoading, true, '旧保存操作不能释放新二维码的加载状态');
+    assert.equal(share.wechatQrDataUrl, '');
+    assert.equal(share.shareFeedbackTimer, null);
+    requests[1].resolve('current');
+    await Promise.all([currentQr, sameQr]);
+    share.backToShareActions();
+    await share.openWeChatShare();
+    assert.equal(requests.length, 2);
+    assert.equal(share.wechatQrDataUrl, 'current');
+
+    const destroyedCopy = share.copyLink();
+    share.destroy();
+    writes[3].resolve();
+    await destroyedCopy;
+    assert.equal(share.shareFeedbackTimer, null);
+    assert.equal(restoredFocus, 1);
+  }
+  finally {
+    share.destroy();
+    qr.toDataURL = originalToDataURL;
+    fakeWindow.location.href = originalShareUrl;
+    if (navigatorDescriptor)
+      Object.defineProperty(globalThis, 'navigator', navigatorDescriptor);
+    else
+      delete globalThis.navigator;
+  }
   const closeTimers = new Map();
   let nextCloseTimer = 0;
   fakeWindow.setTimeout = (callback, delay) => {
@@ -168,9 +274,21 @@ try {
   allowNavigation = false;
   fakeWindow.location.pathname = '/photos';
   closeManager.show = true;
+  closeManager.revealAfterNavigation = function () { this.show = true; };
+  closingWindow.windowEl = { isConnected: true, contains: el => el === closeButton };
+  const closeButton = { isConnected: true, focus() { fakeDocument.activeElement = this; } };
+  fakeDocument.activeElement = closeButton;
   closingWindow.closeWindow();
+  assert.equal(closeManager.show, false);
+  fakeDocument.activeElement = fakeDocument.body;
   [...closeTimers.values()][0]();
   await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(closeManager.show, true, 'a rejected close must reveal the original window');
+  const [focusId, restoreFocus] = [...frames].at(-1);
+  frames.delete(focusId);
+  restoreFocus();
+  assert.equal(fakeDocument.activeElement, closeButton);
+  delete fakeDocument.activeElement;
   assert.equal(fakeWindow.preventAutoOpen, false, 'a vetoed delayed home navigation must not leave auto-open suppressed');
   assert.equal(documentListeners.get('sky:visit:start')?.size || 0, 0);
   allowNavigation = true;

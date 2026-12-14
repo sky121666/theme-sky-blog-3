@@ -147,7 +147,7 @@ test('ensureNcmCardAssets injects card CSS/JS once with both card APIs and skips
   }
 });
 
-test('navigating into another card page reloads natively once the upstream scanner has booted', () => {
+test('single-scan music cards still require a native handoff after boot', () => {
   const prevWindow = globalThis.window;
   try {
     const cardDoc = createMockDoc([
@@ -174,6 +174,54 @@ test('navigating into another card page reloads natively once the upstream scann
   }
 });
 
+test('Swup-aware music cards keep the current player across both article formats', t => {
+  const previous = globalThis.window;
+  t.after(() => {
+    if (previous === undefined) delete globalThis.window;
+    else globalThis.window = previous;
+  });
+  let scans = 0;
+  globalThis.window = { __haloMusicCard: () => { scans++; } };
+  const live = createMockDoc([]);
+  for (const kind of ['data-music-card', 'data-ncm-card']) {
+    const incoming = createMockDoc([
+      createMockElement('script', { src: '/plugins/plugin-ncm/assets/static/card.js?v=1.0.5-dev.3' }),
+      createMockElement('link', { href: '/plugins/plugin-ncm/assets/static/card.css' }),
+      createMockElement('div', { [kind]: '' })
+    ]);
+    const assets = readNcmCardAssets(incoming);
+    assert.equal(shouldForceNativeNcmCardReload(incoming, assets), false);
+    ensureNcmCardAssets(assets, live);
+  }
+  assert.deepEqual(live.nodes.map(el => el.tagName), ['LINK']);
+  assert.equal(scans, 0, 'the upstream swup:page:view listener owns rescanning');
+});
+
+test('a failed card script can load on the next visit without retrying in place', () => {
+  const live = createMockDoc([]);
+  const incoming = createMockDoc([
+    createMockElement('script', { src: '/plugins/plugin-ncm/assets/static/card.js?v=1.0.5-dev.3' })
+  ]);
+  const assets = readNcmCardAssets(incoming);
+  assert.equal(ensureNcmCardAssets(assets, live), true);
+  const failed = live.nodes[0];
+  failed.remove = () => live.nodes.splice(live.nodes.indexOf(failed), 1);
+  assert.equal(ensureNcmCardAssets(assets, live), false, 'keep the pending request');
+  failed.onerror?.();
+  assert.equal(live.nodes.length, 0);
+  assert.equal(ensureNcmCardAssets(assets, live), true);
+  assert.notEqual(live.nodes[0], failed);
+  assert.equal(live.nodes[0].src, failed.src);
+});
+
+test('music account binding opens the plugin user center outside Swup', async () => {
+  const { shouldIgnoreVisit } = await import('../src/core/navigation/policy.ts');
+  const link = read('templates/modules/shell/header.html').match(/<a\s[^>]*class="menubar-ncm-bind-link"[^>]*>/)?.[0];
+  const path = link?.match(/href="([^"]+)"/)?.[1];
+  assert.equal(path, '/uc/music');
+  assert.equal(shouldIgnoreVisit(path, { currentUrl: 'https://theme.test/archives' }), true);
+});
+
 test('navigation runtime implements plugin-ncm 1.0 Swup 4 continuity and card-page reload fallback', () => {
   const navSource = read('src/core/navigation/index.ts');
   assert.match(navSource, /export function installNcmSwupBridge\(/);
@@ -182,7 +230,6 @@ test('navigation runtime implements plugin-ncm 1.0 Swup 4 continuity and card-pa
   assert.match(navSource, /swup\.hooks\?\.once\?\.\('disable',\s*cleanup\)/);
   const guards = navSource.match(/visit\?\.meta\?\.ncmMusic === true/g) || [];
   assert.equal(guards.length >= 3, true, `expected >= 3 visit.meta.ncmMusic guards, got ${guards.length}`);
-  assert.match(navSource, /new CustomEvent\('swup:page:view',\s*\{\s*detail:\s*\{\s*visit\s*\}\s*\}\)/);
   assert.match(navSource, /isCommentPageOnlyNavigation\(lastAcceptedUrl,\s*window\.location\.href\)/);
   assert.match(navSource, /shouldForceNativeNcmCardReload\(visit\.to\.document, cardAssets\)/);
   assert.match(navSource, /if \(window\.location\.href === nativeTarget\.href\)\s*window\.location\.reload\(\);\s*else\s*window\.location\.replace\(nativeTarget\.href\)/);
@@ -234,7 +281,7 @@ test('docsme hydrates official comment permalinks & surface.css exposes plugin-n
   assert.doesNotMatch(surfaceCss, /--halo-search-widget-color-/);
 });
 
-test('plugin-ncm bridge stops replying after a completed Swup visit and destroy', async t => {
+test('plugin-ncm receives one page view per Swup visit and stops receiving bridge replies on destroy', async t => {
   const { build } = await import('esbuild');
   const { chromium } = await import('playwright');
   const { outputFiles } = await build({
@@ -259,6 +306,8 @@ test('plugin-ncm bridge stops replying after a completed Swup visit and destroy'
   await page.addScriptTag({ content: outputFiles[0].text });
   await page.evaluate(() => {
     window.replies = [];
+    window.views = [];
+    document.addEventListener('swup:page:view', event => window.views.push(event.detail.visit));
     document.addEventListener('ncm:swup-ready', event => window.replies.push(event.detail));
     window.active = navigationFixture.initNavigation();
   });
@@ -270,9 +319,12 @@ test('plugin-ncm bridge stops replying after a completed Swup visit and destroy'
     const before = window.replies.length;
     await window.active.destroy();
     document.dispatchEvent(new Event('ncm:request-swup'));
-    return { before, after: window.replies.length, same: window.replies.every(swup => swup === window.active) };
+    return {
+      before, after: window.replies.length, same: window.replies.every(swup => swup === window.active),
+      views: window.views.map(visit => visit.to.url)
+    };
   });
-  assert.deepEqual(observed, { before: 2, after: 2, same: true });
+  assert.deepEqual(observed, { before: 2, after: 2, same: true, views: ['/next'] });
 });
 
 test('both generations of music cards inherit shell colors and use cover lengths', async t => {
@@ -283,9 +335,11 @@ test('both generations of music cards inherit shell colors and use cover lengths
   await page.route('**/*', route => route.abort());
   const shell = read('src/shell/desktop-shell/styles/desktop/surface.css').replace(/@import [^;]+;/g, '');
   const reader = read('src/apps/reader/styles/post.css');
-  // Reproduce the per-host defaults in the upstream 1.0.2 stylesheet.
+  // Current card.css also defines defaults on the rendered multi-provider host.
   await page.setContent(`<!doctype html><style>${shell}\n${reader}</style><style>
+    .ncm-card[data-music-card],
     .ncm-card[data-ncm-card] { --ncm-card-accent: #ec4141; --ncm-card-bg: transparent; --ncm-card-radius: 12px; }
+    html.dark .ncm-card[data-music-card],
     html.dark .ncm-card[data-ncm-card] { --ncm-card-accent: #f05a5a; --ncm-card-shadow: none; }
   </style><article id="article-content" class="post-content">
     <div class="music-card ncm-card" data-music-card><img class="ncm-card__cover" alt=""></div>
@@ -313,4 +367,52 @@ test('both generations of music cards inherit shell colors and use cover lengths
       assert.deepEqual(rows, [expected, expected], mode + ' at ' + width);
     }
   }
+});
+
+test('the native range follows a changed track, then accepts a keyboard step and a fresh click', async t => {
+  const { chromium, webkit } = await import('playwright');
+  const { build } = await import('esbuild');
+  const { outputFiles } = await build({
+    entryPoints: ['src/shell/desktop-shell/runtime/desktop/ncm-menubar-player.js'],
+    bundle: true, format: 'iife', globalName: 'player', write: false
+  });
+  const slider = read('templates/modules/shell/header.html').match(/<input type="range"\s+class="menubar-ncm-scrubber"[^>]*aria-label="播放进度">/)?.[0];
+  assert.ok(slider);
+  const browser = await (process.env.SKY_NCM_WEBKIT === '1' ? webkit : chromium).launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ offline: true });
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  const css = read('src/shell/desktop-shell/styles/desktop/menubar.css');
+  await page.setContent(`<style>${css}</style><div style="width:196px" x-data="ncmMenubarPlayer">${slider}</div>`);
+  await page.addScriptTag({ content: outputFiles[0].text });
+  await page.evaluate(() => {
+    window.seeks = [];
+    window.snapshot = { track: { id: 'a' }, duration: 90, position: 3, phase: 'paused', canSeek: true };
+    window.NcmThemePlayer = Object.freeze({
+      subscribe(fn) { window.update = fn; fn(window.snapshot); return () => {}; },
+      seek(n) { window.seeks.push(n); }
+    });
+    document.addEventListener('alpine:init', () => window.player.registerNcmMenubarPlayer(window.Alpine));
+  });
+  await page.addScriptTag({ path: fileURLToPath(import.meta.resolve('alpinejs/dist/cdn.min.js')) });
+  const range = page.locator('input');
+  await page.waitForFunction(() => document.querySelector('input').value === '3', null, { timeout: 3000 });
+  const { x, y, width, height } = await range.boundingBox();
+  const move = ratio => page.mouse.move(x + width * ratio, y + height / 2);
+  await move(0.3);
+  await page.mouse.down();
+  await move(0.4);
+  await page.evaluate(() => window.update({ ...window.snapshot, track: { id: 'b' }, position: 7 }));
+  await move(0.7);
+  await page.mouse.up();
+  assert.deepEqual(await page.evaluate(() => window.seeks), []);
+  assert.equal(await range.inputValue(), '7');
+  await range.press('ArrowRight');
+  await page.mouse.click(x + width / 4, y + height / 2);
+  const seeks = await page.evaluate(() => window.seeks);
+  assert.equal(seeks[0], 7.2);
+  assert.equal(seeks.length, 2);
+  assert.ok(seeks[1] > 12 && seeks[1] < 30);
+  assert.deepEqual(errors, []);
 });

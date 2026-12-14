@@ -50,7 +50,7 @@ function createHarness(config = {}) {
   class FixtureCustomEvent {
     constructor(type, options = {}) { this.type = type; this.detail = options.detail; }
   }
-  const body = { classList: createClassList(), style: createStyle() };
+  const body = { dataset: {}, classList: createClassList(), style: createStyle() };
   const dock = { dataset: {}, style: createStyle(), querySelectorAll() { return []; }, dispatchEvent(event) { dockEvents.push(event); } };
   const menubar = { dataset: { siteTitle: 'Fixture Site', siteFallbackTitle: 'Fixture Site' } };
   const gridShell = { isConnected: true, scrollTop: 210, scrollLeft: 12 };
@@ -111,7 +111,7 @@ function createHarness(config = {}) {
   store.baseline = core.buildThemeSettingsDraft(config);
   store.draft = core.cloneThemeSettingsValue(store.baseline);
   return {
-    store, body, dock, gridShell, images, events, dockEvents, stored, timers, async open() { await store.openWindow(); }, timer(delay) {
+    store, body, dock, gridShell, images, events, dockEvents, stored, timers, saved: () => latestConfig, async open() { await store.openWindow(); }, timer(delay) {
       const entry = [...timers.values()].find((item) => item.delay === delay);
       assert.ok(entry, `Missing ${delay} ms timer`);
       return entry.callback;
@@ -161,6 +161,48 @@ test('saving or closing cancels an armed close callback', async () => {
   assert.equal(store.statusMessage, messageAfterClose);
   assert.equal(store.visible, false);
 });
+test('flow follows built-in wallpaper previews only and cancel restores the saved preset', async () => {
+  const fixture = createHarness({ visual: { background: { mode: 'preset', preset: 'alpine-lilac' } } });
+  const { store, body } = fixture;
+  body.classList.add('wallpaper-alpine-lilac');
+  body.classList.add('wallpaper-flow');
+  await fixture.open();
+  const flow = () => body.classList.contains('wallpaper-flow');
+  assert.equal(store.value('desktop.background.flow'), true);
+  store.update('desktop.background.flow', false);
+  assert.equal(flow(), false);
+  assert.ok(body.classList.contains('wallpaper-alpine-lilac'));
+  store.selectWallpaperPreset('deep-sea');
+  assert.equal(flow(), false);
+  store.update('desktop.background.flow', true);
+  assert.equal(flow(), true);
+  store.setBackgroundMode('solid');
+  assert.equal(flow(), false);
+  store.setImage('desktop.background.image_url', '/sample.webp');
+  assert.equal(flow(), false);
+  fixture.images.at(-1).load();
+  assert.equal(flow(), false);
+  store.close(true);
+  fixture.fire(240);
+  assert.equal(flow(), true);
+  assert.ok(body.classList.contains('wallpaper-alpine-lilac'));
+  assert.ok(!body.classList.contains('wallpaper-deep-sea'));
+});
+test('explicitly disabled wallpaper flow survives saving and reopening settings', async () => {
+  const fixture = createHarness({ visual: { background: { mode: 'preset', preset: 'graphite-night' } } });
+  const { store, body } = fixture;
+  await fixture.open();
+  store.update('desktop.background.flow', false);
+  assert.equal(await store.save(), true);
+  store.close(true);
+  fixture.fire(240);
+  await fixture.open();
+  assert.equal(store.value('desktop.background.flow'), false);
+  store.update('desktop.background.flow', true);
+  store.restoreDraft();
+  assert.equal(body.classList.contains('wallpaper-flow'), false);
+  assert.ok(body.classList.contains('wallpaper-graphite-night'));
+});
 test('slow saved wallpaper has a stable restore snapshot and keeps a newer draft', async () => {
   const url = 'https://example.test/saved-wallpaper.webp';
   const fixture = createHarness({ desktop: { background: { mode: 'preset', image_url: url } } });
@@ -205,6 +247,24 @@ test('stale wallpaper URL and failed loading cannot replace the current preview'
   store.close(true);
   fixture.fire(240);
   assert.equal(body.style.background, '');
+});
+test('cancelling glass preview restores the SSR values inherited by floating controls', async () => {
+  const fixture = createHarness();
+  const { store, body } = fixture;
+  body.style.setProperty('--sky-glass-clarity', '0.32');
+  body.style.setProperty('--sky-glass-tint-light', '0.81');
+  await fixture.open();
+  store.update('visual.glass_clarity', 78);
+  store.update('visual.glass_tint_light', 1.2);
+  store.update('visual.glass_tint_dark', 0.7);
+  assert.equal(body.style.getPropertyValue('--sky-glass-clarity'), '0.78');
+  assert.equal(body.style.getPropertyValue('--sky-glass-tint-light'), '1.2');
+  assert.equal(body.style.getPropertyValue('--sky-glass-tint-dark'), '0.7');
+  store.close(true);
+  fixture.fire(240);
+  assert.equal(body.style.getPropertyValue('--sky-glass-clarity'), '0.32');
+  assert.equal(body.style.getPropertyValue('--sky-glass-tint-light'), '0.81');
+  assert.equal(body.style.getPropertyValue('--sky-glass-tint-dark'), '');
 });
 test('Dock preview does not broadcast widget or menubar changes', async () => {
   const fixture = createHarness();
@@ -279,4 +339,37 @@ test('scroll restoration never writes to a detached desktop', async () => {
   store.restoreDraft();
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(gridShell.scrollTop, 20);
+});
+
+test('19 个纯 v1 控件支持预览、撤销、冲突保护及增量保存回读', async () => {
+  const original = { data: { plugins: { future: 7 }, desktop: { icons: { future: true } }, pages: { reader: { future: 'keep' } } } };
+  const fixture = createHarness(original);
+  const { store, body } = fixture;
+  Object.assign(body.dataset, { cjkAutospace: 'true', tabularNums: 'true' });
+  await fixture.open();
+  const fields = core.SETTINGS_FIELDS.filter(f => !f.legacyPath && !f.path.startsWith('visual.glass_'));
+  assert.equal(fields.length, 19);
+  const edits = fields.map(f => [f.path, f.type === 'boolean' ? false : f.options?.find(o => o.value !== f.default)?.value
+    ?? (f.type === 'url' ? 'https://example.test/license' : 'CC BY')]);
+  const edit = () => edits.forEach(([key, value]) => store.update(key, value));
+  edit();
+  assert.equal(store.dirtyPaths.length, 19);
+  assert.deepEqual(body.dataset, { cjkAutospace: 'false', tabularNums: 'false' });
+  store.restoreDraft();
+  assert.equal(store.dirtyPaths.length, 0);
+  assert.deepEqual(body.dataset, { cjkAutospace: 'true', tabularNums: 'true' });
+  edit();
+  assert.throws(() => mergeSettingsChanges({ plugins: { bangumis: { default_tab: 'done' } } },
+    store.draft, store.dirtyPaths, { baseline: store.baseline }), /其他位置修改/);
+  assert.equal(await store.save(), true);
+  assert.equal(store.dirtyPaths.length, 0);
+  const saved = fixture.saved();
+  const reloaded = core.buildThemeSettingsDraft(saved);
+  for (const [key, value] of edits) {
+    assert.equal(core.themeSettingsValueAt(saved.data, key), value, key);
+    assert.equal(core.themeSettingsValueAt(reloaded, key), value, key);
+  }
+  assert.equal(saved.data.plugins.future, 7);
+  assert.equal(saved.data.pages.reader.future, 'keep');
+  assert.deepEqual(saved.data.desktop, original.data.desktop);
 });

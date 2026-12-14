@@ -16,7 +16,9 @@ import { flattenCategoryTree } from '../../../../../widgets/shared/data.js';
 import { cloneJsonValue } from '../../shared/utils.js';
 import { markStartupRecoveryReload } from '../../../../../shared/startup-signals.js';
 import { withRequestDeadline } from '../../../../../shared/request-deadline.js';
-import { showToast } from '../../../../../core/motion/index.ts';
+import { showToast } from '../../../../../core/motion/toast.ts';
+import { computeAnchoredPosition, openOverlay } from '../../../../../core/overlay/index.ts';
+import { animateIconArrangement, cancelIconArrangement } from './icon-arrangement-motion.js';
 
 const PHOTO_GROUPS_API = '/apis/api.photo.halo.run/v1alpha1/photogroups';
 
@@ -25,7 +27,122 @@ function ownsWidgetEditingTask(host, generation) {
     && generation === (host.widgetConfigAddGeneration || 0);
 }
 
+function positionDesktopMenu(menu, x, y) {
+  // Layout dimensions exclude the shared popover's entrance scale.
+  const width = menu.offsetWidth;
+  const height = menu.offsetHeight;
+  const anchored = computeAnchoredPosition({
+    triggerRect: { left: x, top: y, width: 0, height: 0 },
+    floatingSize: { width, height },
+    viewport: { width: window.innerWidth, height: window.innerHeight },
+    offsetPx: 0, marginPx: 16
+  });
+  const left = anchored.x;
+  const top = Math.max(44, anchored.y);
+  menu.style.left = `${left}px`;
+  menu.style.top = `${top}px`;
+  // Clamping on short screens can put the trigger between two corners.
+  const ox = Math.min(width, Math.max(0, x - left));
+  const oy = Math.min(height, Math.max(0, y - top));
+  menu.style.setProperty('--popover-origin', `${ox}px ${oy}px`);
+}
+
+function desktopMenuItems(menu) {
+  return Array.from(menu.querySelectorAll('[role="menuitem"]'))
+    .filter((item) => !item.disabled && item.getClientRects().length);
+}
+
 export const editModeMethods = {
+  animateIconArrangement,
+  cancelIconArrangement,
+  disposeIconArrangement() {
+    this.cancelIconArrangement();
+    this.iconArrangementToast?.dismiss(false);
+    this.iconArrangementToast = null;
+  },
+
+  async presentDesktopContextMenu({ node, x, y, source, trigger, keyboard }, signal) {
+    const canManage = this.serverLayoutAccessReady
+      ? this.canManageDefaultDesktopLayout
+      : await this.probeServerLayoutConfigAccess(signal);
+    if (signal.aborted || !canManage || !this.canOpenDesktopContextMenu || !trigger?.isConnected) return false;
+
+    if (keyboard) {
+      const rect = trigger.getBoundingClientRect();
+      x = rect.left + rect.width / 2;
+      y = rect.top + rect.height / 2;
+    }
+    this.resetDesktopIconSelection();
+    this.selectedDesktopKey = node?.key || null;
+    this.desktopContextMenu = {
+      open: true, isEditing: this.isEditing, x, y,
+      targetKind: !node ? 'desktop' : this.isIconNode(node) ? 'icon' : 'widget',
+      targetKey: node?.key || '',
+      sourceSurface: source || node?.surface || 'desktop'
+    };
+    const menu = this.$refs.contextMenu;
+    const position = () => {
+      if (!signal.aborted) positionDesktopMenu(menu, x, y);
+    };
+    const observer = window.ResizeObserver && new window.ResizeObserver(position);
+    signal.addEventListener('abort', () => {
+      observer?.disconnect();
+      if (menu.contains(document.activeElement)) document.activeElement.blur();
+      menu.inert = menu.hidden = true;
+    }, { once: true });
+    this._contextMenuOverlayHandle = openOverlay({
+      id: 'desktop-context-menu',
+      triggerEl: trigger,
+      onClose: () => {
+        if (!signal.aborted) this.closeDesktopContextMenu();
+      }
+    });
+
+    // Let Alpine create the correct groups, then measure and reveal in one frame.
+    await this.$nextTick();
+    if (signal.aborted || !this.showDesktopContextMenu || !trigger.isConnected || !menu.isConnected) return false;
+    menu.hidden = false;
+    menu.scrollTop = 0;
+    position();
+    observer?.observe(menu);
+    window.addEventListener('resize', position, { signal });
+    document.addEventListener('focusin', (event) => {
+      if (!menu.contains(event.target)) this.closeDesktopContextMenu();
+    }, { signal });
+    menu.inert = false;
+    const first = keyboard && desktopMenuItems(menu)[0];
+    (first || menu).focus({ preventScroll: true });
+    return true;
+  },
+
+  moveDesktopMenuFocus(event) {
+    if (event.pointerType === 'touch' || !this.showDesktopContextMenu) return;
+    const target = event.target.closest('[role="menuitem"]:enabled') || this.$refs.contextMenu;
+    if (document.activeElement !== target) target.focus({ preventScroll: true });
+  },
+
+  handleDesktopContextMenuKeydown(event) {
+    const { key } = event;
+    if (key === 'Tab' || key === 'Escape') {
+      if (key === 'Escape') event.preventDefault();
+      event.stopPropagation();
+      this.closeDesktopContextMenu(true);
+      return;
+    }
+    if (!['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(key)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const items = desktopMenuItems(this.$refs.contextMenu);
+    if (!items.length) return;
+    const current = items.indexOf(document.activeElement);
+    let next = key === 'End' || key === 'ArrowUp' ? items.length - 1 : 0;
+    if (current !== -1 && key.startsWith('Arrow')) {
+      next = (current + (key === 'ArrowUp' ? -1 : 1) + items.length) % items.length;
+    }
+    items[next].focus({ preventScroll: true });
+    items[next].scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+  },
+
   /* ── 编辑态进出 ── */
 
   async saveDesktopEditing() {
@@ -56,6 +173,7 @@ export const editModeMethods = {
   },
 
   enterEditMode(stage = 'add') {
+    this.resetDesktopIconSelection();
     this.closeDesktopContextMenu();
     this.endCenterSheetDrag(true);
     this.isEditing = true;
@@ -71,6 +189,8 @@ export const editModeMethods = {
   },
 
   discardDesktopEditingChanges() {
+    this.resetDesktopIconSelection();
+    this.disposeIconArrangement();
     this.widgets = cloneJsonValue(this.defaultWidgets) || [];
     this.icons = cloneJsonValue(this.defaultIcons) || [];
     this.iconTombstones = cloneJsonValue(this.defaultIconTombstones) || [];
@@ -108,13 +228,15 @@ export const editModeMethods = {
   },
 
   finishDesktopEditingSync() {
+    this.resetDesktopIconSelection?.();
+    this.disposeIconArrangement();
     this.cancelWidgetConfigOptions();
     this.closeDesktopContextMenu();
     this.endCenterSheetDrag(true);
     this.isEditing = false;
     this.editStage = 'add';
     this.previewPlacement = null;
-    this.endDrag();
+    if (this.dragState?.active) this.endDrag();
     this.syncDesktopBodyState();
     return true;
   },
@@ -129,10 +251,12 @@ export const editModeMethods = {
 
   setEditStage(stage) {
     if (!this.isEditing) return;
+    this.resetDesktopIconSelection();
     this.endCenterSheetDrag(true);
     this.editStage = stage === 'decorate' ? 'decorate' : 'add';
     this.previewPlacement = null;
     if (this.editStage === 'add') {
+      this.closeDesktopContextMenu();
       this._widgetCenterOpenedAt = Date.now();
       this.ensureWidgetCenterSelections();
     }
@@ -385,6 +509,7 @@ export const editModeMethods = {
   },
 
   clearAllIcons() {
+    this.resetDesktopIconSelection();
     const previousIcons = cloneJsonValue(this.icons);
     const previousTombstones = cloneJsonValue(this.iconTombstones);
     this.icons.forEach((icon) => {
@@ -393,7 +518,6 @@ export const editModeMethods = {
       }
     });
     this.icons = [];
-    this.dragState.active = false;
     this.selectedDesktopKey = null;
     this.syncResponsiveVisibility();
     this.markDesktopLayoutDirty('图标已清空，保存后生效');

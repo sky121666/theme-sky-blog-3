@@ -1,4 +1,5 @@
 import {
+  initLockscreenClock,
   initAuthBackLink,
   initAuthLockscreenFlow,
   initAuthScrollbars,
@@ -34,6 +35,7 @@ export function hydrateAuthApp(root = document, extra = {}) {
   const themeCleanup = initAuthThemeToggle(root);
   const backCleanup = initAuthBackLink(root);
   const toastCleanup = initAuthToasts(root);
+  const clockCleanup = initLockscreenClock(root);
   const lockscreenCleanup = initAuthLockscreenFlow(root);
   const context = {
     appId: 'auth',
@@ -54,6 +56,7 @@ export function hydrateAuthApp(root = document, extra = {}) {
       if (typeof themeCleanup === 'function') themeCleanup();
       if (typeof backCleanup === 'function') backCleanup();
       if (typeof toastCleanup === 'function') toastCleanup();
+      clockCleanup?.();
       if (typeof lockscreenCleanup === 'function') lockscreenCleanup();
     },
     documentState

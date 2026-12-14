@@ -29,6 +29,13 @@
             <option value="preset">内置墙纸</option><option value="solid">颜色</option><option value="image" :disabled="!$store.themeSettings.value('desktop.background.image_url')">你的图片</option>
           </select>
         </label>
+        <label class="theme-settings-group-row" data-setting-path="desktop.background.flow" data-setting-parent="desktop.background.mode"
+               x-show="$store.themeSettings.value('desktop.background.mode') === 'preset'">
+          <span class="theme-settings-copy"><strong>动态光影</strong></span>
+          <input type="checkbox" class="theme-settings-switch-input" :checked="$store.themeSettings.value('desktop.background.flow')"
+                 @change="$store.themeSettings.update('desktop.background.flow', $event.target.checked)" />
+          <span class="theme-settings-switch" aria-hidden="true"></span>
+        </label>
       </div>
     </div>
   </section>

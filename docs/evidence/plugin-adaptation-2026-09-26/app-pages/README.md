@@ -65,10 +65,10 @@
 三个正式运行都使用以下环境前缀；未运行安装、build、reload 或主代理负责的大套脚本。
 
 ```sh
-PATH="$PWD/output/interface-fixes-2026-09-26/bin:/Users/sky/Library/pnpm/nodejs/24.18.0/bin:$PATH" \
+PATH="$PWD/output/interface-fixes-2026-09-26/bin:$NODE_BIN:$PATH" \
 HALO_BASE_URL=http://localhost:8090 SMOKE_BASE_URL=http://localhost:8090 \
 APP_PAGES_BUILD_READY=true \
-/Users/sky/Library/pnpm/nodejs/24.18.0/bin/node <script> > <log> 2>&1
+"$NODE_BIN/node" <script> > <log> 2>&1
 ```
 
 | script（均位于本目录） | log | 退出码 |

@@ -308,7 +308,7 @@ function makeIcon(className) {
   return span;
 }
 
-function renderStatusMessage(stage, text, onExit) {
+function renderStatusMessage(stage, text) {
   stage.replaceChildren();
   const bar = document.createElement('div');
   bar.className = 'archive-tm-bar';
@@ -322,7 +322,6 @@ function renderStatusMessage(stage, text, onExit) {
   exitBtn.className = 'archive-tm-btn';
   exitBtn.setAttribute('data-archive-tm-exit', '');
   exitBtn.append(makeIcon('icon-[lucide--x]'), Object.assign(document.createElement('span'), { textContent: '退出' }));
-  exitBtn.addEventListener('click', () => onExit({ restoreFocus: true }));
 
   bar.append(heading, exitBtn);
 
@@ -343,7 +342,7 @@ function syncSidebarYearHighlight(workspace, year) {
   }
 }
 
-function buildTimeMachineStage(stage, snapshots, onExit) {
+function buildTimeMachineStage(stage, snapshots) {
   stage.replaceChildren();
 
   const bar = document.createElement('header');
@@ -482,7 +481,6 @@ function buildTimeMachineStage(stage, snapshots, onExit) {
   hint.textContent = '滚轮或 ↑ / ↓ 切换月份 · Esc 退出时光机';
 
   stage.append(bar, body, hint);
-  exitBtn.addEventListener('click', () => onExit({ restoreFocus: true }));
 
   return { activeLabelEl, counterEl, prevBtn, nextBtn, ticks, hint };
 }
@@ -529,7 +527,7 @@ function attachOptInTimeMachine(root, state) {
       toggleBtn.classList.remove('is-active');
       toggleBtn.setAttribute('aria-pressed', 'false');
       toggleBtn.setAttribute('aria-expanded', 'false');
-      if (restoreSidebar && savedSidebarYear) {
+      if (restoreSidebar) {
         syncSidebarYearHighlight(workspace, savedSidebarYear);
       }
     }
@@ -561,7 +559,12 @@ function attachOptInTimeMachine(root, state) {
     toggleBtn.setAttribute('aria-expanded', 'true');
     columns.hidden = true;
     stage.hidden = false;
-    renderStatusMessage(stage, '正在准备时光机归档…', close);
+    renderStatusMessage(stage, '正在准备时光机归档…');
+    const focusAtOpen = document.activeElement;
+
+    stage.addEventListener('click', (event) => {
+      if (event.target.closest?.('[data-archive-tm-exit]')) close({ restoreFocus: true });
+    }, { signal: ac.signal });
 
     workspace.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape' || !isOpen || event.defaultPrevented) return;
@@ -579,7 +582,7 @@ function attachOptInTimeMachine(root, state) {
       if (ac.signal.aborted || state.lifecycleAc.signal.aborted || seq !== openSeq) return;
       const snapshots = loaded?.snapshots || [];
       if (!snapshots.length) {
-        renderStatusMessage(stage, '当前暂无可展示的归档快照。', close);
+        renderStatusMessage(stage, '当前暂无可展示的归档快照。');
         return;
       }
 
@@ -590,7 +593,8 @@ function attachOptInTimeMachine(root, state) {
         : -1;
       const initialIndex = matchedIdx >= 0 ? matchedIdx : 0;
 
-      const ui = buildTimeMachineStage(stage, snapshots, close);
+      const focusMovedAway = document.activeElement !== focusAtOpen && !stage.contains(document.activeElement);
+      const ui = buildTimeMachineStage(stage, snapshots);
       const loadedPostCount = snapshots.reduce((sum, group) => sum + group.posts.length, 0);
       if (loaded.truncated) {
         ui.hint.textContent = `已展示最近 ${loadedPostCount} / ${loaded.total} 篇文章 · 滚轮或 ↑ / ↓ 切换月份 · Esc 退出`;
@@ -599,25 +603,25 @@ function attachOptInTimeMachine(root, state) {
       }
       stage.setAttribute('data-time-machine-stage', '');
 
+      let selectedIndex = -1;
       const syncUi = (index) => {
         const current = snapshots[index];
-        if (!current) return;
+        if (!current || selectedIndex === index) return;
+        const previous = ui.ticks[selectedIndex];
+        previous?.classList.remove('is-active');
+        previous?.removeAttribute('aria-current');
+        if (snapshots[selectedIndex]?.year !== current.year) {
+          syncSidebarYearHighlight(workspace, current.year);
+        }
+        selectedIndex = index;
         ui.activeLabelEl.textContent = current.label;
         ui.counterEl.textContent = `${index + 1} / ${snapshots.length}`;
         ui.prevBtn.disabled = index <= 0;
         ui.nextBtn.disabled = index >= snapshots.length - 1;
-        for (let i = 0; i < ui.ticks.length; i += 1) {
-          const tick = ui.ticks[i];
-          const active = i === index;
-          tick.classList.toggle('is-active', active);
-          if (active) {
-            tick.setAttribute('aria-current', 'true');
-            tick.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
-          } else {
-            tick.removeAttribute('aria-current');
-          }
-        }
-        syncSidebarYearHighlight(workspace, current.year);
+        const tick = ui.ticks[index];
+        tick.classList.add('is-active');
+        tick.setAttribute('aria-current', 'true');
+        tick.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
       };
 
       const handle = mod.mountTimeMachineArchive(stage, {
@@ -630,15 +634,17 @@ function attachOptInTimeMachine(root, state) {
 
       ui.prevBtn.addEventListener('click', () => handle.setActiveIndex(handle.getActiveIndex() - 1), { signal: ac.signal });
       ui.nextBtn.addEventListener('click', () => handle.setActiveIndex(handle.getActiveIndex() + 1), { signal: ac.signal });
-      ui.ticks.forEach((tick, index) => {
-        tick.addEventListener('click', () => handle.setActiveIndex(index), { signal: ac.signal });
-      });
+      stage.addEventListener('click', (event) => {
+        const tick = event.target.closest?.('[data-tm-tick-index]');
+        if (tick) handle.setActiveIndex(Number(tick.dataset.tmTickIndex));
+      }, { signal: ac.signal });
 
-      // 后台设为默认时光机时自动展开，但不抢焦点：焦点仅在用户主动点击切换时回到舞台。
+      // 异步加载期间用户可能已经转到别处。默认展开也保留原焦点。
+      if (focusMovedAway) return;
       if (!auto) stage.focus({ preventScroll: true });
     } catch (error) {
       if (error?.name === 'AbortError' || ac.signal.aborted || seq !== openSeq) return;
-      renderStatusMessage(stage, '时光机视图加载失败，请重试。', close);
+      renderStatusMessage(stage, '时光机视图加载失败，请重试。');
     }
   };
 

@@ -212,7 +212,7 @@ test('真实 SearchWidget 结果接入统一导航，保留历史、取消与原
           isMobile: mode === 'touch', hasTouch: mode === 'touch', reducedMotion: 'reduce' });
         try {
           await context.route('**/*', route => route.fulfill({ contentType: 'text/html',
-            body: '<!doctype html><html><head><link rel="icon" href="data:,"></head><body><button id="trigger">搜索</button></body></html>' }));
+            body: '<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1.0"><link rel="icon" href="data:,"></head><body><button id="trigger">搜索</button></body></html>' }));
           const page = await context.newPage();
           await page.goto(origin);
           await page.evaluate((mode) => {

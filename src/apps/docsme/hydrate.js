@@ -11,14 +11,22 @@ registerPageAppLifecycle('docsme', {
   resolveProtocol: resolveDocsmeAppProtocol, hydrate(root) {
     showcaseCleanups.get(root)?.abort();
     commentPermalinkCleanups.get(root)?.();
-    if (root?.querySelector?.('[data-showcase="book-card"], [data-book-card]')) {
-      const ac = new AbortController();
+    showcaseCleanups.delete(root);
+    let ac;
+    const library = root?.querySelector?.('[data-docsme-scene="projects"]') || root;
+    if (library?.dataset?.bookshelf !== 'false' && library?.querySelector?.('[data-showcase="book-card"], [data-book-card]')) {
+      ac = new AbortController();
       showcaseCleanups.set(root, ac);
       void Promise.all([
         import('../../core/showcase/book-card.ts'), typeof document !== 'undefined' ? import('../../core/showcase/book-card.css') : null
       ]).then(([mod]) => {
         if (!ac.signal.aborted)
-          mod.mountBookCards(root, { signal: ac.signal });
+          mod.mountBookCards(library, { signal: ac.signal });
+      }).catch(() => {
+        // The project links remain usable without the optional cover effect.
+        ac.abort();
+        if (showcaseCleanups.get(root) === ac)
+          showcaseCleanups.delete(root);
       });
     }
     const cleanupPermalink = watchCommentPermalink(root, (target) => {
@@ -31,6 +39,9 @@ registerPageAppLifecycle('docsme', {
     });
     commentPermalinkCleanups.set(root, cleanupPermalink);
     return () => {
+      ac?.abort();
+      if (ac && showcaseCleanups.get(root) === ac)
+        showcaseCleanups.delete(root);
       cleanupPermalink();
       if (commentPermalinkCleanups.get(root) === cleanupPermalink)
         commentPermalinkCleanups.delete(root);

@@ -312,6 +312,234 @@ try {
   assert.deepEqual(renderedPages, [3], 'a late author page response must not overwrite the latest target page');
   assert.equal(racingAuthor.momentPage, 3, 'the latest author page should remain selected');
   assert.equal(racingAuthor.renderedMomentPage, 3, 'the rendered author page marker should match the latest response');
+  const original = { fetch: globalThis.fetch, setTimeout, clearTimeout };
+  const timers = new Map();
+  const tick = () => new Promise((resolve) => setImmediate(resolve));
+  const payload = (name, total = 11) => ({ items: [{ metadata: { name } }], total });
+  const makeAuthor = () => Object.assign(authorFactory(), {
+    authorName: 'deadline', activeSource: 'moments', momentTotalPages: 3,
+    activeMomentKey: 'first', previewVisible: false, renderMomentPagination() {}, scrollListToTop() {},
+    renderMomentPage(items) { this.renderedKey = items[0]?.key; },
+  });
+  const cacheKey = 'author-moments-deadline-page-2';
+  try {
+    globalThis.setTimeout = (fn, delay) => {
+      timers.set(fn, delay);
+      return fn;
+    };
+    globalThis.clearTimeout = (fn) => timers.delete(fn);
+    for (const stage of ['fetch', 'json']) {
+      sessionEntries.clear();
+      const author = makeAuthor();
+      const pending = deferred();
+      let calls = 0;
+      let reads = 0;
+      globalThis.fetch = async () => {
+        if (++calls > 1) return { ok: true, json: async () => payload('retry') };
+        if (stage === 'fetch') return pending.promise;
+        return { ok: true, json() { reads++; return pending.promise; } };
+      };
+      let settled = false;
+      const job = author.goToMomentPage(2).then(() => { settled = true; });
+      const [expire] = timers.keys();
+      await tick();
+      assert.deepEqual([...timers.values()], [10000]);
+      assert.ok(timers.has(expire), 'body must share the original deadline');
+      expire();
+      await tick();
+      assert.ok(settled, stage + ' ignoring abort must still settle');
+      await job;
+      assert.equal(author.momentLoadError, '瞬间加载超时，请检查网络后重试。');
+      assert.equal(author.momentFetchController, null);
+      assert.equal(author.momentPage, 1);
+      assert.equal(author.activeMomentKey, 'first');
+      assert.equal(calls, 1);
+      assert.equal(timers.size, 0);
+      await author.retryMomentPage();
+      assert.equal(calls, 2);
+      const saved = sessionEntries.get(cacheKey);
+      const state = replacedState;
+      pending.resolve(stage === 'fetch'
+        ? { ok: true, json() { reads++; return payload('late', 99); } }
+        : payload('late', 99));
+      await tick();
+      assert.equal(reads, stage === 'fetch' ? 0 : 1);
+      assert.equal(author.momentLoadError, '');
+      assert.equal(author.activeMomentKey, 'retry');
+      assert.equal(author.renderedKey, 'retry');
+      assert.equal(author.momentTotal, 11);
+      assert.equal(replacedState, state);
+      assert.equal(sessionEntries.get(cacheKey), saved);
+      const restored = makeAuthor();
+      restored.momentTotalPages = 0;
+      await restored.goToMomentPage(2);
+      assert.equal(restored.renderedKey, 'retry');
+      assert.equal(restored.momentTotal, 11);
+      assert.equal(restored.momentTotalPages, 2);
+      assert.equal(calls, 2);
+    }
+
+    const valid = JSON.parse(sessionEntries.get(cacheKey));
+    let misses = 0;
+    globalThis.fetch = async () => {
+      misses++;
+      return { ok: true, json: async () => payload('fresh') };
+    };
+    for (const patch of [
+      { timestamp: Date.now() - 300000 }, { timestamp: Date.now() + 60000 },
+      { data: {} }, { data: [null] }, { total: -1 }, { totalPages: 9 }, { pageSize: 20 },
+    ]) {
+      sessionEntries.set(cacheKey, JSON.stringify({ ...valid, ...patch }));
+      assert.equal((await makeAuthor().fetchMomentPage(2))[0]?.key, 'fresh');
+    }
+    assert.equal(misses, 7);
+    const resized = makeAuthor();
+    resized.momentPageSize = 5;
+    await resized.fetchMomentPage(2);
+    assert.equal(misses, 8);
+    assert.equal(resized.momentTotalPages, 3);
+
+    const storage = window.sessionStorage;
+    try {
+      Object.defineProperty(window, 'sessionStorage', {
+        configurable: true,
+        get() { throw new DOMException('storage blocked', 'SecurityError'); },
+      });
+      const privateAuthor = makeAuthor();
+      await privateAuthor.goToMomentPage(2);
+      assert.equal(privateAuthor.renderedKey, 'fresh');
+      assert.equal(privateAuthor.momentLoadError, '');
+      assert.equal(misses, 9);
+    } finally {
+      Object.defineProperty(window, 'sessionStorage', { configurable: true, writable: true, value: storage });
+    }
+
+    sessionEntries.clear();
+    const replacing = makeAuthor();
+    const oldBody = deferred();
+    const latest = deferred();
+    globalThis.fetch = async () => ({ ok: true, json: () => oldBody.promise });
+    const oldJob = replacing.goToMomentPage(2);
+    await tick();
+    globalThis.fetch = () => latest.promise;
+    const newJob = replacing.goToMomentPage(3);
+    const current = replacing.momentFetchController;
+    await tick();
+    assert.equal(timers.size, 1);
+    await oldJob;
+    oldBody.resolve(payload('obsolete', 91));
+    await tick();
+    assert.equal(replacing.momentFetchController, current);
+    assert.equal(replacing.momentTotal, 0);
+    assert.equal(replacing.activeMomentKey, 'first');
+    assert.equal(sessionEntries.size, 0);
+    latest.resolve({ ok: true, json: () => payload('latest', 21) });
+    await newJob;
+    assert.equal(replacing.activeMomentKey, 'latest');
+    assert.equal(replacing.momentTotal, 21);
+    assert.equal(timers.size, 0);
+
+    sessionEntries.clear();
+    // A newly visible pane must use the same page as the list. In particular,
+    // resize cannot abort a pending page turn or start a second fetch.
+    const resizing = authorFactory();
+    const pane = { offsetWidth: 500 };
+    const response = deferred();
+    let requests = 0;
+    Object.assign(resizing, {
+      authorName: 'resize', activeSource: 'moments', momentTotalPages: 3,
+      previewVisible: false, activeMomentKey: 'initial', momentListEl: createContainer(),
+      momentPreviewEl: createContainer(),
+      $root: { querySelector: (selector) => selector === '.author-preview-pane' ? pane : null },
+    });
+    globalThis.fetch = () => { requests++; return response.promise; };
+    const turning = resizing.goToMomentPage(2, { updateUrl: false });
+    await tick();
+    resizing.checkPreviewVisible();
+    await tick();
+    response.resolve({ ok: true, json: () => payload('wide-page', 21) });
+    await turning;
+    await tick();
+    flushFrames();
+    assert.equal(requests, 1, 'widening during pagination must share the list request');
+    assert.equal(resizing.renderedMomentPage, 2);
+    assert.match(resizing.momentListEl.innerHTML, /wide-page/);
+    assert.match(resizing.momentPreviewEl.innerHTML, /wide-page/);
+    pane.offsetWidth = 0;
+    resizing.checkPreviewVisible();
+    globalThis.fetch = async () => { requests++; return { ok: true, json: () => payload('narrow-page', 21) }; };
+    await resizing.goToMomentPage(3, { updateUrl: false });
+    flushFrames();
+    assert.match(resizing.momentListEl.innerHTML, /narrow-page/);
+    assert.doesNotMatch(resizing.momentPreviewEl.innerHTML, /narrow-page/);
+    sessionEntries.clear();
+    pane.offsetWidth = 500;
+    resizing.checkPreviewVisible();
+    await tick();
+    flushFrames();
+    assert.equal(requests, 2, 'restoring an already rendered page must work without storage or refetch');
+    assert.match(resizing.momentPreviewEl.innerHTML, /narrow-page/);
+    assert.doesNotMatch(resizing.momentPreviewEl.innerHTML, /wide-page/);
+    resizing.destroy();
+
+    // Maximizing the theme window changes its container, not the browser viewport.
+    const containerAuthor = authorFactory();
+    pane.offsetWidth = 0;
+    containerAuthor.$root = {
+      dataset: {}, querySelectorAll: () => [],
+      querySelector: (selector) => selector === '.author-preview-pane' ? pane : null,
+    };
+    const previousObserver = window.ResizeObserver;
+    let notify;
+    let disconnected = 0;
+    window.ResizeObserver = class {
+      constructor(callback) { notify = () => callback([{ target: pane, contentRect: { width: pane.offsetWidth } }]); }
+      observe(target) { assert.equal(target, pane); }
+      disconnect() { disconnected++; }
+    };
+    try {
+      await containerAuthor.init();
+      assert.equal(containerAuthor.previewVisible, false);
+      assert.equal(typeof notify, 'function', 'follow the pane when only the theme window resizes');
+      pane.offsetWidth = 449;
+      notify();
+      assert.equal(containerAuthor.previewVisible, true);
+      pane.offsetWidth = 0;
+      notify();
+      assert.equal(containerAuthor.previewVisible, false);
+      containerAuthor.destroy();
+      assert.equal(disconnected, 1);
+      pane.offsetWidth = 449;
+      notify();
+      assert.equal(containerAuthor.previewVisible, false, 'late observer entries must not reactivate a destroyed pane');
+    } finally {
+      if (previousObserver === undefined) delete window.ResizeObserver;
+      else window.ResizeObserver = previousObserver;
+    }
+
+    const leaving = makeAuthor();
+    const late = deferred();
+    globalThis.fetch = () => late.promise;
+    const state = replacedState;
+    leaving.renderedMomentPage = 2;
+    leaving.activeSource = 'posts';
+    const switching = leaving.switchSource('moments');
+    await tick();
+    leaving.destroy();
+    await tick();
+    assert.equal(timers.size, 0);
+    await switching;
+    let read = false;
+    late.resolve({ ok: true, json() { read = true; return payload('late'); } });
+    await tick();
+    assert.equal(read, false);
+    assert.equal(replacedState, state);
+    assert.equal(leaving.momentLoadError, '');
+    assert.equal(sessionEntries.size, 0);
+  } finally {
+    Object.assign(globalThis, original);
+  }
+
 } finally {
   if (previousDocument === undefined) delete globalThis.document;
   else globalThis.document = previousDocument;

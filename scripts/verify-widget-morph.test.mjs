@@ -29,9 +29,58 @@ class ElementFixture {
   removeAttribute(name) { this.values.delete(name); }
 }
 
-test('widget morph preserves host bindings while updating reused Douban configuration and state attributes', async () => {
+async function readWidgetDirective() {
   const source = await fs.readFile(new URL('../src/shell/desktop-shell/entry-main.js', import.meta.url), 'utf8');
-  const directiveSource = source.slice(source.indexOf("Alpine.directive('widget-content'"), source.indexOf('\n  registerComponents(Alpine);'));
+  return source.slice(source.indexOf("Alpine.directive('widget-content'"), source.indexOf('\n  registerComponents(Alpine);'));
+}
+
+test('unchanged widget HTML keeps the focused link and image fallback until the content or root changes', async () => {
+  let directive, render, markup = '', writes = 0;
+  const Alpine = {
+    directive(_name, callback) { directive = callback; },
+    morph() {}
+  };
+  vm.runInNewContext(await readWidgetDirective(), { Alpine, shouldPreserveHydratedDoubanWidget: () => false });
+  const host = new ElementFixture('div', { 'data-widget-render-mode': 'html' });
+  Object.defineProperty(host, 'innerHTML', {
+    get() { return markup; },
+    set(value) {
+      markup = value;
+      writes++;
+      this.children = value ? [new ElementFixture('a')] : [];
+    }
+  });
+  directive(host, { expression: 'widget' }, {
+    evaluateLater: () => receive => { render = receive; },
+    effect: run => run(), cleanup() {}
+  });
+  const link = '<a href="/one"><img src="/broken"></a>';
+  render(link);
+  const first = host.firstElementChild;
+  // Media fallback and HTML serialization change the DOM after the initial render.
+  markup = '<a href="/one"><img src="/broken" hidden class="is-broken"></a>';
+  for (let i = 0; i < 6; i++) render(link);
+  assert.equal(writes, 1);
+  assert.equal(host.firstElementChild, first);
+  assert.match(markup, /is-broken/);
+  host.children = [new ElementFixture('aside')];
+  markup = '<aside></aside>';
+  render(link);
+  assert.equal(markup, link, 'a replaced root must be repaired');
+  render('<a href="/two">updated</a>');
+  assert.match(markup, /updated/);
+  host.setAttribute('data-widget-render-mode', 'morph');
+  render('<a href="/three">other mode</a>');
+  markup = '<a href="/three">other mode</a>';
+  host.setAttribute('data-widget-render-mode', 'html');
+  render('<a href="/two">updated</a>');
+  assert.match(markup, /updated/, 'changing modes invalidates the HTML snapshot');
+  render('');
+  assert.equal(host.firstElementChild, null);
+});
+
+test('widget morph preserves host bindings while updating reused Douban configuration and state attributes', async () => {
+  const directiveSource = await readWidgetDirective();
   const previousGlobals = { Element: globalThis.Element, document: globalThis.document, window: globalThis.window };
   globalThis.Element = ElementFixture;
   globalThis.document = { createElement: (name) => new ElementFixture(name) };

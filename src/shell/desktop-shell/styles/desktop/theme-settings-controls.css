@@ -162,7 +162,7 @@ label.theme-settings-group-row:has(.theme-settings-switch-input:disabled),
     0 1px 2px rgba(0, 0, 0, 0.2),
     0 0 0 0.5px rgba(0, 0, 0, 0.04);
   content: "";
-  transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition-property: none;
 }
 
 .theme-settings-switch-input:checked + .theme-settings-switch {
@@ -173,11 +173,31 @@ label.theme-settings-group-row:has(.theme-settings-switch-input:disabled),
   transform: translateX(14px);
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .theme-settings-switch::after {
+    transition:
+      transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      width 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  label.theme-settings-group-row:active > .theme-settings-switch-input:enabled + .theme-settings-switch::after,
+  .theme-settings-switch-input:enabled:active + .theme-settings-switch::after {
+    width: 16px;
+  }
+
+  /* Keep the outside edge fixed while the checked thumb grows to the left. */
+  label.theme-settings-group-row:active > .theme-settings-switch-input:enabled:checked + .theme-settings-switch::after,
+  .theme-settings-switch-input:enabled:active:checked + .theme-settings-switch::after {
+    transform: translateX(12px);
+  }
+}
+
 .theme-settings-switch-input:focus-visible + .theme-settings-switch {
   box-shadow: 0 0 0 3.5px var(--ts-focus);
 }
 
 .theme-settings-segmented {
+  --ts-segment-shadow: 0 0.5px 2px rgba(0, 0, 0, 0.15), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
   display: inline-flex;
   flex: 0 0 auto;
   padding: 2px;
@@ -204,7 +224,49 @@ label.theme-settings-group-row:has(.theme-settings-switch-input:disabled),
   color: var(--ts-text);
   font-weight: 500;
   background: var(--ts-segment-active);
-  box-shadow: 0 0.5px 2px rgba(0, 0, 0, 0.15), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
+  box-shadow: var(--ts-segment-shadow);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (anchor-scope: --hour-cycle) and (left: anchor(left)) {
+    /* Keep the pseudo-element mounted while the anchor changes. WebKit drops
+       the transition if :has() depends on which button is selected. */
+    [data-setting-path="header.time.hour_cycle"] > .theme-settings-segmented:has(> button[aria-checked]):not(:has(> button:disabled)) {
+      position: relative;
+      isolation: isolate;
+      anchor-scope: --hour-cycle;
+
+      & > button.is-selected {
+        anchor-name: --hour-cycle;
+        background: transparent;
+        box-shadow: none;
+      }
+
+      /* The second button originally painted over the first button's focus ring. */
+      & > button:first-child:focus-visible:not(.is-selected) {
+        z-index: -2;
+      }
+
+      &::after {
+        position: absolute;
+        position-anchor: --hour-cycle;
+        inset: anchor(top) anchor(right) anchor(bottom) anchor(left);
+        z-index: -1;
+        border-radius: 4px;
+        background: var(--ts-segment-active);
+        box-shadow: var(--ts-segment-shadow);
+        pointer-events: none;
+        content: "";
+        transition:
+          left 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+          right 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+
+      &:has(> button[tabindex="0"]:focus-visible)::after {
+        box-shadow: 0 0 0 3.5px var(--ts-focus);
+      }
+    }
+  }
 }
 
 .theme-settings-segmented button:disabled {

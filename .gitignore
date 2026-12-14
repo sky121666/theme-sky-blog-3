@@ -7,10 +7,15 @@ node_modules/
 
 # Tool caches
 .vite/
-.playwright-mcp/
+/.codex/
+/.superpowers/
+/.playwright-cli/
+/.playwright-mcp/
 
 # Local secrets
-.env.local
+.env
+.env.*
+!.env.example
 
 # Logs
 *.log

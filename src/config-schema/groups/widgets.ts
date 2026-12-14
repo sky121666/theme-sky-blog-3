@@ -1,10 +1,10 @@
 import type { ConfigGroupDefinition } from '../types.ts';
 import { EMPTY_ACTIVE_WIDGET_SOURCES } from '../sanitize.ts';
 import { ICON_ARRANGE_DIRECTION_FIELD, STANDARD_IMAGE_ACCEPTS, WIDGETS_FIELDS } from '../fields.ts';
-import { buildGroupHeaderNodes, wrapSegmentSection } from '../formkit-helpers.ts';
+import { buildGroupHeaderNodes, settingDetails, wrapSegmentSection } from '../formkit-helpers.ts';
 export { WIDGETS_FIELDS };
 const SEGMENTS_ID = 'sky_widgets_section';
-const SEGMENTS = Object.freeze([{ label: '行为与天气', value: 'behavior' }, { label: '桌面图标', value: 'desktop_icons' }, { label: '布局同步', value: 'layout_sync' }
+const SEGMENTS = Object.freeze([{ label: '行为与天气', value: 'behavior' }, { label: '桌面图标', value: 'desktop_icons' }, { label: '默认布局', value: 'layout_sync' }
 ]);
 const ICON_ARRANGE_PREVIEW_CSS = `
 .sky-icon-arrange {
@@ -95,18 +95,20 @@ const ICON_ARRANGE_PREVIEW_CSS = `
 `.trim();
 
 export const widgetsGroup: ConfigGroupDefinition = {
-  key: 'widgets', label: '桌面图标与小组件', segmentsId: SEGMENTS_ID, segments: SEGMENTS, fields: WIDGETS_FIELDS, buildFormSchema() {
+  key: 'widgets', label: '图标与小组件', segmentsId: SEGMENTS_ID, segments: SEGMENTS, fields: WIDGETS_FIELDS, buildFormSchema() {
     return [...buildGroupHeaderNodes({
-      segmentsId: SEGMENTS_ID, label: '桌面图标与小组件分区', defaultValue: 'behavior', segments: SEGMENTS
+      segmentsId: SEGMENTS_ID, label: '图标与小组件分区', defaultValue: 'behavior', segments: SEGMENTS
     }), wrapSegmentSection({
-      segmentsId: SEGMENTS_ID, segmentValue: 'behavior', sectionLabel: '桌面图标与小组件 · 小组件行为与天气', children: [{
+      segmentsId: SEGMENTS_ID, segmentValue: 'behavior', sectionLabel: '图标与小组件 · 小组件行为与天气', children: [{
         $formkit: 'group', id: 'widgets_behavior_group', name: 'behavior', label: '显示与编辑', value: { enabled: true, hide_on_mobile: false, edit_enabled: true, fallback_cover: '' }, children: [{
           $formkit: 'switch',
-          id: 'widgets_behavior_enabled', name: 'enabled', label: '启用小组件', help: '切页时不重新加载', value: true
+          id: 'widgets_behavior_enabled', name: 'enabled', label: '启用桌面小组件', value: true
         }, {
-          $formkit: 'switch', id: 'widgets_behavior_hide_on_mobile', name: 'hide_on_mobile', label: '手机端隐藏',
+          $formkit: 'switch', id: 'widgets_behavior_hide_on_mobile', name: 'hide_on_mobile', label: '在手机上隐藏小组件',
+          preserve: true, if: '$get(widgets_behavior_enabled).value === true',
           value: false
-        }, { $formkit: 'switch', id: 'widgets_behavior_edit_enabled', name: 'edit_enabled', label: '管理员拖拽编辑', value: true }, {
+        }, { $formkit: 'switch', id: 'widgets_behavior_edit_enabled', name: 'edit_enabled', label: '允许管理员编辑布局',
+          preserve: true, if: '$get(widgets_behavior_enabled).value === true', value: true }, {
           $formkit: 'attachment', id: 'widgets_behavior_fallback_cover', name: 'fallback_cover',
           label: '回退封面', width: '12rem', aspectRatio: '16/9', value: '', accepts: [...STANDARD_IMAGE_ACCEPTS]
         }]
@@ -120,7 +122,7 @@ export const widgetsGroup: ConfigGroupDefinition = {
         }]
       }]
     }), wrapSegmentSection({
-      segmentsId: SEGMENTS_ID, segmentValue: 'desktop_icons', sectionLabel: '桌面图标与小组件 · 桌面图标与挂载内容',
+      segmentsId: SEGMENTS_ID, segmentValue: 'desktop_icons', sectionLabel: '图标与小组件 · 桌面图标与挂载内容',
       children: [{ $el: 'style', attrs: { hidden: true }, children: ICON_ARRANGE_PREVIEW_CSS }, {
         $formkit: 'group', id: 'widgets_icons_group', name: 'icons', label: '桌面挂载图标与集合', value: {
           arrange_direction: ICON_ARRANGE_DIRECTION_FIELD.default, custom_icons: [], categories: [], tags: [], posts: [], single_pages: []
@@ -172,10 +174,11 @@ export const widgetsGroup: ConfigGroupDefinition = {
       }]
     }), wrapSegmentSection({
       segmentsId: SEGMENTS_ID, segmentValue: 'layout_sync',
-      sectionLabel: '桌面图标与小组件 · 布局同步', children: [{
-        $formkit: 'code',
-        id: 'widgets_layout_json', name: 'layout_json', label: '默认布局 JSON', help: '由前台编辑器自动保存同步', language: 'json', height: '200px', value: ''
-      }, {
+      sectionLabel: '图标与小组件 · 默认布局', children: [{
+        $el: 'p', attrs: { class: 'sky-settings-note' }, children: '在前台「系统设置 → 小组件」中编辑默认桌面布局。'
+      }, settingDetails('布局数据', [{
+        $formkit: 'code', id: 'widgets_layout_json', name: 'layout_json', label: '默认布局 JSON', language: 'json', height: '200px', value: ''
+      }]), {
         $formkit: 'group', id: 'widgets_active_sources_group', name: 'active_sources', label: '活跃源索引',
         value: { ...EMPTY_ACTIVE_WIDGET_SOURCES }, children: Object.keys(EMPTY_ACTIVE_WIDGET_SOURCES).map((flagKey) => ({
           $formkit: 'hidden',

@@ -6,6 +6,61 @@
 
 import { sortByDistance } from '../../shared/utils.js';
 
+// Icons occupy one cell. Build the valid translations once per gesture, including
+// holes in the selection where a stationary icon or widget may stay in place.
+export function createIconDropResolver(nodes, keys, columns, rows) {
+  const icons = new Map();
+  const occupied = new Set();
+  const cell = (x, y) => (y - 1) * columns + x;
+  for (const node of nodes) {
+    if (node.kind === 'icon' && keys.has(node.key)) {
+      icons.set(node.key, node);
+      continue;
+    }
+    for (let y = node.y; y <= Math.min(rows, node.y + node.h - 1); y++) {
+      for (let x = node.x; x <= Math.min(columns, node.x + node.w - 1); x++) {
+        occupied.add(cell(x, y));
+      }
+    }
+  }
+  if (!keys.size || icons.size !== keys.size) return () => null;
+  const anchor = icons.get(keys.values().next().value);
+  const offsets = Array.from(keys, key => {
+    const icon = icons.get(key);
+    return { key, dx: icon.x - anchor.x, dy: icon.y - anchor.y };
+  });
+  if (new Set(offsets.map(({ dx, dy }) => `${dx},${dy}`)).size !== offsets.length) return () => null;
+  const minX = 1 - Math.min(...offsets.map(item => item.dx));
+  const maxX = columns - Math.max(...offsets.map(item => item.dx));
+  const minY = 1 - Math.min(...offsets.map(item => item.dy));
+  const maxY = rows - Math.max(...offsets.map(item => item.dy));
+  const available = [];
+  for (let y = minY; y <= maxY; y++) {
+    for (let x = minX; x <= maxX; x++) {
+      if (!offsets.some(({ dx, dy }) => occupied.has(cell(x + dx, y + dy)))) available.push({ x, y });
+    }
+  }
+  return (preferredX, preferredY) => {
+    let best = null;
+    let distance = Infinity;
+    for (const candidate of available) {
+      const score = (candidate.x - preferredX) ** 2 + (candidate.y - preferredY) ** 2;
+      if (score < distance) {
+        best = candidate;
+        distance = score;
+        if (!score) break;
+      }
+    }
+    if (!best) return null;
+    const { x, y } = best;
+    return {
+      placements: offsets.map(({ key, dx, dy }) => ({ key, x: x + dx, y: y + dy, w: 1, h: 1 })),
+      adjusted: distance > 0,
+      left: x === minX, right: x === maxX, top: y === minY, bottom: y === maxY
+    };
+  };
+}
+
 export const placementMethods = {
   placementOverlaps(x, y, w, h, placement) {
     const noOverlap =
@@ -148,38 +203,17 @@ export const placementMethods = {
     const isIconDrag = dragNode
       ? (typeof this.isIconNode === 'function' ? this.isIconNode(dragNode) : dragNode.kind === 'icon')
       : false;
+    if (isIconDrag) {
+      const resolve = createIconDropResolver(nodes, new Set([dragKey]), this.currentColumns, this.maxVisibleRows);
+      const spot = resolve(desiredPlacement.x, desiredPlacement.y)?.placements[0];
+      return nodes.map(({ key, x, y, w, h }) => key === dragKey && spot ? spot : { key, x, y, w, h });
+    }
+
+    // 拖拽组件：先放当前组件，再依次避让其他组件，最后由图标绕行。
     const others = nodes.filter((node) => node.key !== dragKey);
     const isIconItem = (node) => (typeof this.isIconNode === 'function' ? this.isIconNode(node) : node.kind === 'icon');
     const otherWidgets = others.filter((node) => !isIconItem(node)).sort(byPosition);
     const otherIcons = others.filter((node) => isIconItem(node)).sort(byPosition);
-
-    if (isIconDrag) {
-      // 铁律：拖拽图标绝不挤动任何桌面组件；若落点与组件重叠，自动吸附到最近空位。
-      const placed = otherWidgets.map((widget) => ({
-        key: widget.key,
-        x: widget.x,
-        y: widget.y,
-        w: widget.w,
-        h: widget.h
-      }));
-      const iconSpot = this.findNearestAvailablePlacementInPlacements(
-        { w: desiredPlacement.w || 1, h: desiredPlacement.h || 1 },
-        desiredPlacement.x,
-        desiredPlacement.y,
-        placed,
-        dragKey
-      );
-      placed.push({ key: dragKey, ...iconSpot });
-
-      otherIcons.forEach((icon) => {
-        const placement = this.findNearestAvailablePlacementInPlacements(icon, icon.x, icon.y, placed, icon.key);
-        placed.push({ key: icon.key, ...placement });
-      });
-
-      return placed;
-    }
-
-    // 拖拽组件：先放当前组件，再依次避让其他组件，最后由图标绕行。
     const placed = [{ key: dragKey, ...desiredPlacement }];
     otherWidgets.forEach((widget) => {
       const placement = this.findNearestAvailablePlacementInPlacements(widget, widget.x, widget.y, placed, widget.key);

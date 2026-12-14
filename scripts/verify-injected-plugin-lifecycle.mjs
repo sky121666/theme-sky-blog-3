@@ -1,3 +1,4 @@
+import { knownStaleContentUrls } from './lib/known-stale-content-urls.mjs';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 
@@ -11,12 +12,7 @@ const lotteryPath = String(
   process.env.PLUGIN_RUNTIME_LOTTERY_PATH || '/archives/ijhJxHtw'
 ).trim();
 const cycleCount = 3;
-const knownStaleContentUrls = new Set([
-  'http://192.168.1.23:8090/upload/5BB751C4-JdQx.JPEG',
-  'http://192.168.1.23:8090/upload/2E3462BD-FtZg.jpeg',
-  'http://192.168.1.23:8090/upload/1D1AF973-QjDN.jpg',
-  'http://192.168.1.23:8090/upload/1D3408F2-pylZ.JPEG'
-]);
+
 const normalizedReaderPath = new URL(readerPath, `${baseUrl}/`).pathname;
 const normalizedLotteryPath = new URL(lotteryPath, `${baseUrl}/`).pathname;
 const expectedOnlinePathSequence = [
@@ -255,7 +251,6 @@ try {
     assert.ok(coldPjaxState.uid, 'cold PJAX reader should mount LightGallery');
     assert.equal(coldPjaxState.instances, 1, 'cold PJAX reader should keep one LightGallery instance');
   }
-
 
   await navigateWithPjax(page, lotteryPath);
   await page.waitForFunction(() => Boolean(customElements.get('lottery-card')), null, { timeout: 10_000 });

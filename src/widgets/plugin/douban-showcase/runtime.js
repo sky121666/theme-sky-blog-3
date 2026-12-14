@@ -483,38 +483,45 @@ function mountDoubanShowcase(root) {
   let resolvedType = 'movie';
   let resolvedStatus = 'all';
   let total = 0;
-  const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const motion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+  let hovered = root.matches?.(':hover');
+  let focused = root.contains(document.activeElement);
+  let pageHidden = false;
   const isEditingOrDragging = () => {
     const card = root.closest('.desktop-widget-card');
     return !!card?.classList.contains('is-editing') || !!card?.classList.contains('is-drag-ghost');
   };
 
   const stop = () => {
-    if (timer) window.clearInterval(timer);
-    timer = 0;
+    window.clearInterval(timer);
+    window.clearTimeout(resumeTimer);
+    timer = resumeTimer = 0;
   };
+  const blocked = () => abortController.signal.aborted || hovered || focused || pageHidden || document.hidden || motion?.matches
+    || root.dataset.doubanPreview === 'true' || isEditingOrDragging();
   const start = () => {
-    if (abortController.signal.aborted || !root.isConnected || root.dataset.doubanPreview === 'true'
-      || reduceMotion || timer || items.length <= 1 || isEditingOrDragging()) return;
+    if (timer || resumeTimer || items.length <= 1 || blocked()) return;
+    if (!root.isConnected) return cleanup();
     timer = window.setInterval(() => {
-      if (!root.isConnected || isEditingOrDragging()) {
-        stop();
-        return;
-      }
+      if (!root.isConnected) return cleanup();
+      if (blocked()) return stop();
       activeIndex = (activeIndex + 1) % items.length;
       updateActive(root, items, activeIndex, total, resolvedType, resolvedStatus, { renderRail: false });
     }, 6000);
   };
-  const pauseThenResume = () => {
+  const sync = (delay = false) => {
+    if (blocked()) return stop();
+    if (!delay) return start();
     stop();
-    if (resumeTimer) window.clearTimeout(resumeTimer);
-    resumeTimer = window.setTimeout(start, 3000);
+    resumeTimer = window.setTimeout(() => {
+      resumeTimer = 0;
+      start();
+    }, 3000);
   };
 
   const cleanup = () => {
     stop();
-    if (resumeTimer) window.clearTimeout(resumeTimer);
-    resumeTimer = 0;
+    observer?.disconnect();
     abortController.abort();
     eventController.abort();
     if (root.__doubanShowcaseCleanup === cleanup) {
@@ -527,10 +534,45 @@ function mountDoubanShowcase(root) {
   };
   root.__doubanShowcaseCleanup = cleanup;
 
-  root.addEventListener('pointerenter', stop, { signal: eventController.signal });
-  root.addEventListener('pointerleave', pauseThenResume, { signal: eventController.signal });
-  root.addEventListener('focusin', stop, { signal: eventController.signal });
-  root.addEventListener('focusout', pauseThenResume, { signal: eventController.signal });
+  // Follow moves along the ancestor chain without watching the document subtree.
+  const watchParents = () => {
+    observer.disconnect();
+    const card = root.closest('.desktop-widget-card');
+    for (let node = root.parentNode; node; node = node.parentNode) {
+      observer.observe(node, node === card ? { childList: true, attributeFilter: ['class'] } : { childList: true });
+    }
+  };
+  const observer = window.MutationObserver && new window.MutationObserver(records => {
+    if (!root.isConnected) return cleanup();
+    // An unrelated sibling changing on the desktop doesn't move this card.
+    let changed = false;
+    for (const record of records) {
+      if (record.type === 'attributes') changed = true;
+      for (const node of record.removedNodes) {
+        if (node === root || node.contains(root)) {
+          watchParents();
+          return sync();
+        }
+      }
+    }
+    if (changed) sync();
+  });
+  const connectedAtMount = root.isConnected;
+  if (observer && connectedAtMount) watchParents();
+
+  const options = { signal: eventController.signal };
+  root.addEventListener('pointerenter', () => { hovered = true; stop(); }, options);
+  root.addEventListener('pointerleave', () => { hovered = false; sync(true); }, options);
+  root.addEventListener('focusin', () => { focused = true; stop(); }, options);
+  root.addEventListener('focusout', (event) => {
+    focused = root.contains(event.relatedTarget);
+    sync(true);
+  }, options);
+  const lifecycle = { signal: abortController.signal };
+  document.addEventListener('visibilitychange', () => sync(), lifecycle);
+  window.addEventListener('pagehide', () => { pageHidden = true; stop(); }, lifecycle);
+  window.addEventListener('pageshow', () => { pageHidden = false; sync(); }, lifecycle);
+  motion?.addEventListener?.('change', () => sync(), lifecycle);
   root.addEventListener('error', handleImageError, { signal: eventController.signal, capture: true });
   const selectItem = (event) => {
     if (isEditingOrDragging()) return;
@@ -561,7 +603,7 @@ function mountDoubanShowcase(root) {
       total = data.total;
       items = data.items;
 
-      if (!root.isConnected || abortController.signal.aborted) return;
+      if (!root.isConnected || abortController.signal.aborted) return cleanup();
       if (!items.length) {
         renderShowcaseState(root, 'empty', resolvedType);
         return;
@@ -570,10 +612,13 @@ function mountDoubanShowcase(root) {
       updateActive(root, items, activeIndex, total, resolvedType, resolvedStatus);
       start();
     } catch (_error) {
-      if (!root.isConnected || abortController.signal.aborted) return;
+      if (!root.isConnected || abortController.signal.aborted) return cleanup();
       renderShowcaseState(root, 'error');
     } finally {
-      if (!abortController.signal.aborted) root.dataset.doubanLoading = 'false';
+      if (!abortController.signal.aborted) {
+        root.dataset.doubanLoading = 'false';
+        if (observer && !connectedAtMount) watchParents();
+      }
     }
   })();
 }

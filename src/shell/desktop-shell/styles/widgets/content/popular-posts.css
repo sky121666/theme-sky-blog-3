@@ -221,9 +221,10 @@
   border-radius: 6px;
   transition: background 0.15s;
 }
-.wg-hot-md-row:hover {
-  background: var(--widget-hot-row-hover);
+@media (hover: hover) {
+  .wg-hot-md-row:hover { background: var(--widget-hot-row-hover); }
 }
+.wg-hot-md-row:active { background: var(--widget-hot-row-hover); }
 .wg-hot-md-rank {
   flex: none;
   font-size: 11px; font-weight: 800;
@@ -261,8 +262,8 @@
 }
 .wg-hot-md-visits {
   flex: none;
-  font-size: 10px; font-weight: 600;
-  color: var(--widget-hot-faint);
+  font-size: 11px; font-weight: 600;
+  color: var(--widget-hot-secondary);
   font-variant-numeric: tabular-nums;
   max-width: 86px;
   white-space: nowrap;

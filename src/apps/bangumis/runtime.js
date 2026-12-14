@@ -1,6 +1,21 @@
 import { withRequestDeadline } from '../../shared/request-deadline.js';
 import { warnApiCall } from '../../shell/desktop-shell/runtime/shared/debug.js';
+import { isNavigationReady, navigate } from '../../core/navigation/client.js';
 import { startBangumisStatusCounts } from './status-counts.js';
+
+// The plugin filters before pagination. Replace the unfiltered entry once.
+export function applyBangumisDefaultTab(tab, location) {
+  if (!location?.href) return false;
+  const url = new URL(location.href);
+  if (!/^\/bangumis\/?$/.test(url.pathname) || url.searchParams.has('status')) return false;
+  url.searchParams.set('status', tab === 'wish' ? '1' : tab === 'done' ? '3' : '2');
+  if (isNavigationReady()) {
+    void navigate(url.href, { history: 'replace' });
+  } else {
+    location.replace(url.href);
+  }
+  return true;
+}
 
 function normalize(value) {
   return String(value || '').trim().toLowerCase();
@@ -46,14 +61,56 @@ function readPaginationPage(doc, html) {
 }
 
 export function registerBangumisExplorer(Alpine) {
-  Alpine.data('bangumisExplorer', () => ({
+  Alpine.data('bangumisExplorer', createBangumisExplorer);
+}
+
+function createBangumisExplorer() {
+  // Keep DOM and derived search data outside Alpine's reactive graph.
+  let cards;
+  let texts;
+  let query;
+  let keyword;
+  let count;
+  let scroller;
+  let frame = null;
+  let observer;
+  let mount = 0;
+
+  function resetSearch() {
+    cards = null;
+    texts = new WeakMap();
+    query = null;
+    count = undefined;
+  }
+
+  function searchTerm(value) {
+    if (query !== value) {
+      query = value;
+      keyword = normalize(value);
+      count = undefined;
+    }
+    return keyword;
+  }
+
+  function matches(card, term) {
+    let text = texts.get(card);
+    if (text === undefined) {
+      const data = card.dataset;
+      text = [data.bangumiTitle, data.bangumiType, data.bangumiArea, data.bangumiDescription]
+        .map(normalize).join(' ');
+      texts.set(card, text);
+    }
+    return text.includes(term);
+  }
+
+  resetSearch();
+  return {
     searchQuery: '',
     nextUrl: '',
     hasMore: false,
     loading: false,
     loadError: false,
     loadedCount: 0,
-    _observer: null,
     _fallbackScrollHandler: null,
     _paginationController: null,
     _paginationGeneration: 0,
@@ -61,30 +118,32 @@ export function registerBangumisExplorer(Alpine) {
     _destroyed: false,
 
     init() {
+      this.destroy();
+      if (applyBangumisDefaultTab(this.$root.dataset.defaultTab, globalThis.location)) return;
       this._destroyed = false;
-      this._statusCounts?.cancel();
       this._statusCounts = startBangumisStatusCounts(this.$root, {
         typeNum: this.$root.dataset.bangumisCurrentType
       });
       this.readPaginationState();
-      this.loadedCount = this.$root.querySelectorAll('[data-bangumi-card]').length;
-      const generation = this._paginationGeneration;
+      cards = Array.from(this.$root.querySelectorAll('[data-bangumi-card]'));
+      this.loadedCount = cards.length;
+      const owner = mount;
       this.$nextTick(() => {
-        if (this._destroyed || generation !== this._paginationGeneration) return;
+        if (this._destroyed || owner !== mount) return;
         this.installInfiniteLoader();
       });
     },
 
     destroy() {
+      mount++;
       this._destroyed = true;
+      resetSearch();
       this._statusCounts?.cancel();
       this._statusCounts = null;
       this._paginationGeneration += 1;
       this._paginationController?.abort();
       this._paginationController = null;
       this.loading = false;
-      this._observer?.disconnect();
-      this._observer = null;
       this.removeScrollFallback();
     },
 
@@ -96,73 +155,81 @@ export function registerBangumisExplorer(Alpine) {
     },
 
     shouldShowItem(item) {
-      if (!item || !this.searchQuery) return true;
-      const keyword = normalize(this.searchQuery);
-      const haystack = [
-        item.dataset.bangumiTitle,
-        item.dataset.bangumiType,
-        item.dataset.bangumiArea,
-        item.dataset.bangumiDescription
-      ].map(normalize).join(' ');
-      return haystack.includes(keyword);
+      return !item || !this.searchQuery || matches(item, searchTerm(this.searchQuery));
     },
 
     visibleCount() {
       // Appended HTML is not an Alpine dependency; track its arrival explicitly.
       void this.loadedCount;
-      const cards = Array.from(this.$root.querySelectorAll('[data-bangumi-card]'));
-      if (!this.searchQuery) return cards.length;
-      return cards.filter((card) => this.shouldShowItem(card)).length;
+      const items = cards ?? this.$root.querySelectorAll('[data-bangumi-card]');
+      const term = searchTerm(this.searchQuery);
+      if (!term) return items.length;
+      if (cards && count !== undefined) return count;
+      let total = 0;
+      for (const item of items) {
+        if (matches(item, term)) total++;
+      }
+      if (cards) count = total;
+      return total;
     },
 
     clearSearch() {
+      const owner = mount;
       this.searchQuery = '';
       this.$nextTick(() => {
-        if (!this._destroyed) this.$root.querySelector('.bangumis-search')?.focus({ preventScroll: true });
+        if (!this._destroyed && owner === mount && !this.searchQuery)
+          this.$root.querySelector('.bangumis-search')?.focus({ preventScroll: true });
       });
     },
 
     installInfiniteLoader() {
       if (this._destroyed) return;
       const sentinel = this.$root.querySelector('[data-bangumis-scroll-sentinel]');
-      const scroller = this.$root.querySelector('.bangumis-main-scroll');
-      if (!sentinel) return;
-
-      if (!('IntersectionObserver' in window)) {
-        this.installScrollFallback(scroller);
+      if (!sentinel || !this.hasMore) {
+        this.removeScrollFallback();
         return;
       }
+      const root = this.$root.querySelector('.bangumis-main-scroll');
+      this.installScrollFallback(root);
+      if (typeof window.IntersectionObserver !== 'function') return;
 
-      this._observer?.disconnect();
-      this._observer = new IntersectionObserver((entries) => {
-        if (!this._destroyed && !this.loadError && entries[0]?.isIntersecting) {
+      const current = new window.IntersectionObserver((entries) => {
+        if (observer === current && this.canAutoLoad() && entries[0]?.isIntersecting) {
           this.loadNext();
         }
       }, {
-        root: scroller,
+        root,
         rootMargin: '360px 0px'
       });
-
-      this._observer.observe(sentinel);
-      this.installScrollFallback(scroller);
+      observer = current;
+      current.observe(sentinel);
     },
 
-    installScrollFallback(scroller) {
+    canAutoLoad() {
+      return !this._destroyed && !this.loading && !this.loadError && this.hasMore && Boolean(this.nextUrl);
+    },
+
+    installScrollFallback(root) {
       if (this._destroyed) return;
       this.removeScrollFallback();
-      if (!scroller) return;
+      if (!root) return;
 
-      this._fallbackScrollHandler = () => this.checkScrollFallback();
-
-      scroller.addEventListener('scroll', this._fallbackScrollHandler, { passive: true });
+      scroller = root;
+      const onScroll = () => {
+        if (this._fallbackScrollHandler !== onScroll || frame !== null || !this.canAutoLoad()) return;
+        frame = window.requestAnimationFrame(() => {
+          if (this._fallbackScrollHandler !== onScroll) return;
+          frame = null;
+          this.checkScrollFallback();
+        });
+      };
+      this._fallbackScrollHandler = onScroll;
+      scroller.addEventListener('scroll', onScroll, { passive: true });
       this.checkScrollFallback();
     },
 
     checkScrollFallback() {
-      if (this._destroyed || this.loadError) return;
-      const scroller = this.$root.querySelector('.bangumis-main-scroll');
-      if (!scroller) return;
-
+      if (!this.canAutoLoad() || !scroller) return;
       const distanceToBottom = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight;
       if (distanceToBottom < 420) {
         this.loadNext();
@@ -170,23 +237,29 @@ export function registerBangumisExplorer(Alpine) {
     },
 
     removeScrollFallback() {
-      const scroller = this.$root.querySelector('.bangumis-main-scroll');
+      observer?.disconnect();
+      observer = null;
+      if (frame !== null) window.cancelAnimationFrame(frame);
+      frame = null;
       if (scroller && this._fallbackScrollHandler) {
         scroller.removeEventListener('scroll', this._fallbackScrollHandler);
       }
+      scroller = null;
       this._fallbackScrollHandler = null;
     },
 
-    appendCards(cards) {
+    appendCards(incoming) {
       const list = this.$root.querySelector('.bangumis-list');
-      if (!list || !cards.length) return;
+      if (!list || !incoming.length) return;
 
-      cards.forEach((card) => {
+      incoming.forEach((card) => {
         card.classList.add('bangumi-card--injected');
         list.appendChild(card);
+        cards?.push(card);
+        if (count !== undefined && matches(card, keyword)) count++;
         window.Alpine?.initTree?.(card);
       });
-      this.loadedCount = this.$root.querySelectorAll('[data-bangumi-card]').length;
+      this.loadedCount = cards?.length ?? this.$root.querySelectorAll('[data-bangumi-card]').length;
     },
 
     updatePaginationFrom(doc) {
@@ -200,8 +273,6 @@ export function registerBangumisExplorer(Alpine) {
       }
 
       if (!this.hasMore) {
-        this._observer?.disconnect();
-        this._observer = null;
         this.removeScrollFallback();
       }
     },
@@ -264,5 +335,5 @@ export function registerBangumisExplorer(Alpine) {
         }
       }
     }
-  }));
+  };
 }

@@ -8,6 +8,7 @@
        th:style="${readingEntry ? null : 'display: none;'}"
        x-data
        x-show="$store.windowManager.show"
+       :inert="!$store.windowManager.show"
        @open-window.window="$store.windowManager.open(document.title)"
        @close-window.window="$store.windowManager.hide()">
     <div id="window-frame-root">
@@ -114,7 +115,7 @@
   <!-- ==================== Dock ==================== -->
   <div class="dock-container" data-dock-ready="false"
        th:attr="data-settings-enabled=${dockSettingsEnabled},data-show-labels=${dockShowLabels},data-magnification=${dockMagnification},data-dock-icon-size=${dockIconSize},data-dock-icon-gap=${dockIconGap},data-dock-padding=${dockPadding},data-dock-mag-scale=${dockMagScale},data-dock-glass-blur=${dockGlassBlur},data-dock-glass-opacity=${dockGlassOpacity}"
-       th:style="${'--dock-icon-size:' + dockInitialSize + 'px;--dock-gap:' + dockInitialGap + 'px;--dock-padding:' + dockInitialPadding + 'px;--dock-glass-height:' + dockInitialGlassHeight + 'px;--dock-bar-height:' + dockInitialBarHeight + 'px;--dock-blur:' + dockInitialBlur + 'px;--dock-opacity:' + (dockInitialOpacity / 100.0) + ';--dock-icon-radius:' + dockInitialRadius + 'px;'}"
+       th:style="${'--dock-icon-size:' + dockInitialSize + 'px;--dock-gap:' + dockInitialGap + 'px;--dock-padding:' + dockInitialPadding + 'px;--dock-glass-height:' + dockInitialGlassHeight + 'px;--dock-bar-height:' + dockInitialBarHeight + 'px;--dock-blur:' + (dockInitialBlur / 5.0) + 'px;--dock-opacity:' + (dockInitialOpacity / 100.0) + ';--dock-icon-radius:' + dockInitialRadius + 'px;'}"
        x-data="dock">
     <div class="dock-glass surface-liquid-glass surface-liquid-glass--slab surface-liquid-glass--refract" data-glass-adaptive="dock"></div>
     <div class="dock-bar relative z-10" x-ref="dockBar">
@@ -132,7 +133,7 @@
             <a class="dock-icon group"
                th:href="${menuItem.status.href}"
                th:target="${menuItem.spec.target?.name() == 'BLANK' ? '_blank' : '_self'}"
-               th:style="${iconType != 'image' and !#strings.isEmpty(bgColor) ? 'background-color:' + bgColor : ''}"
+               th:style="${iconType != 'image' and !#strings.isEmpty(bgColor) ? '--dock-icon-color:' + bgColor : ''}"
                th:aria-label="${menuItem.status.displayName}"
                th:data-dock-label="${menuItem.status.displayName}">
               <div class="dock-tooltip" x-show="$el.closest('.dock-container').dataset.showLabels === 'true'" th:text="${menuItem.status.displayName}">Name</div>

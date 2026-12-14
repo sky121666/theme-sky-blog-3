@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { renderWidget as renderStats } from '../src/widgets/halo/site-stats/render.js';
 import { createBangumiWidgetDataStore } from '../src/widgets/plugin/bangumis-recent/data.js';
 import { renderWidget as renderBangumi } from '../src/widgets/plugin/bangumis-recent/render.js';
 import { renderWidget as renderTags } from '../src/widgets/halo/random-tags/render.js';
@@ -104,6 +105,96 @@ test('tag reads follow all public pages and reject malformed data', async () => 
   await assert.rejects(malformed.load(), /响应格式/);
 });
 
+for (const phase of ['fetch', 'body']) {
+  test(`tag deadline stops late ${phase} on page two without disturbing a shared retry`, async (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const first = Promise.withResolvers();
+    const late = Promise.withResolvers();
+    const fresh = Promise.withResolvers();
+    const signals = [];
+    let reads = 0;
+    let now = 0;
+    const store = createRandomTagsWidgetDataStore({ now: () => now, fetchImpl: async (url, { signal }) => {
+      signals.push(signal);
+      const page = Number(new URL(url, 'https://example.org').searchParams.get('page'));
+      if (signals.length === 1) await first.promise;
+      else if (page === 1) return fresh.promise;
+      else if (phase === 'fetch') await late.promise;
+      return { ok: true, json: async () => {
+        reads += 1;
+        if (page === 2 && phase === 'body') await late.promise;
+        return { page, total: 3, items: ['old'], hasNext: page < 3 };
+      } };
+    } });
+    const pending = store.load();
+    assert.equal(store.load(), pending);
+    await settle();
+    t.mock.timers.tick(7000);
+    first.resolve();
+    await settle();
+    assert.equal(signals.length, 2);
+    assert.equal(signals[1], signals[0]);
+    t.mock.timers.tick(999);
+    assert.equal(signals[1].aborted, false);
+    t.mock.timers.tick(1);
+    await assert.rejects(pending, /标签读取超时/);
+    assert.equal(signals[1].aborted, true);
+    await assert.rejects(store.load(), /标签读取超时/);
+    assert.equal(signals.length, 2);
+
+    const retry = store.retry();
+    assert.equal(store.retry(), retry);
+    assert.equal(store.load(), retry);
+    await settle();
+    assert.equal(signals[2].aborted, false);
+    if (phase === 'fetch') {
+      late.resolve();
+      await settle();
+      assert.equal(store.load(), retry);
+    }
+    fresh.resolve(Response.json({ page: 1, total: 1, items: ['fresh'], hasNext: false }));
+    const ready = await retry;
+    if (phase === 'body') late.resolve();
+    await settle();
+    assert.deepEqual(ready.sources.randomTags, ['fresh']);
+    assert.equal(store.get(), ready);
+    assert.equal(reads, phase === 'fetch' ? 1 : 2, 'expired reads cannot consume another body');
+    assert.equal(signals.length, 3, 'expired reads cannot request page three');
+    assert.deepEqual(store.get({ randomTags: ['finder'] }).sources.randomTags, ['finder']);
+    now = 299999;
+    assert.equal(store.get(), ready);
+    now += 1;
+    assert.equal(store.get(), null);
+  });
+}
+
+test('tag pagination rejects inconsistent counts until explicit retry', async (t) => {
+  const first = { page: 1, total: 2, items: ['a'], hasNext: true };
+  for (const [name, pages] of Object.entries({
+    truncated: [{ ...first, hasNext: false }],
+    excessive: [{ ...first, total: 0, hasNext: false }],
+    exhausted: [{ ...first, total: 1 }],
+    stalled: [{ ...first, items: [] }],
+    changed: [first, { page: 2, total: 3, items: ['b', 'c'], hasNext: false }],
+    missing: [first, { page: 2, total: 2, items: [], hasNext: false }],
+    impossiblePageCount: [{ ...first, totalPages: 3 }],
+    changedPageCount: [{ ...first, total: 3, totalPages: 3 }, { page: 2, total: 3, totalPages: 2, items: ['b', 'c'], hasNext: false }],
+    wrongPageCount: [{ ...first, totalPages: 1 }],
+    prematureEnd: [{ ...first, total: 1, totalPages: 2, hasNext: false }]
+  })) {
+    await t.test(name, async () => {
+      let calls = 0;
+      const empty = { page: 1, total: 0, totalPages: 0, items: [], hasNext: false };
+      const store = createRandomTagsWidgetDataStore({ fetchImpl: async () => Response.json(pages[calls++] ?? empty) });
+      await assert.rejects(store.load(), /标签分页/);
+      assert.equal(store.get().status, 'error');
+      await assert.rejects(store.load(), /标签分页/);
+      assert.equal(calls, pages.length);
+      assert.deepEqual((await store.retry()).sources.randomTags, []);
+    });
+  }
+});
+
 test('preview lifecycle enhances visible content, cleans replaced nodes and cancels on close', () => {
   const events = [];
   const first = { __doubanShowcaseCleanup: () => events.push('first-cleanup') };
@@ -124,4 +215,33 @@ test('preview lifecycle enhances visible content, cleans replaced nodes and canc
   body.dataset.widgetPreviewVisible = 'true';
   lifecycle.sync();
   assert.equal(events.length, 6, 'a destroyed directive cannot restart requests');
+});
+
+test('site activity counts include zeros and both chart segments have a text equivalent', () => {
+  const render = (post, comment) => renderStats({ sources: { siteStats: { post, comment } }, escapeHtml: String }, { size: 'large' });
+  for (const html of [render(0, 0), render(-1, 'invalid')]) {
+    assert.match(html, /wg-stat-ring-total">0</);
+    assert.doesNotMatch(html, /NaN|Infinity/);
+  }
+  const data = render('51', 41);
+  assert.match(data, /wg-stat-ring-total">92</);
+  assert.match(data, /文章 51/);
+  assert.match(data, /评论 41/);
+});
+
+test('preview navigation preserves only the theme parameter on same-site links', async (t) => {
+  const { buildWidgetPjaxLink } = await import('../src/widgets/shared/link.js');
+  const previous = globalThis.window;
+  t.after(() => {
+    if (previous === undefined) delete globalThis.window;
+    else globalThis.window = previous;
+  });
+  globalThis.window = { location: new URL('https://blog.test/?utm_source=sample&preview-theme=theme-sky-blog-3') };
+  const link = (href) => buildWidgetPjaxLink({ href, innerHtml: 'Title' });
+  assert.equal(link('/post?a=1&amp;b=2#part'), '<a href="/post?a=1&amp;b=2&amp;preview-theme=theme-sky-blog-3#part">Title</a>');
+  for (const href of ['#part', 'https://other.test/story', '/story?preview-theme=other']) {
+    assert.equal(link(href), `<a href="${href}">Title</a>`);
+  }
+  window.location.search = '';
+  assert.equal(link('/story'), '<a href="/story">Title</a>');
 });

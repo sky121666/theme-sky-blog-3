@@ -422,10 +422,11 @@ export function registerPhotosExplorer(Alpine) {
     },
 
     beginPhotoPan(event) {
-      if (!this.canPanPhoto()) return;
+      if (this.photoPanning || this._destroyed) return;
       if (event.button != null && event.button !== 0) return;
-      if (this.photoPanning) return;
+      if (!Number.isFinite(event.clientX) || !Number.isFinite(event.clientY)) return;
       if (event.target?.closest?.('a, button, input, select, textarea, [contenteditable="true"]')) return;
+      if (!this.canPanPhoto()) return;
 
       event.preventDefault();
       event.stopPropagation();
@@ -433,7 +434,15 @@ export function registerPhotosExplorer(Alpine) {
       this.photoPanning = true;
       const eventKind = event.type?.startsWith('mouse') ? 'mouse' : 'pointer';
       const captureTarget = eventKind === 'pointer' ? event.currentTarget || null : null;
+      // Alpine may proxy the session object. Compare a stable primitive instead.
+      const token = Symbol('photoPan');
       this._panSession = {
+        token,
+        frame: null,
+        x: event.clientX,
+        y: event.clientY,
+        appliedX: event.clientX,
+        appliedY: event.clientY,
         pointerId: event.pointerId ?? 'mouse',
         eventKind,
         captureTarget,
@@ -450,8 +459,14 @@ export function registerPhotosExplorer(Alpine) {
         // Synthetic pointer events and older browsers may not support capture for this pointer.
       }
 
-      this._panMoveHandler = (moveEvent) => this.updatePhotoPan(moveEvent);
-      this._panEndHandler = (endEvent) => this.endPhotoPan(endEvent);
+      this._panMoveHandler = (moveEvent) => {
+        if (this._panSession?.token === token) this.updatePhotoPan(moveEvent);
+      };
+      this._panEndHandler = (endEvent) => {
+        if (this._panSession?.token === token) this.endPhotoPan(endEvent);
+      };
+      window.addEventListener('blur', this._panEndHandler);
+      window.addEventListener('pagehide', this._panEndHandler);
       if (eventKind === 'mouse') {
         window.addEventListener('mousemove', this._panMoveHandler);
         window.addEventListener('mouseup', this._panEndHandler);
@@ -459,6 +474,7 @@ export function registerPhotosExplorer(Alpine) {
         window.addEventListener('pointermove', this._panMoveHandler);
         window.addEventListener('pointerup', this._panEndHandler);
         window.addEventListener('pointercancel', this._panEndHandler);
+        captureTarget?.addEventListener?.('lostpointercapture', this._panEndHandler);
       }
     },
 
@@ -470,23 +486,48 @@ export function registerPhotosExplorer(Alpine) {
 
       event.preventDefault();
       event.stopPropagation();
-      this.panX = session.panX + (event.clientX - session.startX);
-      this.panY = session.panY + (event.clientY - session.startY);
+      if (!Number.isFinite(event.clientX) || !Number.isFinite(event.clientY)) return;
+      if (session.x === event.clientX && session.y === event.clientY) return;
+      session.x = event.clientX;
+      session.y = event.clientY;
+      if (session.frame !== null) return;
+      session.frame = window.requestAnimationFrame(() => {
+        if (this._panSession?.token !== session.token) return;
+        session.frame = null;
+        this._applyPhotoPanPoint(session);
+      });
+    },
+
+    _applyPhotoPanPoint(session) {
+      if (session.x === session.appliedX && session.y === session.appliedY) return;
+      session.appliedX = session.x;
+      session.appliedY = session.y;
+      this.panX = session.panX + (session.x - session.startX);
+      this.panY = session.panY + (session.y - session.startY);
       this.clampPhotoPan();
     },
 
     endPhotoPan(event) {
       const session = this._panSession;
-      const pointerId = event.pointerId ?? 'mouse';
-      if (session && session.eventKind !== 'mouse' && pointerId != null && session.pointerId !== pointerId) return;
-
+      if (!session) return;
+      if (event.type !== 'blur' && event.type !== 'pagehide'
+        && session.pointerId !== (event.pointerId ?? 'mouse')) return;
+      if (event.type === 'pointerup' || event.type === 'mouseup') {
+        if (Number.isFinite(event.clientX) && Number.isFinite(event.clientY)) {
+          session.x = event.clientX;
+          session.y = event.clientY;
+        }
+        this._applyPhotoPanPoint(session);
+      }
       this._releasePhotoPanSession();
-      this.clampPhotoPan();
     },
 
     _releasePhotoPanSession() {
       const session = this._panSession;
       const wasPanning = this.photoPanning;
+      if (session && session.frame !== null) window.cancelAnimationFrame(session.frame);
+      this._removePhotoPanListeners();
+      this._panSession = null;
       if (session?.eventKind === 'pointer'
         && session.captureTarget
         && session.pointerId !== 'mouse') {
@@ -502,11 +543,10 @@ export function registerPhotosExplorer(Alpine) {
       }
 
       this.photoPanning = false;
-      this._panSession = null;
-      this._removePhotoPanListeners();
       if (document.body && (session || wasPanning)) {
         document.body.style.userSelect = session?.bodyUserSelect ?? '';
       }
+      if (wasPanning && !this._destroyed) this._engine?.onDetailPanEnd?.();
     },
 
     _removePhotoPanListeners() {
@@ -516,6 +556,9 @@ export function registerPhotosExplorer(Alpine) {
         this._panMoveHandler = null;
       }
       if (this._panEndHandler) {
+        this._panSession?.captureTarget?.removeEventListener?.('lostpointercapture', this._panEndHandler);
+        window.removeEventListener('blur', this._panEndHandler);
+        window.removeEventListener('pagehide', this._panEndHandler);
         window.removeEventListener('pointerup', this._panEndHandler);
         window.removeEventListener('pointercancel', this._panEndHandler);
         window.removeEventListener('mouseup', this._panEndHandler);
@@ -541,6 +584,7 @@ export function registerPhotosExplorer(Alpine) {
       const maximizeControl = windowSurface?.querySelector('.traffic-btn.maximize') || null;
       const autoHideQuery = window.matchMedia?.('(hover: hover) and (pointer: fine)') || null;
       let filmstripHideTimer = 0;
+      let filmstripHideAt = 0;
       let filmstripFocusFrame = 0;
       let filmstripWindowTransitionTimer = 0;
       let filmstripWindowTransitionLocked = false;
@@ -565,6 +609,8 @@ export function registerPhotosExplorer(Alpine) {
       const setFilmstripHidden = (hidden) => {
         if (!filmstrip || !shell?.isConnected) return;
         const nextState = hidden ? 'hidden' : 'visible';
+        if (shell.dataset.photosFilmstripState === nextState
+          && filmstrip.dataset.photosFilmstripState === nextState) return;
         shell.dataset.photosFilmstripState = nextState;
         filmstrip.dataset.photosFilmstripState = nextState;
         if (hidden) {
@@ -582,19 +628,28 @@ export function registerPhotosExplorer(Alpine) {
         || this.photoPanning
       );
       const autoHideAllowed = () => autoHideQuery?.matches !== false;
+      const hideWhenIdle = () => {
+        filmstripHideTimer = 0;
+        if (this._destroyed || !shell?.isConnected || document.hidden) return;
+        const remaining = filmstripHideAt - performance.now();
+        if (remaining > 0) {
+          filmstripHideTimer = window.setTimeout(hideWhenIdle, Math.ceil(remaining));
+          return;
+        }
+        if (!filmstripInteractionLocked()) setFilmstripHidden(true);
+      };
       const scheduleFilmstripHide = () => {
-        clearFilmstripHideTimer();
         if (!filmstrip
           || filmstripWindowTransitionLocked
           || !autoHideAllowed()
           || document.hidden
           || this._destroyed) return;
 
-        filmstripHideTimer = window.setTimeout(() => {
-          filmstripHideTimer = 0;
-          if (this._destroyed || !shell?.isConnected || filmstripInteractionLocked()) return;
-          setFilmstripHidden(true);
-        }, DETAIL_FILMSTRIP_IDLE_DELAY_MS);
+        // Bursts only move the deadline. The active timer checks it once on expiry.
+        filmstripHideAt = performance.now() + DETAIL_FILMSTRIP_IDLE_DELAY_MS;
+        if (!filmstripHideTimer) {
+          filmstripHideTimer = window.setTimeout(hideWhenIdle, DETAIL_FILMSTRIP_IDLE_DELAY_MS);
+        }
       };
       const wakeFilmstrip = ({ force = false } = {}) => {
         if (!filmstrip || filmstripWindowTransitionLocked) return;
@@ -816,11 +871,13 @@ export function registerPhotosExplorer(Alpine) {
       document.addEventListener('pointerdown', onKeyboardRegionChange, true);
       document.addEventListener('focusin', onKeyboardRegionChange, true);
       if (filmstrip) {
+        engine.onDetailPanEnd = scheduleFilmstripHide;
         shell.dataset.photosFilmstripIdleDelay = String(DETAIL_FILMSTRIP_IDLE_DELAY_MS);
         setFilmstripHidden(false);
         activitySurface?.addEventListener('pointermove', onPointerMoveActivity, { passive: true });
-        activitySurface?.addEventListener('pointerdown', onDirectActivity, { passive: true });
-        activitySurface?.addEventListener('wheel', onDirectActivity, { passive: true });
+        // The stage consumes these events for pan and zoom.
+        activitySurface?.addEventListener('pointerdown', onDirectActivity, { passive: true, capture: true });
+        activitySurface?.addEventListener('wheel', onDirectActivity, { passive: true, capture: true });
         activitySurface?.addEventListener('touchstart', onDirectActivity, { passive: true });
         filmstrip.addEventListener('pointerenter', onFilmstripPointerEnter);
         filmstrip.addEventListener('pointerleave', onFilmstripPointerLeave);
@@ -847,6 +904,7 @@ export function registerPhotosExplorer(Alpine) {
 
       engine.detailCleanup = () => {
         ++imageAttempt;
+        engine.onDetailPanEnd = null;
         window.cancelAnimationFrame(positionFrame);
         stopThumbnailObserver();
         clearFilmstripHideTimer();
@@ -868,8 +926,8 @@ export function registerPhotosExplorer(Alpine) {
         document.removeEventListener('focusin', onKeyboardRegionChange, true);
         if (filmstrip) {
           activitySurface?.removeEventListener('pointermove', onPointerMoveActivity);
-          activitySurface?.removeEventListener('pointerdown', onDirectActivity);
-          activitySurface?.removeEventListener('wheel', onDirectActivity);
+          activitySurface?.removeEventListener('pointerdown', onDirectActivity, true);
+          activitySurface?.removeEventListener('wheel', onDirectActivity, true);
           activitySurface?.removeEventListener('touchstart', onDirectActivity);
           filmstrip.removeEventListener('pointerenter', onFilmstripPointerEnter);
           filmstrip.removeEventListener('pointerleave', onFilmstripPointerLeave);

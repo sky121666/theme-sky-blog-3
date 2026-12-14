@@ -1,3 +1,5 @@
+import { withRequestDeadline } from '../../../../shared/request-deadline.js';
+
 /**
  * Weather runtime is data-fetch only and can stay out of the critical path.
  */
@@ -80,30 +82,33 @@ export async function fetchDesktopWidgetWeather(cityName, options = {}) {
   return request;
 }
 
-async function fetchDesktopWidgetWeatherUncached(cityName, timeoutMs) {
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
-
-  try {
+function fetchDesktopWidgetWeatherUncached(cityName, timeoutMs) {
+  let signal;
+  return withRequestDeadline(async (requestSignal) => {
+    signal = requestSignal;
     const geocodingUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(cityName)}&count=1&language=zh&format=json`;
-    const geocodingResponse = await fetch(geocodingUrl, { signal: controller.signal });
+    const geocodingResponse = await fetch(geocodingUrl, { signal });
     if (!geocodingResponse.ok) {
       throw new Error(`Weather geocoding failed: ${geocodingResponse.status}`);
     }
 
+    signal.throwIfAborted();
     const geocoding = await geocodingResponse.json();
+    signal.throwIfAborted();
     const location = Array.isArray(geocoding?.results) ? geocoding.results[0] : null;
     if (!location) {
       throw new Error('Weather geocoding returned empty result');
     }
 
     const forecastUrl = `https://api.open-meteo.com/v1/forecast?latitude=${location.latitude}&longitude=${location.longitude}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=7`;
-    const forecastResponse = await fetch(forecastUrl, { signal: controller.signal });
+    const forecastResponse = await fetch(forecastUrl, { signal });
     if (!forecastResponse.ok) {
       throw new Error(`Weather forecast failed: ${forecastResponse.status}`);
     }
 
+    signal.throwIfAborted();
     const forecast = await forecastResponse.json();
+    signal.throwIfAborted();
     const current = forecast?.current || {};
     const daily = forecast?.daily || {};
     const descriptor = resolveWeatherDescriptor(Number(current.weather_code));
@@ -136,12 +141,10 @@ async function fetchDesktopWidgetWeatherUncached(cityName, timeoutMs) {
       forecast: forecastList,
       updatedAt: Date.now()
     };
-  } catch (error) {
-    if (controller.signal.aborted) {
+  }, { timeoutMs }).catch((error) => {
+    if (signal?.aborted) {
       throw new Error(`Weather request timed out after ${timeoutMs}ms`, { cause: error });
     }
     throw error;
-  } finally {
-    clearTimeout(timeoutId);
-  }
+  });
 }

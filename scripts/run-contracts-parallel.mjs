@@ -8,16 +8,16 @@ const root = process.cwd();
 const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
 
 const ROOT_GROUPS = [
+  'verify:halo:227',
+  'verify:commerce',
+  'verify:audit-repairs',
   'verify:config-schema',
   'verify:v1-architecture',
   'verify:properties',
   'verify:experience',
   'verify:plugins:polish',
-  'verify:audit-repairs',
   'verify:build-identity',
   'verify:release-package:tests',
-  'verify:commerce',
-  'verify:halo:227',
   'verify:startup',
   'verify:desktop-dock',
   'verify:mobile-focus',
@@ -55,6 +55,8 @@ const EXTRA_COMMANDS = [
   'node scripts/verify-media-performance-contract.mjs',
   'node scripts/verify-lazy-comment-lifecycle.mjs',
   'node scripts/verify-shell-resource-lifecycle.mjs',
+  'node --test scripts/verify-contract-scheduling.test.mjs',
+  'node --test scripts/verify-plugin-history.test.mjs',
   'node scripts/verify-pnpm-supply-chain-policy.mjs',
   'node --test scripts/verify-pnpm-supply-chain-policy.test.mjs',
   'node scripts/verify-widgets-config-schema.mjs',
@@ -62,7 +64,7 @@ const EXTRA_COMMANDS = [
   'node scripts/verify-widget-photos.mjs',
   'node scripts/verify-widget-steam.mjs',
   'node --test scripts/verify-ncm-and-plugin-parity.test.mjs',
-  'node --test scripts/verify-conditional-plugin-navigation.test.mjs scripts/verify-seo-head-navigation.test.mjs scripts/verify-plugin-history.test.mjs',
+  'node --test scripts/verify-conditional-plugin-navigation.test.mjs scripts/verify-seo-head-navigation.test.mjs',
   'node --test scripts/verify-liquid-glass-010.test.mjs',
   'node --test scripts/verify-motion-and-ncm-menubar.test.mjs',
   'node --test scripts/verify-opt-in-showcases.test.mjs'
@@ -82,19 +84,16 @@ function expandGroup(name, seen = new Set()) {
   return out;
 }
 
-const rawLeaves = [...ROOT_GROUPS.flatMap((g) => expandGroup(g)), ...EXTRA_COMMANDS];
+const commands = new Set([...ROOT_GROUPS.flatMap((g) => expandGroup(g)), ...EXTRA_COMMANDS]);
 const pureTestFiles = new Set();
 const standaloneTasks = [];
-const seenCmds = new Set();
 
 function usesPlaywright(fileRel) {
   const full = path.join(root, fileRel);
-  return fs.existsSync(full) && /chromium\.launch/.test(fs.readFileSync(full, 'utf8'));
+  return fs.existsSync(full) && /\b(?:from\s+|import\(\s*)['"]playwright['"]/.test(fs.readFileSync(full, 'utf8'));
 }
 
-for (const cmd of rawLeaves) {
-  if (seenCmds.has(cmd)) continue;
-  seenCmds.add(cmd);
+for (const cmd of commands) {
   const testMatch = cmd.match(/^node --test (.+)$/);
   if (testMatch) {
     for (const file of testMatch[1].trim().split(/\s+/)) {
@@ -110,12 +109,15 @@ for (const cmd of rawLeaves) {
   }
 }
 
-const sortedPureTests = [...pureTestFiles];
-const cpuConcurrency = Math.max(4, Math.min(8, os.availableParallelism()));
-if (sortedPureTests.length > 0) {
+const scriptCount = standaloneTasks.length;
+const lowResource = process.env.SKY_LOW_RESOURCE === undefined
+  ? !process.env.CI || process.env.CI === 'false'
+  : process.env.SKY_LOW_RESOURCE === '1';
+const cpuConcurrency = lowResource ? 1 : Math.max(4, Math.min(8, os.availableParallelism()));
+if (pureTestFiles.size) {
   standaloneTasks.unshift({
-    label: `node --test (${sortedPureTests.length} pure unit/property suites)`,
-    args: ['--test', `--test-concurrency=${cpuConcurrency}`, ...sortedPureTests],
+    label: `node --test (${pureTestFiles.size} pure unit/property suites)`,
+    args: ['--test', `--test-concurrency=${cpuConcurrency}`, ...pureTestFiles],
     heavy: false
   });
 }
@@ -126,15 +128,17 @@ const preloadUrl = pathToFileURL(path.join(root, 'scripts/lib/shared-chromium-pr
 
 let browserServer = null;
 let sharedWsEndpoint = '';
-if (heavyTasks.length > 1 && process.env.SKY_DISABLE_SHARED_BROWSER !== '1') {
-  try {
-    const { chromium } = await import('playwright');
-    browserServer = await chromium.launchServer({ headless: true });
-    sharedWsEndpoint = browserServer.wsEndpoint();
-  } catch {
-    browserServer = null;
-    sharedWsEndpoint = '';
+async function runBrowserTasks() {
+  if (heavyTasks.length > 1 && process.env.SKY_DISABLE_SHARED_BROWSER !== '1') {
+    try {
+      const { chromium } = await import('playwright');
+      browserServer = await chromium.launchServer({ headless: true });
+      sharedWsEndpoint = browserServer.wsEndpoint();
+    } catch {
+      sharedWsEndpoint = '';
+    }
   }
+  return runPool(heavyTasks, sharedWsEndpoint || lowResource ? cpuConcurrency : 4);
 }
 
 function runTask(task) {
@@ -156,29 +160,30 @@ function runTask(task) {
 }
 
 async function runPool(tasks, limit) {
-  const results = [];
+  const failures = [];
   let index = 0;
   const workers = Array.from({ length: Math.min(limit, tasks.length) }, async () => {
     while (index < tasks.length) {
-      const current = tasks[index++];
-      const res = await runTask(current);
-      results.push(res);
-      if (res.code !== 0) return;
+      const result = await runTask(tasks[index++]);
+      if (result.code !== 0) {
+        failures.push(result);
+        return;
+      }
     }
   });
   await Promise.all(workers);
-  return results;
+  return failures;
 }
 
 const t0 = performance.now();
 try {
-  const browserConcurrency = sharedWsEndpoint ? Math.max(4, Math.min(8, os.availableParallelism())) : 4;
-  const [lightResults, heavyResults] = await Promise.all([
-    runPool(lightTasks, cpuConcurrency),
-    runPool(heavyTasks, browserConcurrency)
-  ]);
+  // Start Chromium only after the Node suites finish on resource-constrained machines.
+  const light = runPool(lightTasks, cpuConcurrency);
+  const [lightFailures, heavyFailures] = lowResource
+    ? [await light, await runBrowserTasks()]
+    : await Promise.all([light, runBrowserTasks()]);
 
-  const failures = [...lightResults, ...heavyResults].filter((r) => r.code !== 0);
+  const failures = [...lightFailures, ...heavyFailures];
   if (failures.length > 0) {
     for (const f of failures) {
       console.error(`\n[FAIL] ${f.task.label} (${f.ms}ms, exit ${f.code})`);
@@ -187,9 +192,9 @@ try {
     }
     process.exitCode = 1;
   } else {
-    const mode = sharedWsEndpoint ? `shared Chromium (${browserConcurrency} workers)` : 'isolated Chromium';
+    const mode = sharedWsEndpoint ? `shared Chromium (${cpuConcurrency} ${lowResource ? 'worker' : 'workers'})` : 'isolated Chromium';
     console.log(
-      `[verify:contracts] PASS — ${pureTestFiles.size} test suites + ${standaloneTasks.length - (sortedPureTests.length ? 1 : 0)} contract scripts in ${Math.round(performance.now() - t0)}ms [${mode}]`
+      `[verify:contracts] PASS — ${pureTestFiles.size} test suites + ${scriptCount} contract scripts in ${Math.round(performance.now() - t0)}ms [${mode}${lowResource ? ', serial' : ''}]`
     );
   }
 } finally {

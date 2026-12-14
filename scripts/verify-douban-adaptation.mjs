@@ -1,3 +1,4 @@
+import { getEventListeners } from 'node:events';
 import assert from 'node:assert/strict';
 import { DoubanApp } from '../src/apps/douban/runtime.js';
 import { enhanceDoubanShowcaseWidgets, itemSummary } from '../src/widgets/plugin/douban-showcase/runtime.js';
@@ -655,6 +656,7 @@ function createShowcaseRoot(api, overrides = {}) {
   }));
   return {
     ...createRoot(),
+    parentNode: document,
     dataset: { doubanApi: api, doubanType: 'movie', doubanStatus: 'all', ...overrides },
     setAttribute() {},
     querySelector(selector) {
@@ -677,8 +679,10 @@ function createShowcaseRoot(api, overrides = {}) {
       listeners.set(type, list);
       signal?.addEventListener('abort', () => list.delete(callback), { once: true });
     },
-    dispatch(type, index) {
+    contains: (node) => thumbs.includes(node),
+    dispatch(type, index, relatedIndex) {
       const event = {
+        relatedTarget: thumbs[relatedIndex] || null,
         preventDefault() {}, stopPropagation() {},
         target: { closest: (selector) => selector === '[data-douban-retry]'
           ? (index === 'retry' ? this.querySelector(selector) : null)
@@ -689,15 +693,16 @@ function createShowcaseRoot(api, overrides = {}) {
   };
 }
 
-const widgetGlobals = { window: globalThis.window, fetch: globalThis.fetch };
+const widgetGlobals = { document: globalThis.document, window: globalThis.window, fetch: globalThis.fetch };
 const roots = [];
 try {
-  globalThis.window = {
+  globalThis.document = new EventTarget();
+  globalThis.window = Object.assign(new EventTarget(), {
     location: { origin: 'http://widget.test' },
     sessionStorage: { getItem: () => null, setItem() {} },
     matchMedia: () => ({ matches: true }),
     setInterval, clearInterval, setTimeout, clearTimeout
-  };
+  });
   const mount = (api, overrides) => {
     const root = createShowcaseRoot(api, overrides);
     roots.push(root);
@@ -781,6 +786,7 @@ try {
   assert.equal(title(reentered), '当前响应');
   assert.equal(title(another), '当前响应');
 
+  roots.forEach((root) => root.__doubanShowcaseCleanup?.());
   const failed = deferred();
   globalThis.fetch = () => failed.promise;
   const failedA = mount('/widget/failure');
@@ -859,13 +865,169 @@ try {
   stalled.resolve(response('超时旧响应'));
   await tick();
   assert.equal(title(timedOut), '豆瓣数据暂时不可用', 'a late timed-out transport cannot overwrite the error state');
-  globalThis.window.setTimeout = setTimeout;
-  globalThis.window.clearTimeout = clearTimeout;
   globalThis.fetch = async () => response('超时后重试成功');
   timedOut.dataset.doubanType = 'movie';
   timedOut.dispatch('click', 'retry');
   await tick();
   assert.equal(title(timedOut), '超时后重试成功');
+
+  roots.forEach((root) => root.__doubanShowcaseCleanup?.());
+  const intervals = new Map();
+  window.setInterval = (callback, delay) => {
+    intervals.set(++nextTimer, { callback, delay });
+    return nextTimer;
+  };
+  window.clearInterval = (id) => intervals.delete(id);
+  const motion = Object.assign(new EventTarget(), { matches: false });
+  window.matchMedia = () => motion;
+  const observers = new Map();
+  let subscriptions = 0;
+  window.MutationObserver = class {
+    constructor(callback) { this.callback = callback; }
+    observe(node, options) { subscriptions++; observers.set(this, { node, options }); }
+    disconnect() { observers.delete(this); }
+  };
+  const counts = () => [
+    getEventListeners(window, 'pagehide').length,
+    getEventListeners(window, 'pageshow').length,
+    getEventListeners(document, 'visibilitychange').length,
+    getEventListeners(motion, 'change').length,
+    observers.size
+  ];
+  const idle = (reason) => {
+    assert.equal(intervals.size, 0, reason);
+    assert.equal(requestTimers.size, 0, reason);
+  };
+  const advance = () => {
+    assert.equal(intervals.size, 1);
+    const [job] = intervals.values();
+    assert.equal(job.delay, 6000);
+    job.callback();
+  };
+  const resume = () => {
+    assert.equal(intervals.size, 0);
+    assert.equal(requestTimers.size, 1);
+    const [[id, job]] = requestTimers;
+    assert.equal(job.delay, 3000);
+    requestTimers.delete(id);
+    job.callback();
+    assert.equal(intervals.size, 1);
+  };
+  const late = deferred();
+  globalThis.fetch = () => late.promise;
+  const carousel = mount('/widget/carousel');
+  carousel.dispatch('pointerenter');
+  late.resolve(response());
+  await tick();
+  idle('late data must respect hover');
+  carousel.dispatch('pointerleave');
+  carousel.dispatch('pointerenter');
+  idle('re-entry cancels delayed resume');
+  carousel.dispatch('focusin', 1);
+  carousel.dispatch('pointerleave');
+  idle('focus keeps autoplay paused after pointer exit');
+  carousel.dispatch('focusout', 1, 0);
+  idle('internal focus transfer never schedules a restart');
+  carousel.dispatch('focusin', 0);
+  carousel.dispatch('focusout', 0);
+  carousel.dispatch('focusin', 1);
+  idle('focus re-entry cancels delayed resume');
+  carousel.dispatch('pointerenter');
+  carousel.dispatch('focusout', 1);
+  idle('hover survives blur');
+  carousel.dispatch('pointerleave');
+  resume();
+  advance();
+  assert.equal(title(carousel), '第一项');
+  const enhanceAgain = () => enhanceDoubanShowcaseWidgets({ querySelectorAll: () => [carousel] });
+  enhanceAgain();
+  assert.deepEqual(counts(), [1, 1, 1, 1, 1]);
+  document.hidden = true;
+  document.dispatchEvent(new Event('visibilitychange'));
+  idle('hidden document');
+  document.hidden = false;
+  document.dispatchEvent(new Event('visibilitychange'));
+  assert.equal(intervals.size, 1, 'return to visible restarts autoplay');
+  window.dispatchEvent(new Event('pagehide'));
+  idle('pagehide stops active autoplay without a visibility change');
+  document.hidden = true;
+  document.dispatchEvent(new Event('visibilitychange'));
+  document.hidden = false;
+  document.dispatchEvent(new Event('visibilitychange'));
+  idle('pagehide survives visibility changes');
+  window.dispatchEvent(new Event('pageshow'));
+  advance();
+  assert.equal(title(carousel), '第二项');
+  motion.matches = true;
+  motion.dispatchEvent(new Event('change'));
+  idle('dynamic reduced motion');
+  motion.matches = false;
+  motion.dispatchEvent(new Event('change'));
+  assert.equal(intervals.size, 1, 'allowing motion resumes an idle carousel');
+  motion.matches = true;
+  motion.dispatchEvent(new Event('change'));
+  carousel.dispatch('click', 0);
+  assert.equal(title(carousel), '第一项');
+  carousel.dispatch('focusin', 1);
+  motion.matches = false;
+  motion.dispatchEvent(new Event('change'));
+  idle('restoring motion respects focus');
+  carousel.dispatch('focusout', 1);
+  carousel.__doubanShowcaseCleanup();
+  idle('destroy clears delayed restart');
+  assert.deepEqual(counts(), [0, 0, 0, 0, 0]);
+  enhanceAgain();
+  carousel.dispatch('focusin');
+  await tick();
+  idle('focus before cached data arrives');
+  carousel.dispatch('focusout');
+  resume();
+  assert.deepEqual(counts(), [1, 1, 1, 1, 1]);
+  const card = { classList: createClassList() };
+  carousel.closest = () => card;
+  card.classList.add('is-editing');
+  advance();
+  carousel.dispatch('click', 1);
+  assert.equal(title(carousel), '第一项', 'editing prevents automatic and manual selection');
+  idle('editing stops autoplay');
+  card.classList.remove('is-editing');
+  const [observer] = observers.keys();
+  const baseline = subscriptions;
+  for (let i = 0; i < 40; i++) {
+    observer.callback([{ type: 'childList', removedNodes: [] }]);
+    observer.callback([{ type: 'childList', removedNodes: [{ contains: () => false }] }]);
+  }
+  assert.equal(subscriptions, baseline, 'unrelated siblings do not require new subscriptions');
+  carousel.parentNode = card;
+  observer.callback([{ type: 'childList', removedNodes: [carousel] }]);
+  assert.deepEqual(observers.get(observer).options.attributeFilter, ['class']);
+  assert.equal(intervals.size, 1, 'a moved carousel follows the new card');
+  card.classList.add('is-editing');
+  observer.callback([{ type: 'attributes', removedNodes: [] }]);
+  idle('editing pauses before the next tick');
+  card.classList.remove('is-editing');
+  observer.callback([{ type: 'attributes', removedNodes: [] }]);
+  assert.equal(intervals.size, 1, 'ending editing resumes without a pointer event');
+  carousel.dispatch('pointerenter');
+  carousel.isConnected = false;
+  for (const observer of [...observers.keys()]) observer.callback();
+  idle('detached while paused');
+  assert.deepEqual(counts(), [0, 0, 0, 0, 0]);
+  assert.equal(carousel.dataset.doubanShowcaseMounted, 'false');
+  const loading = deferred();
+  let transport;
+  globalThis.fetch = (_url, { signal }) => { transport = signal; return loading.promise; };
+  const removed = mount('/widget/removed');
+  await tick();
+  removed.isConnected = false;
+  for (const observer of [...observers.keys()]) observer.callback();
+  await tick();
+  assert.equal(transport.aborted, true, 'removing a loading widget cancels its last request');
+  idle('removing a loading widget clears its deadline');
+  assert.deepEqual(counts(), [0, 0, 0, 0, 0]);
+  loading.resolve(response());
+  await tick();
+  assert.equal(title(removed), '豆瓣收藏');
 } finally {
   roots.forEach((root) => root.__doubanShowcaseCleanup?.());
   for (const [name, value] of Object.entries(widgetGlobals)) {
@@ -874,4 +1036,4 @@ try {
   }
 }
 
-console.log('verify-douban-adaptation passed (app, widget preview/states/retry/timeout/shared-request lifecycle)');
+console.log('verify-douban-adaptation passed (app, widget preview/states/retry/timeout/shared-request lifecycle/autoplay)');

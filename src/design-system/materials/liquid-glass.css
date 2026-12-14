@@ -22,13 +22,14 @@
   backdrop-filter: var(--_glass-filter);
   box-shadow: var(--sky-glass-edge-shadow, var(--sky-shadow-floating));
   color: var(--sky-glass-ink, var(--sky-canvas-ink));
-  transition:
+  --_glass-transitions:
     --sky-glass-density 220ms var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
     --sky-glass-sat-keep 220ms var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
     --sky-glass-hover-boost 160ms var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
     background-color 220ms var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
     box-shadow 220ms var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
     color 180ms var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+  transition: var(--_glass-transitions);
 }
 
 /* Clear slab variant for thick lens surfaces over wallpaper/media (ultra-crisp blur) */
@@ -88,15 +89,63 @@
   box-shadow: inset 0 0 0 0.5px var(--sky-glass-specular-inner);
 }
 
-/* Chromium-only static container thick-slab rim lens + RGB split (url() LAST so bend stays crisp;
- * auto-bypassed during drag/resize, on surfaces < 32px, with will-change, or on Firefox/Safari).
- */
-html[data-refraction-ready='true'][data-glass-refraction='true']:not([data-window-interacting='true'])
-  .surface-liquid-glass--refract[data-refract-ready='true'] {
+/* A filter on the Dock wrapper makes it a Backdrop Root, cutting the glass off
+ * from the wallpaper. Keep the shadow on the slab, below the moving icons. */
+.dock-container:has(> .dock-glass:where(.surface-liquid-glass)) {
+  filter: none;
+}
+
+.dock-container > .dock-glass.surface-liquid-glass {
+  filter: drop-shadow(0 5px 10px rgb(16 18 30 / 15%));
+}
+
+/* The pool enables only fine-pointer Chromium with unrestricted preferences.
+ * Keep the displacement map stationary. Only the two reflections follow
+ * the pointer, in the Dock's unscaled, viewport-centred coordinate system. */
+html[data-refraction-ready='true'][data-glass-refraction='true']:not([data-window-interacting='true'], :active)
+  .surface-liquid-glass--refract[data-refract-ready='true']:is(:not(.dock-glass), [data-rim-active]) {
   backdrop-filter: var(--_glass-filter) var(--sky-refract-filter, url(#sky-macos27-edge-refraction));
 }
 
-@media (prefers-reduced-transparency: reduce) {
+.dock-glass.surface-liquid-glass[data-rim-active] {
+  --_rim-offset: calc((var(--sky-rim-client-x) - 50vw) / var(--dock-fit-scale, 1) / var(--dock-stretch, 1));
+  --_rim-light: clamp(0.34, calc(0.72 - var(--sky-glass-luma, 0.45) * 0.38), 0.72);
+}
+
+.dock-glass.surface-liquid-glass[data-rim-active]::before {
+  height: 100%;
+  background:
+    radial-gradient(72px 2px at calc(50% + var(--_rim-offset)) 0, white, transparent),
+    radial-gradient(92px 54px at calc(50% + var(--_rim-offset)) 0, rgb(255 255 255 / var(--_rim-light)), transparent);
+}
+
+.dock-glass.surface-liquid-glass[data-rim-active]::after {
+  background:
+    radial-gradient(48px 2px at calc(50% + var(--_rim-offset) * 0.88) 50%, rgb(205 231 255 / var(--_rim-light)), transparent);
+}
+
+/* Follow the menu's existing focus/hover priority. A glint in the padding
+ * scrolls with its row without changing the menu tint, ink or focus ring. */
+html[data-refraction-ready='true'][data-glass-refraction='true']:not([data-window-interacting='true'], :active)
+  .menubar .menubar-dropdown.surface-liquid-glass:not([hidden]) {
+  &:not(:has(:focus-visible)) > .menubar-dropdown-item:hover,
+  & > .menubar-dropdown-item:focus-visible {
+    position: relative;
+
+    &::before {
+      content: '';
+      position: absolute;
+      pointer-events: none;
+      left: -4px;
+      top: 0;
+      bottom: 0;
+      width: 1px;
+      background: linear-gradient(transparent, rgb(255 255 255 / calc(0.58 - 0.28 * var(--sky-wallpaper-luma, 0.45))), transparent);
+    }
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   .surface-liquid-glass {
     --_glass-alpha: 0.96;
     background-color: var(--sky-glass-solid-fallback, #f4f5f8);

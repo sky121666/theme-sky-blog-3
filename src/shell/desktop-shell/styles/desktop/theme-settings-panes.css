@@ -6,6 +6,26 @@
   margin-bottom: 8px;
 }
 .theme-settings-section-heading .theme-settings-section-title { margin: 0; }
+.theme-settings-section-heading .theme-settings-menu-refresh {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: -6px 0;
+  color: var(--ts-text-secondary);
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.theme-settings-menu-refresh > span { width: 15px; height: 15px; }
+.theme-settings-menu-refresh:disabled { opacity: .5; cursor: progress; }
+@media (hover: hover) {
+  .theme-settings-menu-refresh:not(:disabled):hover { background: var(--ts-group-hover); }
+}
+@media (pointer: coarse) {
+  .theme-settings-section-heading .theme-settings-menu-refresh { width: 44px; height: 44px; }
+}
 .theme-settings-section-heading > span { font-size: 11px; color: var(--ts-text-tertiary); }
 .theme-settings-appearance-row { align-items: flex-start; padding-top: 13px; padding-bottom: 12px; }
 .theme-settings-appearance-row > .theme-settings-copy { padding-top: 3px; }
@@ -82,11 +102,26 @@
 .theme-settings-resource-picker { position: relative; }
 .theme-settings-resource-picker + .theme-settings-resource-picker::before { position: absolute; top: 0; right: 11px; left: 11px; height: 0.5px; background: var(--ts-hairline); content: ""; }
 .theme-settings-resource-picker > summary { display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 8px 11px; list-style: none; cursor: pointer; }
-.theme-settings-resource-picker > summary:hover { background: var(--ts-group-hover); }
+@media (hover: hover) {
+  .theme-settings-resource-picker > summary:hover { background: var(--ts-group-hover); }
+}
+.theme-settings-group + .theme-settings-group:has(> .theme-settings-fine-tuning) { margin-top: 10px; }
+.theme-settings-fine-tuning > summary { min-height: 44px; }
+.theme-settings-fine-tuning > summary:focus-visible { outline-offset: -3px; }
+.theme-settings-group-row + .theme-settings-fine-tuning::before {
+  position: absolute;
+  inset: 0 11px auto;
+  height: .5px;
+  background: var(--ts-hairline);
+  content: "";
+}
 .theme-settings-resource-picker > summary::-webkit-details-marker { display: none; }
 .theme-settings-resource-picker > summary .theme-settings-copy { flex: 1; }
 .theme-settings-resource-picker > summary > [class*="icon-"] { width: 14px; height: 14px; flex: 0 0 14px; color: var(--ts-text-tertiary); transition: transform 120ms ease; }
 .theme-settings-resource-picker[open] > summary > [class*="icon-"] { transform: rotate(90deg); }
+@media (prefers-reduced-motion: reduce) {
+  .theme-settings-resource-picker > summary > [class*="icon-"] { transition: none; }
+}
 .theme-settings-resource-count { color: var(--ts-text-tertiary); font-size: 11px; }
 .theme-settings-resource-body { padding: 0 13px 13px; }
 .theme-settings-resource-search { display: flex; align-items: center; gap: 7px; margin-bottom: 10px; padding: 6px 8px; background: var(--ts-field); border: 0.5px solid var(--ts-field-border); border-radius: 6px; }
@@ -196,7 +231,7 @@
 .theme-settings-resource-option:has(input:disabled) { color: var(--ts-text-tertiary); cursor: not-allowed; }
 .theme-settings-custom-color-note { margin: 0; padding: 8px 13px 0; }
 
-/* macOS 27 Visual-First Controls: [?] L2 Tooltip, Live Glass Stage, Live Dock Stage, Icon Schematics */
+/* macOS 27 Visual-First Controls: [?] L2 Tooltip, Live Glass Stage, Icon Schematics */
 .ts-title-with-tip {
   display: inline-flex;
   align-items: center;
@@ -314,7 +349,7 @@
 }
 .ts-glass-mini-win {
   --_p-alpha: calc(0.2 + var(--preview-clarity, 0.5) * 0.68);
-  --_p-blur: calc(2px + var(--preview-clarity, 0.5) * 14px);
+  --_p-blur: calc(6px + var(--preview-clarity, 0.5) * 14px);
   position: relative;
   isolation: isolate;
   width: 78%;
@@ -411,86 +446,6 @@
 .ts-slider-ends > input:focus-visible {
   outline: 0;
   filter: drop-shadow(0 0 3px var(--ts-focus));
-}
-
-.ts-dock-stage {
-  height: 70px;
-  margin-bottom: 10px;
-  border-radius: 10px;
-  border: 0.5px solid var(--ts-hairline);
-  background:
-    radial-gradient(circle at 22% 20%, rgba(56, 189, 248, 0.62), transparent 55%),
-    radial-gradient(circle at 78% 18%, rgba(192, 132, 252, 0.55), transparent 52%),
-    linear-gradient(180deg, rgba(30, 58, 138, 0.72), rgba(15, 23, 42, 0.86));
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  padding-bottom: 9px;
-  overflow: hidden;
-}
-.ts-dock-tray {
-  position: relative;
-  isolation: isolate;
-  display: inline-flex;
-  align-items: flex-end;
-  gap: var(--dp-gap, 4px);
-  padding: var(--dp-pad, 5px);
-  border-radius: 11px;
-  background-color: rgba(255, 255, 255, var(--dp-alpha, 0.28));
-  box-shadow:
-    0 0 0 0.5px rgba(255, 255, 255, 0.36),
-    inset 0 1px 0 rgba(255, 255, 255, 0.6),
-    0 6px 16px rgba(0, 0, 0, 0.24);
-}
-.ts-dock-tray::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  background: linear-gradient(135deg, rgba(56, 189, 248, 0.28), rgba(192, 132, 252, 0.26));
-  filter: blur(calc(var(--dp-blur, 14px) * 0.35));
-  opacity: calc(0.85 - var(--dp-alpha, 0.28) * 0.5);
-  pointer-events: none;
-}
-.dark .ts-dock-tray {
-  background-color: rgba(30, 32, 38, var(--dp-alpha, 0.36));
-  box-shadow:
-    0 0 0 0.5px rgba(255, 255, 255, 0.16),
-    inset 0 1px 0 rgba(255, 255, 255, 0.22),
-    0 6px 16px rgba(0, 0, 0, 0.42);
-}
-.ts-dock-app {
-  position: relative;
-  width: var(--dp-size, 27px);
-  height: var(--dp-size, 27px);
-  border-radius: 22.5%;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 2px 5px rgba(0, 0, 0, 0.22);
-  transition: transform 140ms ease, width 80ms linear, height 80ms linear;
-}
-.ts-dock-app.has-mag {
-  transform: translateY(-3px) scale(1.16);
-}
-.ts-dock-app.is-blue {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--ts-accent) 72%, #ffffff), var(--ts-accent));
-}
-.ts-dock-app.is-purple { background: linear-gradient(180deg, #c77dff, #9b4dca); }
-.ts-dock-app.is-pink { background: linear-gradient(180deg, #ff6b8b, #ff2d55); }
-.ts-dock-app.is-green { background: linear-gradient(180deg, #5ce07f, #28a745); }
-.ts-dock-app.is-orange { background: linear-gradient(180deg, #ffb340, #ff9500); }
-.ts-dock-label {
-  position: absolute;
-  left: 50%;
-  bottom: calc(100% + 4px);
-  transform: translateX(-50%);
-  padding: 1px 5px;
-  border-radius: 4px;
-  background: rgba(20, 20, 24, 0.78);
-  color: #fff;
-  font-size: 8.5px;
-  font-style: normal;
-  white-space: nowrap;
-  line-height: 1.35;
 }
 
 .ts-icon-style-row {

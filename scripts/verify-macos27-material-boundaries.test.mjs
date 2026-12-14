@@ -46,12 +46,33 @@ test('falls back silently to luma 0.45 when OffscreenCanvas is tainted or cross-
   assert.equal(res.luma, 0.45);
   assert.equal(res.isDarkBackdrop, true);
 });
+
+test('dynamic edge lighting stays on the existing Dock and desktop menu and leaves the blur kernel alone', () => {
+  const css = fs.readFileSync('src/design-system/materials/liquid-glass.css', 'utf8');
+  const dock = fs.readFileSync('templates/modules/shell/window-host.html', 'utf8');
+  const menu = fs.readFileSync('templates/modules/shell/header.html', 'utf8');
+  assert.match(dock, /class="dock-container"[^>]*>\s*<div class="dock-glass [^"]*surface-liquid-glass--refract" data-glass-adaptive="dock"/);
+  assert.match(menu, /class="menubar-dropdown surface-liquid-glass sky-popover-menu"/);
+  assert.match(menu, /class="menubar-dropdown-item"/);
+  assert.match(css, /\.dock-container:has\(> \.dock-glass[^{}]*\{\s*filter: none/);
+  assert.match(css, /\.dock-container > \.dock-glass\.surface-liquid-glass\s*\{\s*filter: drop-shadow/);
+  assert.match(css, /\.dock-glass\.surface-liquid-glass\[data-rim-active\]::before/);
+  assert.match(css, /var\(--sky-rim-client-x\) - 50vw\) \/ var\(--dock-fit-scale/);
+  assert.match(css, /\.menubar \.menubar-dropdown\.surface-liquid-glass:not\(\[hidden\]\)/);
+  assert.match(css, /:not\(:has\(:focus-visible\)\) > \.menubar-dropdown-item:hover/);
+  assert.match(css, /\.menubar-dropdown-item:focus-visible/);
+  const highlights = css.slice(css.indexOf('.dock-glass.surface-liquid-glass[data-rim-active]'), css.indexOf('@media (prefers-reduced-transparency'));
+  assert.doesNotMatch(highlights, /(?:backdrop-)?filter:|\bblur\(|will-change:|animation:|transform:|\.surface-grounded-canvas/);
+  assert.match(css, /prefers-contrast: more/);
+});
+
 test('enables SVG edge refraction only on Chromium desktop when idle and bypasses during window interaction or on Safari/mobile', async () => {
   const { initRefractionPool, isChromiumDesktopForRefraction } = await import('../src/design-system/materials/refraction-pool.ts');
   assert.equal(isChromiumDesktopForRefraction({
     userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15', maxTouchPoints: 0, innerWidth: 1440
   }), false, 'Safari must not receive Chromium SVG backdrop displacement filter');
   assert.equal(isChromiumDesktopForRefraction({ userAgent: 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131.0.0.0 Mobile Safari/537.36', maxTouchPoints: 5, innerWidth: 390 }), false, 'Mobile touch devices must bypass SVG displacement filter');
+  assert.equal(isChromiumDesktopForRefraction({ userAgent: 'Chrome/131.0', maxTouchPoints: 1, innerWidth: 1440 }), false, 'a single touch point still counts as touch');
   assert.equal(isChromiumDesktopForRefraction({
     userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36',
     maxTouchPoints: 0, innerWidth: 1440

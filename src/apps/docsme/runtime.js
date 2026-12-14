@@ -179,7 +179,7 @@ function closeDocsmeSidebar(app, { restoreFocus = true } = {}) {
   if (wasOpen && restoreFocus)
     app.querySelector('[data-docsme-toggle-sidebar]')?.focus({ preventScroll: true });
 }
-function syncDocsmeTocState(app, { restoreHiddenFocus = true } = {}) {
+function syncDocsmeTocState(app, { restoreHiddenFocus = true, toggle = null } = {}) {
   if (!app)
     return;
   const toc = app.querySelector('[data-docsme-toc]');
@@ -194,7 +194,7 @@ function syncDocsmeTocState(app, { restoreHiddenFocus = true } = {}) {
     || (floating
       ? !app.classList.contains('is-mobile-toc-open')
       : app.classList.contains('is-toc-collapsed'));
-  const ownedFocus = toc.contains(document.activeElement);
+  const ownedFocus = toc.contains(document.activeElement) || toc.contains(toggle);
   syncDocsmePanelAccessibility(app);
   app.querySelectorAll('[data-docsme-toggle-toc]').forEach(button => {
     const label = hidden ? '展开本页目录' : '收起本页目录';
@@ -475,6 +475,9 @@ function bindTocToggles(root) {
       app.classList.remove('is-toc-collapsed');
       app.classList.toggle('is-mobile-toc-open', !pinned);
       syncTocButtons();
+      // Keep Escape within the app when a pointer click leaves focus on body.
+      if (!pinned && !app.contains(document.activeElement))
+        button.focus({ preventScroll: true });
     });
   });
   app.querySelectorAll('[data-docsme-toggle-toc]').forEach((button) => {
@@ -491,7 +494,7 @@ function bindTocToggles(root) {
         app.classList.remove('is-mobile-toc-open');
         app.classList.toggle('is-toc-collapsed');
       }
-      syncTocButtons();
+      syncDocsmeTocState(app, { toggle: button });
       if (isFloatingDocsmeToc(app) && app.classList.contains('is-mobile-toc-open')) {
         docsmeFocusable(app.querySelector('[data-docsme-toc]'))[0]?.focus({ preventScroll: true });
       }
@@ -516,6 +519,8 @@ function slugifyHeading(text, index) {
   return base || `section-${index + 1}`;
 }
 function renderToc(root) {
+  const generation = Symbol();
+  root._docsmeTocGeneration = generation;
   root._docsmeTocObserver?.disconnect?.();
   root._docsmeTocObserver = null;
   const content = root.querySelector('[data-toc-content]');
@@ -541,14 +546,20 @@ function renderToc(root) {
   const nonHeadingIds = new Set(Array.from(existingIdNodes).filter((node) => !headingNodes.has(node)).map((node) => node.id).filter(Boolean));
   const assignedHeadingIds = new Set();
   const tocLinks = new Map();
-  const selectLink = active => {
-    for (const link of tocLinks.values()) {
-      link.classList.toggle('is-active', link === active);
-      if (link === active)
-        link.setAttribute('aria-current', 'location');
-      else
-        link.removeAttribute('aria-current');
+  const isCurrent = () => root._docsmeTocGeneration === generation && root.isConnected
+    && root.contains(content) && root.contains(list);
+  const ownsHeading = heading => content.contains(heading) && tocLinks.get(heading)?.parentNode === list;
+  let activeLink = null;
+  const selectLink = link => {
+    if (activeLink === link)
+      return;
+    if (activeLink?.parentNode === list) {
+      activeLink.classList.remove('is-active');
+      activeLink.removeAttribute('aria-current');
     }
+    activeLink = link;
+    link.classList.add('is-active');
+    link.setAttribute('aria-current', 'location');
   };
   headings.forEach((heading, index) => {
     if (!heading.id || nonHeadingIds.has(heading.id) || assignedHeadingIds.has(heading.id)) {
@@ -566,6 +577,10 @@ function renderToc(root) {
     link.className = `docsme-toc__link docsme-toc__link--${heading.tagName.toLowerCase()}`;
     link.textContent = heading.textContent.trim();
     link.addEventListener('click', (event) => {
+      if (!isCurrent() || !ownsHeading(heading)) {
+        event.preventDefault();
+        return;
+      }
       if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey)
         return;
       event.preventDefault();
@@ -596,7 +611,7 @@ function renderToc(root) {
         heading.focus({ preventScroll: true });
       }
     });
-    tocLinks.set(heading.id, link);
+    tocLinks.set(heading, link);
     list.append(link);
   });
   if (tocLinks.size > 0) {
@@ -605,11 +620,16 @@ function renderToc(root) {
   syncDocsmeTocState(getDocsmeRoot(root));
   if ('IntersectionObserver' in window && tocLinks.size > 0) {
     root._docsmeTocObserver = new IntersectionObserver((entries) => {
-      const visible = entries.filter((entry) => entry.isIntersecting)
-        .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
-      if (!visible?.target?.id)
+      if (!isCurrent())
         return;
-      selectLink(tocLinks.get(visible.target.id));
+      let visible;
+      for (const entry of entries) {
+        if (entry.isIntersecting && ownsHeading(entry.target)
+          && (!visible || entry.boundingClientRect.top < visible.boundingClientRect.top))
+          visible = entry;
+      }
+      if (visible)
+        selectLink(tocLinks.get(visible.target));
     }, {
       root: root.querySelector('.docsme-main'),
       rootMargin: '-18% 0px -68% 0px', threshold: 0
@@ -1108,6 +1128,7 @@ function disposeDocsmeEnhancements(root) {
   app._docsmeSearchButton = null;
   app._docsmeSearchHandler = null;
   app._docsmeThemeObserver?.disconnect?.();
+  app._docsmeTocGeneration = null;
   app._docsmeTocObserver?.disconnect?.();
   app._docsmeLayoutCleanup?.();
   app._docsmeLayoutCleanup = null;

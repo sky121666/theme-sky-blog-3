@@ -10,7 +10,7 @@ const sourceFields = {
   'plugin-moments.recent': ['momentsAvailable', 'recentMoments'],
   'plugin-links.feed': ['friendsAvailable', 'recentFriends', 'friendsUrl'],
   'plugin-docsme.quick': ['docsmeAvailable', 'docsmeProjects', 'docsmeUrl'],
-  'plugin-photos.gallery': ['photosAvailable', 'photos', 'photoGroupName', 'photosUrl'],
+  'plugin-photos.gallery': ['photosAvailable', 'photos', 'photoTotal', 'photoGroupName', 'photosUrl'],
   'plugin-steam.summary': ['steamAvailable', 'steamProfile', 'steamStats', 'steamRecentGames', 'steamOwnedGames', 'steamUrl']
 };
 const stores = new WeakMap();

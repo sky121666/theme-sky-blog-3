@@ -1,5 +1,5 @@
 /** Parser-time placeholders. No app data, resource requests, or saved-layout writes. */
-import { calculateDockGeometry, readDockSettings } from '../dock-geometry.js';
+import { TOUCH_DOCK_QUERY, applyDockAppearance, calculateDockGeometry, readDockSettings } from '../dock-geometry.js';
 import { readDesktopIconsBootstrap, mergeDesktopIconLayout } from '../../icons/bootstrap.js';
 import { renderDesktopIconGraphic } from '../../icons/render.js';
 import { normalizeDesktopWidgetProtocol } from '../../widgets/protocol.js';
@@ -8,8 +8,8 @@ import { measureDesktopGrid, projectDesktopLayout, desktopPlacementStyle, create
 
 export function projectEarlyDesktopSurface(rawProtocol, rawIcons, viewport) {
   const protocol = normalizeDesktopWidgetProtocol(rawProtocol);
-  const metrics = measureDesktopGrid({ ...viewport, gap: protocol.gap });
   const suppressWidgets = protocol.hideOnMobile && viewport.width <= 640;
+  const metrics = measureDesktopGrid({ ...viewport, gap: protocol.gap, suppressWidgets });
   const layout = parseDesktopLayoutPayload(protocol.serverLayoutJson, protocol.layoutVersion);
   const widgets = mergeDesktopWidgetLayout([], layout);
   const options = { ...metrics, savedColumns: layout?.columns || protocol.columns, suppressWidgets };
@@ -46,9 +46,12 @@ function publishInitialDockGeometry(doc, win) {
     const parsed = Number.parseFloat(value);
     return Number.isFinite(parsed) ? parsed : fallback;
   };
+  const touch = win.matchMedia?.(TOUCH_DOCK_QUERY)?.matches;
   const settings = readDockSettings(dock.dataset, {
+    touch,
     reduceMotion: win.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
   });
+  if (touch) applyDockAppearance(dock, settings);
   // Count the same actual SSR items used by the mounted Dock. Templates remain inert.
   const icons = Array.from(bar.querySelectorAll('.dock-icon')).filter((icon) =>
     !icon.hidden

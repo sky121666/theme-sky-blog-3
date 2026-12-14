@@ -5,6 +5,7 @@
  */
 
 const MOTION_QUERY = '(prefers-reduced-motion: reduce)';
+const DROP_POSE = 'scale(1.012) translateY(-2px)';
 const CONTENT_SELECTOR = [
   '.notification-center-header',
   '.notification-center-status',
@@ -80,13 +81,21 @@ function clearMotionStyles(target, properties = ['opacity', 'transform', 'filter
   });
 }
 
+function animateElement(target, keyframes, timing) {
+  try {
+    return typeof target?.animate === 'function' ? target.animate(keyframes, timing) : null;
+  } catch (_e) {
+    return null;
+  }
+}
+
 export function createNotificationCenterMotion() {
   let activePanelAnimations = [];
   let activeContentAnimations = [];
+  let activeDismissAnimations = [];
   let panelMotionToken = 0;
   let hasOpened = false;
-  let dropActive = false;
-  let activeDropAnimations = [];
+  let drop = null;
 
   const clearAnimations = (animationList) => {
     animationList.forEach((anim) => {
@@ -97,6 +106,124 @@ export function createNotificationCenterMotion() {
     animationList.length = 0;
   };
 
+  // A completed batch may settle after its replacement has started.
+  const releaseBatch = (active, completed) => {
+    const remaining = active.filter((animation) => !completed.includes(animation));
+    clearAnimations(completed);
+    return remaining;
+  };
+
+  const cancelContentFor = (items) => {
+    const replaced = activeContentAnimations.filter((animation) => items.includes(animation.effect?.target));
+    activeContentAnimations = releaseBatch(activeContentAnimations, replaced);
+  };
+
+  const resetDrop = () => {
+    if (!drop) return;
+    clearAnimations(drop.animations);
+    drop.targets.forEach((target, index) => {
+      target.style.transform = drop.baselines[index];
+    });
+    drop = null;
+  };
+
+  const handleMotionPreferenceChange = (event) => {
+    if (!event.matches) return;
+    resetDrop();
+    clearAnimations(activeDismissAnimations);
+  };
+
+  // One listener owns both drop and dismissal cleanup so turning on reduced
+  // motion mid-flight cannot strand a held forwards fill.
+  const motionQuery = globalThis.window?.matchMedia?.(MOTION_QUERY);
+  motionQuery?.addEventListener?.('change', handleMotionPreferenceChange);
+  globalThis.window?.addEventListener?.('blur', resetDrop);
+
+  const collapseCard = (cardElement, height, delay = 0) => animateElement(cardElement, [
+    {
+      transform: 'translateX(0)',
+      opacity: '1',
+      height: `${height}px`,
+      marginBottom: '12px',
+      paddingTop: '12px',
+      paddingBottom: '12px',
+      overflow: 'hidden'
+    },
+    {
+      transform: 'translateX(120%)',
+      opacity: '0',
+      height: '0px',
+      marginBottom: '0px',
+      paddingTop: '0px',
+      paddingBottom: '0px',
+      overflow: 'hidden'
+    }
+  ], {
+    duration: 300,
+    delay,
+    easing: 'cubic-bezier(0.3, 0.85, 0.32, 1)',
+    fill: 'forwards'
+  });
+
+  const dismissCards = (cardElements) => {
+    const cards = Array.from(cardElements || []).filter(Boolean);
+    if (!cards.length) return Promise.resolve();
+    // Reduced motion settles straight to the business update. Hiding the card
+    // here would strand it whenever that update fails or the card is reused.
+    if (prefersReducedMotion()) return Promise.resolve();
+    // Read every height before the first write so the cascade cannot shift
+    // the measured baseline of the cards still waiting to animate.
+    const heights = cards.map((cardElement) => cardElement.getBoundingClientRect().height);
+    const animations = cards
+      .map((cardElement, index) => collapseCard(cardElement, heights[index], index * 40))
+      .filter(Boolean);
+    if (!animations.length) return Promise.resolve();
+    activeDismissAnimations.push(...animations);
+    // Keep every forwards fill until the last card settles: releasing a card
+    // the moment it finishes would pop it back while the batch still runs.
+    return Promise.all(animations.map((animation) => animationPromise(animation))).then(() => {
+      activeDismissAnimations = releaseBatch(activeDismissAnimations, animations);
+    });
+  };
+
+  const settlePanel = (token, opening, panel, backdrop, content) => {
+    const layers = [panel, backdrop].filter(Boolean);
+    const pending = [...layers, ...content].map((animation) => animationPromise(animation, () => {
+      const target = animation.effect?.target;
+      if (token !== panelMotionToken || !target) return;
+      // Keep the exit fill until the longer panel slide completes.
+      if (!opening && !layers.includes(animation)) return;
+      target.style.opacity = opening ? '1' : '0';
+      if (!drop?.targets.includes(target)) {
+        target.style.transform = !opening && animation === panel
+          ? 'translateX(34px) translateY(-1px) scale(0.988)' : 'none';
+      }
+      if (animation === panel) {
+        target.style.filter = 'none';
+        target.style.clipPath = 'none';
+      }
+    }));
+    return Promise.all(pending).then(() => {
+      if (!opening && token === panelMotionToken) {
+        content.forEach((animation) => clearMotionStyles(animation.effect?.target, ['opacity', 'transform']));
+      }
+      activePanelAnimations = releaseBatch(activePanelAnimations, layers);
+      activeContentAnimations = releaseBatch(activeContentAnimations, content);
+    });
+  };
+
+  const settleGroup = (animations, list) => {
+    activeContentAnimations.push(...animations);
+    return Promise.all(animations.map((animation) => animationPromise(animation))).then(() => {
+      animations.forEach((animation) => {
+        const target = animation.effect?.target;
+        clearMotionStyles(target);
+        if (list && target === list) target.style.overflow = '';
+      });
+      activeContentAnimations = releaseBatch(activeContentAnimations, animations);
+    });
+  };
+
   return {
     open(panel) {
       if (!panel) return Promise.resolve();
@@ -105,7 +232,8 @@ export function createNotificationCenterMotion() {
       const firstOpen = !hasOpened;
       hasOpened = true;
       const backdrop = queryBackdrop(panel);
-      const items = queryContentItems(panel).slice(0, 10);
+      const items = queryContentItems(panel).slice(0, 10)
+        .filter((item) => !drop?.targets.includes(item));
       // A finished exit still holds its end frame until the longer panel exit
       // settles. Include it so reopening can continue from that visible pose.
       const interruptedItems = new Set(activeContentAnimations
@@ -205,48 +333,11 @@ export function createNotificationCenterMotion() {
         return animation;
       }).filter(Boolean);
 
-      const panelPromise = animationPromise(panelAnim, () => {
-        if (token !== panelMotionToken) return;
-        panel.style.opacity = '1';
-        panel.style.transform = 'none';
-        panel.style.filter = 'none';
-        panel.style.clipPath = 'none';
-      });
-      const backdropPromise = backdropAnim
-        ? animationPromise(backdropAnim, () => {
-          if (token !== panelMotionToken) return;
-          backdrop.style.opacity = '1';
-          backdrop.style.transform = 'none';
-        })
-        : Promise.resolve();
-      const contentPromises = contentAnimations.map((animation) => (
-        animationPromise(animation, () => {
-          if (token !== panelMotionToken) return;
-          const target = animation.effect?.target;
-          if (target) {
-            target.style.opacity = '1';
-            target.style.transform = 'none';
-          }
-        })
-      ));
-
-      return Promise.all([panelPromise, backdropPromise, ...contentPromises]).then(() => {
-        const completedPanelAnimations = [panelAnim, backdropAnim].filter(Boolean);
-        completedPanelAnimations.concat(contentAnimations).forEach((anim) => {
-          try {
-            anim.cancel();
-          } catch (_e) {}
-        });
-        activePanelAnimations = activePanelAnimations.filter((animation) => (
-          !completedPanelAnimations.includes(animation)
-        ));
-        activeContentAnimations = activeContentAnimations.filter((animation) => (
-          !contentAnimations.includes(animation)
-        ));
-      });
+      return settlePanel(token, true, panelAnim, backdropAnim, contentAnimations);
     },
 
     close(panel) {
+      resetDrop();
       if (!panel) return Promise.resolve();
 
       const token = ++panelMotionToken;
@@ -322,43 +413,7 @@ export function createNotificationCenterMotion() {
         return animation;
       });
 
-      const panelPromise = animationPromise(panelAnim, () => {
-        if (token !== panelMotionToken) return;
-        panel.style.opacity = '0';
-        panel.style.transform = 'translateX(34px) translateY(-1px) scale(0.988)';
-        panel.style.filter = 'none';
-        panel.style.clipPath = 'none';
-      });
-      const backdropPromise = backdropAnim
-        ? animationPromise(backdropAnim, () => {
-          if (token !== panelMotionToken) return;
-          backdrop.style.opacity = '0';
-          backdrop.style.transform = 'none';
-        })
-        : Promise.resolve();
-      const contentPromises = contentAnimations.map((animation) => animationPromise(animation));
-
-      return Promise.all([panelPromise, backdropPromise, ...contentPromises]).then(() => {
-        contentAnimations.forEach((animation) => {
-          const target = animation.effect?.target;
-          if (token === panelMotionToken) clearMotionStyles(target, ['opacity', 'transform']);
-          try {
-            animation.cancel();
-          } catch (_e) {}
-        });
-        const completedPanelAnimations = [panelAnim, backdropAnim].filter(Boolean);
-        completedPanelAnimations.forEach((animation) => {
-          try {
-            animation.cancel();
-          } catch (_e) {}
-        });
-        activePanelAnimations = activePanelAnimations.filter((animation) => (
-          !completedPanelAnimations.includes(animation)
-        ));
-        activeContentAnimations = activeContentAnimations.filter((animation) => (
-          !contentAnimations.includes(animation)
-        ));
-      });
+      return settlePanel(token, false, panelAnim, backdropAnim, contentAnimations);
     },
 
     refreshContent(panel) {
@@ -369,14 +424,7 @@ export function createNotificationCenterMotion() {
       const items = Array.from(panel.querySelectorAll('.notification-center-status, .notification-center-group'));
       if (!items.length) return;
 
-      const refreshedItems = new Set(items);
-      const replacedAnimations = activeContentAnimations.filter((animation) => (
-        refreshedItems.has(animation.effect?.target)
-      ));
-      activeContentAnimations = activeContentAnimations.filter((animation) => (
-        !replacedAnimations.includes(animation)
-      ));
-      clearAnimations(replacedAnimations);
+      cancelContentFor(items);
 
       items.forEach((item, index) => {
         const keyframes = [
@@ -439,16 +487,7 @@ export function createNotificationCenterMotion() {
         { opacity: 0, transform: 'translateY(2px) scale(0.982)' }
       ], { duration: 130 });
 
-      activeContentAnimations.push(...animations);
-      return Promise.all(animations.map((animation) => animationPromise(animation))).then(() => {
-        animations.forEach((animation) => {
-          const target = animation.effect?.target;
-          clearMotionStyles(target);
-          try {
-            animation.cancel();
-          } catch (_e) {}
-        });
-      });
+      return settleGroup(animations);
     },
 
     revealExpandedGroup(groupElement) {
@@ -512,17 +551,7 @@ export function createNotificationCenterMotion() {
         animations.push(animation);
       });
 
-      activeContentAnimations.push(...animations);
-      return Promise.all(animations.map((animation) => animationPromise(animation))).then(() => {
-        animations.forEach((animation) => {
-          const target = animation.effect?.target;
-          clearMotionStyles(target, ['opacity', 'transform', 'filter', 'clipPath']);
-          if (target === list) target.style.overflow = '';
-          try {
-            animation.cancel();
-          } catch (_e) {}
-        });
-      });
+      return settleGroup(animations, list);
     },
 
     collapseExpandedGroup(groupElement) {
@@ -586,17 +615,7 @@ export function createNotificationCenterMotion() {
         animations.push(animation);
       });
 
-      activeContentAnimations.push(...animations);
-      return Promise.all(animations.map((animation) => animationPromise(animation))).then(() => {
-        animations.forEach((animation) => {
-          const target = animation.effect?.target;
-          clearMotionStyles(target, ['opacity', 'transform', 'filter', 'clipPath']);
-          if (target === list) target.style.overflow = '';
-          try {
-            animation.cancel();
-          } catch (_e) {}
-        });
-      });
+      return settleGroup(animations, list);
     },
 
     revealCollapsedGroup(groupElement) {
@@ -635,19 +654,10 @@ export function createNotificationCenterMotion() {
           easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
           fill: 'forwards'
         });
-        activeContentAnimations.push(animation);
         animations.push(animation);
       });
 
-      return Promise.all(animations.map((animation) => animationPromise(animation))).then(() => {
-        animations.forEach((animation) => {
-          const target = animation.effect?.target;
-          clearMotionStyles(target);
-          try {
-            animation.cancel();
-          } catch (_e) {}
-        });
-      });
+      return settleGroup(animations);
     },
 
     prepareFilterSwitch(panel) {
@@ -714,134 +724,60 @@ export function createNotificationCenterMotion() {
       }
     },
 
-    setDropActive(panel, active) {
-      if (!panel || prefersReducedMotion()) return;
-      if (dropActive === active) return;
-      dropActive = active;
-      clearAnimations(activeDropAnimations);
+    async setDropActive(panel, active) {
+      if (!panel || (drop?.panel === panel && drop.active === active)) return;
+      if (prefersReducedMotion() || (!active && drop?.panel !== panel)) {
+        resetDrop();
+        return;
+      }
 
-      const widgets = panel.querySelector('.notification-center-widgets');
-      const dropzone = panel.querySelector('.notification-center-widget-dropzone');
-      const targets = [widgets, dropzone].filter(Boolean);
+      const targets = [
+        panel.querySelector('.notification-center-widgets'),
+        panel.querySelector('.notification-center-widget-dropzone')
+      ].filter(Boolean);
+      // Sample both painted poses before releasing the previous drop or panel entry.
+      const currents = targets.map((target) => readVisualState(target).transform);
+      resetDrop();
+      cancelContentFor(targets);
+      const baselines = targets.map((target) => target.style.transform);
+      const animations = [];
+      const handoff = { panel, active, targets, baselines, animations };
+      drop = handoff;
 
-      targets.forEach((el) => {
-        const anim = el.animate([
-          { transform: active ? 'scale(1)' : 'scale(1.012) translateY(-2px)' },
-          { transform: active ? 'scale(1.012) translateY(-2px)' : 'scale(1)' }
+      targets.forEach((target, index) => {
+        const end = active ? DROP_POSE : baselines[index];
+        const animation = animateElement(target, [
+          { transform: currents[index] },
+          { transform: end || 'none' }
         ], {
           duration: active ? 240 : 180,
           easing: 'cubic-bezier(0.25, 1, 0.5, 1)',
           fill: 'forwards'
         });
-        activeDropAnimations.push(anim);
-        anim.onfinish = () => {
-          el.style.transform = active ? 'scale(1.012) translateY(-2px)' : 'none';
-        };
-      });
-    },
-
-    dismissCard(cardElement) {
-      if (!cardElement) return Promise.resolve();
-      if (prefersReducedMotion()) {
-        cardElement.style.display = 'none';
-        return Promise.resolve();
-      }
-
-      const rect = cardElement.getBoundingClientRect();
-      const currentHeight = rect.height;
-
-      const keyframes = [
-        {
-          transform: 'translateX(0)',
-          opacity: '1',
-          height: `${currentHeight}px`,
-          marginBottom: '12px',
-          paddingTop: '12px',
-          paddingBottom: '12px',
-          overflow: 'hidden'
-        },
-        {
-          transform: 'translateX(120%)',
-          opacity: '0',
-          height: '0px',
-          marginBottom: '0px',
-          paddingTop: '0px',
-          paddingBottom: '0px',
-          overflow: 'hidden'
-        }
-      ];
-
-      const timing = {
-        duration: 300,
-        easing: 'cubic-bezier(0.3, 0.85, 0.32, 1)',
-        fill: 'forwards'
-      };
-
-      const anim = cardElement.animate(keyframes, timing);
-      return new Promise((resolve) => {
-        anim.onfinish = () => {
-          resolve();
-        };
-      });
-    },
-
-    dismissCards(cardElements) {
-      if (!cardElements || !cardElements.length) return Promise.resolve();
-      if (prefersReducedMotion()) {
-        cardElements.forEach(el => { el.style.display = 'none'; });
-        return Promise.resolve();
-      }
-
-      const promises = cardElements.map((cardElement, index) => {
-        const rect = cardElement.getBoundingClientRect();
-        const currentHeight = rect.height;
-
-        const keyframes = [
-          {
-            transform: 'translateX(0)',
-            opacity: '1',
-            height: `${currentHeight}px`,
-            marginBottom: '12px',
-            paddingTop: '12px',
-            paddingBottom: '12px',
-            overflow: 'hidden'
-          },
-          {
-            transform: 'translateX(120%)',
-            opacity: '0',
-            height: '0px',
-            marginBottom: '0px',
-            paddingTop: '0px',
-            paddingBottom: '0px',
-            overflow: 'hidden'
-          }
-        ];
-
-        const timing = {
-          duration: 300,
-          delay: index * 40, // 40ms stagger cascade
-          easing: 'cubic-bezier(0.3, 0.85, 0.32, 1)',
-          fill: 'forwards'
-        };
-
-        const anim = cardElement.animate(keyframes, timing);
-        return new Promise((resolve) => {
-          anim.onfinish = () => {
-            resolve();
-          };
-        });
+        if (animation) animations.push(animation);
+        else target.style.transform = end;
       });
 
-      return Promise.all(promises).then(() => {});
+      if (animations.length) await Promise.all(animations.map((animation) => animationPromise(animation)));
+      if (drop !== handoff) return;
+      if (!active) return resetDrop();
+      clearAnimations(animations);
+      targets.forEach((target) => { target.style.transform = DROP_POSE; });
     },
+
+    dismissCard: (cardElement) => dismissCards([cardElement]),
+
+    dismissCards,
 
     destroy() {
+      resetDrop();
+      motionQuery?.removeEventListener?.('change', handleMotionPreferenceChange);
+      globalThis.window?.removeEventListener?.('blur', resetDrop);
       panelMotionToken += 1;
       clearAnimations(activePanelAnimations);
       clearAnimations(activeContentAnimations);
-      clearAnimations(activeDropAnimations);
+      clearAnimations(activeDismissAnimations);
       hasOpened = false;
-      dropActive = false;
     }
   };
 }

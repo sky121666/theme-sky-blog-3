@@ -127,6 +127,169 @@ async function scroll(page, top) {
 }
 const titleVisible = (page) => page.locator('[data-shop-titlebar]').getAttribute('data-title-visible');
 try {
+  await scenario('scroll frames reuse nodes, measure before writing and skip unchanged state', async (page) => {
+    const result = await page.evaluate(async () => {
+      window.__dispose();
+      const { hydrateShopChrome } = await import('/src/apps/shop/chrome.js');
+      const app = document.querySelector('.shop-app'), main = app.querySelector('main');
+      const bar = app.querySelector('[data-shop-titlebar]'), heading = main.querySelector('h1');
+      const title = bar.querySelector('[data-shop-titlebar-title]');
+      const settle = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const events = [];
+      const changes = new MutationObserver(() => {});
+      changes.observe(bar, { attributes: true, childList: true, subtree: true });
+      for (const node of [app, main, bar, heading]) {
+        const query = node.querySelector.bind(node);
+        node.querySelector = selector => { events.push('query'); return query(selector); };
+        const rect = node.getBoundingClientRect.bind(node);
+        node.getBoundingClientRect = () => {
+          if (changes.takeRecords().length)
+            events.push('write-before-read');
+          events.push('rect');
+          return rect();
+        };
+      }
+      main.scrollTop = 320;
+      title.textContent = '';
+      changes.takeRecords();
+      const cleanup = hydrateShopChrome(app);
+      const first = { ordered: !events.includes('write-before-read'), visible: bar.dataset.titleVisible, text: title.textContent };
+      await settle();
+      events.length = 0;
+      changes.disconnect();
+      const writes = [];
+      const attributes = new MutationObserver(records => writes.push(...records.map(record => record.attributeName)));
+      attributes.observe(bar, { attributeFilter: ['data-scrolled', 'data-title-visible'] });
+      for (let i = 0; i < 3; i++) {
+        for (let j = 0; j < 8; j++)
+          main.dispatchEvent(new Event('scroll'));
+        await settle();
+      }
+      const stable = { queries: events.filter(e => e === 'query').length, rects: events.filter(e => e === 'rect').length, writes: writes.length };
+      heading.style.transform = 'translateY(500px)';
+      main.dispatchEvent(new Event('scroll'));
+      await settle();
+      const moved = bar.dataset.titleVisible;
+      attributes.disconnect();
+      heading.style.transform = '';
+      document.dispatchEvent(new CustomEvent('sky:visit:ready', { detail: { appId: 'shop' } }));
+      await settle();
+      const visited = bar.dataset.titleVisible;
+      heading.style.transform = 'translateY(500px)';
+      window.dispatchEvent(new Event('resize'));
+      await settle();
+      const resized = bar.dataset.titleVisible;
+      cleanup();
+      return { first, stable, moved, writes, visited, resized };
+    });
+    console.log('Shop chrome measurements', result);
+    assert.deepEqual(result.first, { ordered: true, visible: 'true', text: '探索' });
+    assert.deepEqual(result.stable, { queries: 0, rects: 9, writes: 0 });
+    assert.equal(result.moved, 'false');
+    assert.equal(result.visited, 'true');
+    assert.equal(result.resized, 'false');
+    assert.deepEqual(result.writes, ['data-title-visible']);
+  });
+  await scenario('live heading replacement, same-size edits and late insertion refresh without scroll', async (page) => {
+    const states = await page.evaluate(async () => {
+      const title = document.querySelector('[data-shop-titlebar-title]');
+      const heading = document.querySelector('h1'), parent = heading.parentNode;
+      const next = heading.cloneNode(true);
+      next.textContent = '新品';
+      const read = async () => {
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        return title.textContent;
+      };
+      heading.replaceWith(next);
+      const replaced = await read();
+      next.firstChild.data = '推荐';
+      const edited = await read();
+      next.remove();
+      const fallback = await read();
+      parent.append(heading);
+      return [replaced, edited, fallback, await read()];
+    });
+    assert.deepEqual(states, ['新品', '推荐', '所有商品', '探索']);
+  });
+  await scenario('missing bar on remount releases ownership and replacement main takes over', async (page) => {
+    const result = await page.evaluate(async () => {
+      window.__dispose();
+      const { hydrateShopChrome } = await import('/src/apps/shop/chrome.js');
+      const app = document.querySelector('.shop-app'), main = app.querySelector('main');
+      const bar = app.querySelector('[data-shop-titlebar]'), link = main.querySelector('[data-shop-return]');
+      const parent = link.parentNode, sibling = parent.appendChild(document.createElement('i'));
+      const settle = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const first = hydrateShopChrome(app);
+      main.dispatchEvent(new Event('scroll'));
+      bar.remove();
+      const stop = hydrateShopChrome(app);
+      const released = link.nextSibling === sibling && !bar.dataset.hasReturn;
+      first();
+      main.before(bar);
+      await settle();
+      const recovered = link.parentNode === bar;
+      const replacement = main.cloneNode(true);
+      const back = link.cloneNode(true);
+      replacement.querySelector('.shop-main-header').append(back);
+      replacement.querySelector('h1').textContent = '替换商品';
+      main.replaceWith(replacement);
+      replacement.scrollTop = 300;
+      await settle();
+      const rebound = link.nextSibling === sibling && back.parentNode === bar && bar.dataset.titleVisible === 'true'
+        && bar.querySelector('[data-shop-titlebar-title]').textContent === '替换商品';
+      const nextBar = bar.cloneNode(true);
+      bar.replaceWith(nextBar);
+      await settle();
+      const transferred = back.parentNode === nextBar && !bar.dataset.hasReturn && nextBar.querySelectorAll('[data-shop-return]').length === 1;
+      const raf = window.requestAnimationFrame.bind(window);
+      let frames = 0;
+      window.requestAnimationFrame = callback => { frames++; return raf(callback); };
+      main.dispatchEvent(new Event('scroll'));
+      const staleFrames = frames;
+      replacement.dispatchEvent(new Event('scroll'));
+      stop();
+      frames = 0;
+      replacement.dispatchEvent(new Event('scroll'));
+      window.dispatchEvent(new Event('resize'));
+      document.dispatchEvent(new CustomEvent('sky:visit:ready', { detail: { appId: 'shop' } }));
+      replacement.querySelector('h1').textContent = '已销毁';
+      await Promise.resolve();
+      return { released, recovered, rebound, transferred, staleFrames, disposedFrames: frames,
+        restored: replacement.contains(back) && !nextBar.dataset.hasReturn };
+    });
+    assert.deepEqual(result, { released: true, recovered: true, rebound: true, transferred: true, staleFrames: 0, disposedFrames: 0, restored: true });
+  }, { scene: 'product' });
+  await scenario('incomplete main or title remount cancels old frames and resumes on insertion', async (page) => {
+    const states = await page.evaluate(async () => {
+      window.__dispose();
+      const { hydrateShopChrome } = await import('/src/apps/shop/chrome.js');
+      const app = document.querySelector('.shop-app'), main = app.querySelector('main');
+      const bar = app.querySelector('[data-shop-titlebar]'), title = bar.querySelector('[data-shop-titlebar-title]');
+      const settle = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      let dispose = hydrateShopChrome(app);
+      const states = [];
+      for (const node of [main, title]) {
+        const parent = node.parentNode;
+        main.scrollTop = 320;
+        main.dispatchEvent(new Event('scroll'));
+        node.remove();
+        const stale = dispose;
+        dispose = hydrateShopChrome(app);
+        stale();
+        await settle();
+        states.push(bar.dataset.titleVisible);
+        parent.append(node);
+        main.scrollTop = 320;
+        await settle();
+        states.push(bar.dataset.titleVisible);
+        main.scrollTop = 0;
+        await settle();
+      }
+      dispose();
+      return states;
+    });
+    assert.deepEqual(states, ['false', 'true', 'false', 'true']);
+  });
   await scenario('inner main scroll retains a centered title and a stationary sidebar', async (page) => {
     assert.equal(await page.locator('[data-shop-titlebar]').count(), 1, 'Shop needs one fixed titlebar outside the scrolling main');
     assert.equal(await titleVisible(page), 'false');

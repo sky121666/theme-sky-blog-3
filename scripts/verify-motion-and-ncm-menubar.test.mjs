@@ -221,7 +221,9 @@ test('static wiring preserves CSP safety, showcase bindings, and plugin-ncm floa
     assert.ok(content.includes('data-fallback-sibling="true"'), `${tpl} must wire CSP-safe data-fallback-sibling`);
   }
 
-  assert.ok(fs.readFileSync('templates/modules/docsme-app/content.html', 'utf8').includes('data-showcase="book-card"'));
+  const library = fs.readFileSync('templates/modules/docsme-app/content.html', 'utf8');
+  assert.ok(library.includes('enable_3d_bookshelf != false'));
+  assert.ok(library.includes("bookshelf ? 'book-card' : null"));
   assert.ok(fs.readFileSync('src/apps/douban/runtime.js', 'utf8').includes('data-showcase="book-card"'));
 
   for (const cssPath of [
@@ -324,4 +326,87 @@ test('readShikiModuleSrc accepts same-origin shiki 1.5.2 module scripts and reje
     null
   );
   assert.equal(readShikiModuleSrc(makeDoc(['/other.js'])), null);
+});
+
+async function menubarFixture(t) {
+  const { registerNcmMenubarPlayer } = await import('../src/shell/desktop-shell/runtime/desktop/ncm-menubar-player.js');
+  const previous = { window: globalThis.window, document: globalThis.document };
+  globalThis.window = new EventTarget();
+  globalThis.document = Object.assign(new EventTarget(), { getElementById: () => null });
+  const seeks = [];
+  const ticks = [];
+  let player;
+  registerNcmMenubarPlayer({ data(_, create) { player = create(); } });
+  player.$refs = {};
+  player.$nextTick = fn => ticks.push(fn);
+  player.init();
+  t.after(() => {
+    player.destroy();
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete globalThis[key];
+      else globalThis[key] = value;
+    }
+  });
+  const snap = { track: { id: 'a', title: 'A' }, index: 0, duration: 90, position: 3, canSeek: true, phase: 'paused' };
+  let emit;
+  const api = Object.freeze({
+    subscribe(fn) { emit = fn; fn(snap); return () => {}; },
+    seek(value) { seeks.push(value); },
+    play() { assert.fail('paused seek must not play'); },
+    prepare() { assert.fail('paused seek must not prepare'); }
+  });
+  window.NcmThemePlayer = api;
+  window.dispatchEvent(new Event('ncm:theme-player-ready'));
+  return { player, emit, snap, ticks, seeks };
+}
+
+test('a pending scrub cannot cross tracks, queue entries or a lost seek capability', async t => {
+  const { player, snap, emit, seeks } = await menubarFixture(t);
+  const input = { target: { value: '18.2' } };
+  for (const change of [{ track: { id: 'b', title: 'B' } }, { index: 1 }, { canSeek: false }, { duration: 0 }]) {
+    emit(snap);
+    player.handleScrubInput(input);
+    emit({ ...snap, position: 4 });
+    assert.equal(player.displayPosition, 18.2);
+    emit({ ...snap, ...change });
+    assert.equal(player.displayPosition, 3);
+    emit(snap);
+    const range = { value: '64' };
+    player.handleScrubInput({ currentTarget: range, target: range });
+    assert.equal(player.isScrubbing, false, 'the old drag may still emit input after the switch');
+    assert.equal(Number(range.value), 3, 'keyboard steps start at the native thumb value');
+    range.value = '64';
+    player.handleScrubCommit({ currentTarget: range, target: range });
+    assert.equal(Number(range.value), 3);
+    assert.deepEqual(seeks, []);
+  }
+  player.handleScrubInput(input);
+  player.handleScrubCommit(input);
+  assert.deepEqual(seeks, [18.2]);
+});
+
+test('a replaced music subscription cannot update the new player', async t => {
+  const { player, snap, emit } = await menubarFixture(t);
+  player.attachPlayer(Object.freeze({ getSnapshot: () => ({ ...snap, position: 9 }) }));
+  emit(snap);
+  assert.equal(player.position, 9);
+});
+
+test('a queued open and late snapshot cannot outlive the music control', async t => {
+  const { player, snap, emit, ticks } = await menubarFixture(t);
+  player.openPopover();
+  player.destroy();
+  assert.equal(player.open, false);
+  ticks.shift()();
+  assert.equal(player._overlayHandle, null);
+  emit({ ...snap, position: 12 });
+  assert.equal(player.position, 3);
+});
+
+test('an unattached music panel cannot leave a phantom overlay', async t => {
+  const { player, ticks } = await menubarFixture(t);
+  player.openPopover();
+  ticks.shift()();
+  assert.equal(player.open, false);
+  assert.equal(player._overlayHandle, null);
 });

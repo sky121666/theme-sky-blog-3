@@ -11,10 +11,11 @@
 <!--/* @halo-contract plugin=shiki surface=code-dom,script-injection,color-scheme contract=1.5.2 */-->
 <!--/* @halo-contract plugin=plugin-katex surface=dom-selector,script-injection contract=3.0.0 */-->
 <!--/* @halo-contract plugin=text-diagram surface=dom-selector,script-injection,color-scheme contract=1.5.2 */-->
-<th:block th:fragment="projects">
+<th:block th:fragment="projects" th:with="bookshelf=${theme.config.plugins?.docsme?.enable_3d_bookshelf != false}">
   <div class="docsme-app docsme-app--projects"
        data-app-root="docsme"
        data-docsme-scene="projects"
+       th:data-bookshelf="${bookshelf}"
        x-data="docsmeApp"
        th:attr="data-docsme-site-title=${site.title},data-docsme-chrome-title='文档中心',data-docsme-chrome-subtitle='Docsme'">
     <script type="application/json" data-app-props="docsme">{"version":1,"appId":"docsme","data":{"scene":"projects"}}</script>
@@ -65,7 +66,7 @@
                th:href="${projectItem.status.permalink}">
               <span class="docsme-cover-stage" aria-hidden="true">
                 <span class="docsme-volume">
-                  <span class="docsme-volume__face" data-showcase="book-card">
+                  <span class="docsme-volume__face" th:data-showcase="${bookshelf ? 'book-card' : null}">
                     <svg viewBox="0 0 120 156" fill="none" class="docsme-volume__engraving" aria-hidden="true" focusable="false">
                       <g stroke="currentColor" stroke-width="1.4">
                         <path d="M-12 114 C21 116 29 65 64 66 S99 80 133 25"/>

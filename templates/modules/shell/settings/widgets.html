@@ -10,13 +10,15 @@
                @change="$store.themeSettings.update('widgets.behavior.enabled', $event.target.checked)" />
         <span class="theme-settings-switch" aria-hidden="true"></span>
       </label>
-      <label class="theme-settings-group-row" data-setting-path="widgets.behavior.edit_enabled" :class="{ 'is-disabled': !$store.themeSettings.value('widgets.behavior.enabled') }">
+      <label class="theme-settings-group-row" data-setting-path="widgets.behavior.edit_enabled"
+             data-setting-parent="widgets.behavior.enabled" x-show="$store.themeSettings.value('widgets.behavior.enabled')">
         <span class="theme-settings-copy"><strong>允许管理员编辑布局</strong></span>
         <input type="checkbox" class="theme-settings-switch-input" :checked="$store.themeSettings.value('widgets.behavior.edit_enabled')" :disabled="!$store.themeSettings.value('widgets.behavior.enabled')"
                @change="$store.themeSettings.update('widgets.behavior.edit_enabled', $event.target.checked)" />
         <span class="theme-settings-switch" aria-hidden="true"></span>
       </label>
-      <label class="theme-settings-group-row" data-setting-path="widgets.behavior.hide_on_mobile" :class="{ 'is-disabled': !$store.themeSettings.value('widgets.behavior.enabled') }">
+      <label class="theme-settings-group-row" data-setting-path="widgets.behavior.hide_on_mobile"
+             data-setting-parent="widgets.behavior.enabled" x-show="$store.themeSettings.value('widgets.behavior.enabled')">
         <span class="theme-settings-copy"><strong title="屏幕宽度不大于 640px 时隐藏">在手机上隐藏小组件</strong></span>
         <input type="checkbox" class="theme-settings-switch-input" :checked="$store.themeSettings.value('widgets.behavior.hide_on_mobile')" :disabled="!$store.themeSettings.value('widgets.behavior.enabled')"
                @change="$store.themeSettings.update('widgets.behavior.hide_on_mobile', $event.target.checked)" />
@@ -59,6 +61,13 @@
   <section class="theme-settings-section">
     <h3 class="theme-settings-section-title">桌面管理</h3>
     <div class="theme-settings-group">
+      <label class="theme-settings-input-row" data-setting-path="widgets.icons.arrange_direction">
+        <span class="theme-settings-copy"><strong>图标整理方向</strong></span>
+        <select :value="$store.themeSettings.value('widgets.icons.arrange_direction')" @change="$store.themeSettings.update('widgets.icons.arrange_direction', $event.target.value)">
+          <option value="left">靠左</option>
+          <option value="right">靠右</option>
+        </select>
+      </label>
       <div class="theme-settings-group-row" data-setting-path="default_layout.layout_json">
         <span class="theme-settings-copy"><span class="ts-title-with-tip"><strong>桌面布局</strong><span class="ts-help-tip" tabindex="0" role="note" data-tip="拖拽摆放并保存为全站默认布局">?</span></span></span>
         <button type="button" class="theme-settings-secondary-button" @click="$store.themeSettings.openLayoutEditor()">打开布局编辑器…</button>

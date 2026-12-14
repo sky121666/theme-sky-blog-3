@@ -142,6 +142,175 @@ test('collectCoverFlowItems prefers data-src over transparent.svg and skips unsa
   assert.deepEqual(items[1], { href: 'https://cdn.example.com/p2', src: 'https://cdn.example.com/p2.jpg', title: '山海', name: 'p2' });
 });
 
+async function timeMachineFixture(count = 3) {
+  const { mountTimeMachineArchive } = await import('../src/core/showcase/time-machine.ts');
+  const listeners = new Map();
+  const changes = [];
+  const focus = [];
+  const layers = Array.from({ length: count }, (_, index) => {
+    const attrs = new Map();
+    const props = new Map();
+    return {
+      dataset: {}, inert: false, attrs, props, writes: 0,
+      contains: el => el === layers[index],
+      querySelector: () => ({ focus: () => focus.push(index) }),
+      getAttribute: key => attrs.get(key) ?? null,
+      setAttribute(key, value) { this.writes++; attrs.set(key, value); },
+      removeAttribute(key) { this.writes++; attrs.delete(key); },
+      style: {
+        getPropertyValue: key => props.get(key)?.[0] ?? '',
+        getPropertyPriority: key => props.get(key)?.[1] ?? '',
+        setProperty(key, value, priority = '') { layers[index].writes++; props.set(key, [value, priority]); },
+        removeProperty: key => props.delete(key)
+      }
+    };
+  });
+  const root = {
+    dataset: {}, ownerDocument: { activeElement: null },
+    querySelectorAll: () => layers,
+    addEventListener(type, fn, { signal }) {
+      listeners.set(type, fn);
+      signal.addEventListener('abort', () => {
+        if (listeners.get(type) === fn) listeners.delete(type);
+      });
+    }
+  };
+  const mount = (ac, options) => mountTimeMachineArchive(root, {
+    signal: ac.signal, onChange: index => changes.push(index), ...options
+  });
+  return { root, layers, listeners, changes, focus, mount };
+}
+
+test('mountTimeMachineArchive rejects a pre-aborted mount without touching the stage', async () => {
+  const { mount, root, layers, listeners, changes } = await timeMachineFixture();
+  const ac = new AbortController();
+  ac.abort();
+  mount(ac).setActiveIndex(2);
+  assert.deepEqual(changes, []);
+  assert.deepEqual(root.dataset, {});
+  assert.equal(listeners.size, 0);
+  assert.ok(layers.every(layer => layer.writes === 0));
+});
+
+test('mountTimeMachineArchive restores existing inline declarations and accessibility independently', async () => {
+  const { mount, root, layers } = await timeMachineFixture();
+  const ac = new AbortController();
+  root.dataset.timeMachineActive = 'false';
+  const first = layers[0];
+  first.dataset.depthState = 'original';
+  first.style.setProperty('--tm-z', '9px', 'important');
+  first.attrs.set('aria-hidden', 'true');
+  first.attrs.set('inert', '');
+  first.inert = true;
+  mount(ac);
+  first.style.setProperty('color', 'red');
+  ac.abort();
+  assert.deepEqual([...first.props], [['--tm-z', ['9px', 'important']], ['color', ['red', '']]]);
+  assert.equal(root.dataset.timeMachineActive, 'false');
+  assert.equal(first.dataset.depthState, 'original');
+  assert.equal(first.inert, true);
+  assert.deepEqual([...first.attrs], [['aria-hidden', 'true'], ['inert', '']]);
+  assert.equal(layers[1].props.size, 0);
+  assert.equal(layers[1].attrs.size, 0);
+  assert.equal(layers[1].inert, false);
+});
+
+test('mountTimeMachineArchive ignores stale handles and captured listeners across remounts', async () => {
+  const { mount, root, layers, listeners, changes, focus } = await timeMachineFixture();
+  const old = new AbortController();
+  const stale = mount(old);
+  const wheel = listeners.get('wheel');
+  const keydown = listeners.get('keydown');
+  const current = new AbortController();
+  const handle = mount(current, { initialIndex: 1 });
+  root.ownerDocument.activeElement = layers[1];
+  stale.setActiveIndex(2);
+  old.abort();
+  wheel({ deltaY: 50, preventDefault: assert.fail });
+  keydown({ key: 'End', preventDefault: assert.fail });
+  stale.setActiveIndex(1);
+  assert.equal(stale.getActiveIndex(), 0);
+  assert.equal(layers[1].dataset.depthState, 'active');
+  assert.deepEqual(focus, []);
+  handle.setActiveIndex(2);
+  assert.deepEqual(focus, [2]);
+  root.ownerDocument.activeElement = layers[2];
+  const currentWheel = listeners.get('wheel');
+  const currentKey = listeners.get('keydown');
+  current.abort();
+  currentWheel({ deltaY: -40, preventDefault: assert.fail });
+  currentKey({ key: 'Home', preventDefault: assert.fail });
+  handle.setActiveIndex(0);
+  assert.equal(handle.getActiveIndex(), 2);
+  assert.deepEqual(focus, [2]);
+  assert.deepEqual(changes, [0, 1, 2]);
+  assert.equal(layers[1].props.size, 0);
+  assert.equal(listeners.size, 0);
+});
+
+test('mountTimeMachineArchive stops before notifying when focus aborts a transition', async () => {
+  const { mount, root, layers, changes } = await timeMachineFixture();
+  const ac = new AbortController();
+  const handle = mount(ac);
+  root.ownerDocument.activeElement = layers[0];
+  layers[1].querySelector = () => ({ focus: () => ac.abort() });
+  handle.setActiveIndex(1);
+  assert.ok(ac.signal.aborted);
+  assert.deepEqual(changes, [0]);
+  assert.ok(layers.every(layer => layer.props.size === 0));
+});
+
+test('mountTimeMachineArchive skips unchanged foreground months and keeps exact depth after jumps', async () => {
+  const { mount, layers } = await timeMachineFixture(240);
+  const ac = new AbortController();
+  const handle = mount(ac, { initialIndex: 230 });
+  for (const next of [231, 30, 239, 0, 102]) {
+    const prefix = layers.slice(0, Math.min(next, handle.getActiveIndex()));
+    const writes = prefix.map(layer => layer.writes);
+    handle.setActiveIndex(next);
+    assert.deepEqual(prefix.map(layer => layer.writes), writes);
+    layers.forEach((layer, i) => {
+      const delta = i - next;
+      assert.equal(layer.dataset.depthState, delta < 0 ? 'past-foreground' : delta ? 'stacked' : 'active');
+      assert.equal(layer.style.getPropertyValue('--tm-z'), delta < 0 ? '60px' : `${-48 * delta}px`);
+      const visible = Math.min(7, Math.max(0, delta));
+      const scale = [1, 0.948, 0.896, 0.844, 0.792, 0.74, 0.688, 0.66];
+      const opacity = [1, 0.84, 0.68, 0.52, 0.36, 0.2, 0.15, 0];
+      assert.equal(layer.style.getPropertyValue('--tm-y'), delta < 0 ? '48px' : `${-22 * visible}px`);
+      assert.equal(layer.style.getPropertyValue('--tm-scale'), String(delta < 0 ? 1.08 : scale[visible]));
+      assert.equal(layer.style.getPropertyValue('--tm-opacity'), String(delta < 0 ? 0 : opacity[visible]));
+      assert.equal(layer.style.getPropertyValue('--tm-index'), String(240 + (delta < 0 ? 2 : delta ? -delta : 1)));
+      assert.equal(layer.inert, delta !== 0);
+      assert.equal(layer.attrs.get('aria-hidden'), String(delta !== 0));
+    });
+  }
+  ac.abort();
+});
+
+test('mountTimeMachineArchive leaves native input alone and cools down only accepted wheel steps', async () => {
+  const { mount, listeners, changes } = await timeMachineFixture();
+  const ac = new AbortController();
+  mount(ac, { wheelCooldownMs: 60000 });
+  const wheel = listeners.get('wheel');
+  const keydown = listeners.get('keydown');
+  const list = { scrollHeight: 310, clientHeight: 100, scrollTop: 30 };
+  const target = { closest: selector => selector.includes('data-tm-card-scroll') ? list : null };
+  for (const extra of [{ ctrlKey: true }, { deltaX: -80 }, { shiftKey: true }, { defaultPrevented: true }, { target }, { deltaY: 10 }])
+    wheel({ deltaY: 30, ...extra, preventDefault: assert.fail });
+  for (const extra of [{ ctrlKey: true }, { altKey: true }, { metaKey: true }, { shiftKey: true }, { isComposing: true },
+    { defaultPrevented: true }, { target }, { target: { isContentEditable: true } }, { target: { tagName: 'INPUT' } }])
+    keydown({ key: 'PageDown', ...extra, preventDefault: assert.fail });
+  assert.deepEqual(changes, [0]);
+  list.scrollTop = 210;
+  let prevented = 0;
+  for (let i = 0; i < 2; i++) wheel({ deltaY: 30, target, preventDefault() { prevented++; } });
+  assert.equal(prevented, 2);
+  keydown({ key: 'PageDown', target });
+  keydown({ key: 'ArrowUp' });
+  assert.deepEqual(changes, [0, 1, 2, 1]);
+  ac.abort();
+});
+
 test('mountTimeMachineArchive preserves inner card scroll pass-through, flips at boundary, supports Home/End, and cleans up on abort', async () => {
   const { mountTimeMachineArchive } = await import('../src/core/showcase/time-machine.ts');
   const makeLayer = (key) => {
@@ -209,6 +378,149 @@ test('mountTimeMachineArchive preserves inner card scroll pass-through, flips at
   assert.equal(root.dataset.timeMachineActive, undefined);
   assert.equal(layers[0].dataset.depthState, undefined);
   assert.equal(layers[0].attrs.has('aria-hidden'), false);
+});
+
+async function coverFlowFixture() {
+  const { mountCoverFlowStage } = await import('../src/core/showcase/coverflow.ts');
+  const { root, layers: slides, listeners, changes } = await timeMachineFixture(10);
+  root.ownerDocument = Object.assign(new EventTarget(), { defaultView: new EventTarget() });
+  const mount = (ac, initialIndex = 1) => mountCoverFlowStage(root, {
+    signal: ac.signal, initialIndex, wheelCooldownMs: 0, onChange: index => changes.push(index)
+  });
+  const fire = (type, data) => listeners.get(type)?.({
+    pointerId: 1, pointerType: 'touch', clientX: type === 'pointerdown' ? 160 : 80, clientY: 0, ...data
+  });
+  return { root, slides, listeners, changes, mount, fire };
+}
+
+test('mountCoverFlowStage requires a single matching live swipe and preserves strict thresholds', async () => {
+  const { root, changes, mount, fire } = await coverFlowFixture();
+  const ac = new AbortController();
+  mount(ac);
+  fire('pointerup');
+  for (const type of ['pointercancel', 'lostpointercapture', 'visibilitychange', 'blur', 'pagehide']) {
+    fire('pointerdown');
+    fire(type);
+    root.ownerDocument.dispatchEvent(new Event(type));
+    root.ownerDocument.defaultView.dispatchEvent(new Event(type));
+    fire('pointerup');
+  }
+  for (const invalid of [{ pointerId: 2 }, { pointerId: undefined }, { pointerType: 'pen' },
+    { pointerType: 'mouse' }, { isPrimary: false }, { clientX: NaN }, { clientY: Infinity },
+    { pointerId: Infinity }, { clientX: undefined }, { button: 2 }]) {
+    fire('pointerdown', invalid);
+    fire('pointerup');
+    fire('pointerdown');
+    fire('pointerup', invalid);
+    fire('pointerup');
+  }
+  fire('pointerdown');
+  root.ownerDocument.dispatchEvent(new Event('pointerdown'));
+  fire('pointerup');
+  fire('pointerdown');
+  fire('pointerdown', { pointerId: 2, isPrimary: false });
+  fire('pointerup');
+  fire('pointerdown');
+  fire('pointerup', { clientX: 124 });
+  fire('pointerdown');
+  fire('pointerup', { clientX: 100, clientY: 50 });
+  assert.deepEqual(changes, [1]);
+  fire('pointerdown');
+  fire('pointerup', { clientX: 123 });
+  fire('pointerup');
+  fire('pointerdown', { pointerType: 'pen' });
+  fire('pointerup', { pointerType: 'pen', clientX: 210 });
+  assert.deepEqual(changes, [1, 2, 1]);
+  ac.abort();
+});
+
+test('mountCoverFlowStage yields native controls, composition, modifiers, zoom and handled input', async () => {
+  const { mount, fire, changes } = await coverFlowFixture();
+  const ac = new AbortController();
+  mount(ac);
+  const preventDefault = () => assert.fail('native input was consumed');
+  for (const data of [{ target: { tagName: 'INPUT', type: 'range' } }, { target: { isContentEditable: true } },
+    { target: { tagName: 'SELECT' } }, { target: { closest: () => ({}) } },
+    { ctrlKey: true }, { shiftKey: true }, { altKey: true }, { metaKey: true }, { defaultPrevented: true }]) {
+    fire('keydown', { key: 'End', preventDefault, ...data });
+    fire('wheel', { deltaY: 100, preventDefault, ...data });
+    fire('pointerdown', data);
+    fire('pointerup');
+    fire('pointerdown');
+    fire('pointerup', data);
+  }
+  fire('keydown', { key: 'End', isComposing: true, preventDefault });
+  fire('wheel', { deltaX: NaN, deltaY: 100, preventDefault });
+  fire('wheel', { deltaY: Infinity, preventDefault });
+  fire('keydown', { key: 'ArrowLeft' });
+  fire('wheel', { deltaY: 16 });
+  fire('keydown', { key: 'ArrowRight' });
+  fire('wheel', { deltaX: -50, deltaY: 20 });
+  assert.deepEqual(changes, [1, 0, 1, 2, 1]);
+  ac.abort();
+});
+
+test('mountCoverFlowStage restores ownership across remounts and rejects stale input', async () => {
+  const { mount, slides, listeners, changes, fire } = await coverFlowFixture();
+  const old = new AbortController();
+  const current = new AbortController();
+  const slide = slides[0];
+  slide.dataset.coverflowOffset = 'prior';
+  slide.style.setProperty('--cf-z', '4px', 'important');
+  const attrs = [['aria-current', 'page'], ['tabindex', '3'], ['aria-hidden', 'false'], ['inert', '']];
+  for (const [key, value] of attrs) slide.attrs.set(key, value);
+  slide.inert = true;
+  const handle = mount(old);
+  const stale = new Map(listeners);
+  fire('pointerdown');
+  const next = mount(current, 2);
+  old.abort();
+  handle.setActiveIndex(4);
+  stale.get('pointerup')({ pointerType: 'touch', pointerId: 1, clientX: 40, clientY: 0 });
+  stale.get('keydown')({ key: 'End', preventDefault: assert.fail });
+  stale.get('wheel')({ deltaY: 40, preventDefault: assert.fail });
+  assert.deepEqual(changes, [1, 2]);
+  fire('keydown', { key: 'ArrowLeft' });
+  slide.style.setProperty('color', 'red');
+  current.abort();
+  next.setActiveIndex(4);
+  assert.deepEqual(changes, [1, 2, 1]);
+  assert.equal(listeners.size, 0);
+  assert.deepEqual(slide.attrs, new Map(attrs));
+  assert.equal(slide.inert, true);
+  assert.equal(slide.dataset.coverflowOffset, 'prior');
+  assert.deepEqual([...slide.props], [['--cf-z', ['4px', 'important']], ['color', ['red', '']]]);
+  assert.ok(slides.slice(1).every(s => !s.attrs.size && !s.props.size && !s.inert && !('coverflowOffset' in s.dataset)));
+});
+
+test('mountCoverFlowStage ignores pre-abort and stops notification after focus abort', async () => {
+  const { mount, slides, root, changes, listeners } = await coverFlowFixture();
+  const ac = new AbortController();
+  ac.abort();
+  mount(ac).setActiveIndex(3);
+  assert.ok(slides.every(s => !s.writes));
+  assert.equal(listeners.size, 0);
+  const live = new AbortController();
+  const handle = mount(live);
+  root.ownerDocument.activeElement = slides[1];
+  slides[2].focus = () => live.abort();
+  handle.setActiveIndex(2);
+  assert.deepEqual(changes, [1]);
+  assert.ok(slides.every(s => !s.props.size));
+});
+
+test('mountCoverFlowStage updates distant geometry without rewriting constant tokens or attributes', async () => {
+  const { mount, slides } = await coverFlowFixture();
+  const ac = new AbortController();
+  const handle = mount(ac, 0);
+  const far = slides[9];
+  far.writes = 0;
+  handle.setActiveIndex(1);
+  assert.equal(far.dataset.coverflowOffset, '8');
+  assert.equal(far.style.getPropertyValue('--cf-x'), '690px');
+  assert.equal(far.style.getPropertyValue('--cf-index'), '42');
+  assert.equal(far.writes, 2);
+  ac.abort();
 });
 
 test('mountCoverFlowStage updates 3D tokens, aria-current, Home/End, swipe, and cleans up on abort', async () => {
@@ -542,6 +854,7 @@ test('Douban Quick Look view transition guards stale open callbacks after close/
       removeAttribute(k) { attrs.delete(k); },
       getAttribute(k) { return attrs.get(k) ?? null; },
       getBoundingClientRect: () => (visible ? { width: 120, height: 180 } : { width: 0, height: 0 }),
+      closest() { return this.hidden || this.inert || attrs.get('aria-hidden') === 'true' ? this : null; },
       focus() {},
       querySelector() { return null; },
       addEventListener() {},
@@ -561,6 +874,7 @@ test('Douban Quick Look view transition guards stale open callbacks after close/
       matchMedia: () => ({ matches: false })
     },
     document: {
+      body: { dataset: { pageApp: 'douban' } },
       activeElement: null,
       addEventListener() {},
       removeEventListener() {},
@@ -650,6 +964,25 @@ test('Douban Quick Look view transition guards stale open callbacks after close/
   assert.equal(quicklook.classList.contains('is-open'), true);
   assert.equal(t1.poster.style.viewTransitionName, '');
   assert.equal(targetPoster.style.viewTransitionName, '');
+
+  // The page can become inactive before its old app is disposed.
+  app.closePreview({ restoreFocus: false });
+  throwOnStart = false;
+  for (const reason of ['changed-page', 'hidden', 'inert']) {
+    const page = sandbox.document.body.dataset;
+    app.openPreview('m1', t1.trigger);
+    const pending = pendingTransitions.at(-1);
+    if (reason === 'changed-page') page.pageApp = 'archives';
+    else root[reason] = true;
+    pending.run();
+    pending.finish();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.equal(quicklook.classList.contains('is-open'), false, reason);
+    assert.equal(bgShell.inert, false, reason);
+    assert.equal(t1.poster.style.viewTransitionName, '');
+    page.pageApp = 'douban';
+    root.hidden = root.inert = false;
+  }
 
   // Case D: destroy() invalidates pending open callback
   app.closePreview({ restoreFocus: false });
@@ -1189,6 +1522,25 @@ test('Chromium fixture: real CSS and overlay helper reproduce the hidden/display
       document.body.insertAdjacentHTML('beforeend', '<div role="dialog" id="live" style="display:block;width:120px;height:90px"></div>');
     });
     assert.equal(await page.evaluate(() => window.__hasOverlay(document)), true, 'visible dialog must keep Escape');
+
+    // Dispatch browser touch input, since synthetic pointer events bypass gesture arbitration.
+    await page.setContent(`<style>${coverflowCss}</style><div class="photos-cf-stage">
+      <div class="photos-cf-viewport"></div><input type="range"></div>`);
+    await page.evaluate(() => {
+      window.gestures = [];
+      for (const type of ['pointerdown', 'pointerup', 'pointercancel'])
+        document.querySelector('.photos-cf-viewport').addEventListener(type, () => window.gestures.push(type));
+    });
+    const cdp = await page.context().newCDPSession(page);
+    try {
+      for (const x of [210, 180, 150, 120, 90]) {
+        await cdp.send('Input.dispatchTouchEvent', { type: x === 210 ? 'touchStart' : 'touchMove', touchPoints: [{ x, y: 100 }] });
+      }
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      assert.deepEqual(await page.evaluate(() => window.gestures), ['pointerdown', 'pointerup']);
+    } finally {
+      await cdp.detach();
+    }
   } finally {
     await browser.close();
   }
@@ -1438,4 +1790,185 @@ test('top overlay visibility converges on one shared helper without touching the
   }
   const stack = fs.readFileSync('src/core/overlay/stack.ts', 'utf8');
   assert.match(stack, /globalOverlayStack/, 'the global document manager must remain in stack.ts');
+});
+
+async function momentsScrollFixture({ observe = true, height = 300, top = 0 } = {}) {
+  const vm = await import('node:vm');
+  const source = fs.readFileSync('src/apps/moments/hydrate.js', 'utf8');
+  const setup = source.match(/function setupMomentsScrollChrome\b[\s\S]*?\n}/)[0];
+  const counts = { queries: 0, heights: 0, positions: 0, writes: 0 };
+  const frames = new Map();
+  const observers = [];
+  let id = 0;
+  const state = { height, top, feed: true, scrolled: false };
+  const cover = {
+    isConnected: true,
+    get offsetHeight() { counts.heights++; return state.height; }
+  };
+  const bar = {
+    isConnected: true,
+    classList: {
+      contains(name) { return name === 'scrolled' && state.scrolled; },
+      toggle(name, value) { assert.equal(name, 'scrolled'); counts.writes++; state.scrolled = value; },
+      remove(name) { this.toggle(name, false); }
+    }
+  };
+  const body = new EventTarget();
+  body.isConnected = true;
+  Object.defineProperty(body, 'scrollTop', { get() { counts.positions++; return state.top; } });
+  body.querySelector = (selector) => {
+    if (selector === '.moments-app--feed') return state.feed ? body : null;
+    assert.equal(selector, '.moments-cover');
+    counts.queries++;
+    return state.height === null ? null : cover;
+  };
+  const win = { querySelector: (selector) => selector === '.moments-body' ? body : bar };
+  const sandbox = {
+    document: { querySelector: () => win },
+    requestAnimationFrame(fn) { frames.set(++id, fn); return id; },
+    cancelAnimationFrame(key) { frames.delete(key); },
+    ResizeObserver: observe ? class {
+      constructor(fn) { this.notify = fn; observers.push(this); }
+      observe(target) { assert.equal(target, cover); this.active = true; }
+      disconnect() { this.active = false; }
+    } : undefined
+  };
+  sandbox.window = Object.assign(new EventTarget(), sandbox);
+  function tick() {
+    const callbacks = [...frames.values()];
+    frames.clear();
+    callbacks.forEach((fn) => fn());
+  }
+  function scroll(to, times = 1) {
+    state.top = to;
+    for (let i = 0; i < times; i++) body.dispatchEvent(new Event('scroll'));
+  }
+  return {
+    mount: vm.runInNewContext(`(${setup})`, sandbox), body, state, counts, frames, observers, tick, scroll,
+    resize: () => sandbox.window.dispatchEvent(new Event('resize'))
+  };
+}
+
+test('moments scroll batches bursts, caches cover geometry and writes only on threshold changes', async () => {
+  const f = await momentsScrollFixture({ top: 252 });
+  const dispose = f.mount();
+  f.tick();
+  assert.equal(f.state.scrolled, false);
+  const before = { ...f.counts };
+  assert.deepEqual(before, { queries: 1, heights: 1, positions: 1, writes: 0 });
+  f.scroll(253, 100);
+  assert.equal(f.frames.size, 1);
+  assert.deepEqual(f.counts, before);
+  f.tick();
+  assert.equal(f.state.scrolled, true);
+  f.scroll(400, 100);
+  f.tick();
+  assert.deepEqual(f.counts, { ...before, positions: before.positions + 2, writes: before.writes + 1 });
+  f.state.height = 448;
+  f.observers[0].notify();
+  f.observers[0].notify();
+  f.scroll(400);
+  f.tick();
+  assert.equal(f.counts.heights, before.heights + 1);
+  assert.equal(f.state.scrolled, false);
+  dispose();
+});
+
+test('moments handles missing and initially hidden covers, including without ResizeObserver', async () => {
+  const missing = await momentsScrollFixture({ height: null, top: 201 });
+  const cleanup = missing.mount();
+  for (let i = 0; i < 25; i++) missing.tick();
+  assert.equal(missing.frames.size, 0);
+  assert.equal(missing.state.scrolled, true);
+  missing.scroll(200);
+  missing.tick();
+  assert.equal(missing.state.scrolled, false);
+  cleanup();
+
+  const delayed = await momentsScrollFixture({ height: null, top: 201 });
+  const stop = delayed.mount();
+  delayed.state.height = 300;
+  delayed.tick();
+  assert.equal(delayed.state.scrolled, false);
+  assert.equal(delayed.frames.size, 0);
+  assert.equal(delayed.counts.heights, 1);
+  stop();
+
+  for (const observe of [true, false]) {
+    const f = await momentsScrollFixture({ observe, height: 0, top: 150 });
+    const dispose = f.mount();
+    f.tick();
+    assert.equal(f.state.scrolled, false);
+    f.state.height = 190;
+    if (observe) f.observers[0].notify();
+    f.tick();
+    assert.equal(f.state.scrolled, true);
+    f.state.height = 198;
+    if (observe) f.observers[0].notify();
+    else f.resize();
+    f.tick();
+    assert.equal(f.state.scrolled, false);
+    dispose();
+    f.resize();
+    assert.equal(f.frames.size, 0);
+  }
+});
+
+test('moments remount owns pending frames and observers across feed, detail and disconnect', async () => {
+  const f = await momentsScrollFixture({ height: 0 });
+  const oldDispose = f.mount();
+  f.scroll(10);
+  const staleFrame = [...f.frames.values()][0];
+  f.state.height = 300;
+  f.state.top = 260;
+  const dispose = f.mount();
+  f.tick();
+  assert.equal(f.state.scrolled, true);
+  assert.equal(f.observers[0].active, false);
+  const before = { ...f.counts };
+  f.state.top = 0;
+  oldDispose();
+  staleFrame();
+  f.observers[0].notify();
+  assert.deepEqual(f.counts, before);
+  assert.equal(f.frames.size, 0);
+  f.scroll(0);
+  f.tick();
+  assert.equal(f.state.scrolled, false);
+  f.scroll(300);
+  f.tick();
+  f.state.feed = false;
+  const detailDispose = f.mount();
+  assert.equal(f.state.scrolled, false);
+  f.scroll(300);
+  assert.equal(f.frames.size, 0);
+  f.state.feed = true;
+  const latest = f.mount();
+  f.tick();
+  detailDispose();
+  dispose();
+  assert.equal(f.state.scrolled, true);
+  f.scroll(0);
+  f.body.isConnected = false;
+  const reads = f.counts.positions;
+  f.tick();
+  assert.equal(f.counts.positions, reads);
+  assert.equal(f.observers.at(-1).active, false);
+  latest();
+  f.scroll(300);
+  assert.equal(f.frames.size, 0);
+});
+
+test('moments cleanup cancels initial cover polling and ignores late callbacks', async () => {
+  const f = await momentsScrollFixture({ observe: false, height: 0 });
+  const dispose = f.mount();
+  const [late] = f.frames.values();
+  dispose();
+  assert.equal(f.frames.size, 0);
+  const before = { ...f.counts };
+  late();
+  f.scroll(300);
+  f.resize();
+  assert.deepEqual(f.counts, before);
+  assert.equal(f.frames.size, 0);
 });

@@ -1,3 +1,5 @@
+import { withRequestDeadline } from '../../../../shared/request-deadline.js';
+
 const WIDGET_TYPE = 'halo.latest_posts';
 const REQUEST_TIMEOUT_MS = 8_000;
 const hostCategoryStates = new WeakMap();
@@ -15,21 +17,24 @@ export function fetchLatestPostsByCategory(categoryName, options = {}) {
   if (!name) return Promise.resolve([]);
   if (pendingRequests.has(name)) return pendingRequests.get(name);
 
-  const controller = new AbortController();
-  const timeoutMs = options.timeoutMs ?? REQUEST_TIMEOUT_MS;
-  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  const timeoutMs = Math.max(1, Number(options.timeoutMs ?? REQUEST_TIMEOUT_MS) || 1);
+  let signal;
   const query = new URLSearchParams({ page: '1', size: '8', sort: 'spec.publishTime,desc' });
-  const request = Promise.resolve().then(async () => {
+  const request = withRequestDeadline(async (requestSignal) => {
+    signal = requestSignal;
     const response = await fetch(
       `/apis/api.content.halo.run/v1alpha1/categories/${encodeURIComponent(name)}/posts?${query}`,
-      { credentials: 'omit', headers: { Accept: 'application/json' }, signal: controller.signal }
+      { credentials: 'omit', headers: { Accept: 'application/json' }, signal }
     );
     if (!response.ok) throw new Error(`Category posts request failed: ${response.status}`);
+    signal.throwIfAborted();
     const payload = await response.json();
     if (!Array.isArray(payload?.items)) throw new Error('Category posts response is invalid');
     return payload.items;
+  }, { timeoutMs }).catch((error) => {
+    if (signal?.aborted) throw new DOMException('This operation was aborted', 'AbortError');
+    throw error;
   }).finally(() => {
-    clearTimeout(timeout);
     pendingRequests.delete(name);
   });
   pendingRequests.set(name, request);

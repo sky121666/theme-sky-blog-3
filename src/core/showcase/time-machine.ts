@@ -3,6 +3,44 @@ export interface TimeMachineHandle {
   setActiveIndex(index: number): void;
   getCount(): number;
 }
+const mountedStages = new WeakMap<object, () => void>();
+const depthProperties = ['--tm-z', '--tm-y', '--tm-scale', '--tm-opacity', '--tm-index'];
+
+function restoreDataset(dataset: DOMStringMap, key: string, original?: string) {
+  if (original === undefined) delete dataset[key];
+  else dataset[key] = original;
+}
+
+function captureLayer(layer: any) {
+  const depth = layer.dataset?.depthState;
+  const hidden = layer.getAttribute?.('aria-hidden');
+  const inert = layer.getAttribute?.('inert');
+  const wasInert = layer.inert;
+  const styles = depthProperties.map(name => ({
+    name, value: layer.style?.getPropertyValue?.(name), priority: layer.style?.getPropertyPriority?.(name)
+  }));
+  return () => {
+    if (layer.dataset) restoreDataset(layer.dataset, 'depthState', depth);
+    for (const { name, value, priority } of styles) {
+      if (value) layer.style.setProperty(name, value, priority);
+      else layer.style?.removeProperty?.(name);
+    }
+    if (hidden == null) layer.removeAttribute?.('aria-hidden');
+    else layer.setAttribute?.('aria-hidden', hidden);
+    if ('inert' in layer) layer.inert = wasInert;
+    if (inert == null) layer.removeAttribute?.('inert');
+    else layer.setAttribute?.('inert', inert);
+  };
+}
+
+function canScrollInside(target: any, direction: number) {
+  const inner = target?.closest?.('[data-tm-card-scroll], .archive-tm-rail');
+  if (!inner || inner.scrollHeight <= inner.clientHeight) return false;
+  return direction < 0
+    ? inner.scrollTop > 0
+    : inner.scrollTop + inner.clientHeight < inner.scrollHeight - 1;
+}
+
 export function mountTimeMachineArchive(root: any, options: {
   signal: AbortSignal;
   initialIndex?: number;
@@ -14,13 +52,33 @@ export function mountTimeMachineArchive(root: any, options: {
   if (Number.isFinite(options.initialIndex) && layers.length > 0) {
     activeIndex = Math.max(0, Math.min(layers.length - 1, Math.trunc(options.initialIndex!)));
   }
-  if (root?.dataset) {
-    root.dataset.timeMachineActive = 'true';
+  const handle = { getActiveIndex: () => activeIndex, setActiveIndex, getCount: () => layers.length };
+  if (!root || options.signal.aborted) return handle;
+
+  // Restore the previous stage before taking this mount's baseline.
+  mountedStages.get(root)?.();
+  const listeners = new AbortController();
+  const originalActive = root.dataset?.timeMachineActive;
+  const restoreLayers = layers.map(captureLayer);
+  function dispose() {
+    if (mountedStages.get(root) !== dispose) return;
+    mountedStages.delete(root);
+    options.signal.removeEventListener('abort', dispose);
+    listeners.abort();
+    if (root.dataset) restoreDataset(root.dataset, 'timeMachineActive', originalActive);
+    for (const restore of restoreLayers) restore();
   }
-  const syncDepth = () => {
-    const activeEl = typeof document !== 'undefined' ? document.activeElement : null;
+  function isActive() {
+    return !options.signal.aborted && mountedStages.get(root) === dispose;
+  }
+  mountedStages.set(root, dispose);
+  options.signal.addEventListener('abort', dispose, { once: true });
+  if (root.dataset) root.dataset.timeMachineActive = 'true';
+
+  const syncDepth = (start: number) => {
+    const activeEl = (root.ownerDocument ?? globalThis.document)?.activeElement;
     let shouldReclaimFocus = false;
-    for (let i = 0; i < layers.length; i += 1) {
+    for (let i = start; i < layers.length && isActive(); i += 1) {
       const layer = layers[i];
       const delta = i - activeIndex;
       if (!layer?.dataset)
@@ -66,83 +124,56 @@ export function mountTimeMachineArchive(root: any, options: {
         if ('inert' in layer) layer.inert = true;
       }
     }
-    if (shouldReclaimFocus) {
+    if (shouldReclaimFocus && isActive()) {
       const nextLayer = layers[activeIndex];
       const focusTarget = nextLayer?.querySelector?.('a[href], button:not(:disabled)') || root;
       focusTarget?.focus?.({ preventScroll: true });
     }
-    options.onChange?.(activeIndex, layers[activeIndex] ?? null);
+    if (isActive()) options.onChange?.(activeIndex, layers[activeIndex] ?? null);
   };
-  const setActiveIndex = (next: number) => {
-    if (layers.length === 0 || !Number.isFinite(next))
-      return;
+  function setActiveIndex(next: number) {
+    if (!isActive() || !layers.length || !Number.isFinite(next)) return;
     const clamped = Math.max(0, Math.min(layers.length - 1, Math.trunc(next)));
-    if (clamped === activeIndex) {
-      return;
-    }
+    if (clamped === activeIndex) return;
+    // Only the shared foreground prefix has constant geometry. Even distant
+    // stacked months retain their exact z position and stacking order.
+    const start = Math.min(activeIndex, clamped);
     activeIndex = clamped;
-    syncDepth();
-  };
-  options.signal.addEventListener('abort', () => {
-    if (root?.dataset) {
-      delete root.dataset.timeMachineActive;
+    syncDepth(start);
+  }
+
+  syncDepth(0);
+  if (!isActive()) return handle;
+  root.addEventListener?.('keydown', (event: KeyboardEvent) => {
+    if (!isActive() || event.defaultPrevented || event.isComposing ||
+        event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+    const target = event.target as HTMLElement | null;
+    if (target?.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/i.test(target?.tagName ?? '') ||
+        target?.closest?.('[contenteditable]:not([contenteditable="false"]), [role="textbox"]')) return;
+    let next: number;
+    switch (event.key) {
+      case 'ArrowDown': case 'PageDown': next = activeIndex + 1; break;
+      case 'ArrowUp': case 'PageUp': next = activeIndex - 1; break;
+      case 'Home': next = 0; break;
+      case 'End': next = layers.length - 1; break;
+      default: return;
     }
-    for (const layer of layers) {
-      if (layer?.dataset) {
-        delete layer.dataset.depthState;
-      }
-      layer?.removeAttribute?.('aria-hidden');
-      layer?.removeAttribute?.('inert');
-      if (layer && 'inert' in layer) layer.inert = false;
-    }
-  }, { once: true });
-  syncDepth();
-  root?.addEventListener?.('keydown', (event: {
-    key: string;
-    preventDefault?: () => void;
-  }) => {
-    if (event.key === 'ArrowDown' || event.key === 'PageDown') {
-      event.preventDefault?.();
-      setActiveIndex(activeIndex + 1);
-    }
-    else if (event.key === 'ArrowUp' || event.key === 'PageUp') {
-      event.preventDefault?.();
-      setActiveIndex(activeIndex - 1);
-    }
-    else if (event.key === 'Home') {
-      event.preventDefault?.();
-      setActiveIndex(0);
-    }
-    else if (event.key === 'End') {
-      event.preventDefault?.();
-      setActiveIndex(layers.length - 1);
-    }
-  }, { signal: options.signal });
-  let lastWheelAt = 0;
-  const wheelCooldown = Math.max(0, Number(options.wheelCooldownMs ?? 0) || 0);
-  root?.addEventListener?.('wheel', (event: {
-    deltaY: number;
-    target?: any;
-    preventDefault?: () => void;
-  }) => {
-    const innerScroll = event.target?.closest?.('[data-tm-card-scroll]');
-    if (innerScroll && innerScroll.scrollHeight > innerScroll.clientHeight + 2) {
-      const atTop = innerScroll.scrollTop <= 1;
-      const atBottom = innerScroll.scrollTop + innerScroll.clientHeight >= innerScroll.scrollHeight - 1;
-      if ((event.deltaY < 0 && !atTop) || (event.deltaY > 0 && !atBottom)) {
-        return;
-      }
-    }
-    if (Math.abs(event.deltaY) < 18)
-      return;
+    if (canScrollInside(target, event.key === 'Home' ? -1 : event.key === 'End' ? 1 : next - activeIndex)) return;
     event.preventDefault?.();
-    if (wheelCooldown > 0) {
-      const now = Date.now();
-      if (now - lastWheelAt < wheelCooldown)
-        return;
-      lastWheelAt = now;
-    }
-    setActiveIndex(activeIndex + (event.deltaY > 0 ? 1 : -1));
-  }, { signal: options.signal, passive: false });
-  return { getActiveIndex: () => activeIndex, setActiveIndex, getCount: () => layers.length };
+    setActiveIndex(next);
+  }, { signal: listeners.signal });
+
+  let lastWheelAt = -Infinity;
+  const wheelCooldown = Math.max(0, Number(options.wheelCooldownMs ?? 0) || 0);
+  root.addEventListener?.('wheel', (event: WheelEvent) => {
+    if (!isActive() || event.defaultPrevented || event.ctrlKey || event.shiftKey ||
+        !Number.isFinite(event.deltaY) || Math.abs(event.deltaY) < 18 ||
+        Math.abs(event.deltaX) >= Math.abs(event.deltaY) || canScrollInside(event.target, event.deltaY)) return;
+    event.preventDefault?.();
+    const now = Date.now();
+    if (now - lastWheelAt < wheelCooldown) return;
+    lastWheelAt = now;
+    setActiveIndex(activeIndex + Math.sign(event.deltaY));
+  }, { signal: listeners.signal, passive: false });
+  return handle;
 }

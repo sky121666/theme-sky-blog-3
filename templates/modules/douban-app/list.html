@@ -5,14 +5,17 @@
             rawTitle=${!#strings.isEmpty(title) ? title : '豆瓣书影音记录'},
             resolvedTitle=${!#strings.isEmpty(site.title) ? #strings.replace(rawTitle, ' - ' + site.title, '') : rawTitle},
             doubanConf=${theme.config.plugins?.douban != null ? theme.config.plugins.douban : theme.config.douban},
-            configuredProfileTitle=${doubanConf?.profile?.display_name},
-            configuredProfileSubtitle=${doubanConf?.profile?.subtitle},
-            configuredProfileIcon=${doubanConf?.profile?.icon},
+            doubanStyle=${doubanConf?.style ?: theme.config.douban?.style},
+            doubanProfile=${doubanConf?.profile ?: theme.config.douban?.profile},
+            configuredProfileTitle=${doubanProfile?.display_name},
+            configuredProfileSubtitle=${doubanProfile?.subtitle},
+            configuredProfileIcon=${doubanProfile?.icon},
             profileTitle=${!#strings.isEmpty(configuredProfileTitle) ? configuredProfileTitle : resolvedTitle},
             profileSubtitle=${!#strings.isEmpty(configuredProfileSubtitle) ? configuredProfileSubtitle : '记录阅读、观影、音乐、游戏与舞台剧痕迹，保存我的个人记忆。'},
-            colorMode=${doubanConf?.style?.color_mode ?: 'douban'}">
+            colorMode=${doubanStyle?.color_mode ?: 'douban'}">
   <div class="douban-app"
        data-app-root="douban"
+       th:data-enable-3d-books="${theme.config.plugins?.douban?.enable_3d_books != false}"
        th:attr="data-douban-title=${profileTitle},data-douban-site-title=${site.title},data-douban-color-mode=${colorMode}">
     <script type="application/json"
             data-app-props="douban"

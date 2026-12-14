@@ -66,6 +66,9 @@
   <body
     class="auth-gateway-page"
     data-app-id="auth"
+    th:data-cjk-autospace="${theme.config.visual?.typography?.cjk_autospace != false}"
+    th:data-tabular-nums="${theme.config.visual?.typography?.tabular_nums != false}"
+    th:data-lockscreen-glass-card="${theme.config.pages?.auth?.lockscreen_glass_card != false}"
     data-page-app="auth"
     data-page-mode="auth"
     data-window-variant="none"

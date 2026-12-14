@@ -94,12 +94,18 @@ function renderMomentEmpty(mode) {
   });
 }
 
+function renderMomentAvatar(author, escapeHtml) {
+  const initial = Array.from(author.displayName.trim())[0] || '作';
+  return `<span class="wg-moment-social-avatar" aria-hidden="true">
+    <img src="${escapeHtml(author.avatar)}" alt="" loading="lazy" decoding="async" fetchpriority="low" data-fallback-sibling="true">
+    <span style="display:none">${escapeHtml(initial)}</span>
+  </span>`;
+}
+
 function renderMomentAuthor(author, escapeHtml, time) {
   return `
     <span class="wg-moment-social-header">
-      <span class="wg-moment-social-avatar">
-        <img src="${escapeHtml(author.avatar || '/logo')}" alt="" loading="lazy" decoding="async" fetchpriority="low">
-      </span>
+      ${renderMomentAvatar(author, escapeHtml)}
       <span class="wg-moment-social-info">
         <span class="wg-moment-social-name">${escapeHtml(author.displayName || '作者')}</span>
         <span class="wg-moment-social-time">${escapeHtml(time || '最新瞬间')}</span>
@@ -134,9 +140,7 @@ function renderMomentSmall({ moment, original, author, escapeHtml, mode }) {
       ${hasCover ? renderMomentMediaPreview(moment, escapeHtml) : ''}
       <span class="wg-moment-social-overlay">
         <span class="wg-moment-social-topline">
-          <span class="wg-moment-social-avatar">
-            <img src="${escapeHtml(author.avatar)}" alt="" loading="lazy" decoding="async" fetchpriority="low">
-          </span>
+          ${renderMomentAvatar(author, escapeHtml)}
           ${renderMomentTimePill(moment.listTime, escapeHtml)}
         </span>
         <span class="wg-moment-social-content">${escapeHtml(moment.summary)}</span>

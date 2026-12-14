@@ -40,7 +40,14 @@
   --ctx-separator: rgba(255, 255, 255, 0.1);
 
   position: fixed;
-  min-width: 180px;
+  box-sizing: border-box;
+  width: max-content;
+  min-width: min(180px, 100vw - 32px);
+  max-width: calc(100vw - 32px);
+  /* Keep 44px clear above the menu and 16px on each remaining edge. */
+  max-height: calc(100dvh - 60px);
+  overflow: auto;
+  overscroll-behavior: contain;
   padding: 5px;
   background-color: var(--ctx-bg);
   --_glass-filter: blur(calc(12px + var(--sky-glass-clarity, 0.5) * 14px)) saturate(1.75) brightness(1.04);
@@ -53,6 +60,15 @@
   user-select: none;
   -webkit-user-select: none;
   pointer-events: auto;
+}
+
+.desktop-context-menu[hidden] {
+  display: none;
+}
+
+.desktop-context-menu-group,
+.desktop-context-menu-shortcuts {
+  flex-shrink: 0;
 }
 
 :root:not(.dark) .desktop-context-menu {
@@ -118,17 +134,14 @@
   opacity: 0.8;
 }
 
-.desktop-context-menu-item:hover,
+.desktop-context-menu:not(:has(.desktop-context-menu-item:focus)) .desktop-context-menu-item:enabled:hover,
 .desktop-context-menu-item:focus {
   background-color: var(--ctx-item-hover-bg);
   color: var(--ctx-item-hover-text);
-}
 
-.desktop-context-menu-item:hover svg,
-.desktop-context-menu-item:hover span[class*="icon-["],
-.desktop-context-menu-item:focus svg,
-.desktop-context-menu-item:focus span[class*="icon-["] {
-  opacity: 1;
+  & :is(svg, span[class*="icon-["]) {
+    opacity: 1;
+  }
 }
 
 .desktop-context-menu-item--primary {

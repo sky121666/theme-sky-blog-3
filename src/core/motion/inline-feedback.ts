@@ -1,4 +1,4 @@
-import { prefersReducedMotion } from './springs.ts';
+import { prefersReducedMotion, SPRING_PRESETS, startMotion } from './springs.ts';
 import { showToast } from './toast.ts';
 
 type AnimatableLike = {
@@ -7,39 +7,38 @@ type AnimatableLike = {
   dataset?: Record<string, string | undefined>;
   style?: Record<string, string>;
   hidden?: boolean;
+  isConnected?: boolean;
   setAttribute?: (name: string, value: string) => void;
   removeAttribute?: (name: string) => void;
   addEventListener?: any;
 };
 
-const activePulses = new WeakMap<object, any>();
+const activePulses = new WeakMap<object, () => void>();
 
 export function triggerTactilePulse(el: AnimatableLike | null | undefined, scale = 1.16): void {
-  if (!el || prefersReducedMotion() || typeof el.animate !== 'function')
+  if (el) pulse(el, scale, SPRING_PRESETS.snappy.duration);
+}
+
+function pulse(el: AnimatableLike, scale: number, duration: number, signal?: AbortSignal): void {
+  const previous = activePulses.get(el);
+  if (prefersReducedMotion() || signal?.aborted || typeof el.animate !== 'function') {
+    previous?.();
     return;
-  try {
-    activePulses.get(el)?.cancel?.();
   }
-  catch { }
-  const clamped = Math.max(1.02, Math.min(1.45, Number(scale) || 1.16));
-  const undershoot = Math.max(0.88, 1 - (clamped - 1) * 0.28);
-  const anim = el.animate([
-    { transform: 'scale(1)' },
-    { transform: `scale(${clamped.toFixed(3)})` },
-    { transform: `scale(${undershoot.toFixed(3)})` },
-    { transform: 'scale(1)' }
-  ], {
-    duration: 280,
-    easing: 'cubic-bezier(0.34, 1.32, 0.64, 1)'
-  });
-  if (anim && typeof anim === 'object') {
-    activePulses.set(el, anim);
-    const clear = () => {
-      if (activePulses.get(el) === anim)
-        activePulses.delete(el);
-    };
-    anim.finished?.then?.(clear, clear);
-  }
+  const visible = previous ? globalThis.window?.getComputedStyle?.(el as Element)?.scale : null;
+  previous?.();
+  const peak = Math.max(1.02, Math.min(1.45, Number(scale) || 1.16));
+  // Leave :hover and :active transforms intact. Only the return stroke rebounds.
+  const cancel = startMotion(() => el.animate?.([
+    { scale: visible || '1', easing: 'ease-out' },
+    { scale: String(peak), offset: 0.32, easing: SPRING_PRESETS.popover.easing },
+    { scale: '1' }
+  ], { duration }), () => activePulses.delete(el), signal);
+  if (cancel) activePulses.set(el, cancel);
+}
+
+function pulseButton(button: AnimatableLike, signal?: AbortSignal): void {
+  pulse(button, 1.04, SPRING_PRESETS.popover.duration, signal);
 }
 
 export function bindInlineUpvoteFeedback(button: AnimatableLike | null | undefined, signal?: AbortSignal): void {
@@ -49,12 +48,9 @@ export function bindInlineUpvoteFeedback(button: AnimatableLike | null | undefin
     const heart = typeof button.querySelector === 'function'
       ? button.querySelector('.post-action-icon--heart, [data-upvote-icon]')
       : null;
-    if (heart && typeof heart.animate === 'function') {
-      triggerTactilePulse(heart, 1.32);
-      triggerTactilePulse(button, 1.045);
-      return;
-    }
-    triggerTactilePulse(button, 1.18);
+    if (heart && typeof heart.animate === 'function')
+      pulse(heart, 1.2, SPRING_PRESETS.snappy.duration, signal);
+    pulseButton(button, signal);
   }, { signal });
 }
 
@@ -92,7 +88,35 @@ function syncCopyButtonState(
   }
 }
 
-async function copyTextWithFallback(text: string): Promise<boolean> {
+function captureCopyFocus(): () => void {
+  const previous = document.activeElement as HTMLElement | null;
+  const field = previous as HTMLInputElement | HTMLTextAreaElement | null;
+  const inputSelection = field?.selectionStart != null && field.selectionEnd != null
+    ? [field.selectionStart, field.selectionEnd, field.selectionDirection ?? 'none'] as const
+    : null;
+  const selection = inputSelection ? null : document.getSelection?.();
+  const ranges = selection
+    ? Array.from({ length: selection.rangeCount }, (_, i) => selection.getRangeAt(i).cloneRange())
+    : [];
+  const range = ranges.length === 1 ? ranges[0] : null;
+  const backward = range && selection?.anchorNode === range.endContainer && selection.anchorOffset === range.endOffset;
+  return () => {
+    if (previous?.isConnected === false) return;
+    previous?.focus?.({ preventScroll: true });
+    if (document.activeElement !== previous) return;
+    if (inputSelection) {
+      field?.setSelectionRange(...inputSelection);
+    } else if (selection) {
+      selection.removeAllRanges();
+      if (backward && range && selection.setBaseAndExtent)
+        selection.setBaseAndExtent(range.endContainer, range.endOffset, range.startContainer, range.startOffset);
+      else
+        for (const saved of ranges) selection.addRange(saved);
+    }
+  };
+}
+
+async function copyTextWithFallback(text: string, isCurrent: () => boolean): Promise<boolean> {
   if (typeof navigator !== 'undefined' && typeof navigator.clipboard?.writeText === 'function') {
     try {
       await navigator.clipboard.writeText(text);
@@ -102,24 +126,32 @@ async function copyTextWithFallback(text: string): Promise<boolean> {
       // Fall through to legacy textarea copy when clipboard API is blocked in HTTP context.
     }
   }
-  if (typeof document === 'undefined' || !document.body || typeof document.execCommand !== 'function')
+  if (!isCurrent() || typeof document === 'undefined' || !document.body || typeof document.execCommand !== 'function')
     return false;
+  const restoreFocus = captureCopyFocus();
   const textarea = document.createElement('textarea');
   textarea.value = text;
   textarea.setAttribute('readonly', '');
   textarea.style.cssText = 'position:fixed;inset:-9999px auto auto -9999px;opacity:0;pointer-events:none;';
-  document.body.appendChild(textarea);
-  textarea.select();
   try {
-    return Boolean(document.execCommand('copy'));
+    document.body.appendChild(textarea);
+    textarea.select();
+    return isCurrent() && Boolean(document.execCommand('copy'));
   }
   catch {
     return false;
   }
   finally {
+    const restore = document.activeElement === textarea;
     textarea.remove();
+    if (restore) {
+      try { restoreFocus(); }
+      catch { /* The original field or selection may have changed during copy. */ }
+    }
   }
 }
+
+const copyBindings = new WeakMap<object, AbortController>();
 
 export function bindCopyMorphFeedback(
   button: AnimatableLike | null | undefined,
@@ -129,38 +161,55 @@ export function bindCopyMorphFeedback(
 ): void {
   if (!button || typeof button.addEventListener !== 'function' || signal?.aborted)
     return;
+  copyBindings.get(button)?.abort();
+  const binding = new AbortController();
+  copyBindings.set(button, binding);
+  const dispose = () => binding.abort();
+  signal?.addEventListener('abort', dispose, { once: true });
   const resetMs = Math.max(600, opts?.resetMs ?? 1700);
+  let request = 0;
   let resetTimer: ReturnType<typeof setTimeout> | null = null;
   const clearReset = () => {
-    if (resetTimer) {
+    if (resetTimer !== null) {
       clearTimeout(resetTimer);
       resetTimer = null;
     }
   };
   syncCopyButtonState(button, 'idle');
-  signal?.addEventListener('abort', clearReset, { once: true });
+  binding.signal.addEventListener('abort', () => {
+    signal?.removeEventListener('abort', dispose);
+    copyBindings.delete(button);
+    clearReset();
+    syncCopyButtonState(button, 'idle');
+  }, { once: true });
 
   button.addEventListener('click', async () => {
-    if (signal?.aborted)
+    if (binding.signal.aborted || button.isConnected === false)
       return;
     const text = getText();
     if (!text)
       return;
-    clearReset();
-    const ok = await copyTextWithFallback(text);
-    if (signal?.aborted)
+    const current = ++request;
+    const isCurrent = () => !binding.signal.aborted && button.isConnected !== false && current === request;
+    const ok = await copyTextWithFallback(text, isCurrent);
+    if (!isCurrent())
       return;
+    // A pending permission prompt must not extend the previous result's lifetime.
+    clearReset();
     syncCopyButtonState(button, ok ? 'copied' : 'error');
-    if (ok) {
-      triggerTactilePulse(button, 1.04);
-      opts?.onCopied?.(text);
-    }
-    resetTimer = setTimeout(() => {
+    const timer = setTimeout(() => {
+      if (resetTimer !== timer) return;
       resetTimer = null;
-      if (!signal?.aborted)
-        syncCopyButtonState(button, 'idle');
+      syncCopyButtonState(button, 'idle');
     }, resetMs);
-  }, { signal });
+    resetTimer = timer;
+    if (ok) {
+      pulseButton(button, binding.signal);
+      opts?.onCopied?.(text);
+    } else {
+      activePulses.get(button)?.();
+    }
+  }, { signal: binding.signal });
 }
 
 export function animateCardDissolveWithUndo(cardEl: AnimatableLike | null | undefined, opts: {

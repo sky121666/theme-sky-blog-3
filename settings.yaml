@@ -37,9 +37,9 @@ spec:
               value: brand
             - label: 菜单来源
               value: menus
-            - label: 开机与启动
+            - label: 首屏加载
               value: startup
-            - label: 开发与调试
+            - label: 高级
               value: developer
         - $cmp: SkyBlogSettingsFeedback
         - $el: div
@@ -86,25 +86,25 @@ spec:
                 - $formkit: menuRadio
                   id: general_navigation_header_menu_name
                   name: header_menu_name
-                  label: 顶栏菜单
-                  help: 支持二级菜单，留空用 primary
+                  label: 菜单栏菜单
+                  help: 支持二级菜单，留空使用默认菜单
                   value: ""
                 - $formkit: menuRadio
                   id: general_navigation_dock_menu_name
                   name: dock_menu_name
                   label: Dock 菜单
-                  help: 读取一级项，留空用 primary
+                  help: 读取一级项，留空使用默认菜单
                   value: ""
         - $el: div
           attrs:
             hidden: "$: $get(sky_general_section).value !== 'startup'"
             data-sky-settings-reveal: "sky_general_section:startup"
-            data-sky-settings-section: 基础与导航 · 开机与启动
+            data-sky-settings-section: 基础与导航 · 首屏加载
           children:
             - $formkit: group
               id: general_startup_group
               name: startup
-              label: 开机与启动
+              label: 首屏加载
               value:
                 mode: direct
                 frequency: tab_once
@@ -165,7 +165,7 @@ spec:
           attrs:
             hidden: "$: $get(sky_general_section).value !== 'developer'"
             data-sky-settings-reveal: "sky_general_section:developer"
-            data-sky-settings-section: 基础与导航 · 开发与调试
+            data-sky-settings-section: 基础与导航 · 高级
           children:
             - $formkit: group
               id: general_developer_group
@@ -181,7 +181,7 @@ spec:
                   help: 输出日志，Alt+Shift+M 开调参
                   value: false
     - group: visual
-      label: 视觉与材质
+      label: 外观与墙纸
       formSchema:
         - $el: style
           attrs:
@@ -201,17 +201,17 @@ spec:
             .sky-settings-details > summary::-webkit-details-marker { display: none; }
         - $formkit: radio
           id: sky_visual_section
-          label: 视觉与材质分区
+          label: 外观与墙纸分区
           outer-class: "sky-setting-segments sky-settings-subnav"
           legend-class: "$reset sr-only"
           ignore: true
           value: theme
           options:
-            - label: 外观与色板
+            - label: 外观
               value: theme
             - label: 液态玻璃
               value: glass
-            - label: 桌面壁纸
+            - label: 墙纸
               value: wallpaper
             - label: 字体排版
               value: typography
@@ -220,7 +220,7 @@ spec:
           attrs:
             hidden: "$: $get(sky_visual_section).value !== 'theme'"
             data-sky-settings-reveal: "sky_visual_section:theme"
-            data-sky-settings-section: 视觉与材质 · 外观与色板
+            data-sky-settings-section: 外观与墙纸 · 外观
           children:
             - $formkit: toggle
               id: visual_color_scheme
@@ -331,54 +331,61 @@ spec:
           attrs:
             hidden: "$: $get(sky_visual_section).value !== 'glass'"
             data-sky-settings-reveal: "sky_visual_section:glass"
-            data-sky-settings-section: 视觉与材质 · 液态玻璃
+            data-sky-settings-section: 外观与墙纸 · 液态玻璃
           children:
             - $formkit: range
               id: visual_glass_clarity
               name: glass_clarity
-              label: 玻璃通透度
+              label: 玻璃强度
               help: 兼容系统降低透明度偏好
               value: 50
               min: 0
               max: 100
               step: 1
-            - $formkit: range
-              id: visual_glass_tint_light
-              name: glass_tint_light
-              label: 浅色着色倍率
-              help: 0 仅保留模糊与边缘折射，1 为默认
-              value: 1
-              min: 0
-              max: 1.5
-              step: 0.05
-            - $formkit: range
-              id: visual_glass_tint_dark
-              name: glass_tint_dark
-              label: 深色着色倍率
-              help: 深色模式独立调节，切色平滑过渡
-              value: 1
-              min: 0
-              max: 1.5
-              step: 0.05
-            - $formkit: switch
-              id: visual_glass_edge_refraction
-              name: glass_edge_refraction
-              label: 边缘微折射
-              help: Chromium 桌面生效，含 RGB 色散与拖拽降级
-              value: true
+            - $el: details
+              attrs:
+                class: sky-settings-details
+              children:
+                - $el: summary
+                  children: 着色与折射
+                - $formkit: range
+                  id: visual_glass_tint_light
+                  name: glass_tint_light
+                  label: 浅色着色
+                  help: 0 仅保留模糊与边缘折射，1 为默认
+                  value: 1
+                  min: 0
+                  max: 1.5
+                  step: 0.05
+                - $formkit: range
+                  id: visual_glass_tint_dark
+                  name: glass_tint_dark
+                  label: 深色着色
+                  help: 深色模式独立调节，切色平滑过渡
+                  value: 1
+                  min: 0
+                  max: 1.5
+                  step: 0.05
+                - $formkit: switch
+                  id: visual_glass_edge_refraction
+                  name: glass_edge_refraction
+                  label: 边缘微折射
+                  help: Chromium 桌面生效，拖动窗口时暂停
+                  value: true
         - $el: div
           attrs:
             hidden: "$: $get(sky_visual_section).value !== 'wallpaper'"
             data-sky-settings-reveal: "sky_visual_section:wallpaper"
-            data-sky-settings-section: 视觉与材质 · 桌面壁纸
+            data-sky-settings-section: 外观与墙纸 · 墙纸
           children:
             - $formkit: group
               id: visual_background_group
               name: background
-              label: 桌面壁纸
+              label: 墙纸
               value:
                 mode: preset
                 preset: tahoe-dawn
+                flow: true
                 image_url: ""
                 solid_color: "#0f172a"
               children:
@@ -440,10 +447,17 @@ spec:
                     - label: 深海
                       value: deep-sea
                       render: /themes/theme-sky-blog-3/assets/images/wallpaper-presets/deep-sea.svg
+                - $formkit: switch
+                  id: visual_background_flow
+                  name: flow
+                  label: 动态光影
+                  preserve: true
+                  value: true
+                  if: "$get(visual_background_mode).value === 'preset'"
                 - $formkit: attachment
                   id: visual_background_image_url
                   name: image_url
-                  label: 壁纸图片
+                  label: 墙纸图片
                   width: "12rem"
                   aspectRatio: "16/9"
                   value: ""
@@ -465,7 +479,7 @@ spec:
           attrs:
             hidden: "$: $get(sky_visual_section).value !== 'typography'"
             data-sky-settings-reveal: "sky_visual_section:typography"
-            data-sky-settings-section: 视觉与材质 · 字体排版
+            data-sky-settings-section: 外观与墙纸 · 字体排版
           children:
             - $formkit: group
               id: visual_typography_group
@@ -488,7 +502,7 @@ spec:
                   help: 时钟与计数跳动不抖动
                   value: true
     - group: desktop
-      label: 桌面与壳层
+      label: 桌面与 Dock
       formSchema:
         - $el: style
           attrs:
@@ -508,15 +522,15 @@ spec:
             .sky-settings-details > summary::-webkit-details-marker { display: none; }
         - $formkit: radio
           id: sky_desktop_section
-          label: 桌面与壳层分区
+          label: 桌面与 Dock分区
           outer-class: "sky-setting-segments sky-settings-subnav"
           legend-class: "$reset sr-only"
           ignore: true
           value: menubar
           options:
-            - label: 顶部菜单栏
+            - label: 菜单栏
               value: menubar
-            - label: Dock 程序坞
+            - label: Dock
               value: dock
             - label: 通知中心
               value: notification_center
@@ -525,12 +539,12 @@ spec:
           attrs:
             hidden: "$: $get(sky_desktop_section).value !== 'menubar'"
             data-sky-settings-reveal: "sky_desktop_section:menubar"
-            data-sky-settings-section: 桌面与壳层 · 顶部菜单栏
+            data-sky-settings-section: 桌面与 Dock · 菜单栏
           children:
             - $formkit: group
               id: desktop_menubar_group
               name: menubar
-              label: 顶部菜单栏
+              label: 菜单栏
               value:
                 search_enabled: true
                 auth_enabled: true
@@ -552,7 +566,7 @@ spec:
                 - $formkit: switch
                   id: desktop_menubar_search_enabled
                   name: search_enabled
-                  label: Spotlight 搜索
+                  label: 显示搜索
                   help: 快捷键 ⌘K / Ctrl+K
                   value: true
                 - $formkit: switch
@@ -564,6 +578,7 @@ spec:
                   id: desktop_menubar_login_label
                   name: login_label
                   label: 登录文案
+                  preserve: true
                   if: "$get(desktop_menubar_auth_enabled).value === true"
                   value: 登录
                 - $formkit: switch
@@ -574,13 +589,14 @@ spec:
                 - $formkit: switch
                   id: desktop_menubar_time_enabled
                   name: time_enabled
-                  label: 顶栏时间
+                  label: 显示时间
                   value: true
                 - $formkit: select
                   id: desktop_menubar_time_desktop_preset
                   name: time_desktop_preset
                   label: 桌面时间格式
                   value: month-day-weekday-time
+                  preserve: true
                   if: "$get(desktop_menubar_time_enabled).value === true"
                   options:
                     - value: time-only
@@ -608,6 +624,7 @@ spec:
                   name: time_mobile_preset
                   label: 手机时间格式
                   value: time-only
+                  preserve: true
                   if: "$get(desktop_menubar_time_enabled).value === true"
                   options:
                     - value: time-only
@@ -635,6 +652,7 @@ spec:
                   name: time_hour_cycle
                   label: 小时制
                   value: 12
+                  preserve: true
                   if: "$get(desktop_menubar_time_enabled).value === true"
                   options:
                     - label: 12 小时
@@ -646,19 +664,7 @@ spec:
                     class: sky-settings-details
                   children:
                     - $el: summary
-                      children: 高级 · 下拉底色与图标
-                    - $formkit: text
-                      id: desktop_menubar_dropdown_light_bg
-                      name: dropdown_light_bg
-                      label: 浅色下拉底色
-                      help: 支持 hex / rgb / rgba
-                      value: "rgba(88, 92, 100, 0.66)"
-                    - $formkit: text
-                      id: desktop_menubar_dropdown_dark_bg
-                      name: dropdown_dark_bg
-                      label: 深色下拉底色
-                      help: 支持 hex / rgb / rgba
-                      value: "rgba(70, 74, 82, 0.72)"
+                      children: 菜单栏图标
                     - $formkit: group
                       id: desktop_menubar_icons_group
                       name: icons
@@ -700,11 +706,29 @@ spec:
                           label: 深色模式
                           format: svg
                           value: ""
+                - $el: details
+                  attrs:
+                    class: sky-settings-details
+                  children:
+                    - $el: summary
+                      children: 菜单背景
+                    - $formkit: text
+                      id: desktop_menubar_dropdown_light_bg
+                      name: dropdown_light_bg
+                      label: 浅色下拉底色
+                      help: 支持 hex / rgb / rgba
+                      value: "rgba(88, 92, 100, 0.66)"
+                    - $formkit: text
+                      id: desktop_menubar_dropdown_dark_bg
+                      name: dropdown_dark_bg
+                      label: 深色下拉底色
+                      help: 支持 hex / rgb / rgba
+                      value: "rgba(70, 74, 82, 0.72)"
         - $el: div
           attrs:
             hidden: "$: $get(sky_desktop_section).value !== 'dock'"
             data-sky-settings-reveal: "sky_desktop_section:dock"
-            data-sky-settings-section: 桌面与壳层 · Dock 程序坞
+            data-sky-settings-section: 桌面与 Dock · Dock
           children:
             - $formkit: group
               id: desktop_dock_group
@@ -724,13 +748,16 @@ spec:
                 - $formkit: switch
                   id: desktop_dock_settings_enabled
                   name: settings_enabled
-                  label: 系统设置入口
+                  label: 显示系统设置入口
                   value: true
-                - $formkit: switch
-                  id: desktop_dock_show_labels
-                  name: show_labels
-                  label: 悬停名称胶囊
-                  value: true
+                - $formkit: range
+                  id: desktop_dock_icon_size
+                  name: icon_size
+                  label: 图标大小
+                  value: 48
+                  min: 36
+                  max: 64
+                  step: 2
                 - $formkit: switch
                   id: desktop_dock_magnification
                   name: magnification
@@ -741,55 +768,59 @@ spec:
                   name: magnification_scale
                   label: 放大倍率
                   if: "$get(desktop_dock_magnification).value === true"
+                  preserve: true
                   value: 1.4
                   min: 1
                   max: 2
                   step: 0.1
-                - $formkit: range
-                  id: desktop_dock_icon_size
-                  name: icon_size
-                  label: 图标尺寸
-                  value: 48
-                  min: 36
-                  max: 64
-                  step: 2
-                - $formkit: range
-                  id: desktop_dock_icon_gap
-                  name: icon_gap
-                  label: 图标间距
-                  value: 4
-                  min: 2
-                  max: 12
-                  step: 1
-                - $formkit: range
-                  id: desktop_dock_padding
-                  name: dock_padding
-                  label: 托盘内边距
-                  value: 6
-                  min: 4
-                  max: 16
-                  step: 1
-                - $formkit: range
-                  id: desktop_dock_glass_blur
-                  name: glass_blur
-                  label: 玻璃模糊
-                  value: 60
-                  min: 20
-                  max: 100
-                  step: 5
-                - $formkit: range
-                  id: desktop_dock_glass_opacity
-                  name: glass_opacity
-                  label: 底色浓度
-                  value: 28
-                  min: 10
-                  max: 80
-                  step: 2
+                - $formkit: switch
+                  id: desktop_dock_show_labels
+                  name: show_labels
+                  label: 显示图标名称
+                  value: true
+                - $el: details
+                  attrs:
+                    class: sky-settings-details
+                  children:
+                    - $el: summary
+                      children: 间距与背景
+                    - $formkit: range
+                      id: desktop_dock_icon_gap
+                      name: icon_gap
+                      label: 图标间距
+                      value: 4
+                      min: 2
+                      max: 12
+                      step: 1
+                    - $formkit: range
+                      id: desktop_dock_padding
+                      name: dock_padding
+                      label: 面板内边距
+                      value: 6
+                      min: 4
+                      max: 16
+                      step: 1
+                    - $formkit: range
+                      id: desktop_dock_glass_blur
+                      name: glass_blur
+                      label: 背景模糊
+                      value: 60
+                      min: 20
+                      max: 100
+                      step: 5
+                    - $formkit: range
+                      id: desktop_dock_glass_opacity
+                      name: glass_opacity
+                      label: 背景不透明度
+                      value: 28
+                      min: 10
+                      max: 80
+                      step: 2
         - $el: div
           attrs:
             hidden: "$: $get(sky_desktop_section).value !== 'notification_center'"
             data-sky-settings-reveal: "sky_desktop_section:notification_center"
-            data-sky-settings-section: 桌面与壳层 · 通知中心
+            data-sky-settings-section: 桌面与 Dock · 通知中心
           children:
             - $formkit: group
               id: desktop_notification_center_group
@@ -803,20 +834,20 @@ spec:
                 - $formkit: text
                   id: desktop_notification_center_title
                   name: title
-                  label: 登录态标题
+                  label: 登录后名称
                   value: 通知中心
                 - $formkit: text
                   id: desktop_notification_center_guest_title
                   name: guest_title
-                  label: 访客态标题
+                  label: 访客名称
                   value: 小组件
                 - $formkit: switch
                   id: desktop_notification_center_default_open
                   name: default_open
-                  label: 默认展开
+                  label: 首次进入桌面时展开
                   value: false
     - group: widgets
-      label: 桌面图标与小组件
+      label: 图标与小组件
       formSchema:
         - $el: style
           attrs:
@@ -836,7 +867,7 @@ spec:
             .sky-settings-details > summary::-webkit-details-marker { display: none; }
         - $formkit: radio
           id: sky_widgets_section
-          label: 桌面图标与小组件分区
+          label: 图标与小组件分区
           outer-class: "sky-setting-segments sky-settings-subnav"
           legend-class: "$reset sr-only"
           ignore: true
@@ -846,14 +877,14 @@ spec:
               value: behavior
             - label: 桌面图标
               value: desktop_icons
-            - label: 布局同步
+            - label: 默认布局
               value: layout_sync
         - $cmp: SkyBlogSettingsFeedback
         - $el: div
           attrs:
             hidden: "$: $get(sky_widgets_section).value !== 'behavior'"
             data-sky-settings-reveal: "sky_widgets_section:behavior"
-            data-sky-settings-section: 桌面图标与小组件 · 小组件行为与天气
+            data-sky-settings-section: 图标与小组件 · 小组件行为与天气
           children:
             - $formkit: group
               id: widgets_behavior_group
@@ -868,18 +899,21 @@ spec:
                 - $formkit: switch
                   id: widgets_behavior_enabled
                   name: enabled
-                  label: 启用小组件
-                  help: 切页时不重新加载
+                  label: 启用桌面小组件
                   value: true
                 - $formkit: switch
                   id: widgets_behavior_hide_on_mobile
                   name: hide_on_mobile
-                  label: 手机端隐藏
+                  label: 在手机上隐藏小组件
+                  preserve: true
+                  if: "$get(widgets_behavior_enabled).value === true"
                   value: false
                 - $formkit: switch
                   id: widgets_behavior_edit_enabled
                   name: edit_enabled
-                  label: 管理员拖拽编辑
+                  label: 允许管理员编辑布局
+                  preserve: true
+                  if: "$get(widgets_behavior_enabled).value === true"
                   value: true
                 - $formkit: attachment
                   id: widgets_behavior_fallback_cover
@@ -918,7 +952,7 @@ spec:
           attrs:
             hidden: "$: $get(sky_widgets_section).value !== 'desktop_icons'"
             data-sky-settings-reveal: "sky_widgets_section:desktop_icons"
-            data-sky-settings-section: 桌面图标与小组件 · 桌面图标与挂载内容
+            data-sky-settings-section: 图标与小组件 · 桌面图标与挂载内容
           children:
             - $el: style
               attrs:
@@ -1147,16 +1181,25 @@ spec:
           attrs:
             hidden: "$: $get(sky_widgets_section).value !== 'layout_sync'"
             data-sky-settings-reveal: "sky_widgets_section:layout_sync"
-            data-sky-settings-section: 桌面图标与小组件 · 布局同步
+            data-sky-settings-section: 图标与小组件 · 默认布局
           children:
-            - $formkit: code
-              id: widgets_layout_json
-              name: layout_json
-              label: 默认布局 JSON
-              help: 由前台编辑器自动保存同步
-              language: json
-              height: "200px"
-              value: ""
+            - $el: p
+              attrs:
+                class: sky-settings-note
+              children: 在前台「系统设置 → 小组件」中编辑默认桌面布局。
+            - $el: details
+              attrs:
+                class: sky-settings-details
+              children:
+                - $el: summary
+                  children: 布局数据
+                - $formkit: code
+                  id: widgets_layout_json
+                  name: layout_json
+                  label: 默认布局 JSON
+                  language: json
+                  height: "200px"
+                  value: ""
             - $formkit: group
               id: widgets_active_sources_group
               name: active_sources
@@ -1375,7 +1418,7 @@ spec:
                   label: 液态玻璃主卡
                   value: true
     - group: plugins
-      label: 应用窗口与插件
+      label: 应用与插件
       formSchema:
         - $el: style
           attrs:
@@ -1401,25 +1444,25 @@ spec:
           ignore: true
           value: editor
           options:
-            - label: 插件配置
+            - label: 应用设置
               value: editor
-            - label: 设置入口管理
+            - label: 管理入口
               value: visibility
         - $cmp: SkyBlogSettingsFeedback
         - $el: div
           attrs:
             hidden: "$: $get(sky_plugin_settings_section).value !== 'visibility'"
             data-sky-settings-reveal: "sky_plugin_settings_section:visibility"
-            data-sky-settings-section: 应用窗口与插件 · 设置入口管理
+            data-sky-settings-section: 应用与插件 · 管理入口
           children:
             - $el: p
               attrs:
                 class: sky-settings-note
-              children: 隐藏入口不会清空已保存的配置。
+              children: 仅整理后台入口，不影响前台显示和已保存的设置。
             - $formkit: checkbox
               id: sky_enabled_plugin_tabs
               name: enabled_plugin_tabs
-              label: 显示的插件入口
+              label: 在此显示
               value:
                 - moments
                 - photos
@@ -1452,6 +1495,7 @@ spec:
         - $el: div
           attrs:
             hidden: "$: $get(sky_plugin_settings_section).value !== 'editor'"
+            data-sky-plugin-switcher: ""
           children:
             - $formkit: radio
               id: sky_plugin_section
@@ -1479,11 +1523,15 @@ spec:
                   value: equipments
                 - label: 商城
                   value: shop
+            - $cmp: SkyBlogPluginStatus
+              props:
+                selected: "$get(sky_plugin_section).value"
+                active: "$get(sky_plugin_settings_section).value === 'editor'"
         - $el: div
           attrs:
             hidden: "$: $get(sky_plugin_settings_section).value !== 'editor' || $get(sky_plugin_section).value !== 'moments'"
             data-sky-settings-reveal: "sky_plugin_settings_section:editor sky_plugin_section:moments"
-            data-sky-settings-section: 应用窗口与插件 · 瞬间
+            data-sky-settings-section: 应用与插件 · 瞬间
             data-sky-settings-fallback: "sky_plugin_settings_section:visibility"
             data-sky-settings-fallback-focus: "#sky_enabled_plugin_tabs"
           children:
@@ -1588,7 +1636,7 @@ spec:
           attrs:
             hidden: "$: $get(sky_plugin_settings_section).value !== 'editor' || $get(sky_plugin_section).value !== 'photos'"
             data-sky-settings-reveal: "sky_plugin_settings_section:editor sky_plugin_section:photos"
-            data-sky-settings-section: 应用窗口与插件 · 图库
+            data-sky-settings-section: 应用与插件 · 图库
             data-sky-settings-fallback: "sky_plugin_settings_section:visibility"
             data-sky-settings-fallback-focus: "#sky_enabled_plugin_tabs"
           children:
@@ -1621,7 +1669,7 @@ spec:
           attrs:
             hidden: "$: $get(sky_plugin_settings_section).value !== 'editor' || $get(sky_plugin_section).value !== 'links'"
             data-sky-settings-reveal: "sky_plugin_settings_section:editor sky_plugin_section:links"
-            data-sky-settings-section: 应用窗口与插件 · 友链
+            data-sky-settings-section: 应用与插件 · 友链
             data-sky-settings-fallback: "sky_plugin_settings_section:visibility"
             data-sky-settings-fallback-focus: "#sky_enabled_plugin_tabs"
           children:
@@ -1648,7 +1696,7 @@ spec:
           attrs:
             hidden: "$: $get(sky_plugin_settings_section).value !== 'editor' || $get(sky_plugin_section).value !== 'docsme'"
             data-sky-settings-reveal: "sky_plugin_settings_section:editor sky_plugin_section:docsme"
-            data-sky-settings-section: 应用窗口与插件 · 文档
+            data-sky-settings-section: 应用与插件 · 文档
             data-sky-settings-fallback: "sky_plugin_settings_section:visibility"
             data-sky-settings-fallback-focus: "#sky_enabled_plugin_tabs"
           children:
@@ -1668,7 +1716,7 @@ spec:
           attrs:
             hidden: "$: $get(sky_plugin_settings_section).value !== 'editor' || $get(sky_plugin_section).value !== 'douban'"
             data-sky-settings-reveal: "sky_plugin_settings_section:editor sky_plugin_section:douban"
-            data-sky-settings-section: 应用窗口与插件 · 豆瓣
+            data-sky-settings-section: 应用与插件 · 豆瓣
             data-sky-settings-fallback: "sky_plugin_settings_section:visibility"
             data-sky-settings-fallback-focus: "#sky_enabled_plugin_tabs"
           children:
@@ -1734,7 +1782,7 @@ spec:
           attrs:
             hidden: "$: $get(sky_plugin_settings_section).value !== 'editor' || $get(sky_plugin_section).value !== 'bangumis'"
             data-sky-settings-reveal: "sky_plugin_settings_section:editor sky_plugin_section:bangumis"
-            data-sky-settings-section: 应用窗口与插件 · 追番
+            data-sky-settings-section: 应用与插件 · 追番
             data-sky-settings-fallback: "sky_plugin_settings_section:visibility"
             data-sky-settings-fallback-focus: "#sky_enabled_plugin_tabs"
           children:
@@ -1764,7 +1812,7 @@ spec:
           attrs:
             hidden: "$: $get(sky_plugin_settings_section).value !== 'editor' || $get(sky_plugin_section).value !== 'steam'"
             data-sky-settings-reveal: "sky_plugin_settings_section:editor sky_plugin_section:steam"
-            data-sky-settings-section: 应用窗口与插件 · Steam
+            data-sky-settings-section: 应用与插件 · Steam
             data-sky-settings-fallback: "sky_plugin_settings_section:visibility"
             data-sky-settings-fallback-focus: "#sky_enabled_plugin_tabs"
           children:
@@ -1797,7 +1845,7 @@ spec:
           attrs:
             hidden: "$: $get(sky_plugin_settings_section).value !== 'editor' || $get(sky_plugin_section).value !== 'equipments'"
             data-sky-settings-reveal: "sky_plugin_settings_section:editor sky_plugin_section:equipments"
-            data-sky-settings-section: 应用窗口与插件 · 装备
+            data-sky-settings-section: 应用与插件 · 装备
             data-sky-settings-fallback: "sky_plugin_settings_section:visibility"
             data-sky-settings-fallback-focus: "#sky_enabled_plugin_tabs"
           children:
@@ -1860,7 +1908,7 @@ spec:
           attrs:
             hidden: "$: $get(sky_plugin_settings_section).value !== 'editor' || $get(sky_plugin_section).value !== 'shop'"
             data-sky-settings-reveal: "sky_plugin_settings_section:editor sky_plugin_section:shop"
-            data-sky-settings-section: 应用窗口与插件 · 商城
+            data-sky-settings-section: 应用与插件 · 商城
             data-sky-settings-fallback: "sky_plugin_settings_section:visibility"
             data-sky-settings-fallback-focus: "#sky_enabled_plugin_tabs"
           children:
@@ -1900,7 +1948,7 @@ spec:
                     - $formkit: switch
                       id: plugins_shop_dock_entry_enabled
                       name: dock_entry_enabled
-                      label: Dock 入口
+                      label: 在 Dock 中显示商店
                       value: false
                 - $formkit: switch
                   id: plugins_shop_enable_coverflow

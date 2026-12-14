@@ -4,12 +4,13 @@ function settingNumber(value, fallback, minimum, maximum, integer = true) {
   const parsed = integer ? Number.parseInt(value, 10) : Number.parseFloat(value);
   return clamp(Number.isFinite(parsed) && parsed !== 0 ? parsed : fallback, minimum, maximum);
 }
-export function readDockSettings(dataset = {}, { reduceMotion = false } = {}) {
+export const TOUCH_DOCK_QUERY = '(hover: none) and (pointer: coarse) and (max-width: 640px)';
+export function readDockSettings(dataset = {}, { reduceMotion = false, touch = false } = {}) {
   const ds = dataset || {};
-  const enableMagnification = ds.magnification !== 'false' && !reduceMotion;
-  const baseSize = settingNumber(ds.dockIconSize, 48, 36, 64);
-  const iconGap = settingNumber(ds.dockIconGap, 4, 2, 12);
-  const dockPadding = settingNumber(ds.dockPadding, 6, 4, 16);
+  const enableMagnification = ds.magnification !== 'false' && !reduceMotion && !touch;
+  const baseSize = settingNumber(ds.dockIconSize, 48, touch ? 44 : 36, 64);
+  const iconGap = settingNumber(ds.dockIconGap, 4, 2, touch ? 4 : 12);
+  const dockPadding = settingNumber(ds.dockPadding, 6, 4, touch ? 8 : 16);
   const magScale = settingNumber(ds.dockMagScale, 1.4, 1, 2, false);
   const glassBlur = settingNumber(ds.dockGlassBlur, 60, 20, 100);
   const glassOpacity = settingNumber(ds.dockGlassOpacity, 28, 10, 80);
@@ -49,7 +50,7 @@ export function applyDockAppearance(element, settings) {
   element.style.setProperty('--dock-padding', `${settings.dockPadding}px`);
   element.style.setProperty('--dock-glass-height', `${settings.glassHeight}px`);
   element.style.setProperty('--dock-bar-height', `${settings.barHeight}px`);
-  element.style.setProperty('--dock-blur', `${settings.glassBlur}px`);
+  element.style.setProperty('--dock-blur', `${settings.glassBlur / 5}px`);
   element.style.setProperty('--dock-opacity', `${settings.glassOpacity / 100}`);
   element.style.setProperty('--dock-icon-radius', `${Math.round(settings.baseSize * 0.25)}px`);
   element.querySelectorAll('.dock-tooltip').forEach((tooltip) => {

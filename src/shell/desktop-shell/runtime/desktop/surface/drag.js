@@ -3,21 +3,109 @@
  *
  * 所有方法通过 spread 注入 Alpine.data，内部使用 this 访问组件状态。
  */
+import { iconSelectionMethods } from './icon-selection.js';
+
 const STRIP_ALPINE_RE = /\s(x-html|x-widget-content|x-text|x-show|x-if|x-for|x-bind|x-on|x-transition[^=]*|:class|:style|:data-[^=]*|@[a-z.]+)="[^"]*"/g;
 const NOTIFICATION_GRID_COLUMNS = 2;
 
+const isPointerPoint = event => Number.isFinite(event?.clientX) && Number.isFinite(event?.clientY);
+const isOwnedPointer = (drag, pointerId) => drag.pointerId === null
+  || pointerId === undefined
+  || pointerId === drag.pointerId;
+
 export const dragMethods = {
-  previewPlacementClass() {
-    return `desktop-widget-drop-preview${this.dragState.kind === 'icon' ? ' is-icon' : ''}`;
+  ...iconSelectionMethods,
+
+  trackDesktopDrag(event) {
+    const drag = this.dragState;
+    const isIconGesture = drag.kind !== 'widget';
+    const target = event?.currentTarget;
+    const shell = this.$refs.gridShell;
+    const userSelect = document.body.style.userSelect;
+    let pendingMove;
+    let frame;
+    const discard = () => {
+      if (frame != null) window.cancelAnimationFrame(frame);
+      frame = null;
+      pendingMove = null;
+    };
+    // A new gesture may reuse the same pointer before an old callback runs.
+    const owns = point => this.dragState === drag && isOwnedPointer(drag, point?.pointerId);
+    const canContinue = point => {
+      if (!owns(point)) return false;
+      // Notification-center widgets can also be dragged during the add stage.
+      const allowed = isIconGesture
+        ? this.canArrangeDesktopIcons
+        : !this.widgetsDisposed && this.isHome && this.isEditing && this.canManageDefaultDesktopLayout;
+      if (!allowed) this.onDragCancel();
+      return allowed;
+    };
+    const flush = () => {
+      frame = null;
+      if (!pendingMove) return;
+      const move = pendingMove;
+      pendingMove = null;
+      if (canContinue(move)) this.onDragMove(move);
+    };
+    // Prefer the release coordinates, falling back to the last owned move.
+    const settle = up => {
+      const move = pendingMove;
+      discard();
+      if (!isPointerPoint(up)) {
+        if (move) this.onDragMove(move);
+        return;
+      }
+      // A pointerup on the already painted cell reuses that preview instead of
+      // resolving the same slot again, which could remeasure or reorder cells.
+      if (!move && up.clientX === drag.pointerX && up.clientY === drag.pointerY) return;
+      this.onDragMove(up);
+    };
+    this.dragMoveHandler = move => {
+      if (!canContinue(move) || !isPointerPoint(move)) return;
+      if (!window.requestAnimationFrame) return this.onDragMove(move);
+      pendingMove = move;
+      if (frame == null) frame = window.requestAnimationFrame(flush);
+    };
+    this.dragEndHandler = up => {
+      // Check before reusing a painted preview, even on a coordinate-less release.
+      if (!canContinue(up)) return;
+      if (pendingMove || isPointerPoint(up)) settle(up);
+      this.onDragEnd(up);
+    };
+    this.dragCancelHandler = cancel => {
+      if (owns(cancel)) this.onDragCancel(cancel);
+    };
+    window.addEventListener('pointermove', this.dragMoveHandler);
+    window.addEventListener('pointerup', this.dragEndHandler);
+    window.addEventListener('pointercancel', this.dragCancelHandler);
+    window.addEventListener('blur', this.dragCancelHandler);
+    window.addEventListener('pagehide', this.dragCancelHandler);
+    if (isIconGesture) shell.addEventListener('scroll', this.dragCancelHandler);
+    target?.addEventListener?.('lostpointercapture', this.dragCancelHandler);
+    try {
+      target?.setPointerCapture?.(drag.pointerId);
+    } catch (_error) {
+      // Window listeners remain the fallback when pointer capture is unavailable.
+    }
+    drag.release = () => {
+      discard();
+      if (isIconGesture) shell.removeEventListener('scroll', this.dragCancelHandler);
+      target?.removeEventListener?.('lostpointercapture', this.dragCancelHandler);
+      if (target?.hasPointerCapture?.(drag.pointerId)) target.releasePointerCapture(drag.pointerId);
+      document.body.style.userSelect = userSelect;
+    };
+    document.body.style.userSelect = 'none';
+    event?.preventDefault();
   },
 
   beginWidgetDrag(widget, event) {
-    if (!this.isEditing || !this.isHome) return;
+    if (!this.isEditing || !this.isHome || this.dragState.active) return;
     if (event.button !== undefined && event.button !== 0) return;
     
     // Allow clicking the remove button, but for everything else in decorate mode, prioritize dragging
     if (event.target.closest('.desktop-widget-remove-btn')) return;
     
+    this.resetDesktopIconSelection();
     this.selectedDesktopKey = null;
 
     const rect = event.currentTarget.getBoundingClientRect();
@@ -59,26 +147,13 @@ export const dragMethods = {
       w: widget.w,
       h: widget.h
     };
-    this.dragMoveHandler = (moveEvent) => this.onDragMove(moveEvent);
-    this.dragEndHandler = (endEvent) => this.onDragEnd(endEvent);
-    this.dragCancelHandler = (cancelEvent) => this.onDragCancel(cancelEvent);
-
-    window.addEventListener('pointermove', this.dragMoveHandler);
-    window.addEventListener('pointerup', this.dragEndHandler);
-    window.addEventListener('pointercancel', this.dragCancelHandler);
-    window.addEventListener('blur', this.dragCancelHandler);
-    try {
-      event.currentTarget?.setPointerCapture?.(event.pointerId);
-    } catch (_error) {
-      // Window listeners remain the fallback when pointer capture is unavailable.
-    }
-    document.body.style.userSelect = 'none';
-    event.preventDefault();
+    this.trackDesktopDrag(event);
   },
 
   beginWidgetDragFromNotification(widget, detail) {
-    if (!this.isEditing || !this.isHome) return;
+    if (!this.isEditing || !this.isHome || this.dragState.active) return;
 
+    this.resetDesktopIconSelection();
     this.selectedDesktopKey = null;
     const rect = detail.rect;
 
@@ -115,35 +190,31 @@ export const dragMethods = {
     }));
 
     this.previewPlacement = null;
-    this.dragMoveHandler = (moveEvent) => this.onDragMove(moveEvent);
-    this.dragEndHandler = (endEvent) => this.onDragEnd(endEvent);
-    this.dragCancelHandler = (cancelEvent) => this.onDragCancel(cancelEvent);
-
-    window.addEventListener('pointermove', this.dragMoveHandler);
-    window.addEventListener('pointerup', this.dragEndHandler);
-    window.addEventListener('pointercancel', this.dragCancelHandler);
-    window.addEventListener('blur', this.dragCancelHandler);
-    document.body.style.userSelect = 'none';
+    this.trackDesktopDrag();
   },
 
   beginIconDrag(key, event) {
-    if (!this.isEditing || !this.isHome) return;
+    if (!this.canArrangeDesktopIcons || this.dragState.active || event.isPrimary === false) return;
     if (event.button !== undefined && event.button !== 0) return;
 
     const icon = this.findIconByKey(key);
     if (!icon) return;
-
     const rect = event.currentTarget.getBoundingClientRect();
-    this.selectedDesktopKey = key;
-
+    const grid = this.$refs.grid.getBoundingClientRect();
+    // Keep a pressed member in the group until click, when modifiers and a
+    // plain click may change the selection. Touch keeps its single-icon drag.
+    const group = event.pointerType !== 'touch'
+      && (this.selectedIconKeys.has(key) || event.metaKey || event.ctrlKey || event.shiftKey);
+    const iconKeys = group ? new Set([key, ...this.selectedIconKeys]) : new Set([key]);
     this.dragState = {
       active: true,
       kind: 'icon',
       key,
+      iconKeys,
+      gridLeft: grid.left,
+      gridTop: grid.top,
       pointerId: event.pointerId ?? null,
       node: { ...icon },
-      widget: null,
-      widgetMarkup: '',
       iconMarkup: event.currentTarget.innerHTML.replace(STRIP_ALPINE_RE, ''),
       startX: event.clientX,
       startY: event.clientY,
@@ -151,47 +222,16 @@ export const dragMethods = {
       pointerY: event.clientY,
       offsetX: event.clientX - rect.left,
       offsetY: event.clientY - rect.top,
-      snapOffsetX: rect.width / 2,
-      snapOffsetY: rect.height / 2,
       width: rect.width,
       height: rect.height,
-      hasMoved: false,
-      notificationDropActive: false,
-      notificationDropIndex: -1,
-      notificationDropTop: 0,
-      notificationDropLeft: 0,
-      notificationDropWidth: 0,
-      notificationDropHeight: 0
+      hasMoved: false
     };
-
-    this.previewPlacement = {
-      x: icon.x,
-      y: icon.y,
-      w: icon.w,
-      h: icon.h
-    };
-    this.dragMoveHandler = (moveEvent) => this.onDragMove(moveEvent);
-    this.dragEndHandler = (endEvent) => this.onDragEnd(endEvent);
-    this.dragCancelHandler = (cancelEvent) => this.onDragCancel(cancelEvent);
-
-    window.addEventListener('pointermove', this.dragMoveHandler);
-    window.addEventListener('pointerup', this.dragEndHandler);
-    window.addEventListener('pointercancel', this.dragCancelHandler);
-    window.addEventListener('blur', this.dragCancelHandler);
-    try {
-      event.currentTarget?.setPointerCapture?.(event.pointerId);
-    } catch (_error) {
-      // Window listeners remain the fallback when pointer capture is unavailable.
-    }
-    document.body.style.userSelect = 'none';
-    event.preventDefault();
+    this.trackDesktopDrag(event);
   },
 
   onDragMove(event) {
-    if (!this.dragState.active || !this.dragState.node) return;
-    if (this.dragState.pointerId !== null
-      && event.pointerId !== undefined
-      && event.pointerId !== this.dragState.pointerId) return;
+    if (!this.dragState.active) return;
+    if (!isOwnedPointer(this.dragState, event?.pointerId) || !isPointerPoint(event)) return;
 
     this.dragState.pointerX = event.clientX;
     this.dragState.pointerY = event.clientY;
@@ -201,11 +241,17 @@ export const dragMethods = {
       const distance = Math.hypot(moveX, moveY);
       if (distance < 6) return;
       this.dragState.hasMoved = true;
+      if (this.dragState.kind === 'marquee') this.cancelIconArrangement?.();
+      if (this.dragState.kind === 'icon') {
+        for (const key of this.dragState.iconKeys ?? [this.dragState.key]) this.cancelIconArrangement?.(key);
+      }
     }
+    if (this.dragState.kind === 'marquee') return this.dragState.updateMarquee(event.clientX, event.clientY);
     this.updatePreviewForPointer(event.clientX, event.clientY, this.dragState.node);
   },
 
   updatePreviewForPointer(clientX, clientY, widget) {
+    if (this.dragState.kind === 'icon') return this.previewIconDrop(clientX, clientY);
     const isWidgetDrag = this.dragState.kind === 'widget';
     const panel = isWidgetDrag ? document.getElementById('notification-center-panel') : null;
     const panelRect = panel?.getBoundingClientRect();
@@ -435,9 +481,16 @@ export const dragMethods = {
 
   onDragEnd(event) {
     if (!this.dragState.active) return;
-    if (this.dragState.pointerId !== null
-      && event?.pointerId !== undefined
-      && event.pointerId !== this.dragState.pointerId) return;
+    if (!isOwnedPointer(this.dragState, event?.pointerId)) return;
+
+    if (this.dragState.kind === 'icon' || this.dragState.kind === 'marquee') {
+      if (!this.canArrangeDesktopIcons) return this.resetDesktopIconSelection();
+      this.suppressDesktopDragClick = this.dragState.hasMoved;
+      const drop = this.dragState.kind === 'icon' && this.dragState.hasMoved && this.commitIconDrop();
+      this.endDrag();
+      if (drop) this.animateIconArrangement?.(drop.iconKeys, drop);
+      return;
+    }
 
     if (!this.dragState.hasMoved) {
       window.dispatchEvent(new CustomEvent('theme-notification-widget-drop-state', { detail: { active: false } }));
@@ -469,12 +522,9 @@ export const dragMethods = {
       }
     } else {
       const node = this.findDesktopNode(this.dragState.key);
-      if (node) {
-        const isIcon = node.kind === 'icon';
-        const wasInNotification = !isIcon && node.surface === 'notification-center';
-        if (!isIcon) {
-          node.surface = 'desktop';
-        }
+      if (node && node.kind !== 'icon') {
+        const wasInNotification = node.surface === 'notification-center';
+        node.surface = 'desktop';
         if (this.previewPlacement) {
           const previousPositions = new Map(
             [...this.widgets, ...this.icons].map((item) => [item.key, { x: item.x, y: item.y }])
@@ -487,16 +537,11 @@ export const dragMethods = {
           this.syncBasePlacements(placements, previousPositions, wasInNotification ? node.key : '');
           this.syncResponsiveVisibility();
           if (selfMoved) {
-            const label = isIcon
-              ? '图标位置已更新，保存后生效'
-              : (wasInNotification ? '组件已移至桌面，保存后生效' : '组件位置已更新，保存后生效');
-            this.markDesktopLayoutDirty(label);
+            this.markDesktopLayoutDirty(wasInNotification ? '组件已移至桌面，保存后生效' : '组件位置已更新，保存后生效');
           }
         }
-        if (!isIcon) {
-          this.dispatchNotificationWidgetsChange();
-          this.syncWidgetRuntimes();
-        }
+        this.dispatchNotificationWidgetsChange();
+        this.syncWidgetRuntimes();
       }
     }
 
@@ -505,18 +550,23 @@ export const dragMethods = {
 
   onDragCancel(event) {
     if (!this.dragState.active) return;
-    if (this.dragState.pointerId !== null
-      && event?.pointerId !== undefined
-      && event.pointerId !== this.dragState.pointerId) return;
+    if (!isOwnedPointer(this.dragState, event?.pointerId)) return;
+    if (this.dragState.kind !== 'widget') {
+      this.resetDesktopIconSelection();
+      return;
+    }
     window.dispatchEvent(new CustomEvent('theme-notification-widget-drop-state', { detail: { active: false } }));
     this.endDrag();
   },
 
   endDrag() {
-    window.dispatchEvent(new CustomEvent('theme-notification-widget-drag-end'));
-    window.dispatchEvent(new CustomEvent('theme-widget-drag-state', {
-      detail: { active: false, key: this.dragState.key }
-    }));
+    this.dragState.release?.();
+    if (this.dragState.kind === 'widget') {
+      window.dispatchEvent(new CustomEvent('theme-notification-widget-drag-end'));
+      window.dispatchEvent(new CustomEvent('theme-widget-drag-state', {
+        detail: { active: false, key: this.dragState.key }
+      }));
+    }
     this.previewPlacement = null;
     this.dragState = {
       active: false,
@@ -559,9 +609,8 @@ export const dragMethods = {
     if (this.dragCancelHandler) {
       window.removeEventListener('pointercancel', this.dragCancelHandler);
       window.removeEventListener('blur', this.dragCancelHandler);
+      window.removeEventListener('pagehide', this.dragCancelHandler);
       this.dragCancelHandler = null;
     }
-
-    document.body.style.userSelect = '';
   }
 };

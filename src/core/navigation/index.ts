@@ -1,6 +1,6 @@
 /* @halo-contract plugin=plugin-ncm surface=js-api,custom:swup-bridge contract=1.0.2 */
 /* @halo-contract plugin=PluginCommentWidget surface=permalink contract=3.5.2 */
-import Swup, { type Visit } from 'swup';
+import Swup, { Location as SwupLocation, type Visit } from 'swup';
 import SwupHeadPlugin from '@swup/head-plugin';
 import SwupA11yPlugin from '@swup/a11y-plugin';
 import type { FetchPageRequestOptions, FetchPageResult, FormSubmitInput, LeaveGuard, NavigateOptions, NavigationAdapters, SkyVisitDetail, SkyVisitStartDetail, StructuredLeaveGuard, VisitScope, VisitTrigger } from './types.ts';
@@ -8,7 +8,8 @@ import { resolveCanonicalVisitUrl, shouldIgnoreVisit } from './policy.ts';
 import { createLeaveGuardRegistry, createOfficialCommentDraftGuard, isCoveredNativeBeforeUnload, markNativeBeforeUnloadCovered } from './leave-guard.ts';
 import { isAuthOrNonWindowDocument, readWindowProtocol, resolveVisitContainers, syncIncomingProtocolToDom } from './containers.ts';
 import { createSwupWindowScrollPlugin, createWindowScrollStore, ensureHistoryScrollKey } from './window-scroll.ts';
-import { installSwupPreloadExtension } from './preload.ts';
+import { allowsSpeculativePreload, installSwupPreloadExtension, isPrivateCacheControl, isShopPath } from './preload.ts';
+import { prefersReducedMotion } from '../motion/springs.ts';
 import { bindNavigationEngine, SKY_VISIT_ABORT_EVENT, SKY_VISIT_END_EVENT, SKY_VISIT_READY_EVENT, SKY_VISIT_START_EVENT } from './client.js';
 import { applyPostSwapPhotosContinuity, cancelActivePhotosViewTransition, cleanupPhotosSharedTransition, preparePhotosSwapContext, runWithPhotosViewTransition, setDocumentNavigationBusyState, type PhotosSwapContext } from './transitions.ts';
 import { createPluginLifecycleManager, readNcmCardAssets, shouldForceNativeNcmCardReload, type NcmCardAssets } from './plugin-lifecycle.ts';
@@ -195,14 +196,38 @@ export function createNavigationController(options: HeadlessControllerOptions) {
     }
   };
 }
+type HistoryHost = Window & {
+  __browserSyncUiHistoryState?: (opts?: {
+    url?: string;
+    title?: string;
+    mode?: 'push' | 'replace';
+    nativeEntry?: boolean;
+    chrome?: { windowTitle?: string; windowSubtitle?: string };
+  }) => boolean;
+};
 let activeSwup: Swup | null = null;
 let runtimeAdapters: NavigationAdapters = {};
 const browserLeaveGuards = createLeaveGuardRegistry();
 const browserLifecycle = createPluginLifecycleManager();
 const browserScrollStore = createWindowScrollStore();
 let commentGuardInstalled = false;
-let programmaticNavToken = 0;
-let cancelPendingProgrammaticNav: (() => void) | null = null;
+let navigationIntent = 0;
+let pendingNavigation: { token: number; resolve: (ok: boolean) => void } | null = null;
+let visitFeedback: AbortController | null = null;
+// Swup queues requests made during an entering visit. Its next visit:start
+// can come several frames later, or a newer link can replace the queued one.
+function supersedePresentation() {
+  pendingNavigation?.resolve(false);
+  pendingNavigation = null;
+  visitFeedback?.abort();
+  setDocumentNavigationBusyState(false);
+  void cancelActivePhotosViewTransition();
+}
+function settleNavigation(token: unknown, ok: boolean) {
+  if (!pendingNavigation || pendingNavigation.token !== token) return;
+  pendingNavigation.resolve(ok);
+  pendingNavigation = null;
+}
 function dispatchSkyEvent<T>(name: string, detail: T): void {
   if (typeof document === 'undefined')
     return; document.dispatchEvent(new CustomEvent(name, { detail })); window.dispatchEvent(new CustomEvent(name, { detail }));
@@ -257,75 +282,31 @@ export async function navigate(urlLike: string, options: NavigateOptions = {}): 
     window.location.assign(target.href);
     return false;
   }
-  const navToken = ++programmaticNavToken;
-  cancelPendingProgrammaticNav?.();
-  cancelPendingProgrammaticNav = null;
+  const navToken = ++navigationIntent;
   if (!options.skipGuards) {
     const allowed = await browserLeaveGuards.evaluate({
       fromUrl: new URL(window.location.href),
       toUrl: target, trigger: 'programmatic'
     });
-    if (!allowed || navToken !== programmaticNavToken)
+    if (!allowed || navToken !== navigationIntent)
       return false;
-  }
-  else if (navToken !== programmaticNavToken) {
-    return false;
   }
   if (!activeSwup) {
     window.location.assign(target.href);
     return false;
   }
+  // A replacement can have the same URL as its predecessor. Settle the exact
+  // Swup visit, even when an earlier abort arrives after this call.
+  supersedePresentation();
   return new Promise<boolean>((resolve) => {
-    let settled = false;
-    const targetKey = `${target.pathname}${target.search}`;
-    const finish = (ok: boolean) => {
-      if (settled)
-        return;
-      settled = true;
-      if (cancelPendingProgrammaticNav === cancelSelf) {
-        cancelPendingProgrammaticNav = null;
-      }
-      document.removeEventListener(SKY_VISIT_END_EVENT, onEnd);
-      document.removeEventListener(SKY_VISIT_ABORT_EVENT, onAbort);
-      resolve(ok);
-    };
-    const cancelSelf = () => finish(false);
-    cancelPendingProgrammaticNav = cancelSelf;
-    const onEnd = (event: Event) => {
-      const detail = (event as CustomEvent<SkyVisitDetail>).detail;
-      try {
-        const endUrl = new URL(detail.toUrl, window.location.origin);
-        if (`${endUrl.pathname}${endUrl.search}` === targetKey)
-          finish(true);
-      }
-      catch {
-        finish(window.location.pathname === target.pathname && window.location.search === target.search);
-      }
-    };
-    const onAbort = (event: Event) => {
-      const detail = (event as CustomEvent<{
-        toUrl?: string;
-      }>).detail;
-      if (!detail?.toUrl) {
-        finish(false);
-        return;
-      }
-      try {
-        const abortedUrl = new URL(detail.toUrl, window.location.origin);
-        if (`${abortedUrl.pathname}${abortedUrl.search}` === targetKey)
-          finish(false);
-      }
-      catch {
-        finish(false);
-      }
-    };
-    document.addEventListener(SKY_VISIT_END_EVENT, onEnd);
-    document.addEventListener(SKY_VISIT_ABORT_EVENT, onAbort);
+    pendingNavigation = { token: navToken, resolve };
     try {
-      activeSwup!.navigate(target.href, { history: options.history || 'push' });
+      activeSwup!.navigate(target.href, {
+        history: options.history || 'push', meta: { sourceEl: options.sourceEl, skyNavToken: navToken }
+      });
     }
     catch {
-      finish(false);
+      settleNavigation(navToken, false);
     }
   });
 }
@@ -341,8 +322,12 @@ export async function submitFormVisit(form: HTMLFormElement, submitter?: HTMLEle
     actionUrl.search = params.toString();
     return navigate(actionUrl.href);
   }
+  // A submitted POST may still finish on the server. Only its original page may use the response.
+  const intent = ++navigationIntent;
+  const owner = browserLifecycle.getCurrentSignal();
+  const stale = () => intent !== navigationIntent || owner.aborted || !form.isConnected;
   const allowed = await browserLeaveGuards.evaluate({ fromUrl: new URL(window.location.href), toUrl: actionUrl, trigger: 'form' });
-  if (!allowed)
+  if (!allowed || stale())
     return false;
   const enctype = String(attr('enctype') || form.enctype || 'application/x-www-form-urlencoded').toLowerCase();
   const body: BodyInit = enctype === 'multipart/form-data'
@@ -355,11 +340,12 @@ export async function submitFormVisit(form: HTMLFormElement, submitter?: HTMLEle
   catch {
     return false;
   }
-  if (response.status !== 200) {
+  if (response.status !== 200 || stale()) {
     return false;
   }
   const finalUrl = new URL(response.url || actionUrl.href, window.location.href);
   const html = await response.text();
+  if (stale()) return false;
   const incomingDoc = new DOMParser().parseFromString(html, 'text/html');
   const incomingProto = readWindowProtocol(incomingDoc);
   if (isAuthOrNonWindowDocument(incomingProto, finalUrl.href)) {
@@ -369,14 +355,20 @@ export async function submitFormVisit(form: HTMLFormElement, submitter?: HTMLEle
   const fromUrl = new URL(window.location.href);
   const currentProto = readWindowProtocol(document);
   const { scope, containers } = resolveVisitContainers({ from: currentProto, to: incomingProto, fromUrl, toUrl: finalUrl });
-  dispatchSkyEvent<SkyVisitStartDetail>(SKY_VISIT_START_EVENT, { fromUrl: fromUrl.href, toUrl: finalUrl.href, scope, trigger: 'form', sourceEl: form });
   if (incomingProto.appId) {
     runtimeAdapters.stageAppCssForNavigation?.(incomingProto.appId);
     await runtimeAdapters.ensureAppAssetsLoaded?.(incomingProto.appId);
   }
+  if (stale()) return false;
+  dispatchSkyEvent<SkyVisitStartDetail>(SKY_VISIT_START_EVENT, { fromUrl: fromUrl.href, toUrl: finalUrl.href, scope, trigger: 'form', sourceEl: form });
+  const sync = (window as HistoryHost).__browserSyncUiHistoryState;
+  if (sync) {
+    if (!sync({ url: finalUrl.href, title: incomingDoc.title })) return false;
+  } else updateLocalHistory(finalUrl.href);
+  // Swup otherwise still considers Back to the form a visit to the current page.
+  if (activeSwup) activeSwup.location = SwupLocation.fromUrl(finalUrl);
   runtimeAdapters.deactivateCurrentPageApp?.();
   runtimeAdapters.onBeforeSwap?.({ incomingDoc, scope, toUrl: finalUrl.href });
-  updateLocalHistory(finalUrl.href, undefined, 'push');
   for (const selector of containers) {
     const liveEl = document.querySelector(selector);
     const nextEl = incomingDoc.querySelector(selector);
@@ -415,15 +407,47 @@ export async function submitFormVisit(form: HTMLFormElement, submitter?: HTMLEle
   dispatchSkyEvent(SKY_VISIT_END_EVENT, detail);
   return true;
 }
-
+// Resume the browser's original traversal after an async guard. navigate(..., replace)
+// creates a new visit without the traversal direction, scroll target or native transition flag.
 class WindowSwup extends Swup {
-  disposePluginHooks?: () => void;
+  disposeHistory?: () => void;
+  disposeNcmBridge?: () => void;
 
   override async destroy() {
     // Swup 4.10 skips disable hooks once the last visit is done.
-    this.disposePluginHooks?.();
+    this.disposeHistory?.();
+    this.disposeNcmBridge?.();
     await super.destroy();
   }
+
+  resumePopState(event: PopStateEvent) {
+    this.handlePopState(event);
+  }
+  discardQueuedVisit() {
+    // Swup 4 drains its single queued visit only after a successful visit:end.
+    // A vetoed native fallback must not replay it after an unrelated success.
+    if (!this.onVisitEnd) return;
+    this.onVisitEnd = undefined;
+    supersedePresentation();
+  }
+}
+
+// Read the still-visible row after loading assets. The user may have scrolled
+// or changed the list while the response was in flight.
+function capturePostTitle(source: Element | null, toUrl: URL) {
+  if (!source?.isConnected || document.hidden || prefersReducedMotion()) return null;
+  const row = source.closest<HTMLAnchorElement>('a[data-post-key][href]');
+  const key = row?.dataset.postKey;
+  if (!row || !key || row.href !== toUrl.href) return null;
+  const title = row.querySelector<HTMLElement>('.archive-entry-title--file, .category-post-row-title, .tag-post-row-title');
+  const pane = row.closest('.archive-pane-scroll--posts, .category-posts-scroll, .tag-posts-scroll');
+  const text = title?.textContent?.trim();
+  if (!title || !text || !pane || title.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) === false) return null;
+  const rect = title.getBoundingClientRect();
+  const clip = pane.getBoundingClientRect();
+  if (!rect.width || !rect.height || rect.top < Math.max(0, clip.top) || rect.bottom > Math.min(window.innerHeight, clip.bottom) ||
+      rect.left < Math.max(0, clip.left) || rect.right > Math.min(window.innerWidth, clip.right)) return null;
+  return { key, text, rect };
 }
 
 // Inert head data belongs to the parsed response, even on overlapping visits.
@@ -456,62 +480,65 @@ export function initNavigation(adapters: NavigationAdapters = {}): Swup {
     void loadPluginHead().then(plugin => plugin?.normalizeSeoHead(document.head));
   }
   browserLifecycle.beginPageSession(document, document);
-  const visitMeta = new WeakMap<any, {
+  let activeVisit: {
+    visit: Visit;
     fromUrl: URL;
+    committedUrl?: string;
+    origin: DOMRectReadOnly | null;
+    source: Element | null;
     scope: VisitScope;
-    containers: string[];
-    preservePhotosDetailTitlebar: boolean;
     photosContext: PhotosSwapContext | null;
-    abortedToNative: boolean;
     ncmCardAssets: NcmCardAssets | null;
-  }>();
+  } | null = null;
+  function abortVisit(visit: Visit, abortedToNative = false) {
+    const meta = activeVisit;
+    if (meta?.visit !== visit) return;
+    activeVisit = null;
+    swup.discardQueuedVisit();
+    visitFeedback?.abort();
+    if (meta.photosContext?.descriptor) {
+      void cancelActivePhotosViewTransition();
+      cleanupPhotosSharedTransition(meta.photosContext.descriptor);
+    }
+    setDocumentNavigationBusyState(false);
+    settleNavigation(visit.meta.skyNavToken, false);
+    dispatchSkyEvent(SKY_VISIT_ABORT_EVENT, {
+      fromUrl: meta.fromUrl.href, toUrl: new URL(visit.to.url, window.location.origin).href,
+      abortedToNative
+    });
+  }
+  // Visit.abort() marks the visit done. Swup then skips its remaining hooks,
+  // including visit:abort, even if the browser later vetoes the native handoff.
+  function abortToNative(visit: Visit & { abort(): void }) {
+    visit.abort();
+    abortVisit(visit, true);
+  }
   let currentHistoryIndex = Number(window.history.state?.__skyHistIdx ?? 0);
   let rollingBackPopstate = false;
+  let pendingPop: PopStateEvent | null = null;
   let lastAcceptedUrl = window.location.href;
   let knownHistoryLength = window.history.length;
-  // Native hash changes can push or replace a record, both with null state.
-  // The Navigation API distinguishes them even when a push truncates forward history.
+  // A native hash push can truncate forward history without increasing length.
   let entryAction: NavigationType | null | undefined;
   const trackEntry = (event: NavigationCurrentEntryChangeEvent) => {
     entryAction = event.navigationType;
   };
-  const stampHistoryIndex = (pushed = false) => {
+  const acceptVisitHistory = (visit?: Visit) => {
+    // Swup has already moved history. Keep a stamped destination on replace or traversal.
+    const stored = window.history.state?.__skyHistIdx;
+    const pushed = visit && !visit.history.popstate && visit.history.action !== 'replace';
+    currentHistoryIndex = typeof stored === 'number' ? stored : currentHistoryIndex + (pushed ? 1 : 0);
+    // WebKit limits history writes across rapid visits. Commit both fields together.
+    ensureHistoryScrollKey(window, currentHistoryIndex);
     knownHistoryLength = window.history.length;
-    try {
-      const state = window.history.state || {};
-      if (typeof state.__skyHistIdx !== 'number') {
-        const next = currentHistoryIndex + (pushed ? 1 : 0);
-        window.history.replaceState({ ...state, __skyHistIdx: next }, '', window.location.href);
-        currentHistoryIndex = next;
-      }
-      else {
-        currentHistoryIndex = state.__skyHistIdx;
-      }
-    }
-    catch { }
-  };
-  stampHistoryIndex();
-  const acceptVisitHistory = (visit: Visit) => {
-    // Swup has already pushed or replaced its record before content:replace.
-    // A traversal or replacement keeps the destination's existing index.
-    stampHistoryIndex(!visit.history.popstate && visit.history.action !== 'replace');
     lastAcceptedUrl = window.location.href;
   };
-  const hostWin = window as Window & {
+  acceptVisitHistory();
+  const hostWin = window as HistoryHost & {
     __SKY_NAVIGATE__?: typeof navigate;
     __SKY_REGISTER_GUARD__?: typeof registerLeaveGuard;
     __browserCanGoBackWithinSite?: () => boolean;
     __browserBackOrHome?: (fallback?: string) => boolean | Promise<boolean>;
-    __browserSyncUiHistoryState?: (opts?: {
-      url?: string;
-      title?: string;
-      mode?: 'push' | 'replace';
-      nativeEntry?: boolean;
-      chrome?: {
-        windowTitle?: string;
-        windowSubtitle?: string;
-      };
-    }) => boolean;
   };
   hostWin.__SKY_NAVIGATE__ = navigate;
   hostWin.__SKY_REGISTER_GUARD__ = registerLeaveGuard;
@@ -541,6 +568,14 @@ export function initNavigation(adapters: NavigationAdapters = {}): Swup {
       return false;
     }
   };
+  const syncNativeHash = (event: HashChangeEvent) => {
+    if (event.newURL === window.location.href && window.history.state === null)
+      hostWin.__browserSyncUiHistoryState?.({ mode: 'replace', nativeEntry: true });
+  };
+  window.addEventListener('hashchange', syncNativeHash);
+  // Window is itself the event target. Register before Swup even on engines
+  // that invoke these listeners in registration order regardless of capture.
+  window.addEventListener('popstate', guardHistoryVisit, { capture: true });
   const swup = new WindowSwup({
     containers: ['#window-frame-root'], linkSelector: 'a[href]', native: false,
     animationSelector: false, animateHistoryBrowsing: true, cache: true, timeout: 15000, requestHeaders: { Accept: 'text/html, application/xhtml+xml' }, ignoreVisit: (url, { el, event } = {}) => shouldIgnoreVisit(url, {
@@ -548,25 +583,21 @@ export function initNavigation(adapters: NavigationAdapters = {}): Swup {
     }), resolveUrl: (url) => resolveCanonicalVisitUrl(url, window.location.origin), plugins: [{
       name: 'SkyHeadSanitizerPlugin', isSwupPlugin: true as const, mount() {
         this.swup.hooks.before('content:replace', async (visit: any) => {
-          if (visit?.meta?.ncmMusic === true)
+          if (visit?.meta?.ncmMusic === true || !activeVisit || activeVisit.visit !== visit)
             return;
           const incomingHead: HTMLHeadElement | null | undefined = visit?.to?.document?.head;
           if (!incomingHead)
             return;
           const plugin = await loadPluginHead();
-          if (visit.done || swup.visit !== visit) return;
-          const meta = visitMeta.get(visit);
+          if (visit.done || activeVisit?.visit !== visit) return;
           const cardAssets = readNcmCardAssets(visit.to.document);
-          if (meta)
-            meta.ncmCardAssets = cardAssets;
+          activeVisit.ncmCardAssets = cardAssets;
           if (shouldForceNativeNcmCardReload(visit.to.document, cardAssets) || plugin?.requiresPluginDocument(visit.to.document)) {
-            if (meta)
-              meta.abortedToNative = true;
             const nativeTarget = new URL(visit.to.url, window.location.origin);
             if (visit.to.hash)
               nativeTarget.hash = visit.to.hash;
             acceptVisitHistory(visit);
-            visit.abort();
+            abortToNative(visit);
             // Swup has already moved history to the target. Reload also handles an existing hash.
             if (window.location.href === nativeTarget.href)
               window.location.reload();
@@ -595,9 +626,18 @@ export function initNavigation(adapters: NavigationAdapters = {}): Swup {
     }), new SwupA11yPlugin({ announcements: { visit: '已打开 {title}', url: '已进入 {url}' } }),
     createSwupWindowScrollPlugin(browserScrollStore)]
   });
+  swup.hooks.replace('fetch:request', async (visit, args, request) => {
+    const response = await request!(visit, args);
+    // Swup uses a separate in-memory HTML cache for both speculative and normal visits.
+    if (!response.ok || isShopPath(args.url) || isPrivateCacheControl(response.headers.get('Cache-Control')))
+      visit.cache.write = false;
+    return response;
+  });
   installSwupPreloadExtension(swup, { warmAppAssets: runtimeAdapters.warmAppAssets, inferAppId: runtimeAdapters.inferAppId });
+  swup.hooks.before('history:popstate', supersedePresentation);
   swup.hooks.replace('link:click', async (visit: any, args: any, defaultHandler: any) => {
     const { el, event } = args;
+    const intent = ++navigationIntent;
     event.preventDefault();
     const toUrl = new URL(el.href, window.location.href);
     if (toUrl.pathname === window.location.pathname && toUrl.search === window.location.search && !toUrl.hash && runtimeAdapters.restoreMinimizedWindowIfSameRoute?.()) {
@@ -606,13 +646,17 @@ export function initNavigation(adapters: NavigationAdapters = {}): Swup {
     const allowed = await browserLeaveGuards.evaluate({ fromUrl: new URL(window.location.href), toUrl, trigger: 'click' });
     if (!allowed)
       return;
+    if (intent !== navigationIntent) return;
     if (runtimeAdapters.tryLocalNavigation?.(toUrl.href, { historyMode: 'push' })) {
       lastAcceptedUrl = window.location.href;
       return;
     }
+    if (visit.from.url !== visit.to.url) supersedePresentation();
     defaultHandler?.(visit, args);
   });
-  window.addEventListener('popstate', (event) => {
+  function guardHistoryVisit(event: PopStateEvent) {
+    navigationIntent++;
+    pendingPop = null;
     if (rollingBackPopstate) {
       rollingBackPopstate = false;
       return;
@@ -626,7 +670,6 @@ export function initNavigation(adapters: NavigationAdapters = {}): Swup {
     const handleVerdict = (allowed: boolean) => {
       if (!allowed) {
         event.stopImmediatePropagation?.();
-        (swup.visit as any)?.abort?.();
         if (delta !== 0) {
           rollingBackPopstate = true;
           window.history.go(delta);
@@ -641,187 +684,177 @@ export function initNavigation(adapters: NavigationAdapters = {}): Swup {
     };
     if (verdict instanceof Promise) {
       event.stopImmediatePropagation?.();
-      void verdict.then((ok) => {
-        if (!ok) {
-          handleVerdict(false);
-        }
-        else {
-          currentHistoryIndex = targetIdx;
-          lastAcceptedUrl = window.location.href;
-          void swup.navigate(window.location.href, { history: 'replace' });
-        }
+      pendingPop = event;
+      const target = window.location.href;
+      void verdict.catch(() => false).then((ok) => {
+        if (pendingPop !== event) return;
+        pendingPop = null;
+        if (target !== window.location.href) return;
+        handleVerdict(ok);
+        if (ok) swup.resumePopState(event);
       });
       return;
     }
     handleVerdict(verdict);
-  }, { capture: true });
+  }
   swup.hooks.on('visit:start', (visit: any) => {
-    const fromUrl = new URL(lastAcceptedUrl || window.location.href);
+    pendingPop = null;
+    if (activeVisit) abortVisit(activeVisit.visit);
+    // A completed visit can still be animating. Cancel its feedback immediately,
+    // leaving the displayed app's page session alive until the replacement.
+    visitFeedback?.abort();
+    visitFeedback = new AbortController();
+    // popstate has already advanced location and lastAcceptedUrl to the target.
+    const fromUrl = visit.history.popstate && visit.from?.url
+      ? new URL(visit.from.url + (visit.from.hash || ''), window.location.origin)
+      : new URL(lastAcceptedUrl || window.location.href);
     const toUrl = new URL(visit.to.url, window.location.origin);
+    const sourceEl = visit.trigger?.el || visit.meta?.sourceEl || null;
+    const origin = runtimeAdapters.captureLaunchOrigin?.(sourceEl) ?? null;
     void cancelActivePhotosViewTransition();
-    visitMeta.set(visit, { fromUrl, scope: 'window', containers: ['#window-frame-root'], preservePhotosDetailTitlebar: false, photosContext: null, abortedToNative: false, ncmCardAssets: null });
+    activeVisit = { visit, fromUrl, origin, source: sourceEl, scope: 'window', photosContext: null, ncmCardAssets: null };
     setDocumentNavigationBusyState(true, 'window');
-    const hintedAppId = runtimeAdapters.inferAppId?.(toUrl.href, visit.trigger?.el || null) || '';
+    const hintedAppId = visit?.meta?.ncmMusic === true ? '' : runtimeAdapters.inferAppId?.(toUrl.href, sourceEl) || '';
     if (hintedAppId) {
       runtimeAdapters.stageAppCssForNavigation?.(hintedAppId);
-      void runtimeAdapters.warmAppAssets?.(hintedAppId);
+      if (allowsSpeculativePreload())
+        void runtimeAdapters.warmAppAssets?.(hintedAppId, { signal: visitFeedback.signal }).catch(() => {
+          // Hints are optional. The required asset load below still has to succeed.
+        });
     }
     dispatchSkyEvent<SkyVisitStartDetail>(SKY_VISIT_START_EVENT, {
       fromUrl: fromUrl.href, toUrl: toUrl.href, scope: 'window', trigger: visit.history.popstate ? 'popstate' : visit.trigger?.el ? 'click' : 'programmatic',
-      sourceEl: visit.trigger?.el || null
+      sourceEl
     });
   });
-  swup.hooks.before('content:replace', async (visit: any) => {
-    if (visit?.meta?.ncmMusic === true)
+  // Swup logs exceptions from before hooks and continues. Keep the required
+  // assets and teardown in the replacing handler so failures reach visit:fail.
+  swup.hooks.replace('content:replace', async (visit: any, args: any, defaultHandler: any) => {
+    const meta = activeVisit;
+    if (!meta || meta.visit !== visit) return;
+    if (visit?.meta?.ncmMusic === true) {
+      defaultHandler?.(visit, args);
+      acceptVisitHistory(visit);
+      meta.committedUrl = lastAcceptedUrl;
       return;
+    }
     const incomingDoc: Document | undefined = visit.to.document;
-    const meta = visitMeta.get(visit);
     const toUrl = new URL(visit.to.url, window.location.origin);
     if (!incomingDoc)
-      return;
+      throw new Error('Swup visit is missing its incoming document');
     const incomingProto = readWindowProtocol(incomingDoc);
     if (isAuthOrNonWindowDocument(incomingProto, toUrl.href) ||
       browserLifecycle.requiresNativeWechatFallback(incomingDoc)) {
-      if (meta)
-        meta.abortedToNative = true;
-      visit.abort();
+      abortToNative(visit);
       window.location.assign(toUrl.href);
       return;
     }
     const currentProto = readWindowProtocol(document);
-    const { scope, containers } = resolveVisitContainers({ from: currentProto, to: incomingProto, fromUrl: meta?.fromUrl || new URL(window.location.href), toUrl });
+    const { scope, containers } = resolveVisitContainers({ from: currentProto, to: incomingProto, fromUrl: meta.fromUrl, toUrl });
     visit.containers = containers;
     const preservePhotosDetailTitlebar = scope === 'content' && currentProto.appId === 'photos' && incomingProto.appId === 'photos' &&
       document.querySelector<HTMLElement>('[data-app-root="photos"]')?.dataset.photosView === 'detail' && incomingDoc.querySelector<HTMLElement>('[data-app-root="photos"]')?.dataset.photosView === 'detail';
-    if (meta) {
-      meta.scope = scope;
-      meta.containers = containers;
-      meta.preservePhotosDetailTitlebar = preservePhotosDetailTitlebar;
-      meta.photosContext = preparePhotosSwapContext({
-        scope, currentAppId: currentProto.appId, incomingAppId: incomingProto.appId,
-        currentDoc: document, incomingDoc, triggerElement: visit.trigger?.el || null
-      });
-    }
-    setDocumentNavigationBusyState(true, scope);
+    meta.scope = scope;
+    if (!visitFeedback?.signal.aborted) setDocumentNavigationBusyState(true, scope);
     if (incomingProto.appId) {
       runtimeAdapters.stageAppCssForNavigation?.(incomingProto.appId);
       await runtimeAdapters.ensureAppAssetsLoaded?.(incomingProto.appId);
     }
-    if (visit.done)
-      return;
-    browserLifecycle.abortCurrentSession();
-    runtimeAdapters.deactivateCurrentPageApp?.();
-    runtimeAdapters.onBeforeSwap?.({ incomingDoc, scope, toUrl: toUrl.href });
+    if (visit.done || meta !== activeVisit) return;
+    meta.photosContext = preparePhotosSwapContext({
+      scope, currentAppId: currentProto.appId, incomingAppId: incomingProto.appId,
+      currentDoc: document, incomingDoc, triggerElement: visit.trigger?.el || null
+    });
+    if (visitFeedback?.signal.aborted && meta.photosContext) meta.photosContext.descriptor = null;
+    const postTitle = scope === 'content' && currentProto.appId.startsWith('explorer-') && incomingProto.appId === 'reader' &&
+      visit.animation.animate && !visitFeedback?.signal.aborted && !visit.history.popstate && !visit.to.hash && !meta.origin
+      ? capturePostTitle(meta.source, toUrl) : null;
     const alpine = (window as Window & {
       Alpine?: {
         destroyTree?: (el: Element) => void;
-      };
-    }).Alpine;
-    if (alpine?.destroyTree) {
-      for (const selector of containers) {
-        const outgoing = document.querySelector(selector);
-        if (outgoing)
-          alpine.destroyTree(outgoing);
-      }
-    }
-  });
-  swup.hooks.replace('content:replace', async (visit: any, args: any, defaultHandler: any) => {
-    if (visit?.meta?.ncmMusic === true) {
-      defaultHandler?.(visit, args);
-      acceptVisitHistory(visit);
-      return;
-    }
-    const incomingDoc: Document | undefined = visit.to.document;
-    const meta = visitMeta.get(visit);
-    if (!incomingDoc || meta?.abortedToNative)
-      return;
-    const scope = meta?.scope || 'window';
-    let applied: ReturnType<typeof syncIncomingProtocolToDom> | null = null;
-    await runWithPhotosViewTransition(meta?.photosContext || null, () => {
-      defaultHandler?.(visit, args);
-      applied = syncIncomingProtocolToDom(document, incomingDoc, scope, {
-        preservePhotosDetailTitlebar: Boolean(meta?.preservePhotosDetailTitlebar)
-      });
-      runtimeAdapters.syncAppCss?.(applied.appId);
-      applyPostSwapPhotosContinuity(document, meta?.photosContext || null);
-    });
-    if (!applied) {
-      applied = syncIncomingProtocolToDom(document, incomingDoc, scope, { preservePhotosDetailTitlebar: Boolean(meta?.preservePhotosDetailTitlebar) });
-      runtimeAdapters.syncAppCss?.(applied.appId);
-    }
-    const alpine = (window as Window & {
-      Alpine?: {
         initTree?: (el: Element) => void;
       };
     }).Alpine;
+    let applied!: ReturnType<typeof syncIncomingProtocolToDom>;
+    await runWithPhotosViewTransition(meta.photosContext, () => {
+      if (visit.done || meta !== activeVisit) return;
+      // Alpine teardown removes the grid's bound layout. Preserve the outgoing
+      // page until the browser has captured it and this visit owns the swap.
+      setDocumentNavigationBusyState(false);
+      browserLifecycle.abortCurrentSession();
+      runtimeAdapters.deactivateCurrentPageApp?.();
+      runtimeAdapters.onBeforeSwap?.({ incomingDoc, scope, toUrl: toUrl.href });
+      if (alpine?.destroyTree) {
+        for (const selector of containers) {
+          const outgoing = document.querySelector(selector);
+          if (outgoing)
+            alpine.destroyTree(outgoing);
+        }
+      }
+      defaultHandler?.(visit, args);
+      applied = syncIncomingProtocolToDom(document, incomingDoc, scope, { preservePhotosDetailTitlebar });
+      runtimeAdapters.syncAppCss?.(applied.appId);
+      applyPostSwapPhotosContinuity(document, meta.photosContext);
+    });
+    if (visit.done || meta !== activeVisit) return;
     if (alpine?.initTree) {
       if (applied.syncedTitlebar)
         alpine.initTree(applied.syncedTitlebar);
-      for (const selector of meta?.containers || ['#window-frame-root']) {
+      for (const selector of containers) {
         const liveEl = document.querySelector(selector);
         if (liveEl)
           alpine.initTree(liveEl);
       }
     }
     acceptVisitHistory(visit);
-    ensureHistoryScrollKey();
     const signal = browserLifecycle.beginPageSession(incomingDoc, document, {
-      ncmCardAssets: meta?.ncmCardAssets ?? null
+      ncmCardAssets: meta.ncmCardAssets
     });
     runtimeAdapters.activateCurrentPageApp?.(document, {
       reason: scope === 'window' ? 'swup-window' : 'swup-content', signal
     });
     const detail: SkyVisitDetail = {
-      fromUrl: meta?.fromUrl.href || '', toUrl: window.location.href, scope, pageMode: applied.pageMode,
+      fromUrl: meta.fromUrl.href, toUrl: window.location.href, scope, pageMode: applied.pageMode,
       windowVariant: applied.windowVariant, appId: applied.appId, signal, incomingDocument: incomingDoc
     };
-    runtimeAdapters.onAfterSwap?.(detail);
+    // A queued popstate can move location before Swup finishes this visit.
+    meta.committedUrl = detail.toUrl;
+    const focusHandled = runtimeAdapters.onAfterSwap?.(detail, {
+      signal: visitFeedback?.signal,
+      origin: meta.origin,
+      source: meta.source, postTitle,
+      backwards: visit.history.direction === 'backwards',
+      animate: visit.animation.animate && !meta.photosContext?.descriptor && !applied.errorPage
+    });
+    if (focusHandled && visit.a11y) visit.a11y.focus = false;
     dispatchSkyEvent(SKY_VISIT_READY_EVENT, detail);
   });
-  swup.hooks.on('page:view', (visit: any) => {
-    if (typeof document !== 'undefined') {
-      document.dispatchEvent(new CustomEvent('swup:page:view', { detail: { visit } }));
-    }
-  });
-  swup.hooks.on('visit:end', (visit: any) => {
-    const meta = visitMeta.get(visit);
+  swup.hooks.on('visit:end', (visit) => {
+    const meta = activeVisit;
+    if (meta?.visit !== visit) return;
+    activeVisit = null;
     setDocumentNavigationBusyState(false);
-    if (meta && !meta.abortedToNative) {
-      const proto = readWindowProtocol(document);
-      dispatchSkyEvent<SkyVisitDetail>(SKY_VISIT_END_EVENT, {
-        fromUrl: meta.fromUrl.href, toUrl: window.location.href, scope: meta.scope, pageMode: proto.pageMode, windowVariant: proto.windowVariant, appId: proto.appId,
-        signal: browserLifecycle.getCurrentSignal()
-      });
-    }
-  });
-  swup.hooks.on('visit:abort', (visit: any) => {
-    const meta = visitMeta.get(visit);
-    if (meta?.photosContext?.descriptor) {
-      cleanupPhotosSharedTransition(meta.photosContext.descriptor);
-    }
-    setDocumentNavigationBusyState(false);
-    dispatchSkyEvent(SKY_VISIT_ABORT_EVENT, {
-      fromUrl: meta?.fromUrl.href || window.location.href, toUrl: visit?.to?.url ? new URL(visit.to.url, window.location.origin).href : '',
-      abortedToNative: Boolean(meta?.abortedToNative)
+    settleNavigation(visit.meta.skyNavToken, true);
+    const proto = readWindowProtocol(document);
+    dispatchSkyEvent<SkyVisitDetail>(SKY_VISIT_END_EVENT, {
+      fromUrl: meta.fromUrl.href, toUrl: meta.committedUrl ?? window.location.href, scope: meta.scope, pageMode: proto.pageMode, windowVariant: proto.windowVariant, appId: proto.appId,
+      signal: browserLifecycle.getCurrentSignal()
     });
   });
-  swup.hooks.on('visit:fail', (visit: any) => {
-    const meta = visitMeta.get(visit);
-    if (meta?.photosContext?.descriptor) {
-      cleanupPhotosSharedTransition(meta.photosContext.descriptor);
-    }
-    setDocumentNavigationBusyState(false);
-    dispatchSkyEvent(SKY_VISIT_ABORT_EVENT, {
-      fromUrl: meta?.fromUrl.href || window.location.href, toUrl: visit?.to?.url ? new URL(visit.to.url, window.location.origin).href : '',
-      abortedToNative: false
-    });
+  swup.hooks.on('visit:abort', visit => abortVisit(visit));
+  swup.hooks.before('visit:fail', visit => abortVisit(visit));
+  swup.hooks.on('disable', () => {
+    if (activeVisit) abortVisit(activeVisit.visit);
+    supersedePresentation();
   });
   activeSwup = swup;
-  const disposeNcmBridge = installNcmSwupBridge(swup, document);
+  swup.disposeNcmBridge = installNcmSwupBridge(swup, document);
   window.navigation?.addEventListener?.('currententrychange', trackEntry);
-  swup.disposePluginHooks = () => {
+  swup.disposeHistory = () => {
+    pendingPop = null;
+    window.removeEventListener('popstate', guardHistoryVisit, true);
+    window.removeEventListener('hashchange', syncNativeHash);
     window.navigation?.removeEventListener?.('currententrychange', trackEntry);
-    disposeNcmBridge();
   };
   bindNavigationEngine({
     isReady: () => activeSwup !== null, registerLeaveGuard: (guard) => browserLeaveGuards.register(guard),

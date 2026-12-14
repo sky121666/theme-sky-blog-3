@@ -11,9 +11,13 @@ let browser;
 before(async () => { browser = await chromium.launch({ headless: true }); });
 after(async () => { await browser?.close(); });
 
-async function fixture(t) {
+async function fixture(t, { clock = false } = {}) {
   const page = await browser.newPage();
   t.after(() => page.close());
+  if (clock) {
+    await page.clock.install({ time: new Date('2026-01-01T12:00:00Z') });
+    await page.clock.pauseAt(new Date('2026-01-01T12:00:01Z'));
+  }
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   t.after(() => assert.deepEqual(errors, [], 'Detail controls must not throw in native DOM events'));
@@ -64,6 +68,64 @@ async function fixture(t) {
 }
 
 const navigations = (page) => page.evaluate(() => window.photoNavigations);
+
+test('缩略条连续活动只更新截止时间，滚轮缩放也能唤醒，离页清除延时', async (t) => {
+  const page = await fixture(t, { clock: true });
+  const state = () => page.locator('.photos-shell').getAttribute('data-photos-filmstrip-state');
+  await page.clock.runFor(2100);
+  const cost = await page.evaluate(() => {
+    const shell = window.photos.$el;
+    const surface = shell.querySelector('.photos-detail-main');
+    const observer = new MutationObserver(() => {});
+    observer.observe(shell, { subtree: true, attributeFilter: ['data-photos-filmstrip-state', 'inert', 'aria-hidden'] });
+    const timeout = window.setTimeout;
+    let scheduled = 0;
+    window.setTimeout = (fn, delay, ...args) => {
+      if (delay === 3200) scheduled++;
+      return timeout(fn, delay, ...args);
+    };
+    for (let i = 0; i < 100; i++) surface.dispatchEvent(new WheelEvent('wheel', { bubbles: true }));
+    window.setTimeout = timeout;
+    const writes = observer.takeRecords().length;
+    observer.disconnect();
+    return { scheduled, writes };
+  });
+  assert.deepEqual(cost, { scheduled: 0, writes: 0 });
+  await page.clock.runFor(3199);
+  assert.equal(await state(), 'visible');
+  await page.clock.runFor(1);
+  assert.equal(await state(), 'hidden');
+  await page.locator('.photos-detail-stage').dispatchEvent('wheel', { deltaY: -80 });
+  assert.equal(await state(), 'visible');
+  assert.equal(await page.locator('.photos-detail-filmstrip').getAttribute('inert'), null);
+  await page.evaluate(() => window.photos._engine.detailCleanup());
+  await page.clock.runFor(3300);
+  await page.locator('.photos-detail-stage').dispatchEvent('wheel', { deltaY: 80 });
+  assert.equal(await state(), null);
+});
+
+test('图片长按拖动期间缩略条保持可见，松手后重新计满空闲时间', async (t) => {
+  const page = await fixture(t, { clock: true });
+  const state = () => page.locator('.photos-shell').getAttribute('data-photos-filmstrip-state');
+  await page.evaluate(() => {
+    const image = document.querySelector('.photos-detail-image');
+    image.width = 800;
+    image.height = 400;
+    window.photos.setZoomLevel(2);
+  });
+  await page.clock.runFor(3201);
+  assert.equal(await state(), 'hidden');
+  const stage = page.locator('.photos-detail-stage');
+  await stage.dispatchEvent('pointerdown', { pointerId: 73, button: 0, clientX: 100, clientY: 60 });
+  assert.equal(await page.evaluate(() => window.photos.photoPanning), true);
+  await page.clock.runFor(4400);
+  assert.equal(await state(), 'visible');
+  await stage.dispatchEvent('pointerup', { pointerId: 73, clientX: 118, clientY: 63 });
+  await page.clock.runFor(3199);
+  assert.equal(await state(), 'visible');
+  await page.clock.runFor(1);
+  assert.equal(await state(), 'hidden');
+});
 
 test('窗口外链接、菜单和其它面板的左右键不会切图', async (t) => {
   const page = await fixture(t);

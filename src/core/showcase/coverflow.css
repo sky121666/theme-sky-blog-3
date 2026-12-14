@@ -23,6 +23,7 @@
 
 .photos-cf-viewport {
   position: relative;
+  touch-action: pan-y pinch-zoom;
   flex: 1;
   min-height: 280px;
   display: grid;

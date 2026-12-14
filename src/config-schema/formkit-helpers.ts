@@ -11,6 +11,12 @@ const CONSOLE_SEGMENTS_INLINE_CSS = [
   '.sky-settings-details > summary { display: flex; align-items: center; justify-content: space-between; min-height: 38px; padding: 8px 12px; border: 1px solid #dfe3e8; border-radius: 7px; background: #f8fafc; cursor: pointer; font-size: 13px; font-weight: 500; list-style: none; }',
   '.sky-settings-details > summary::-webkit-details-marker { display: none; }'
 ].join('\n');
+export function settingDetails(label: string, fields: FormKitNode[]): FormKitNode {
+  return {
+    $el: 'details', attrs: { class: 'sky-settings-details' },
+    children: [{ $el: 'summary', children: label }, ...fields]
+  };
+}
 export function buildGroupHeaderNodes(options: {
   segmentsId: string;
   label: string;

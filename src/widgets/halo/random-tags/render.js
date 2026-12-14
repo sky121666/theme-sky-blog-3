@@ -18,6 +18,7 @@ const BG_POSITIONS = [
 ];
 
 let tagFocusTimer = null;
+let pausedMotion = null;
 const TAG_FOCUS_ROTATION_MS = 4_000;
 
 function isTagStageVisible(stage) {
@@ -28,6 +29,21 @@ function isTagStageVisible(stage) {
   return !stage.getClientRects || stage.getClientRects().length > 0;
 }
 
+function prefersReducedMotion() {
+  const query = pausedMotion || window.matchMedia?.('(prefers-reduced-motion: reduce)');
+  if (!query?.matches) return false;
+  // No timer runs while paused. Listen once, without retaining a widget host.
+  if (!pausedMotion && 'onchange' in query) {
+    pausedMotion = query;
+    query.onchange = () => {
+      query.onchange = null;
+      pausedMotion = null;
+      ensureTagFocusRotation();
+    };
+  }
+  return true;
+}
+
 function rotateFocusedTags() {
   const stages = Array.from(document.querySelectorAll('[data-tag-focus]')).filter(isTagStageVisible);
   if (!stages.length) {
@@ -35,11 +51,16 @@ function rotateFocusedTags() {
     return;
   }
 
+  if (prefersReducedMotion()) {
+    tagFocusTimer = null;
+    return;
+  }
   let hasRotatableStage = false;
   stages.forEach((stage) => {
     const items = stage.querySelectorAll('.wg-tag-focus-item');
     if (items.length < 2) return;
     hasRotatableStage = true;
+    if (stage.matches?.(':hover') || stage.querySelector?.('.wg-tag-focus-item:focus-visible')) return;
 
     let focusIdx = -1;
     items.forEach((el, index) => {
@@ -47,9 +68,8 @@ function rotateFocusedTags() {
     });
 
     const nextIdx = (focusIdx + 1) % items.length;
-    items.forEach((el, index) => {
-      el.classList.toggle('is-focus', index === nextIdx);
-    });
+    if (focusIdx >= 0) items[focusIdx].classList.toggle('is-focus', false);
+    items[nextIdx].classList.toggle('is-focus', true);
   });
 
   if (!hasRotatableStage) {
@@ -61,17 +81,31 @@ function rotateFocusedTags() {
 }
 
 function scheduleTagFocusRotation() {
-  if (typeof document === 'undefined' || typeof window === 'undefined' || tagFocusTimer !== null) return;
+  if (typeof document === 'undefined' || typeof window === 'undefined' || tagFocusTimer !== null || prefersReducedMotion()) return;
   tagFocusTimer = window.setTimeout(rotateFocusedTags, TAG_FOCUS_ROTATION_MS);
+}
+
+function highlightKeyboardTag({ target }) {
+  // Moving the pointer's target on focus can cancel its subsequent click.
+  if (!target.matches(':focus-visible')) return;
+  target.parentElement.querySelectorAll('.wg-tag-focus-item').forEach((item) => {
+    item.classList.toggle('is-focus', item === target);
+  });
 }
 
 export function ensureTagFocusRotation(root = null) {
   if (typeof document === 'undefined' || typeof window === 'undefined') return false;
   const scope = root || document;
-  const stage = scope.matches?.('[data-tag-focus]')
-    ? scope
-    : Array.from(scope.querySelectorAll?.('[data-tag-focus]') || []).find(isTagStageVisible);
-  if (!stage || !isTagStageVisible(stage) || tagFocusTimer !== null) return false;
+  const stages = scope.matches?.('[data-tag-focus]')
+    ? [scope]
+    : Array.from(scope.querySelectorAll?.('[data-tag-focus]') || []);
+
+  for (const stage of stages) {
+    stage.querySelectorAll('.wg-tag-focus-item').forEach((item) => {
+      item.onfocus ??= highlightKeyboardTag;
+    });
+  }
+  if (tagFocusTimer !== null || !stages.some(isTagStageVisible)) return false;
 
   scheduleTagFocusRotation();
   return tagFocusTimer !== null;

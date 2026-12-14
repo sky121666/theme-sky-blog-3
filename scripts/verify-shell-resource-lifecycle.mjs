@@ -22,7 +22,7 @@ async function verifySearchObserverLifecycle() {
   const animationFrames = [];
   let nextTimerId = 1;
   let openCount = 0;
-  let modals = [];
+  const modals = [];
   class FakeMutationObserver {
     constructor(callback) {
       this.callback = callback;
@@ -36,15 +36,16 @@ async function verifySearchObserverLifecycle() {
     trigger() { this.callback([]); }
   }
   const fakeDocument = {
-    documentElement: { nodeName: 'HTML' }, querySelectorAll(selector) { assert.equal(selector, 'search-modal'); return modals; }, createElement(tagName) {
+    documentElement: { nodeName: 'HTML' }, getElementsByTagName(selector) { assert.equal(selector, 'search-modal'); return modals; }, createElement(tagName) {
       assert.equal(tagName, 'style');
       return { id: '', textContent: '' };
     }
   };
-  const fakeWindow = {
+  const fakeWindow = Object.assign(new EventTarget(), {
     SearchWidget: { open() { openCount += 1; } }, requestAnimationFrame(callback) { animationFrames.push(callback); return animationFrames.length; },
+    cancelAnimationFrame(id) { animationFrames[id - 1] = null; },
     setTimeout(callback, delay) { const id = nextTimerId; nextTimerId += 1; timers.set(id, { callback, delay }); return id; }, clearTimeout(id) { timers.delete(id); }
-  };
+  });
   setGlobal('window', fakeWindow);
   setGlobal('document', fakeDocument);
   setGlobal('MutationObserver', FakeMutationObserver);
@@ -72,8 +73,9 @@ async function verifySearchObserverLifecycle() {
       styleNodes.set(style.id, style);
     }
   };
-  modals = [{ shadowRoot }];
+  modals.push({ shadowRoot });
   observers[1].trigger();
+  animationFrames.at(-1)();
   assert.ok(styleNodes.has('mac-search-style'), '观察到 search-modal 后必须注入样式');
   assert.equal(observers[1].active, false, '样式注入成功后必须立即 disconnect');
   assert.equal(observers[1].disconnectCount, 1);
@@ -85,12 +87,12 @@ async function verifySearchObserverLifecycle() {
   const nestedStyles = new Map();
   const nestedForm = { shadowRoot: null };
   const modalStyles = new Map();
-  modals = [{
+  modals[0] = {
     shadowRoot: {
       addEventListener() { }, getElementById: (id) => modalStyles.get(id) || null, appendChild: (style) => modalStyles.set(style.id, style),
       querySelector: (selector) => selector === 'search-form' ? nestedForm : null,
     }
-  }];
+  };
   openSearchWidget();
   assert.equal(observers.at(-1).active, true, '嵌套表单未就绪时不能把仅模态框样式当作完成');
   nestedForm.shadowRoot = {
@@ -104,6 +106,7 @@ async function verifySearchObserverLifecycle() {
   assert.equal(modalStyles.size, 1);
   assert.equal(observers.at(-1).active, false, '嵌套样式就绪后结束观察');
   openSearchWidget();
+  animationFrames.at(-1)();
   assert.equal(nestedStyles.size, 1, '重复打开不能重复注入嵌套样式');
   assert.equal([...timers.values()].some((timer) => timer.delay === 50 || timer.delay === 2000), false, '成功后不得残留轮询');
 }
@@ -213,6 +216,24 @@ async function verifyFloatingScrollbarPruneLifecycle() {
   documentListeners.get('pointerdown')[0]({ target: oldContainer.thumb, pointerId: 7, clientX: 20, clientY: 20, preventDefault() { prevented = true; } });
   assert.equal(prevented, true);
   assert.equal(fakeDocument.body.style.userSelect, 'none');
+  assert.equal(fakeDocument.body.style.cursor, 'grabbing');
+  windowListeners.get('pointerup')[0]({ pointerId: 19 });
+  assert.equal(fakeDocument.body.style.cursor, 'grabbing', '第二个指针不能结束已有拖动');
+  windowListeners.get('pointermove')[0]({ pointerId: 7, clientY: 80, preventDefault() {} });
+  assert.equal(oldContainer.scrollTop, 320, '滚动条滑到中间时内容也应位于中间');
+  windowListeners.get('lostpointercapture')[0]({ pointerId: 7 });
+  assert.equal(fakeDocument.body.style.cursor, '');
+  fakeDocument.body.style.cursor = 'text';
+  fakeDocument.body.style.userSelect = 'auto';
+  const startThumb = () => documentListeners.get('pointerdown')[0]({
+    target: oldContainer.thumb, pointerId: 8, clientX: 20, clientY: 20, preventDefault() {}
+  });
+  startThumb();
+  windowListeners.get('blur')[0]();
+  assert.equal(fakeDocument.body.style.cursor, 'text');
+  assert.equal(fakeDocument.body.style.userSelect, 'auto');
+  fakeDocument.body.style.cursor = fakeDocument.body.style.userSelect = '';
+  startThumb();
   assert.equal(fakeDocument.body.style.cursor, 'grabbing');
   const activeTimerId = Math.max(...timers.keys());
   oldContainer.isConnected = false;

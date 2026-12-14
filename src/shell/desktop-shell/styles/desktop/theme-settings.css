@@ -324,7 +324,6 @@
 .theme-settings-navigation-icon[data-icon-color="orange"] { background: #ef942e; }
 .theme-settings-dirty-dot { width: 6px; height: 6px; flex: 0 0 6px; border-radius: 50%; background: currentColor; opacity: 0.8; }
 
-.theme-settings-search-caption { margin: 16px 8px 5px; font-size: 10.5px; color: var(--ts-text-tertiary); }
 .theme-settings-search-results > button {
   display: flex;
   flex-direction: column;
@@ -338,7 +337,14 @@
   border-radius: 6px;
   cursor: pointer;
 }
-.theme-settings-search-results > button:hover { background: var(--ts-group-hover); }
+@media (hover: hover) {
+  .theme-settings-search-results > button:hover { background: var(--ts-group-hover); }
+}
+.theme-settings-search-results > button:focus-visible {
+  background: var(--ts-group-hover);
+  outline: 2px solid var(--ts-focus);
+  outline-offset: -2px;
+}
 .theme-settings-search-results strong { font-size: 12px; font-weight: 450; }
 .theme-settings-search-results small { font-size: 10.5px; color: var(--ts-text-secondary); }
 .theme-settings-search-empty { padding: 12px 8px; font-size: 12px; color: var(--ts-text-secondary); }
@@ -369,7 +375,13 @@
 .theme-settings-secondary-button > [class*="icon-"] { width: 14px; height: 14px; }
 .theme-settings-layer button:focus-visible,
 .theme-settings-layer summary:focus-visible { outline: 3px solid var(--ts-focus); outline-offset: 2px; }
-.theme-settings-layer [data-setting-path].is-search-match,
+/* Keep the site's click decorations outside the settings session. */
+#theme-settings-host:has(> .theme-settings-layer.is-open) ~ .sky-heart { display: none; }
+.theme-settings-layer [data-setting-path].is-search-match:focus-within {
+  background-color: color-mix(in srgb, var(--ts-accent) 8%, transparent);
+  box-shadow: inset 0 0 0 1px var(--ts-focus);
+  border-radius: 7px;
+}
 .theme-settings-layer [data-setting-path].is-highlighted { outline: 3px solid var(--ts-focus); outline-offset: 2px; border-radius: 7px; }
 
 @media (max-width: 900px) {
@@ -405,7 +417,7 @@
   .theme-settings-sidebar.is-open { opacity: 1; visibility: visible; transform: translateX(0); transition-delay: 0s; }
   .theme-settings-search { height: 36px; flex-basis: 36px; }
   .theme-settings-search input { font-size: 16px; }
-  .theme-settings-navigation button { min-height: 43px; }
+  .theme-settings-navigation button, .theme-settings-search-results > button { min-height: 44px; }
   .theme-settings-sidebar-backdrop { position: absolute; inset: 0; z-index: 2; display: block; padding: 0; background: rgba(0, 0, 0, 0.25); border: 0; opacity: 0; visibility: hidden; }
   .theme-settings-sidebar-backdrop.is-open { opacity: 1; visibility: visible; }
   .theme-settings-content { padding: 18px 14px 24px; }

@@ -61,7 +61,7 @@ R1 构建 `0.9.46 / 4279f9779da0` 后，以下现有脚本依次运行，均 exi
 
 R1 匿名复现：`/archives/mac-restart-podman-container-start#post-comments` 在窗口最初为零尺寸时完成浏览器原生 hash 定位；10s 后窗口可见，但 scrollTop 仍为 0、评论 y=4118、hidden=1、widget=0。手动点击同页评论锚点后 scrollTop=3479、hidden=0、widget=1。
 
-对照 `/about#post-comments`：初期同样零尺寸，但 6 张指向旧 `192.168.1.23` 的内容图片挂起，页面仍为 interactive；后续原生锚点定位成功，scrollTop=5911、widget=1。这是内容资源限制，未修改正式内容。该页截图曾因 fonts.ready 等待超时，不把截图超时计为评论功能失败。
+对照 `/about#post-comments`：初期同样零尺寸，但 6 张指向旧 `<legacy-lan-host>` 的内容图片挂起，页面仍为 interactive；后续原生锚点定位成功，scrollTop=5911、widget=1。这是内容资源限制，未修改正式内容。该页截图曾因 fonts.ready 等待超时，不把截图超时计为评论功能失败。
 
 已修复 `src/apps/reader/hydrate.js` 冷初始化锚点恢复：仅 `initial-load` 且 hash 解码为 `post-comments` 时工作；节点有布局后定位，交给已有 IntersectionObserver 揭示评论；不执行 PJAX 滚动；已有滚动、wheel/touch/key 操作、hash 改变、节点离开或销毁时取消，代次保护且最多 60 帧。R2 曾新增直接调用的 helper，已因构建入口依赖问题在 R3 前删除，详见后文。
 
@@ -102,7 +102,7 @@ R3 前最小纠正：删除该跨入口 import 及新增 export；冷锚点只 `
 
 `check-comment-anchor.mjs` exit 0；R2 的 7 条 postUpvote/liked/pending/count/error 均未再出现。记录到的 3 条 `Failed to fetch` 与只读拦截的 3 个 tracker counter POST 对应，未提交点赞、评论或其他业务写入。
 
-已实际查看 `comment-cold-post.png` 和 `comment-cold-about.png`：文章首屏已到评论标题和编辑器上部；独立页显示编辑器及真实 2 条评论。文章截图未覆盖编辑器下部，不将此视口当作全部评论功能验收。About 常规截图仍因字体等待 5s 超时，原始限制保留；额外 CDP 当前视口截图未等待 fonts.ready，其字体就绪状态不作为验收依据。旧 `192.168.1.23` 内容图片的限制仍在，未修改内容。
+已实际查看 `comment-cold-post.png` 和 `comment-cold-about.png`：文章首屏已到评论标题和编辑器上部；独立页显示编辑器及真实 2 条评论。文章截图未覆盖编辑器下部，不将此视口当作全部评论功能验收。About 常规截图仍因字体等待 5s 超时，原始限制保留；额外 CDP 当前视口截图未等待 fonts.ready，其字体就绪状态不作为验收依据。旧 `<legacy-lan-host>` 内容图片的限制仍在，未修改内容。
 
 `verify-auth-code-assets.mjs` exit 0：15 个认证源码/模板 SHA 与 R2 完全一致；从真实 `/signup` HTML 提取的两个 auth CSS/JS URL 返回内容与本地 R3 构建逐字节一致。因此保留 R2 的 10 项认证实测范围，不宣称在 R3 重跑了这 10 项。
 

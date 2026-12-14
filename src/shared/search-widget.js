@@ -13,6 +13,7 @@ export function openSearchWidget(options) {
     [window, 'keydown', onKeydown],
     [window, 'pagehide', cancel],
     [window, 'popstate', cancel],
+    [document, 'sky:visit:start', cancel],
     [document, 'theme:navigation-accepted', cancel]
   ];
   function cancel() {

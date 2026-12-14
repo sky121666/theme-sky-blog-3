@@ -100,7 +100,7 @@ test('album selections use distinct bounded reads and cannot borrow another albu
       paths.push(path);
       const group = new URL(path, 'https://preview.test').searchParams.get('widgetPhotoGroup') || '';
       return new Response(html({
-        loaded: { 'plugin-photos.gallery': true }, photosAvailable: true, photoGroupName: group,
+        loaded: { 'plugin-photos.gallery': true }, photosAvailable: true, photoGroupName: group, photoTotal: group === 'first' ? 17 : 32,
         photos: [{ metadata: { name: `${group}-photo` }, spec: { groupName: group } }], photoGroups: []
       }));
     }
@@ -109,6 +109,8 @@ test('album selections use distinct bounded reads and cannot borrow another albu
   const [first, second] = await Promise.all([store.load(album('first')), store.load(album('second'))]);
   assert.equal(first.sources.photos[0].metadata.name, 'first-photo');
   assert.equal(second.sources.photos[0].metadata.name, 'second-photo');
+  assert.equal(first.sources.photoTotal, 17);
+  assert.equal(second.sources.photoTotal, 32);
   assert.equal(paths.length, 2);
   assert.equal(widgetNeedsFinderData(album('second'), { loaded: { 'plugin-photos.gallery': true }, photoGroupName: 'first', photosAvailable: true }), true);
   assert.equal(widgetNeedsFinderData(album('second'), {

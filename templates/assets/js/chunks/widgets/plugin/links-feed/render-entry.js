@@ -1,97 +1,81 @@
-import{n as c,r as $}from"../../halo/author-card/render.js?v=1.0.0&r=e770d09b7693";function f(r,n=""){return String(r||n||"").replace(/<[^>]*>/g,"").replace(/\s+/g," ").trim()}function w(r){const n=r?new Date(r):null;if(!n||Number.isNaN(n.getTime()))return"";const s=i=>String(i).padStart(2,"0");return`${s(n.getMonth()+1)}.${s(n.getDate())}`}function h(r){const n=f(r?.title,r?.summary||"新的友链动态"),s=f(r?.author,r?.linkName||"友链");return{key:r?.id||`${r?.linkName||s||n}`,title:n,description:f(r?.summary,""),author:s,logo:String(r?.authorLogo||"").trim(),href:String(r?.url||"").trim(),authorUrl:String(r?.authorUrl||"").trim(),linkName:String(r?.linkName||"").trim(),time:w(r?.publishedAt)}}function l(r,n,s="wg-friends-avatar"){const i=(r.author||"友").slice(0,1)||"友";return r.logo?`
-      <span class="${s}" data-fallback-initial="${n(i)}">
-        <img src="${n(r.logo)}" alt="" loading="lazy" decoding="async" fetchpriority="low">
+import{n as h,r as y}from"../../halo/author-card/render.js?v=1.0.0&r=d147bc7d6499";function l(n){return String(n||"").replace(/<[^>]*>/g,"").replace(/\s+/g," ").trim()}function b(n,r){const s=a=>a.replace(/[.。!！?？…]+$/g,"").trimEnd().toLowerCase(),i=s(r),t=s(n);return i===t?!0:/(?:\.{3}|…)$/.test(r)&&i.length>=8&&t.startsWith(i)}function v(n){const r=l(n?.title),s=l(n?.summary),i=r||s;return{title:i,description:s&&!b(s,i)?s:"",author:l(n?.author),logo:String(n?.authorLogo||"").trim(),href:String(n?.url||"").trim(),publishedAt:n?.publishedAt}}function c(n,r,s="wg-friends-avatar"){if(!n.author)return"";const i=String.fromCodePoint(n.author.codePointAt(0));return n.logo?`
+      <span class="${s}" data-fallback-initial="${r(i)}">
+        <img src="${r(n.logo)}" alt="" loading="lazy" decoding="async" fetchpriority="low">
       </span>
     `:`
     <span class="${s} is-fallback">
-      <span>${n(i)}</span>
+      <span>${r(i)}</span>
     </span>
-  `}function p(r,n,s=0){return r?.logo?`
+  `}function u(n){const r=n.publishedAt?new Date(n.publishedAt):null;if(!r||Number.isNaN(r.getTime()))return"";const s=i=>String(i).padStart(2,"0");return`<time datetime="${r.toISOString()}">${s(r.getMonth()+1)}.${s(r.getDate())}</time>`}function k({title:n,author:r}){return n.startsWith(r)&&/^(?:$|\s*[:：]|\s+对[《「])/.test(n.slice(r.length))}function A(n,r){if(!n.author)return"";const s=k(n)?"":`<b>${r(n.author)}</b>`;return`
+    <span class="wg-friends-author">
+      ${c(n,r)}
+      ${s}
+    </span>
+  `}function $(n,r,s){const i=A(r,s),t=u(r);if(!i&&!t)return"";const a=t?`<span class="wg-friends-date">${t}</span>`:"";return`<span class="${n}${i?"":" is-date-only"}">${i}${a}</span>`}function g(n,r,s=0){return n?.logo?`
     <img
       class="wg-friends-bg"
       data-bg-index="${s}"
       data-bg-fallback="true"
-      src="${n(r.logo)}"
+      src="${r(n.logo)}"
       alt=""
       loading="lazy"
       decoding="async"
       fetchpriority="low"
     >
-  `:`<span class="wg-friends-bg is-fallback" data-bg-index="${s}"></span>`}function g({item:r,className:n,escapeHtml:s,mode:i,innerHtml:a}){return!r.href||i==="preview"?`<span class="${n}">${a}</span>`:c({href:s(r.href),className:n,attrs:`aria-label="${s(`打开 ${r.title}`)}"`,innerHtml:a})}function m({item:r,escapeHtml:n,mode:s,index:i}){return g({item:r,escapeHtml:n,mode:s,className:"wg-friends-item",innerHtml:`
+  `:`<span class="wg-friends-bg is-fallback" data-bg-index="${s}"></span>`}function o({item:n,className:r,escapeHtml:s,mode:i,innerHtml:t}){return!n.href||i==="preview"?`<span class="${r}">${t}</span>`:h({href:s(n.href),className:r,attrs:`aria-label="${s(`打开 ${n.title}`)}"`,innerHtml:t})}function m({item:n,escapeHtml:r,mode:s,index:i}){return o({item:n,escapeHtml:r,mode:s,className:"wg-friends-item",innerHtml:`
       <span class="wg-friends-item-hit" data-bg-index="${i}">
-        ${l(r,n,"wg-friends-avatar is-square")}
+        ${c(n,r,"wg-friends-avatar is-square")}
         <span class="wg-friends-copy">
-          <span class="wg-friends-title">${n(r.title)}</span>
-          <span class="wg-friends-description">${n(r.description||"打开原文继续阅读")}</span>
+          <span class="wg-friends-title">${r(n.title)}</span>
+          ${n.description?`<span class="wg-friends-description">${r(n.description)}</span>`:""}
         </span>
-        ${r.time?`<time>${n(r.time)}</time>`:""}
+        ${u(n)}
       </span>
-    `})}function b({item:r,escapeHtml:n,mode:s}){return g({item:r,escapeHtml:n,mode:s,className:"wg-friends wg-friends--small",innerHtml:`
-      ${p(r,n)}
+    `})}function S({item:n,escapeHtml:r,mode:s}){const i=u(n),t=c(n,r),a=i||t?`<span class="wg-friends-small-foot">${i}${t}</span>`:"";return o({item:n,escapeHtml:r,mode:s,className:"wg-friends wg-friends--small",innerHtml:`
+      ${g(n,r)}
       <span class="wg-friends-overlay"></span>
       <span class="wg-friends-small-content">
-        <span class="wg-friends-small-title">${n(r.title)}</span>
-        <span class="wg-friends-small-foot">
-          ${r.time?`<time>${n(r.time)}</time>`:"<time>最新</time>"}
-          ${l(r,n)}
-        </span>
+        <span class="wg-friends-small-title">${r(n.title)}</span>
+        ${a}
       </span>
-    `})}function y({items:r,escapeHtml:n,mode:s}){const i=r[0];return g({item:i,escapeHtml:n,mode:s,className:"wg-friends wg-friends--medium",innerHtml:`
-      ${p(i,n)}
+    `})}function F({items:n,escapeHtml:r,mode:s}){const i=n[0];return o({item:i,escapeHtml:r,mode:s,className:"wg-friends wg-friends--medium",innerHtml:`
+      ${g(i,r)}
       <span class="wg-friends-overlay"></span>
       <span class="wg-friends-copy">
         <span class="wg-friends-medium-main">
-          <strong>${n(i.title)}</strong>
-          <span>${n(i.description||"分享有价值的内容，连接有趣的灵魂。")}</span>
+          <strong>${r(i.title)}</strong>
+          ${i.description?`<span>${r(i.description)}</span>`:""}
         </span>
-        <span class="wg-friends-medium-foot">
-          <span class="wg-friends-author">
-            ${l(i,n)}
-            <span>
-              <b>${n(i.author)}</b>
-              <em>${n(i.linkName||"朋友圈动态")}</em>
-            </span>
-          </span>
-          <span class="wg-friends-date">
-            ${i.time?`<time>${n(i.time)}</time><em>发布于</em>`:"<time>最新</time>"}
-          </span>
-        </span>
+        ${$("wg-friends-medium-foot",i,r)}
       </span>
-    `})}function k(r,n,s="朋友圈"){return $({href:"/links?view=friends",app:"links",className:"wg-friends-more",attrs:`aria-label="${r("打开朋友圈")}"`,disabled:n==="preview",innerHtml:`
-      <span>${r(s)}</span>
+    `})}function L(){return y({href:"/links?view=friends",app:"links",className:"wg-friends-more",attrs:'aria-label="打开朋友圈"',innerHtml:`
+      <span>打开</span>
       <span class="icon-[lucide--chevron-right]" aria-hidden="true"></span>
-    `})}function u({escapeHtml:r,mode:n,installed:s,hydrated:i=!0}){return`
+    `})}function f({mode:n,installed:r,hydrated:s=!0}){return`
     <div class="wg-friends wg-friends--empty">
       <span class="wg-friends-empty-icon">
         <span class="icon-[lucide--rss]" aria-hidden="true"></span>
       </span>
-      <strong>${s?i?"暂无友链动态":"朋友圈动态待同步":"未安装链接管理插件"}</strong>
-      <p>${s?i?"在 PluginLinks 中启用并公开 RSS 动态后，这里会显示最近更新。":"当前页面未加载桌面数据；返回首页后会自动同步最近更新。":"启用支持 RSS 动态的友链插件后可使用朋友圈小组件。"}</p>
-      ${s?k(r,n,"打开"):""}
+      <strong>${r?s?"暂无朋友圈动态":"朋友圈动态待同步":"朋友圈暂不可用"}</strong>
+      ${n==="preview"&&!r?"<p>请启用链接管理插件</p>":""}
+      ${r&&n!=="preview"?L():""}
     </div>
-  `}function v({items:r,escapeHtml:n,mode:s}){const i=r[0],a=r.slice(1,4);return`
-    <div class="wg-friends wg-friends--large">
-      ${r.slice(0,4).map((t,e)=>p(t,n,e)).join("")}
+  `}function x({items:n,escapeHtml:r,mode:s}){const i=n[0],t=n.slice(1);return`
+    <div class="wg-friends wg-friends--large${t.length?"":" is-solo"}">
+      ${n.map((a,d)=>g(a,r,d)).join("")}
       <span class="wg-friends-overlay"></span>
-      ${g({item:i,escapeHtml:n,mode:s,className:"wg-friends-feature",innerHtml:`
+      ${o({item:i,escapeHtml:r,mode:s,className:"wg-friends-feature",innerHtml:`
           <span class="wg-friends-feature-main">
-            <strong>${n(i.title)}</strong>
-            <span>${n(i.description||"打开原文继续阅读")}</span>
+            <strong>${r(i.title)}</strong>
+            ${i.description?`<span>${r(i.description)}</span>`:""}
           </span>
-          <span class="wg-friends-feature-copy">
-            <span class="wg-friends-author">
-              ${l(i,n)}
-              <span>
-                <b>${n(i.author)}</b>
-                <em>${n(i.linkName||"朋友圈动态")}</em>
-              </span>
-            </span>
-            ${i.time?`<time>${n(i.time)}</time>`:""}
-          </span>
+          ${$("wg-friends-feature-copy",i,r)}
         `})}
-      <span class="wg-friends-divider"></span>
-      <span class="wg-friends-list" aria-label="${n("最近朋友圈动态")}">
-        ${a.map((t,e)=>m({item:t,escapeHtml:n,mode:s,index:e+1})).join("")}
-      </span>
+      ${t.length?`
+        <span class="wg-friends-divider"></span>
+        <span class="wg-friends-list" aria-label="${r("最近朋友圈动态")}">
+          ${t.map((a,d)=>m({item:a,escapeHtml:r,mode:s,index:d+1})).join("")}
+        </span>
+      `:""}
     </div>
-  `}function S({sources:r,escapeHtml:n,mode:s},i){if(!r.friendsAvailable)return u({escapeHtml:n,mode:s,installed:!1});if(!r.hydrated)return u({escapeHtml:n,mode:s,installed:!0,hydrated:!1});const a=i?.size||"medium",t=a==="large"?4:1,e=Array.isArray(r.recentFriends)?r.recentFriends:Array.isArray(r.recentFriends?.items)?r.recentFriends.items:[],d=e.length?e.slice(0,t).map(o=>h(o)).filter(o=>o.title):[];return d.length?a==="large"?v({items:d,escapeHtml:n,mode:s}):a==="small"?b({item:d[0],escapeHtml:n,mode:s}):y({items:d,escapeHtml:n,mode:s}):u({escapeHtml:n,mode:s,installed:!0})}export{S as renderWidget};
+  `}function N({sources:n,escapeHtml:r,mode:s},i){if(!n.friendsAvailable)return f({mode:s,installed:!1});if(!n.hydrated)return f({mode:s,installed:!0,hydrated:!1});const t=i?.size||"medium",a=t==="large"?4:1,d=Array.isArray(n.recentFriends)?n.recentFriends:Array.isArray(n.recentFriends?.items)?n.recentFriends.items:[],e=[];for(const w of d){const p=v(w);if(p.title&&e.push(p),e.length===a)break}return e.length?t==="large"?x({items:e,escapeHtml:r,mode:s}):t==="small"?S({item:e[0],escapeHtml:r,mode:s}):F({items:e,escapeHtml:r,mode:s}):f({mode:s,installed:!0})}export{N as renderWidget};

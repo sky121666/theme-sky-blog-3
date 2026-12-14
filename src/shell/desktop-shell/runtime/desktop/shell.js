@@ -8,6 +8,7 @@ import { openSearchWidget } from './search.js';
 import { registerThemeSettings } from '../../../lazy-panels/theme-settings-shell.ts';
 import { registerWindowManager } from './window-manager.js';
 import { registerWindowComponents } from './window.js';
+import { captureLaunchOrigin, moveLauncherFocus, presentWindowVisit } from './window-visit.js';
 import { initRefractionPool } from '../../../../design-system/materials/refraction-pool.ts';
 import { restoreCachedGlassInk, sampleWallpaperOptics, syncAdaptiveGlassSurfaces } from '../../../../design-system/materials/wallpaper-optics.ts';
 import { globalOverlayStack } from '../../../../core/overlay/index.ts';
@@ -20,86 +21,48 @@ function isHeaderSearchEnabled() {
 }
 function isWindowsPlatform() { const platform = navigator.userAgentData?.platform || navigator.platform || ''; return /win/i.test(platform); }
 function resolveScrollContainer(target) {
-  if (!(target instanceof Element))
-    return null;
-  return target.matches(FLOATING_SCROLLBAR_SELECTOR)
-    ? target
-    : target.closest(FLOATING_SCROLLBAR_SELECTOR);
+  return target instanceof Element ? target.closest(FLOATING_SCROLLBAR_SELECTOR) : null;
 }
-function computeThumbSize(trackSize, viewportSize, scrollSize, minThumbSize = 28) {
-  const rawThumbSize = Math.round((viewportSize / scrollSize) * trackSize);
-  const maxThumbSize = Math.max(minThumbSize, Math.round(trackSize * 0.46));
-  return Math.min(maxThumbSize, Math.max(minThumbSize, rawThumbSize));
-}
-function syncOverlayScrollbar(scrollContainer) {
-  if (!(scrollContainer instanceof HTMLElement))
-    return;
-  const overlay = scrollContainer.querySelector(':scope > .window-scrollbar-overlay');
-  const thumb = overlay?.querySelector('.window-scrollbar-thumb');
-  if (!overlay || !thumb)
-    return;
-  const axis = scrollContainer.dataset.scrollbarAxis === 'x' ? 'x' : 'y';
-  const viewportSize = axis === 'x' ? scrollContainer.clientWidth : scrollContainer.clientHeight;
-  const scrollSize = axis === 'x' ? scrollContainer.scrollWidth : scrollContainer.scrollHeight;
-  const maxScrollOffset = Math.max(scrollSize - viewportSize, 0);
-  if (viewportSize <= 0 || maxScrollOffset <= 0) {
-    overlay.dataset.hidden = 'true';
-    thumb.style.setProperty('--window-scrollbar-thumb-top', '0px');
-    thumb.style.setProperty('--window-scrollbar-thumb-height', '0px');
-    thumb.style.setProperty('--window-scrollbar-thumb-left', '0px');
-    thumb.style.setProperty('--window-scrollbar-thumb-width', '0px');
-    return;
+// The pointer and thumb must use the same travel distance on both axes.
+function syncOverlayScrollbar(container, create = false, remeasure = false) {
+  let overlay = container.querySelector(':scope > .window-scrollbar-overlay');
+  if (!overlay && create) {
+    overlay = document.createElement('div');
+    overlay.className = 'window-scrollbar-overlay';
+    overlay.setAttribute('aria-hidden', 'true');
+    const thumb = document.createElement('div');
+    thumb.className = 'window-scrollbar-thumb';
+    overlay.appendChild(thumb);
+    container.appendChild(overlay);
   }
-  overlay.dataset.hidden = 'false';
-  if (axis === 'x') {
-    const trackWidth = Math.max(overlay.clientWidth, viewportSize - 4);
-    const thumbWidth = computeThumbSize(trackWidth, viewportSize, scrollSize, 36);
-    const maxThumbLeft = Math.max(trackWidth - thumbWidth, 0);
-    const thumbLeft = Math.round((scrollContainer.scrollLeft / maxScrollOffset) * maxThumbLeft);
-    thumb.style.setProperty('--window-scrollbar-thumb-left', `${thumbLeft}px`);
-    thumb.style.setProperty('--window-scrollbar-thumb-width', `${thumbWidth}px`);
-    return;
-  }
-  const trackHeight = Math.max(overlay.clientHeight, viewportSize - 4);
-  const thumbHeight = computeThumbSize(trackHeight, viewportSize, scrollSize, 36);
-  const maxThumbTop = Math.max(trackHeight - thumbHeight, 0);
-  const thumbTop = Math.round((scrollContainer.scrollTop / maxScrollOffset) * maxThumbTop);
-  thumb.style.setProperty('--window-scrollbar-thumb-top', `${thumbTop}px`);
-  thumb.style.setProperty('--window-scrollbar-thumb-height', `${thumbHeight}px`);
-}
-function computeDragMetrics(scrollContainer) {
-  if (!(scrollContainer instanceof HTMLElement))
-    return null;
-  const overlay = scrollContainer.querySelector(':scope > .window-scrollbar-overlay');
   const thumb = overlay?.querySelector('.window-scrollbar-thumb');
-  if (!overlay || !thumb)
-    return null;
-  const axis = scrollContainer.dataset.scrollbarAxis === 'x' ? 'x' : 'y';
-  const viewportSize = axis === 'x' ? scrollContainer.clientWidth : scrollContainer.clientHeight;
-  const scrollSize = axis === 'x' ? scrollContainer.scrollWidth : scrollContainer.scrollHeight;
-  const maxScrollOffset = Math.max(scrollSize - viewportSize, 0);
-  if (viewportSize <= 0 || maxScrollOffset <= 0)
-    return null;
-  const trackSize = axis === 'x'
-    ? Math.max(overlay.clientWidth, viewportSize - 4)
-    : Math.max(overlay.clientHeight, viewportSize - 4);
-  const thumbSize = computeThumbSize(trackSize, viewportSize, scrollSize, 36);
-  return { axis, maxScrollOffset, maxThumbTravel: Math.max(trackSize - thumbSize, 0) };
-}
-function ensureOverlayScrollbar(scrollContainer) {
-  if (!(scrollContainer instanceof HTMLElement))
-    return;
-  if (scrollContainer.querySelector(':scope > .window-scrollbar-overlay'))
-    return;
-  const overlay = document.createElement('div');
-  overlay.className = 'window-scrollbar-overlay';
-  overlay.dataset.hidden = 'true';
-  overlay.setAttribute('aria-hidden', 'true');
-  const thumb = document.createElement('div');
-  thumb.className = 'window-scrollbar-thumb';
-  overlay.appendChild(thumb);
-  scrollContainer.appendChild(overlay);
-  syncOverlayScrollbar(scrollContainer);
+  if (!thumb) return;
+  const horizontal = container.dataset.scrollbarAxis === 'x';
+  // On content/viewport changes the previous translation can keep overflow alive
+  // in WebKit. Clear it before the first layout read, never on ordinary scroll.
+  if (remeasure && overlay.style?.translate) overlay.style.translate = '';
+  const { clientWidth, clientHeight, scrollWidth, scrollHeight } = container;
+  const viewport = horizontal ? clientWidth : clientHeight;
+  const size = horizontal ? scrollWidth : scrollHeight;
+  const maxScrollOffset = size - viewport;
+  const hidden = viewport <= 0 || maxScrollOffset <= 0;
+  const track = Math.max(horizontal ? overlay.clientWidth : overlay.clientHeight, viewport - 4);
+  const length = hidden ? 0 : Math.max(36, Math.min(Math.round(track * 0.46), Math.round(track * viewport / size)));
+  const maxThumbTravel = Math.max(track - length, 0);
+  // The absolute track scrolls with the content. Leave transform to the hover transition.
+  const x = Math.max(0, Math.min(container.scrollLeft, scrollWidth - clientWidth));
+  const y = Math.max(0, Math.min(container.scrollTop, scrollHeight - clientHeight));
+  const offset = horizontal ? x : y;
+  const position = hidden ? 0 : Math.round(offset * maxThumbTravel / maxScrollOffset);
+  if (overlay.dataset.hidden !== String(hidden)) overlay.dataset.hidden = String(hidden);
+  const translate = y ? `${x}px ${y}px` : x ? `${x}px` : '';
+  if (overlay.style && overlay.style.translate !== translate) overlay.style.translate = translate;
+  const setThumb = (property, value) => {
+    if (thumb.style.getPropertyValue?.(property) !== value) thumb.style.setProperty(property, value);
+  };
+  setThumb(horizontal ? '--window-scrollbar-thumb-left' : '--window-scrollbar-thumb-top', `${position}px`);
+  setThumb(horizontal ? '--window-scrollbar-thumb-width' : '--window-scrollbar-thumb-height', `${length}px`);
+  if (!hidden) return { axis: horizontal ? 'x' : 'y', maxScrollOffset, maxThumbTravel };
 }
 export function initFloatingScrollbars() {
   if (window.__THEME_FLOATING_SCROLLBARS__)
@@ -110,12 +73,25 @@ export function initFloatingScrollbars() {
   const activeTimers = new WeakMap();
   const initializedContainers = new Set();
   let dragState = null;
-  function stopDrag() {
-    if (!dragState)
-      return;
-    document.body.style.userSelect = '';
-    document.body.style.cursor = '';
+  function stopDrag(event) {
+    const drag = dragState;
+    if (!drag || (event?.pointerId != null && event.pointerId !== drag.pointerId)) return;
     dragState = null;
+    if (drag.frame != null) window.cancelAnimationFrame?.(drag.frame);
+    document.body.style.userSelect = drag.userSelect;
+    document.body.style.cursor = drag.cursor;
+    try { drag.thumb.releasePointerCapture?.(drag.pointerId); } catch { /* Already released. */ }
+  }
+  function applyDrag(drag) {
+    if (drag !== dragState) return;
+    const { container, thumb, client } = drag;
+    if (!container.isConnected || thumb.isConnected === false) return stopDrag();
+    if (client === drag.applied) return;
+    drag.applied = client;
+    const delta = client - drag.startClient;
+    container[drag.offset] = drag.startScrollOffset + (delta / drag.maxThumbTravel) * drag.maxScrollOffset;
+    syncOverlayScrollbar(container);
+    markScrollActive(container);
   }
   const clearActiveTimer = (scrollContainer) => {
     const timer = activeTimers.get(scrollContainer);
@@ -138,42 +114,53 @@ export function initFloatingScrollbars() {
         releaseContainer(scrollContainer);
       }
     });
-    if (dragState?.container && !dragState.container.isConnected) {
-      stopDrag();
-    }
+    if (dragState && (!dragState.container.isConnected || dragState.thumb.isConnected === false)) stopDrag();
   };
+  // Watch only direct children along registered paths. Rebuild once per
+  // removal batch so a moved host follows its new ancestors.
+  let parents = new WeakSet();
+  const removals = new MutationObserver(records => {
+    for (const record of records) for (const node of record.removedNodes) {
+      if (!parents.has(node) && !initializedContainers.has(node) && node !== dragState?.thumb) continue;
+      removals.disconnect();
+      parents = new WeakSet();
+      pruneDisconnectedContainers();
+      initializedContainers.forEach(watchParents);
+      if (dragState) watchParents(dragState.thumb);
+      return;
+    }
+  });
+  function watchParents(node) {
+    for (let parent = node.parentElement; parent && !parents.has(parent); parent = parent.parentElement) {
+      parents.add(parent);
+      removals.observe(parent, { childList: true });
+    }
+  }
   const markScrollActive = (scrollContainer) => {
     if (!(scrollContainer instanceof HTMLElement) || !scrollContainer.isConnected)
       return;
-    scrollContainer.dataset.scrollbarActive = 'true';
     const previousTimer = activeTimers.get(scrollContainer);
-    if (previousTimer) {
-      window.clearTimeout(previousTimer);
-    }
+    if (previousTimer === undefined) scrollContainer.dataset.scrollbarActive = 'true';
+    else window.clearTimeout(previousTimer);
     const timer = window.setTimeout(() => { delete scrollContainer.dataset.scrollbarActive; activeTimers.delete(scrollContainer); }, 520);
     activeTimers.set(scrollContainer, timer);
   };
-  const registerContainer = (target) => {
-    const scrollContainer = target instanceof HTMLElement && target.matches(FLOATING_SCROLLBAR_SELECTOR)
-      ? target
-      : resolveScrollContainer(target);
-    if (!scrollContainer || !scrollContainer.isConnected)
-      return null;
-    scrollContainer.classList.add('floating-scrollbar-host');
-    scrollContainer.dataset.scrollbarAxis = scrollContainer.matches('#article-content pre') ? 'x' : 'y';
-    if (isWindows) {
-      ensureOverlayScrollbar(scrollContainer);
+  const registerContainer = (host, remeasure = false) => {
+    if (!(host instanceof HTMLElement) || !host.isConnected) return null;
+    if (!host.classList.contains('floating-scrollbar-host')) host.classList.add('floating-scrollbar-host');
+    const axis = host.matches('#article-content pre') ? 'x' : 'y';
+    if (host.dataset.scrollbarAxis !== axis) host.dataset.scrollbarAxis = axis;
+    if (!initializedContainers.has(host)) {
+      initializedContainers.add(host);
+      watchParents(host);
     }
-    initializedContainers.add(scrollContainer);
-    syncOverlayScrollbar(scrollContainer);
-    return scrollContainer;
+    if (isWindows) syncOverlayScrollbar(host, true, remeasure);
+    return host;
   };
   const registerAllContainers = () => {
-    document.querySelectorAll(FLOATING_SCROLLBAR_SELECTOR).forEach((scrollContainer) => {
-      registerContainer(scrollContainer);
-    });
+    document.querySelectorAll(FLOATING_SCROLLBAR_SELECTOR).forEach(host => registerContainer(host, true));
   };
-  const refreshFloatingScrollbars = () => { pruneDisconnectedContainers(); registerAllContainers(); };
+  const refreshFloatingScrollbars = () => { stopDrag(); pruneDisconnectedContainers(); registerAllContainers(); };
   window.__THEME_FLOATING_SCROLLBAR_DEBUG__ = {
     snapshot() {
       const containers = Array.from(initializedContainers);
@@ -186,16 +173,22 @@ export function initFloatingScrollbars() {
   };
   registerAllContainers();
   document.addEventListener('scroll', (event) => {
-    const scrollContainer = registerContainer(event.target);
-    if (!scrollContainer)
-      return;
-    markScrollActive(scrollContainer);
+    const host = resolveScrollContainer(event.target);
+    if (!host) return;
+    if (isWindows || !initializedContainers.has(host)) registerContainer(host);
+    markScrollActive(host);
   }, { capture: true, passive: true });
-  document.addEventListener('pointerover', (event) => { registerContainer(event.target); }, { capture: true, passive: true });
-  document.addEventListener('focusin', (event) => { registerContainer(event.target); }, { capture: true, passive: true });
-  document.addEventListener('load', (event) => {
-    registerContainer(resolveScrollContainer(event.target));
-  }, { capture: true, passive: true });
+  const enter = (event) => {
+    const host = resolveScrollContainer(event.target);
+    if (!host) return;
+    // Traversing rows inside a pane doesn't change its scrollbar geometry.
+    const internal = event.relatedTarget instanceof Element && host.contains(event.relatedTarget);
+    if (initializedContainers.has(host) && (!isWindows || internal)) return;
+    registerContainer(host);
+  };
+  document.addEventListener('pointerover', enter, { capture: true, passive: true });
+  document.addEventListener('focusin', enter, { capture: true, passive: true });
+  document.addEventListener('load', event => registerContainer(resolveScrollContainer(event.target), true), true);
   document.addEventListener('sky:visit:ready', refreshFloatingScrollbars);
   document.addEventListener('pointerdown', (event) => {
     const thumb = event.target instanceof Element
@@ -204,46 +197,59 @@ export function initFloatingScrollbars() {
     const scrollContainer = thumb?.closest('.floating-scrollbar-host');
     if (!(scrollContainer instanceof HTMLElement))
       return;
-    const metrics = computeDragMetrics(scrollContainer);
+    if (dragState || event.isPrimary === false || (event.button != null && event.button !== 0)) return;
+    const metrics = syncOverlayScrollbar(scrollContainer);
     if (!metrics || metrics.maxThumbTravel <= 0)
       return;
+    const coordinate = metrics.axis === 'x' ? 'clientX' : 'clientY';
+    const offset = metrics.axis === 'x' ? 'scrollLeft' : 'scrollTop';
+    const startClient = event[coordinate];
+    if (!Number.isFinite(startClient)) return;
     dragState = {
-      container: scrollContainer, axis: metrics.axis, pointerId: event.pointerId, startClient: metrics.axis === 'x' ? event.clientX : event.clientY,
-      startScrollOffset: metrics.axis === 'x' ? scrollContainer.scrollLeft : scrollContainer.scrollTop, maxScrollOffset: metrics.maxScrollOffset, maxThumbTravel: metrics.maxThumbTravel
+      userSelect: document.body.style.userSelect, cursor: document.body.style.cursor,
+      container: scrollContainer, thumb, pointerId: event.pointerId, coordinate, offset,
+      startClient, client: startClient, applied: startClient, startScrollOffset: scrollContainer[offset],
+      maxScrollOffset: metrics.maxScrollOffset, maxThumbTravel: metrics.maxThumbTravel
     };
-    thumb.setPointerCapture?.(event.pointerId);
+    watchParents(thumb);
+    try { thumb.setPointerCapture?.(event.pointerId); } catch { /* Window listeners still handle the drag. */ }
     document.body.style.userSelect = 'none';
     document.body.style.cursor = 'grabbing';
     markScrollActive(scrollContainer);
     event.preventDefault();
   }, { capture: true });
   window.addEventListener('pointermove', (event) => {
-    if (!dragState || event.pointerId !== dragState.pointerId)
-      return;
-    if (!dragState.container.isConnected) {
-      stopDrag();
-      return;
-    }
-    const delta = (dragState.axis === 'x' ? event.clientX : event.clientY) - dragState.startClient;
-    const nextScrollOffset = dragState.maxThumbTravel > 0
-      ? dragState.startScrollOffset + (delta / dragState.maxThumbTravel) * dragState.maxScrollOffset
-      : dragState.startScrollOffset;
-    if (dragState.axis === 'x') {
-      dragState.container.scrollLeft = nextScrollOffset;
-    }
-    else {
-      dragState.container.scrollTop = nextScrollOffset;
-    }
-    syncOverlayScrollbar(dragState.container);
-    markScrollActive(dragState.container);
+    const drag = dragState;
+    if (!drag || event.pointerId !== drag.pointerId) return;
+    if (!drag.container.isConnected || drag.thumb.isConnected === false) return stopDrag();
     event.preventDefault();
+    const client = event[drag.coordinate];
+    if (!Number.isFinite(client) || client === drag.client) return;
+    drag.client = client;
+    if (!window.requestAnimationFrame) applyDrag(drag);
+    else if (drag.frame == null) drag.frame = window.requestAnimationFrame(() => {
+      drag.frame = null;
+      applyDrag(drag);
+    });
   }, { capture: true });
-  window.addEventListener('pointerup', stopDrag, { capture: true });
+  window.addEventListener('pointerup', (event) => {
+    const drag = dragState;
+    if (!drag || event.pointerId !== drag.pointerId) return;
+    const client = event[drag.coordinate];
+    if (Number.isFinite(client)) drag.client = client;
+    applyDrag(drag);
+    stopDrag();
+  }, { capture: true });
   window.addEventListener('pointercancel', stopDrag, { capture: true });
+  window.addEventListener('lostpointercapture', stopDrag, true);
+  window.addEventListener('blur', stopDrag);
+  window.addEventListener('pagehide', stopDrag);
+  document.addEventListener('sky:visit:start', stopDrag);
   window.addEventListener('resize', () => {
+    stopDrag();
     pruneDisconnectedContainers();
     initializedContainers.forEach((scrollContainer) => {
-      syncOverlayScrollbar(scrollContainer);
+      syncOverlayScrollbar(scrollContainer, false, true);
     });
   }, { passive: true });
 }
@@ -257,16 +263,27 @@ export function registerShellComponents(Alpine) {
   const refractionPool = initRefractionPool();
   window.__SKY_REFRACTION_POOL__ = refractionPool;
   restoreCachedGlassInk(document);
-  const bgMatch = String(document.body?.style?.backgroundImage || '').match(/url\(["']?([^"')]+)["']?\)/i);
-  if (bgMatch?.[1]) {
-    void sampleWallpaperOptics(bgMatch[1]);
-  } else {
-    syncAdaptiveGlassSurfaces(document);
-  }
-  if (typeof MutationObserver === 'function' && document.documentElement) {
-    new MutationObserver(() => {
+  // Settings writes and rolls back the same inline styles as SSR. Ignore Swup
+  // classes and drag cursors, and read only the final background of each batch.
+  let wallpaper, dark;
+  const syncWallpaper = () => {
+    const root = document.documentElement;
+    const { style, className } = document.body;
+    const nextDark = root.classList.contains('dark') || root.dataset.theme === 'dark';
+    const next = style.backgroundImage || style.backgroundColor || className.match(/\bwallpaper-[\w-]+/)?.[0] || '';
+    if (wallpaper !== next) {
+      wallpaper = next;
+      void sampleWallpaperOptics(style.backgroundImage.match(/^url\(["']?(.+?)["']?\)$/i)?.[1] || '');
+    } else if (dark !== nextDark) {
       syncAdaptiveGlassSurfaces(document);
-    }).observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] });
+    }
+    dark = nextDark;
+  };
+  syncWallpaper();
+  if (typeof MutationObserver === 'function') {
+    const observer = new MutationObserver(syncWallpaper);
+    observer.observe(document.documentElement, { attributeFilter: ['class', 'data-theme'] });
+    observer.observe(document.body, { attributeFilter: ['class', 'style'] });
   }
   let opticsResizeTimer = 0;
   window.addEventListener('resize', () => {
@@ -286,7 +303,9 @@ export function registerShellComponents(Alpine) {
     markAppAssetsLoaded(initialAppId);
   }
   if (document.body?.dataset.errorPage !== 'true') {
+    let desktopLauncher = null;
     initNavigation({
+      captureLaunchOrigin,
       ensureAppAssetsLoaded: (appId, opts) => ensureAppAssetsLoaded(appId, opts), stageAppCssForNavigation, syncAppCss,
       warmAppAssets: (appId, opts) => warmAppAssets(appId, opts), inferAppId: (url) => inferPageAppFromUrl(url) || '', deactivateCurrentPageApp, activateCurrentPageApp: (root, opts) => activateCurrentPageApp(root, opts),
       restoreMinimizedWindowIfSameRoute: () => {
@@ -297,42 +316,39 @@ export function registerShellComponents(Alpine) {
         disposePluginUiBeforeNavigationCommit();
         void preparePluginCompatibilityFromResponse('', { document: incomingDoc, contactFormHead: contactFormHeads.get(incomingDoc) });
         syncHomeDesktopWidgetProtocolFromDocument(incomingDoc, window);
-      }, onAfterSwap: () => {
+      }, onAfterSwap: (detail, motion) => {
         const windowManager = Alpine.store('windowManager');
-        const isHome = window.location.pathname === '/';
-        if (isHome) {
+        if (window.location.pathname === '/') {
           window.preventAutoOpen = false;
           windowManager?.showDesktop();
+          const launcher = desktopLauncher;
+          desktopLauncher = null;
+          if (launcher?.isConnected && !launcher.closest('[inert]')) {
+            launcher.focus({ preventScroll: true });
+            return document.activeElement === launcher;
+          }
+          return false;
         }
-        else if (window.preventAutoOpen) {
+        if (window.preventAutoOpen || !windowManager) {
           window.preventAutoOpen = false;
+          return false;
         }
-        else if (windowManager) {
-          windowManager.revealAfterNavigation(document.title);
+        if (motion?.origin) {
+          desktopLauncher = motion.source.closest('a.desktop-icon, a.dock-icon, .desktop-widget-card a[href]');
+        } else if (motion?.source && new URL(detail.fromUrl, window.location.href).pathname === '/') {
+          // A menu item is hidden once selected. Return to its visible trigger instead.
+          const group = motion.source.closest('.menubar-menu-group');
+          desktopLauncher = motion.source.closest('.menubar-mobile-dropdown')
+            ? document.querySelector('.menubar-mobile-trigger')
+            : group?.querySelector('.menubar-item--desktop') ?? null;
         }
-        const candidates = Array.from(document.querySelectorAll('[data-window-content-variant] h1, [data-app-root] h1, [data-window-content-variant]'));
-        const focusTarget = candidates.find((element) => element.getClientRects?.().length > 0 && window.getComputedStyle(element).visibility !== 'hidden');
-        if (focusTarget) {
-          if (!focusTarget.hasAttribute('tabindex'))
-            focusTarget.setAttribute('tabindex', '-1');
-          focusTarget.focus({ preventScroll: true });
-        }
+        windowManager.revealAfterNavigation(document.title);
+        return presentWindowVisit(windowManager, detail, motion, refractionPool);
       }
     });
   }
-  document.addEventListener('click', (event) => {
-    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
-      return;
-    const launcher = event.target?.closest?.('.desktop-widget-card a[href], .desktop-node-slot a[href], .dock-item[href]');
-    if (!launcher || typeof launcher.getBoundingClientRect !== 'function')
-      return;
-    const hostCard = launcher.closest('.desktop-widget-card, .desktop-node-slot') || launcher;
-    const rect = hostCard.getBoundingClientRect();
-    if (rect.width > 0 && rect.height > 0) {
-      window.__SKY_LAST_LAUNCH_RECT__ = { left: rect.left, top: rect.top, width: rect.width, height: rect.height };
-    }
-  }, true);
   window.addEventListener('keydown', (event) => {
+    if (event.key.startsWith('Arrow') && !globalOverlayStack.size()) moveLauncherFocus(event);
     if (event.key === 'Escape' && globalOverlayStack.size() > 0) {
       if (globalOverlayStack.handleEscape()) {
         event.preventDefault();

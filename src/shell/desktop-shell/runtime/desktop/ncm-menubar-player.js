@@ -60,6 +60,8 @@ export function registerNcmMenubarPlayer(Alpine) {
   Alpine.data('ncmMenubarPlayer', () => ({
     ready: false,
     open: false,
+    trackId: '',
+    trackIndex: null,
     title: '',
     artist: '',
     cover: '',
@@ -84,6 +86,8 @@ export function registerNcmMenubarPlayer(Alpine) {
     canLike: false,
     isScrubbing: false,
     scrubValue: 0,
+    _scrubCancelled: false,
+    _subscription: 0,
     popoverStyle: {},
     _player: null,
     _unsubscribe: null,
@@ -129,6 +133,8 @@ export function registerNcmMenubarPlayer(Alpine) {
     },
 
     destroy() {
+      this._subscription++;
+      this.closePopover();
       if (this._onReady) window.removeEventListener('ncm:theme-player-ready', this._onReady);
       if (this._onMenubarClose) window.removeEventListener('theme-menubar-close', this._onMenubarClose);
       if (this._onKeydown) window.removeEventListener('keydown', this._onKeydown);
@@ -141,13 +147,13 @@ export function registerNcmMenubarPlayer(Alpine) {
       }
       this._unsubscribe = null;
       this._player = null;
-      const handle = this._overlayHandle;
-      this._overlayHandle = null;
-      handle?.close?.({ restoreFocus: false });
+      this.ready = false;
     },
 
     attachPlayer(api) {
       if (!api || typeof api !== 'object' || this._player === api) return;
+      const subscription = ++this._subscription;
+      this.cancelScrub();
       try {
         this._unsubscribe?.();
       } catch {
@@ -165,7 +171,9 @@ export function registerNcmMenubarPlayer(Alpine) {
       }
       if (typeof api.subscribe === 'function') {
         try {
-          const unsub = api.subscribe((snap) => this.applySnapshot(snap));
+          const unsub = api.subscribe((snap) => {
+            if (this._subscription === subscription) this.applySnapshot(snap);
+          });
           this._unsubscribe = typeof unsub === 'function' ? unsub : null;
         } catch {
           this._unsubscribe = null;
@@ -176,6 +184,12 @@ export function registerNcmMenubarPlayer(Alpine) {
     applySnapshot(raw) {
       const snap = normalizeNcmSnapshot(raw);
       if (!snap) return;
+      const index = raw.index ?? null;
+      if (this.trackId !== snap.trackId || this.trackIndex !== index || !snap.canSeek || !snap.duration) {
+        this.cancelScrub();
+      }
+      this.trackId = snap.trackId;
+      this.trackIndex = index;
       const prevCover = this.cover;
       this.ready = Boolean(snap.title || snap.size > 0 || snap.bindingRequired);
       this.title = snap.title || '音乐';
@@ -284,13 +298,14 @@ export function registerNcmMenubarPlayer(Alpine) {
       this.open = true;
       this.$nextTick(() => {
         if (!this.open) return;
-        this.syncPopoverPosition();
         const panel = document.getElementById('menubar-ncm-popover');
+        if (!panel || !this.ready) return this.closePopover();
+        this.syncPopoverPosition();
         if (!this._overlayHandle?.isOpen?.()) {
           this._overlayHandle = openOverlay({
             id: 'ncm-menubar-player',
             triggerEl: this.$refs.trigger || null,
-            panelEl: panel || null,
+            panelEl: panel,
             restoreFocus: true,
             onClose: () => {
               if (this.open) this.closePopover({ restoreFocus: false });
@@ -301,9 +316,9 @@ export function registerNcmMenubarPlayer(Alpine) {
     },
 
     closePopover({ restoreFocus = false } = {}) {
+      this.cancelScrub();
       if (!this.open && !this._overlayHandle) return;
       this.open = false;
-      this.isScrubbing = false;
       const handle = this._overlayHandle;
       this._overlayHandle = null;
       handle?.close?.({ restoreFocus });
@@ -325,8 +340,21 @@ export function registerNcmMenubarPlayer(Alpine) {
       void Promise.resolve(this._player.step(delta)).catch(() => {});
     },
 
+    cancelScrub() {
+      if (!this.isScrubbing) return;
+      this._scrubCancelled = true;
+      this.restoreScrub();
+    },
+
+    restoreScrub(event) {
+      this.isScrubbing = false;
+      this.scrubValue = this.position;
+      // A cancelled drag may still move the native thumb without a reactive state change.
+      if (event?.currentTarget) event.currentTarget.value = String(this.position);
+    },
+
     handleScrubInput(event) {
-      if (!this.canSeek || this.duration <= 0) return;
+      if (this._scrubCancelled || !this.canSeek || this.duration <= 0) return this.restoreScrub(event);
       const next = Number(event?.target?.value);
       if (!Number.isFinite(next)) return;
       this.isScrubbing = true;
@@ -334,13 +362,13 @@ export function registerNcmMenubarPlayer(Alpine) {
     },
 
     handleScrubCommit(event) {
-      if (!this._player || !this.canSeek || this.duration <= 0) {
-        this.isScrubbing = false;
-        return;
+      this._scrubCancelled = false;
+      if (!this.isScrubbing || !this._player || !this.canSeek || this.duration <= 0) {
+        return this.restoreScrub(event);
       }
       const next = Number(event?.target?.value ?? this.scrubValue);
+      if (!Number.isFinite(next) || typeof this._player.seek !== 'function') return this.restoreScrub(event);
       this.isScrubbing = false;
-      if (!Number.isFinite(next) || typeof this._player.seek !== 'function') return;
       const clamped = Math.max(0, Math.min(this.duration, next));
       this.position = clamped;
       void Promise.resolve(this._player.seek(clamped)).catch(() => {});

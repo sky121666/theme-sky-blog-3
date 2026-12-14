@@ -114,7 +114,7 @@ export function registerThemeSettings(Alpine, runtimePreview = null) {
         event.returnValue = '';
       };
       this.handleEscape = (event) => {
-        if (event.key === 'Escape' && this.visible) {
+        if (event.key === 'Escape' && this.visible && !event.isComposing) {
           event.preventDefault();
           if (this.startupPreviewing) {
             event.stopImmediatePropagation();
@@ -124,6 +124,13 @@ export function registerThemeSettings(Alpine, runtimePreview = null) {
           if (Alpine.store('themeAssets')?.visible) {
             event.stopImmediatePropagation();
             Alpine.store('themeAssets').close();
+            return;
+          }
+          const sidebar = event.target?.closest?.('#theme-settings-sidebar');
+          if (sidebar && this.query) {
+            event.stopImmediatePropagation();
+            this.query = '';
+            sidebar.querySelector('input[type="search"]')?.focus({ preventScroll: true });
             return;
           }
           if (this.mobileSidebarOpen) {
@@ -779,7 +786,8 @@ export function registerThemeSettings(Alpine, runtimePreview = null) {
       window.requestAnimationFrame(() => {
         window.requestAnimationFrame(() => {
           const sidebar = document.getElementById('theme-settings-sidebar');
-          const activeItem = sidebar?.querySelector('button.is-active');
+          if (!this.mobileSidebarOpen) return;
+          const activeItem = !this.query.trim() && sidebar?.querySelector('button.is-active');
           (activeItem || this.mobileSidebarFocusableElements()[0])?.focus?.({ preventScroll: true });
         });
       });

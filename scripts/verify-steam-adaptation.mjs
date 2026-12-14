@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { chromium } from 'playwright';
 import {
   formatSteamPlaytime,
   isSteamGameUnavailable,
@@ -505,6 +506,164 @@ try {
   } else {
     globalThis.DOMParser = originalDomParser;
   }
+}
+
+// Load the actual modules in a local fixture, without Halo or generated assets.
+const browser = await chromium.launch({ headless: true });
+try {
+  const page = await browser.newPage();
+  await page.route('**/*', (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === '/') return route.fulfill({ contentType: 'text/html', body: `
+      <style>span { display:inline-block; width:12px; height:12px }</style>
+      <section class="steam-heatmap-panel" data-steam-heatmap-days="28">
+        <div data-steam-heatmap-grid></div><p data-steam-heatmap-detail></p>
+      </section><div class="steam-library-grid"></div>` });
+    if (!path.startsWith('/src/') || !path.endsWith('.js')) return route.abort();
+    return route.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(new URL('..' + path, import.meta.url)) });
+  });
+  await page.goto('https://steam.test/');
+  const detailEvents = [...template.matchAll(/@(\w+)="describeHeatmapDay\(\$event\)"/g)].map(match => match[1]);
+  await page.evaluate(async events => {
+    const { registerSteamExplorer } = await import('/src/apps/steam/runtime.js');
+    registerSteamExplorer({ data(_, factory) { window.app = factory(); } });
+    app.$root = document.body;
+    window.fetch = async () => Response.json({ page: 1, size: 28, total: 0, items: [] });
+    await app.renderHeatmap();
+    window.days = document.querySelector('[data-steam-heatmap-grid]');
+    document.body.addEventListener('keydown', event => app.focusHeatmapDay(event));
+    for (const type of events) document.body.addEventListener(type, event => app.describeHeatmapDay(event));
+    window.writes = { tabs: 0, scans: 0, orders: 0, inserts: 0 };
+    const tab = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'tabIndex');
+    Object.defineProperty(HTMLElement.prototype, 'tabIndex', {
+      ...tab, set(value) { writes.tabs++; tab.set.call(this, value); }
+    });
+    const scroll = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function(options) {
+      window.scrolled = [this, options];
+      scroll.call(this, options);
+    };
+    const queryAll = Element.prototype.querySelectorAll;
+    Element.prototype.querySelectorAll = function(selector) {
+      if (this === days || selector.includes('heatmap')) writes.scans++;
+      return queryAll.call(this, selector);
+    };
+    window.library = document.querySelector('.steam-library-grid');
+    window.card = (name, playtime, order, owner = document) => {
+      const el = owner.createElement('a');
+      el.href = '#' + name;
+      el.textContent = name;
+      Object.assign(el.dataset, { steamGameCard: '', steamGameName: name, steamPlaytime: playtime });
+      el.style.order = order;
+      const style = el.style;
+      Object.defineProperty(el, 'style', { value: {
+        get order() { return style.order; },
+        set order(value) { writes.orders++; style.order = value; }
+      } });
+      return el;
+    };
+    library.append(card('Zulu', 30, 0), card('Alpha', 20, 1), card('Bravo', 10, 2));
+    app.readGames();
+    new MutationObserver(records => {
+      for (const r of records) writes.inserts += r.addedNodes.length;
+    }).observe(library, { childList: true });
+    library.firstElementChild.focus();
+    app.applyGameOrdering();
+    app.applyGameOrdering();
+  }, detailEvents);
+  const day = page.locator('[data-steam-heatmap-grid] span');
+  await day.nth(9).click();
+  await page.keyboard.press('ArrowRight');
+  assert.deepEqual(await page.evaluate(() => writes), { tabs: 2, scans: 0, orders: 0, inserts: 0 });
+  async function assertDay(index, tabs) {
+    assert.deepEqual(await page.evaluate(() => ({
+      focus: [...days.children].indexOf(document.activeElement),
+      stops: [...days.children].flatMap((el, i) => el.tabIndex === 0 ? [i] : []),
+      described: document.querySelector('[data-steam-heatmap-detail]').textContent === document.activeElement.ariaLabel,
+      scroll: scrolled[0] === document.activeElement && scrolled[1].block === 'nearest' && scrolled[1].inline === 'nearest',
+      tabs: writes.tabs, scans: writes.scans
+    })), { focus: index, stops: [index], described: true, scroll: true, tabs, scans: 0 });
+  }
+  await assertDay(16, 2);
+  for (const [key, index, tabs] of [
+    ['ArrowLeft', 9, 4], ['ArrowUp', 8, 6], ['ArrowDown', 9, 8],
+    ['Home', 0, 10], ['ArrowUp', 0, 10], ['End', 27, 12], ['ArrowRight', 27, 12]
+  ]) {
+    await page.keyboard.press(key);
+    await assertDay(index, tabs);
+  }
+  await day.nth(9).hover();
+  await page.keyboard.press('End');
+  await assertDay(27, 12);
+  await page.evaluate(async () => {
+    window.stale = days.lastElementChild;
+    app.destroy();
+    app.focusHeatmapDay({ target: stale, key: 'Home', preventDefault() {} });
+    const replacement = days.cloneNode(false);
+    days.replaceWith(replacement);
+    window.days = replacement;
+    app.$watch = () => {};
+    app.$nextTick = callback => callback();
+    app.init();
+  });
+  await day.nth(27).waitFor({ state: 'attached' });
+  await page.evaluate(() => {
+    app.focusHeatmapDay({ target: stale, key: 'Home', preventDefault() {} });
+    days.lastElementChild.focus();
+  });
+  await page.keyboard.press('ArrowLeft');
+  await assertDay(20, 14);
+  // A replacement grid may receive pointerover underneath the stationary cursor.
+  await day.nth(9).dispatchEvent('pointerover', { pointerType: 'mouse' });
+  await assertDay(20, 14);
+  await day.nth(12).hover();
+  assert.ok(await day.nth(12).evaluate(el => el.ariaLabel === document.querySelector('[data-steam-heatmap-detail]').textContent));
+  await day.nth(7).dispatchEvent('pointerdown', { pointerType: 'touch' });
+  assert.ok(await day.nth(7).evaluate(el => el.ariaLabel === document.querySelector('[data-steam-heatmap-detail]').textContent));
+  await day.nth(19).click();
+  await page.keyboard.press('ArrowDown');
+  await assertDay(20, 14);
+
+  async function assertLibrary(names, orders, inserts) {
+    assert.deepEqual(await page.evaluate(() => ({
+      names: [...library.children].map(el => el.textContent),
+      ordered: [...library.children].every((el, i) => el.style.order === String(i)),
+      focused: document.activeElement.textContent, orders: writes.orders, inserts: writes.inserts
+    })), { names, ordered: true, focused: 'Zulu', orders, inserts });
+  }
+  await page.evaluate(() => {
+    library.firstElementChild.focus();
+    app.sortMode = 'name';
+    app.applyGameOrdering();
+    app.applyGameOrdering();
+  });
+  await assertLibrary(['Alpha', 'Bravo', 'Zulu'], 3, 1);
+  await page.evaluate(() => {
+    const next = new DOMParser().parseFromString('<body></body>', 'text/html');
+    next.body.append(card('Charlie', 5, 0, next), card('Delta', 1, 1, next));
+    window.initialized = [];
+    window.Alpine = { initTree(el) {
+      initialized.push([el.textContent, el.parentElement === library, el.classList.contains('steam-game-card--injected')]);
+    } };
+    app.appendCards([...next.body.children]);
+    app.applyGameOrdering();
+  });
+  await assertLibrary(['Alpha', 'Bravo', 'Charlie', 'Delta', 'Zulu'], 6, 3);
+  assert.deepEqual(await page.evaluate(() => initialized), [['Charlie', true, true], ['Delta', true, true]]);
+  for (const name of ['Delta', 'Charlie', 'Bravo', 'Alpha']) {
+    await page.keyboard.press('Shift+Tab');
+    assert.equal(await page.evaluate(() => document.activeElement.textContent), name);
+  }
+  await page.evaluate(() => {
+    app.destroy();
+    app.sortMode = 'playtime';
+    app.applyGameOrdering();
+    app.appendCards([card('Late', 100, 0)]);
+  });
+  assert.deepEqual(await page.evaluate(() => [library.children.length, initialized.length, writes.orders, writes.inserts]),
+    [5, 2, 6, 3], 'disposed explorers must ignore late sorting and pagination');
+} finally {
+  await browser.close();
 }
 
 console.log('verify-steam-adaptation passed');

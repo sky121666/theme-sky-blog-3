@@ -25,6 +25,8 @@ const visitStatic = (input) => {
   }
 };
 visitStatic(entry);
+assert.equal(staticInputs.has('src/core/motion/inline-feedback.ts'), false,
+  'Shell 使用通知重排或提示时，不应把阅读页复制和点赞逻辑带入首屏');
 assert.ok(metafile.inputs[client], 'Shell 的按需操作仍须能访问主题配置客户端');
 assert.equal(staticInputs.has(client), false, '普通页面启动 Shell 时不应静态等待仅供设置和桌面编辑使用的主题配置客户端');
 assert.ok([...staticInputs].some((input) => metafile.inputs[input]?.imports.some((dependency) => dependency.kind === 'dynamic-import' && dependency.path === client)), '主题配置客户端必须从 Shell 可达的按需加载入口导入');

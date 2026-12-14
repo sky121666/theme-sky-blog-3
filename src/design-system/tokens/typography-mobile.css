@@ -9,12 +9,23 @@
 
 :lang(zh),
 :lang(zh-CN) {
+  text-autospace: normal;
   text-autospace: ideograph-alpha ideograph-numeric;
   text-spacing-trim: trim-start;
 }
 
-:where(time, [data-tabular-nums], .menubar-clock, .shop-price, .post-action-chip, .dock-badge) {
+:where(time, [data-tabular-nums]:not(body), .menubar-clock, .shop-price, .post-action-chip, .dock-badge) {
   font-variant-numeric: tabular-nums;
+}
+
+body[data-cjk-autospace="false"],
+body[data-cjk-autospace="false"] :lang(zh) {
+  text-autospace: no-autospace;
+}
+
+/* Component styles also opt in directly on counters and prices. */
+body[data-tabular-nums="false"] :where(*) {
+  font-variant-numeric: normal !important;
 }
 
 /* 023 Mobile dynamic viewport & notch safe-area support */

@@ -403,6 +403,112 @@ try {
   assert.equal(windowListeners.get('pointerup')?.size, 0, 'destroy should remove the pointer end listener');
   assert.equal(windowListeners.get('pointercancel')?.size, 0, 'destroy should remove the pointer cancel listener');
 
+  const frames = new Map();
+  let nextFrame = 0;
+  window.requestAnimationFrame = (callback) => {
+    frames.set(++nextFrame, callback);
+    return nextFrame;
+  };
+  window.cancelAnimationFrame = (id) => frames.delete(id);
+  const runPanFrame = () => {
+    assert.equal(frames.size, 1, 'a burst should queue exactly one pan frame');
+    const [[id, callback]] = frames;
+    frames.delete(id);
+    callback();
+  };
+  const captureListeners = new Map();
+  captureTarget.addEventListener = (type, listener) => captureListeners.set(type, listener);
+  captureTarget.removeEventListener = (type, listener) => {
+    if (captureListeners.get(type) === listener) captureListeners.delete(type);
+  };
+  // Alpine can expose a reactive proxy when reading back a newly assigned session.
+  const pan = new Proxy(explorerFactory(), {
+    get(target, key, receiver) {
+      const value = Reflect.get(target, key, receiver);
+      return key === '_panSession' && value ? new Proxy(value, {}) : value;
+    },
+  });
+  pan.$el = detailRoot;
+  let measurements = 0;
+  const bounds = pan._photoPanBounds;
+  pan._photoPanBounds = () => { measurements += 1; return bounds.call(pan); };
+  const panEvent = (type, clientX, clientY, pointerId = 9) => ({
+    type, clientX, clientY, pointerId: type.includes('pointer') ? pointerId : undefined,
+    currentTarget: captureTarget, preventDefault() {}, stopPropagation() {},
+  });
+  const emitPan = (...args) => {
+    const event = panEvent(...args);
+    if (event.type === 'lostpointercapture') captureListeners.get(event.type)?.(event);
+    else windowListeners.get(event.type)?.forEach((listener) => listener(event));
+  };
+  const startPan = (type = 'pointerdown') => {
+    pan.panX = pan.panY = 0;
+    pan.beginPhotoPan(panEvent(type, 10, 10));
+    measurements = 0;
+  };
+  const assertPanReleased = () => {
+    assert.equal(frames.size, 0);
+    assert.equal(pan.photoPanning, false);
+    assert.equal(document.body.style.userSelect, 'text');
+    assert.equal(captureListeners.size, 0);
+    assert.equal(capturedPointers.size, 0);
+    for (const type of ['blur', 'pagehide', 'mousemove', 'mouseup', 'pointermove', 'pointerup', 'pointercancel']) {
+      assert.equal(windowListeners.get(type)?.size || 0, 0, type + ' should be removed');
+    }
+  };
+  startPan();
+  for (let x = 11; x <= 80; x++) emitPan('pointermove', x, 30);
+  emitPan('pointermove', NaN, 88);
+  for (const type of ['pointermove', 'pointerup', 'pointercancel', 'lostpointercapture']) emitPan(type, 99, 99, 8);
+  assert.equal(measurements, 0, 'moves should not measure before the frame');
+  runPanFrame();
+  assert.deepEqual([pan.panX, pan.panY, measurements], [70, 20, 1]);
+  emitPan('pointermove', 80, 30);
+  assert.equal(frames.size, 0, 'a repeated point needs no frame');
+  emitPan('pointermove', 83, 30);
+  emitPan('pointermove', 80, 30);
+  runPanFrame();
+  assert.equal(measurements, 1, 'returning to the applied point should skip measurement');
+  emitPan('pointermove', 90, 40);
+  emitPan('pointerup', 100, 35);
+  assert.deepEqual([pan.panX, pan.panY, measurements], [90, 25, 2], 'release supersedes queued movement');
+  assertPanReleased();
+
+  startPan('mousedown');
+  emitPan('mousemove', 500, -90);
+  runPanFrame();
+  emitPan('mouseup', 500, -90);
+  assert.deepEqual([pan.panX, pan.panY, measurements], [150, -50, 1], 'mouse release at the last point should reuse clamped results');
+  assertPanReleased();
+  startPan();
+  emitPan('pointermove', 27, 38);
+  emitPan('pointerup', 99, Infinity);
+  assert.deepEqual([pan.panX, pan.panY, measurements], [17, 28, 1], 'invalid release should flush the last valid pair');
+  assertPanReleased();
+
+  for (const type of ['pointercancel', 'lostpointercapture', 'blur', 'pagehide', 'destroy']) {
+    startPan();
+    emitPan('pointermove', 42, 42);
+    const [staleFrame] = frames.values();
+    const [staleMove] = windowListeners.get('pointermove');
+    const [staleEnd] = windowListeners.get('pointerup');
+    if (type === 'destroy') pan.destroy();
+    else emitPan(type, 77, 77);
+    assertPanReleased();
+    assert.deepEqual([pan.panX, pan.panY, measurements], [0, 0, 0], type + ' should discard pending movement');
+    if (type === 'destroy') break;
+    startPan();
+    emitPan('pointermove', 20, 15);
+    staleMove(panEvent('pointermove', 88, 88));
+    staleFrame();
+    staleEnd(panEvent('pointerup', 99, 99));
+    assert.equal(measurements, 0, 'stale callbacks must leave a reused pointer alone');
+    runPanFrame();
+    emitPan('pointercancel', 77, 77);
+    assert.deepEqual([pan.panX, pan.panY, measurements], [10, 5, 1]);
+    assertPanReleased();
+  }
+
   const photoTemplate = fs.readFileSync(new URL('../templates/photo.html', import.meta.url), 'utf8');
   assert.doesNotMatch(photoTemplate, /@wheel\.stop\.prevent="handlePhotoWheel/, 'detail wheel handling should have only one runtime owner');
   assert.doesNotMatch(photoTemplate, /@pointerdown="beginPhotoPan/, 'detail pointer handling should have only one runtime owner');

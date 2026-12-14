@@ -1,41 +1,41 @@
-import{r as C}from"../../halo/author-card/render.js?v=1.0.0&r=e770d09b7693";var U='<span class="icon-[lucide--image]" aria-hidden="true"></span>';function D({sources:i,escapeHtml:e,mode:v},w){const b=w?.size||"small";if(!i.photosAvailable)return'<div class="desktop-widget-empty">未安装图库插件。</div>';const $=Array.isArray(i.photos)?i.photos:[],y=Array.isArray(i.photoGroups)?i.photoGroups:[],a=w?.meta?.groupName||"",l=a&&y.find(s=>s?.metadata?.name===a)||null,f=Array.isArray(l?.photos)?l.photos:[],P=a?$.filter(s=>s?.spec?.groupName===a):[],n=a?f.length?f:P:$,g=Number(l?.status?.photoCount),c=a&&Number.isFinite(g)&&g>=0?Math.max(g,n.length):n.length;if(!n.length)return'<div class="desktop-widget-empty">该相册暂无照片。</div>';const N=e(i.photosUrl||"/photos"),h=s=>{if(l)return l;const o=s?.spec?.groupName;return o&&y.find(t=>t?.metadata?.name===o)||null},p=s=>{const o=h(s);return e(o?.spec?.displayName||o?.metadata?.name||a||"图库")},m=s=>e((h(s)?.metadata?.annotations?.description||"").trim()),A=s=>(h(s)?.metadata?.annotations?.icon||"").trim()||U,L=s=>e(s?.spec?.url||""),z=s=>e(s?.spec?.displayName||""),r=(s,o)=>{const t=L(s);return t?`<img class="${o}" src="${t}" alt="${z(s)}" loading="lazy" decoding="async" fetchpriority="low">`:`<div class="${o} is-placeholder"></div>`},G=(s,o)=>`
+import{r as C}from"../../halo/author-card/render.js?v=1.0.0&r=d147bc7d6499";var W='<span class="icon-[lucide--image]" aria-hidden="true"></span>';function F({sources:n,escapeHtml:l,mode:u},v){const w=v?.size||"small";if(!n.photosAvailable)return'<div class="desktop-widget-empty">未安装图库插件。</div>';const $=Array.isArray(n.photos)?n.photos:[],b=Array.isArray(n.photoGroups)?n.photoGroups:[],a=v?.meta?.groupName||"",e=a&&b.find(s=>s?.metadata?.name===a)||null,f=Array.isArray(e?.photos)?e.photos:[],L=a?$.filter(s=>s?.spec?.groupName===a):[],i=a?f.length?f:L:$,z=a===(n.photoGroupName||"")?n.photoTotal:0,y=Number(e?.status?.photoCount??z),p=Number.isSafeInteger(y)?Math.max(y,i.length):i.length;if(!i.length)return'<div class="desktop-widget-empty">该相册暂无照片。</div>';const N=l(n.photosUrl||"/photos"),g=s=>{if(e)return e;const o=s?.spec?.groupName;return o&&b.find(t=>t?.metadata?.name===o)||null},A=s=>{const o=g(s);return l(o?.spec?.displayName||o?.metadata?.name||a||"图库")},d=s=>l((g(s)?.metadata?.annotations?.description||"").trim()),k=s=>(g(s)?.metadata?.annotations?.icon||"").trim()||W,I=s=>l(s?.spec?.displayName||""),c=(s,o)=>{const t=s?.spec?.url||"",m=s?.spec?.thumbnail,P=l(m||t),U=m&&t&&m!==t?` data-fallback-src="${l(t)}"`:"";return P?`<img class="${o}" src="${P}"${U} alt="${I(s)}" loading="lazy" decoding="async" fetchpriority="low">`:`<div class="${o} is-placeholder"></div>`},G=(s,o)=>`
       <div class="${o}">
-        <span class="wg-photos-badge-icon">${A(s)}</span>
-        <span class="wg-photos-badge-label">${p(s)}</span>
-      </div>`;if(b==="small"){const s=n[0],o=m(s),t=p(s),u=c;return C({href:N,app:"",className:"wg-photos-sm",disabled:v==="preview",innerHtml:`
-        ${r(s,"wg-photos-sm-img")}
+        <span class="wg-photos-badge-icon">${k(s)}</span>
+        <span class="wg-photos-badge-label">${a?A(s):"图库"}</span>
+      </div>`;if(w==="small"){const s=i[0],o=d(s),t=p;return C({href:N,app:"",className:"wg-photos-sm",disabled:u==="preview",innerHtml:`
+        ${c(s,"wg-photos-sm-img")}
         <div class="wg-photos-sm-scrim"></div>
         <div class="wg-photos-sm-top">
           ${G(s,"wg-photos-sm-badge")}
         </div>
         <div class="wg-photos-sm-bottom">
-          <strong>${o||t}</strong>
-          <span>${u} 张照片</span>
+          <strong>${o||`${t} 张照片`}</strong>
+          ${o?`<span>${t} 张照片</span>`:""}
         </div>
-      `})}if(b==="medium"){const s=n[0],o=p(s),t=m(s),u=c;return C({href:N,app:"",className:"wg-photos-md",disabled:v==="preview",innerHtml:`
-        ${r(s,"wg-photos-md-img")}
+      `})}if(w==="medium"){const s=i[0],o=d(s),t=p;return C({href:N,app:"",className:"wg-photos-md",disabled:u==="preview",innerHtml:`
+        ${c(s,"wg-photos-md-img")}
         <div class="wg-photos-md-scrim"></div>
         ${G(s,"wg-photos-md-badge")}
         <div class="wg-photos-md-bottom">
-          <strong class="wg-photos-md-title">${t||o}</strong>
-          <span class="wg-photos-md-sub">${u} 张照片</span>
+          ${o?`<strong class="wg-photos-md-title">${o}</strong>`:""}
+          <span class="${o?"wg-photos-md-sub":"wg-photos-md-title"}">${t} 张照片</span>
         </div>
-      `})}const d=n[0],x=p(d),j=m(d),B=c,F=n.slice(1,4),k=Math.max(0,c-4),I=F.map(s=>`
-    <div class="wg-photos-lg-thumb">${r(s,"wg-photos-lg-thumb-img")}</div>
-  `).join(""),M=k>0?`<div class="wg-photos-lg-thumb is-more"><span>+${k}</span></div>`:"";return`
+      `})}const r=i[0],j=a?A(r):"图库",h=d(r),B=p,M=i.slice(1,4),x=Math.max(0,p-4),S=M.map(s=>`
+    <div class="wg-photos-lg-thumb">${c(s,"wg-photos-lg-thumb-img")}</div>
+  `).join(""),T=x>0?`<div class="wg-photos-lg-thumb is-more"><span>+${x}</span></div>`:"";return`
     <div class="wg-photos-lg">
-      ${r(d,"wg-photos-lg-bg")}
+      ${c(r,"wg-photos-lg-bg")}
       <div class="wg-photos-lg-scrim"></div>
       <div class="wg-photos-lg-top">
-        <div class="wg-photos-lg-icon-box">${A(d)}</div>
-        <span class="wg-photos-lg-kicker">${x}</span>
+        <div class="wg-photos-lg-icon-box">${k(r)}</div>
+        <span class="wg-photos-lg-kicker">${j}</span>
       </div>
       <div class="wg-photos-lg-bottom">
-        <h3 class="wg-photos-lg-title">${j||x}</h3>
-        <p class="wg-photos-lg-desc">${B} 张照片</p>
+        ${h?`<h3 class="wg-photos-lg-title">${h}</h3>`:""}
+        <p class="${h?"wg-photos-lg-desc":"wg-photos-lg-title"}">${B} 张照片</p>
         <div class="wg-photos-lg-thumbs">
-          ${I}${M}
+          ${S}${T}
         </div>
       </div>
     </div>
-  `}export{D as renderWidget};
+  `}export{F as renderWidget};

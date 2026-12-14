@@ -3,12 +3,22 @@ import { defineComponent, h, nextTick, onBeforeUnmount, onMounted, ref } from 'v
 import { collectInvalidFields, locateInvalidField, type FormKitLikeNode, type InvalidFieldDescriptor } from './settings-dom.ts';
 import { mountSettingsArrays } from './settings-arrays.ts';
 import { mountVisualSettingsPolish, type VisualFormKitNode } from './settings-visual.ts';
+import { SkyBlogPluginStatus } from './plugin-status.ts';
 import './settings.css';
 const VALIDATION_EVENTS = ['message-added.deep', 'message-removed.deep', 'message-updated.deep', 'childRemoved.deep', 'settled:blocking'];
 function syncPluginSubtabVisibility(form: HTMLFormElement): (() => void) | undefined {
   if (form.getAttribute('id') !== 'plugins')
     return undefined;
   let disposed = false;
+  let detachCommit: (() => void) | undefined;
+  const afterChange = () => void nextTick(applyFilter);
+  const bindEnabled = () => {
+    detachCommit?.();
+    const node = getNode('sky_enabled_plugin_tabs');
+    const receipt = node?.on('commit', afterChange);
+    detachCommit = node && receipt ? () => node.off(receipt) : undefined;
+    afterChange();
+  };
   const applyFilter = () => {
     if (disposed)
       return;
@@ -20,23 +30,26 @@ function syncPluginSubtabVisibility(form: HTMLFormElement): (() => void) | undef
     if (!enabledList)
       return;
     const enabledSet = new Set(enabledList);
-    const subtabContainer = form.querySelector('#sky_plugin_section')?.closest('.sky-setting-segments') || form;
-    subtabContainer
-      .querySelectorAll<HTMLInputElement>('input[type="radio"][name^="sky_plugin_section"], #sky_plugin_section input[type="radio"]').forEach((radio) => {
-        const wrapper = radio.closest<HTMLElement>('.formkit-wrapper, label');
-        if (wrapper) {
-          wrapper.hidden = !enabledSet.has(radio.value);
-        }
-      });
-    if (enabledList.length > 0 && !enabledSet.has(String(subtabNode.value || ''))) {
-      void subtabNode.input(enabledList[0], false);
+    form.querySelectorAll<HTMLInputElement>('[data-sky-plugin-switcher] input[type="radio"]').forEach((radio) => {
+      const wrapper = radio.closest<HTMLElement>('.formkit-option, .formkit-wrapper, label');
+      if (wrapper)
+        wrapper.hidden = !enabledSet.has(radio.value);
+    });
+    const selected = String(subtabNode.value || '');
+    if (!enabledSet.has(selected) && (selected || enabledList.length)) {
+      void subtabNode.input(enabledList[0] || '', false);
     }
   };
   const observer = new MutationObserver(applyFilter);
   observer.observe(form, { childList: true, subtree: true, attributes: true, attributeFilter: ['checked'] });
-  form.addEventListener('change', applyFilter);
-  void nextTick(applyFilter);
-  return () => { disposed = true; observer.disconnect(); form.removeEventListener('change', applyFilter); };
+  const registry = watchRegistry('sky_enabled_plugin_tabs', bindEnabled);
+  bindEnabled();
+  return () => {
+    disposed = true;
+    observer.disconnect();
+    stopWatch(registry);
+    detachCommit?.();
+  };
 }
 export const SkyBlogSettingsFeedback = defineComponent({
   name: 'SkyBlogSettingsFeedback', setup() {
@@ -114,4 +127,4 @@ export const SkyBlogSettingsFeedback = defineComponent({
       : []);
   }
 });
-export default { components: { SkyBlogSettingsFeedback } };
+export default { components: { SkyBlogSettingsFeedback, SkyBlogPluginStatus } };

@@ -10,20 +10,19 @@
   display: flex;
   justify-content: center;
   isolation: isolate;
-  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.13));
   transition: opacity 180ms ease, transform 220ms cubic-bezier(0.22, 0.9, 0.24, 1), filter 180ms ease;
 }
 
 .dock-container[data-dock-ready="false"],
 .dock-container[data-dock-ready="false"] .dock-icon,
-.dock-container[data-dock-ready="false"] .dock-icon.dock-animating,
-.dock-container[data-dock-ready="false"] .dock-tooltip {
+.dock-container[data-dock-ready="false"] .dock-icon.dock-animating {
   transition: none !important;
 }
 
 /* ── Glass 面板 — macOS 27 × 010 Liquid Glass 厚板折射底座 ── */
 .dock-glass {
   position: absolute;
+  pointer-events: none;
   bottom: 0;
   left: 0;
   right: 0;
@@ -31,51 +30,47 @@
   overflow: hidden;
   border-radius: 22px;
   --sky-glass-density: var(--dock-opacity, 0.36);
-  --_glass-filter: blur(var(--dock-blur, 10px)) saturate(var(--_glass-sat, 1.8)) brightness(var(--_glass-bright, 1.06));
-  background-clip: padding-box;
-  border: 0.5px solid rgba(255, 255, 255, 0.34);
-  border-bottom-color: rgba(0, 0, 0, 0.10);
+  --_glass-filter: blur(var(--dock-blur, 12px)) saturate(min(1.24, var(--_glass-sat))) brightness(var(--_glass-bright));
+  background-image: linear-gradient(165deg, var(--sky-glass-inner-light), transparent 56%, var(--sky-glass-inner-shade));
+  border: 0;
+  box-shadow: inset 0 1px var(--sky-glass-specular-bottom),
+    inset 0 0 0 1px color-mix(in srgb, var(--sky-glass-specular-inner) 62%, transparent),
+    0 0 0 .5px var(--sky-glass-rim-outer);
   z-index: 0;
 }
 
-.dock-glass::before,
-.dock-glass::after {
+/* WebKit can composite the moving wallpaper without blurring its highlights. */
+@supports (-webkit-backdrop-filter: blur(1px)) {
+  .wallpaper-flow .dock-glass.surface-liquid-glass {
+    --sky-glass-hover-boost: .2;
+  }
+}
+
+/* Match the icon paths on release. Keep the unscaled box for hit testing
+ * and the existing refraction map, including on a compact Dock. */
+@media (prefers-reduced-motion: no-preference) {
+  .dock-glass {
+    scale: var(--dock-stretch, 1) 1;
+  }
+
+  .dock-glass.dock-animating {
+    transition: var(--_glass-transitions), scale 280ms cubic-bezier(0.22, 0.9, 0.18, 1);
+  }
+}
+
+/* Only draw the two reflections while the optical controller is active. */
+.dock-glass[data-rim-active]::before,
+.dock-glass[data-rim-active]::after {
   position: absolute;
-  left: 10px;
-  right: 10px;
+  inset-inline: 0;
   content: "";
   pointer-events: none;
+  opacity: .64;
 }
 
-.dock-glass::before {
-  top: 0;
-  height: 1px;
-  border-radius: 999px;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.44), transparent);
-  opacity: 0.66;
-}
-
-.dock-glass::after {
-  bottom: 1px;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(0, 0, 0, 0.18), transparent);
-  opacity: 0.34;
-}
-
-/* dark glass — 更深沉的底色与厚板边光（继承 .surface-liquid-glass 深色 token） */
-.dark .dock-glass {
-  --sky-glass-density: var(--dock-opacity, 0.52);
-  border-color: rgba(255, 255, 255, 0.16);
-  border-bottom-color: rgba(0, 0, 0, 0.28);
-}
-
-.dark .dock-glass::before {
-  opacity: 0.28;
-}
-
-.dark .dock-glass::after {
-  opacity: 0.30;
-}
+.dock-glass[data-rim-active]::before { top: 0; }
+.dock-glass[data-rim-active]::after { bottom: 0; height: 1px; }
+.dark .dock-glass[data-rim-active]::before { opacity: .33; }
 
 .dock-bar {
   width: max-content;
@@ -107,37 +102,9 @@
   text-decoration: none;
   color: inherit;
   font: inherit;
-  background: var(--shell-dock-icon-bg);
-  border: 0.5px solid var(--shell-dock-icon-border);
-  box-shadow:
-    0 1px 1px rgba(255, 255, 255, 0.18) inset,
-    0 2px 5px rgba(0, 0, 0, 0.16),
-    0 7px 14px rgba(0, 0, 0, 0.14);
+  background: transparent;
+  border: 0;
   transform-origin: bottom center;
-}
-
-/* ── 图片类型 icon — 完全无边框，1:1 macOS 全占效果 ── */
-/* 图标本身自带圆角设计，只有图像层负责裁剪 */
-.dock-icon:has(.dock-icon-img) {
-  border: none;
-  background-color: transparent;
-  /* 只保留自然投影，无任何描边环 */
-  box-shadow:
-    0 1px 1px rgba(255, 255, 255, 0.14) inset,
-    0 2px 5px rgba(0, 0, 0, 0.16),
-    0 7px 16px rgba(0, 0, 0, 0.15);
-}
-
-.dock-icon:has(.dock-icon-img):hover {
-  box-shadow:
-    0 1px 1px rgba(255, 255, 255, 0.16) inset,
-    0 4px 9px rgba(0, 0, 0, 0.20),
-    0 12px 24px rgba(0, 0, 0, 0.18);
-}
-
-.dock-icon.dock-icon-image-failed:has(.dock-icon-img) {
-  background: var(--shell-dock-icon-bg);
-  border: 0.5px solid var(--shell-dock-icon-border);
 }
 
 /* JS 退出作用域时的平滑回落动画 */
@@ -145,18 +112,11 @@
   transition:
     width 0.28s cubic-bezier(0.22, 0.9, 0.18, 1),
     height 0.28s cubic-bezier(0.22, 0.9, 0.18, 1),
-    box-shadow 0.28s ease,
     transform 0.28s cubic-bezier(0.22, 0.9, 0.18, 1);
 }
 
-.dock-icon:hover {
-  box-shadow:
-    0 1px 1px rgba(255, 255, 255, 0.18) inset,
-    0 4px 9px rgba(0, 0, 0, 0.20),
-    0 11px 22px rgba(0, 0, 0, 0.16);
-}
-
-/* ── Icon 内容 ── */
+/* The hit target owns magnification. One face owns the color, clipping
+ * and cast shadow, so pressing it cannot expose a second colored rim. */
 .dock-icon-face {
   position: relative;
   width: 100%;
@@ -166,6 +126,37 @@
   justify-content: center;
   overflow: hidden;
   border-radius: inherit;
+  corner-shape: superellipse(1.25);
+  background-color: var(--dock-icon-color, rgb(42 48 67 / 32%));
+  background-image: linear-gradient(rgb(255 255 255 / 14%), transparent 58%, rgb(0 0 0 / 8%));
+  box-shadow: inset 0 1px rgb(255 255 255 / 29%), inset 0 -1px rgb(0 0 0 / 9%),
+    0 2px 4px rgb(14 18 32 / 19%);
+}
+
+/* Own artwork supplies its contour and shading. */
+.dock-icon-face:has(.dock-icon-img:not([hidden])) {
+  background: none;
+  box-shadow: none;
+}
+
+.dock-icon-face::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse 90% 74% at 38% 0, rgb(255 255 255 / 21%), transparent);
+  opacity: 0;
+  transition: opacity var(--duration-fast) var(--ease-out);
+}
+
+.dock-icon:is(:focus-visible, :active) .dock-icon-face::after {
+  opacity: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dock-icon:hover .dock-icon-face::after {
+    opacity: 1;
+  }
 }
 
 .dock-container[data-settings-enabled="false"] .dock-settings-icon {
@@ -185,7 +176,6 @@
   align-items: center;
   justify-content: center;
   color: white;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.24));
 }
 
 .dock-icon-svg svg {
@@ -220,16 +210,10 @@
   object-fit: cover;
   /* border-radius handled by .dock-icon-face */
   display: block;
-  filter: saturate(1.06) contrast(1.03);
 }
 
 .dock-icon-img[hidden] {
   display: none !important;
-}
-
-.dock-icon.dock-settings-icon,
-.dock-icon.dock-settings-icon:hover {
-  box-shadow: none;
 }
 
 .dock-settings-icon .dock-icon-img {
@@ -242,8 +226,9 @@
   position: absolute;
   bottom: calc(100% + 10px);
   left: 50%;
+  transform-origin: left bottom;
   transform: translateX(-50%) translateY(4px) scale(0.94);
-  background: var(--shell-dock-tooltip-bg);
+  background: linear-gradient(rgb(255 255 255 / 9%), transparent 70%), var(--shell-dock-tooltip-bg);
   backdrop-filter: blur(calc(10px + var(--sky-glass-clarity, 0.5) * 10px)) saturate(1.55);
   -webkit-backdrop-filter: blur(calc(10px + var(--sky-glass-clarity, 0.5) * 10px)) saturate(1.55);
   color: var(--shell-text-primary);
@@ -256,23 +241,14 @@
   white-space: nowrap;
   pointer-events: none;
   opacity: 0;
-  border: 0.5px solid rgba(255, 255, 255, 0.15);
-  transition:
-    opacity 0.15s cubic-bezier(0.25, 1, 0.5, 1) 0ms,
-    transform 0.15s cubic-bezier(0.25, 1, 0.5, 1) 0ms;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+  border: 0.5px solid rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 0.5px rgb(255 255 255 / 18%), 0 4px 12px rgb(0 0 0 / 18%);
 }
 
+/* 切换目标时旧标签立即隐藏，入场和平移由 Dock 运行时控制。 */
 .dock-icon.dock-tooltip-visible .dock-tooltip {
   opacity: 1;
-  transform: translateX(-50%) translateY(0) scale(1);
-  transition-delay: 140ms;
-}
-
-.dock-icon:focus-visible .dock-tooltip {
-  opacity: 1;
-  transform: translateX(-50%) translateY(0) scale(1);
-  transition-delay: 0ms;
+  transform: translateX(-50%);
 }
 
 /* ── 运行指示点 ── */
@@ -333,24 +309,35 @@
 .dark .dock-minimized-thumb .dock-thumb-titlebar { fill: #3a3a3c; }
 .dark .dock-minimized-thumb .dock-thumb-divider { fill: rgba(255, 255, 255, 0.06); }
 
-/* ── 响应式 ── */
-@media (max-width: 820px) {
-  .dock-glass {
-    --sky-glass-density: var(--dock-opacity, 0.44);
+.dock-icon:not(:disabled):active .dock-icon-face {
+  filter: brightness(.87);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dock-icon-face {
+    transition: scale var(--duration-spring) var(--ease-spring);
   }
 
-  .dock-icon {
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.10);
+  .dock-icon:not(:disabled):active .dock-icon-face {
+    scale: .94;
+    transition: scale 70ms var(--ease-out);
   }
 }
 
-@media (max-width: 640px) {
-  .dock-container {
-    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  .dock-glass, .dock-icon-face {
+    background-image: none;
   }
 
-  .dock-glass {
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.10), inset 0 0.5px 0 rgba(255, 255, 255, 0.15);
+  .dock-glass::before, .dock-glass::after, .dock-icon-face::after {
+    content: none;
+  }
+
+  .dock-tooltip {
+    background: var(--sky-glass-solid-fallback);
+    color: var(--sky-canvas-ink);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }
 
@@ -361,8 +348,7 @@
 
   .dock-container,
   .dock-icon,
-  .dock-icon.dock-animating,
-  .dock-tooltip {
+  .dock-icon.dock-animating {
     transition-duration: 0.01ms !important;
   }
 }

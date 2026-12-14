@@ -196,10 +196,16 @@ class OutlineNode {
   listenerCount() { return [...this.listeners.values()].reduce((sum, entries) => sum + entries.size, 0); }
 }
 
-async function verifyOutline({ hash, observerFails = false, scrollRestore = false, cancelBeforeRestore = false }) {
+async function verifyOutline({ hash, observerFails = false, scrollRestore = false, cancelBeforeRestore = false, longArticle = false }) {
   const encodedId = '%E5%9B%9B%E7%BA%A7%E6%A0%87%E9%A2%98';
   const headings = ['first', '中文', encodedId]
     .map((id) => Object.assign(new OutlineNode(), { id, textContent: id, tagName: 'H2' }));
+  if (longArticle) {
+    while (headings.length < 500) {
+      const id = `chapter-${headings.length}`;
+      headings.push(Object.assign(new OutlineNode(), { id, textContent: id, tagName: 'H3' }));
+    }
+  }
   const scroller = Object.assign(new OutlineNode(), { scrollTop: 0, clientHeight: 500, isConnected: true });
   let scrollIntoViewCount = 0;
   if (scrollRestore) {
@@ -229,7 +235,9 @@ async function verifyOutline({ hash, observerFails = false, scrollRestore = fals
   };
   windowMock.cancelAnimationFrame = (id) => pendingFrames.delete(id);
   let disconnectCount = 0;
+  let notify;
   class ObserverMock {
+    constructor(callback) { notify = callback; }
     observe() { if (observerFails) throw new Error('observer setup failed'); }
     disconnect() { disconnectCount += 1; }
   }
@@ -254,6 +262,31 @@ async function verifyOutline({ hash, observerFails = false, scrollRestore = fals
         const expected = hash === '#%E4%B8%AD%E6%96%87' ? '中文'
           : hash.toUpperCase() === `#${encodedId}` ? encodedId : 'first';
         assert.deepEqual(active.map((button) => button.dataset.targetId), [expected]);
+        assert.ok(eventTargets.reduce((total, target) => total + target.listenerCount(), 0) > 0);
+        if (longArticle) {
+          const lists = [list, mobileNodes.get('[data-post-outline-mobile-list]')];
+          let calls = 0;
+          for (const button of lists.flatMap((node) => node.children)) {
+            for (const method of ['add', 'remove', 'toggle']) {
+              const original = button.classList[method];
+              button.classList[method] = (...args) => { calls++; return original(...args); };
+            }
+          }
+          const visible = (index, top) => ({ target: headings[index], isIntersecting: true, boundingClientRect: { top } });
+          const entries = [visible(499, 36), visible(320, 12), { ...visible(10, 1), isIntersecting: false }];
+          notify(entries);
+          for (const node of lists) {
+            assert.deepEqual(node.children.filter((b) => b.classes.has('is-active')).map((b) => b.dataset.targetId), ['chapter-320']);
+          }
+          assert.equal(calls, 4, 'only the old and new buttons in the two outlines should change');
+          calls = 0;
+          for (let i = 0; i < 20; i++) notify(entries);
+          notify([]);
+          assert.equal(calls, 0, 'unchanged intersections should not touch the DOM');
+          cleanupPostOutline();
+          notify([visible(499, 1)]);
+          assert.equal(calls, 0, 'a queued observer batch cannot update a disposed outline');
+        }
         if (scrollRestore) {
           assert.equal(pendingFrames.size, 1, 'a cold anchor must schedule internal scroll restoration');
           if (cancelBeforeRestore) {
@@ -268,7 +301,6 @@ async function verifyOutline({ hash, observerFails = false, scrollRestore = fals
           }
           assert.equal(scrollIntoViewCount, cancelBeforeRestore ? 0 : 1);
         }
-        assert.ok(eventTargets.reduce((total, target) => total + target.listenerCount(), 0) > 0);
       }
       cleanupPostOutline();
       assert.equal(eventTargets.reduce((total, target) => total + target.listenerCount(), 0), 0,
@@ -289,6 +321,7 @@ await verifyOutline({ hash: '#%e5%9b%9b%e7%ba%a7%e6%a0%87%e9%a2%98', scrollResto
 await verifyOutline({ hash: '#%e5%9b%9b%e7%ba%a7%e6%a0%87%e9%a2%98', scrollRestore: true, cancelBeforeRestore: true });
 await verifyOutline({ hash: '#missing' });
 await verifyOutline({ hash: '#first', observerFails: true });
+await verifyOutline({ hash: '#first', longArticle: true });
 
 // A5: Generated Reader anchors must not steal an existing article target.
 async function verifyOutlineIds({ headings, otherIds = [], expectedIds }) {

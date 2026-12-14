@@ -97,6 +97,7 @@ if (!window.__THEME_MAIN_LOADED__ && !window.__THEME_BOOTSTRAP_CANCELLED__) {
     const getHtml = evaluateLater(expression);
     const tagName = el.tagName.toLowerCase();
     const preview = el.hasAttribute('data-widget-preview') ? createWidgetPreviewLifecycle(el) : null;
+    let renderedRoot, renderedHtml;
     if (preview) {
       const observer = new MutationObserver(() => preview.sync());
       observer.observe(el, { attributes: true, attributeFilter: ['data-widget-preview-visible'], childList: true });
@@ -113,13 +114,19 @@ if (!window.__THEME_MAIN_LOADED__ && !window.__THEME_BOOTSTRAP_CANCELLED__) {
         if (preview) queueMicrotask(() => preview.sync());
 
         if (renderMode === 'html') {
+          // Image fallbacks and live controls change the DOM after rendering.
+          // Keep those changes and keyboard focus while the renderer input is identical.
+          if (renderedRoot && renderedRoot === el.firstElementChild && renderedHtml === nextHtml) return;
           if (el.innerHTML !== nextHtml) {
             preview?.clear();
             el.innerHTML = nextHtml;
           }
+          renderedRoot = el.firstElementChild;
+          renderedHtml = nextHtml;
           return;
         }
 
+        renderedRoot = renderedHtml = undefined;
         if (shouldPreserveHydratedDoubanWidget(el, nextHtml)) return;
 
         const loadingRoot = el.firstElementChild?.classList?.contains('desktop-widget-loading') === true;

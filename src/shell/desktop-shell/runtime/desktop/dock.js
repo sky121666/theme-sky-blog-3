@@ -1,4 +1,5 @@
 import { signalStartupFailure } from '../../../../shared/startup-signals.js';
+import { createHoverDelayGroup } from '../../../../core/overlay/hover-group.ts';
 
 /** Register before Alpine starts; load animation and geometry for mounted Docks. */
 export function registerDock(Alpine) {
@@ -13,7 +14,9 @@ export function registerDock(Alpine) {
       try {
         const runtime = await import('./dock-runtime.js');
         if (generation !== this._dockGeneration) return;
-        this._dockCleanup = runtime.mountDock(this);
+        // Keep the lazy Dock chunk independent of the shell that owns the menu delay helper.
+        const hoverGroup = createHoverDelayGroup({ openDelayMs: 140, warmWindowMs: 320 });
+        this._dockCleanup = runtime.mountDock(this, hoverGroup);
         if (!this._dockCleanup) signalStartupFailure();
       } catch (error) {
         if (generation === this._dockGeneration) {

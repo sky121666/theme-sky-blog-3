@@ -1,3 +1,4 @@
+import { knownStaleContentUrls } from './lib/known-stale-content-urls.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { chromium } from 'playwright';
@@ -14,12 +15,6 @@ const previewTheme = /^(?:1|true)$/i.test(String(process.env.HALO_THEME_PREVIEW 
   ? (String(process.env.HALO_THEME_NAME || '').trim() || 'theme-sky-blog-3')
   : '';
 const requirePluginRoutes = /^(?:1|true)$/i.test(String(process.env.SMOKE_REQUIRE_PLUGIN_ROUTES || '').trim());
-const knownStaleContentUrls = new Set([
-  'http://192.168.1.23:8090/upload/5BB751C4-JdQx.JPEG',
-  'http://192.168.1.23:8090/upload/2E3462BD-FtZg.jpeg',
-  'http://192.168.1.23:8090/upload/1D1AF973-QjDN.jpg',
-  'http://192.168.1.23:8090/upload/1D3408F2-pylZ.JPEG'
-]);
 
 function toAbsoluteUrl(target) {
   return new URL(target, baseUrl).toString();
@@ -137,6 +132,11 @@ const EXTERNAL_IMAGE_FAILURES = [{
   scope: 'PluginLinks feed authorLogo rendered by the desktop links-feed widget and links app'
 }];
 const EXTERNAL_IMAGE_FAILURE_IDS = new Set(EXTERNAL_IMAGE_FAILURES.map((entry) => entry.id));
+// A registered cross-origin image can be blocked by ORB after the server has
+// already answered. Playwright then exposes only a request failure with no
+// response, so the real HTTP status has to come from the same browser CDP
+// session that reported the block.
+const ORB_BLOCKED_IMAGE_ERROR = 'net::ERR_BLOCKED_BY_ORB';
 const MUSIC_AUTOPLAY_ABORT_REASON = 'plugin-music-autoplay-abort';
 const MUSIC_IFRAME_PATH = '/music';
 const NET_EASE_MEDIA_HOST = /^m\d+\.music\.126\.net$/i;
@@ -180,6 +180,13 @@ function expectedExternalImageFailure(url, status, resourceType) {
     && candidate.statuses.includes(status)
     && (!resourceType || candidate.resourceTypes.includes(resourceType)));
   return entry || null;
+}
+
+// The ORB rescue is narrower than the registered exemption itself: it can only
+// prove the exact registered URL, a 404 really returned by the server, one
+// non-redirected image GET, and the precise ORB block reason.
+function externalImageOrbRegistration(url) {
+  return expectedExternalImageFailure(url, 404, 'image');
 }
 
 function requestFrameUrl(request) {
@@ -763,6 +770,9 @@ async function main() {
   await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
 
   function createRuntimeErrorCollector(route = null, { recordExpectedGlobally = true } = {}) {
+    // Offline collectors run without a CDP session; the ORB rescue is then
+    // unavailable and must not change any other observation.
+    const browserCdp = typeof cdp === 'undefined' ? null : cdp;
     const pageErrors = [];
     const consoleErrors = [];
     const requestFailures = [];
@@ -771,7 +781,40 @@ async function main() {
     const pendingRequests = new Map();
     const pluginResources = new Map();
     const observedMusicRequests = new Set();
+    const playerFrames = new WeakMap();
+    const playerRequests = new WeakMap();
+    let nextFrameId = 0;
+    let mainNavigations = 0;
+    // Record the initiating frame while it is attached. A main-document
+    // request is a timing observation, not proof that it caused an abort.
+    const observePlayer = (request, frameUrl) => {
+      if (request.resourceType() === 'document' && request.isNavigationRequest?.() && requestUsesMainFrame(request, page)) {
+        mainNavigations++;
+      }
+      if (!['fetch', 'xhr'].includes(request.resourceType()) || !isMusicPluginFrame(frameUrl)) return;
+      const frame = request.frame();
+      const parent = frame.parentFrame?.();
+      if (!parent || parent !== page.mainFrame()) return;
+      if (!playerFrames.has(frame)) playerFrames.set(frame, ++nextFrameId);
+      playerRequests.set(request, { frame, id: playerFrames.get(frame), mainNavigations });
+    };
+    const addPlayerEvidence = (request, pending, failure) => {
+      const start = playerRequests.get(request);
+      if (!start) return;
+      failure.url = smokeDiagnosticUrl(failure.url);
+      failure.frameUrl = pending.frameUrl;
+      failure.playerFrame = {
+        id: start.id,
+        navigationStarted: mainNavigations !== start.mainNavigations,
+        detached: start.frame.isDetached()
+      };
+    };
     const observedMediaRanges = new Set();
+    // Only the current collector may use CDP evidence. Entries are created for
+    // registered image URLs and dropped as soon as they cannot prove one exact
+    // non-redirected ORB block of the current document.
+    const orbCandidates = new Map();
+    const observedDocumentLoaders = new Map();
     let mediaDocument = 0;
     let pendingMediaDocument = false;
     let documentPhase = 'before-domcontentloaded';
@@ -811,6 +854,7 @@ async function main() {
     };
     const handleRequest = (request) => {
       const frameUrl = requestFrameUrl(request);
+      observePlayer(request, frameUrl);
       const musicKey = request.method() === 'GET' && isMusicPluginFrame(frameUrl)
         ? musicRequestKey(request.url(), request.resourceType()) : '';
       const musicReplay = Boolean(musicKey && observedMusicRequests.has(musicKey));
@@ -868,6 +912,7 @@ async function main() {
         frameUrl: pending.frameUrl
       };
       if (isIgnoredRequestFailure(request)) return expect('requestFailures', failure, 'registered-stale-content-url');
+      addPlayerEvidence(request, pending, failure);
       const musicReason = pending.musicKey && musicAutoplayAbortReason({
         url: request.url(), resourceType: request.resourceType(), errorText: failure.errorText,
         frameUrl: pending.frameUrl, hadResponse: pending.responseStatus !== null, replay: pending.musicReplay
@@ -902,8 +947,60 @@ async function main() {
         url: response.url()
       };
       const reason = expectedHttp(failure.url, failure.status, failure.method, failure.resourceType);
+      addPlayerEvidence(request, pending, failure);
       if (reason) return expect('responseErrors', failure, reason);
       responseErrors.push(failure);
+    };
+
+    const handleCdpRequestWillBeSent = (event) => {
+      const requestId = String(event?.requestId || '');
+      if (!requestId) return;
+      const url = String(event?.request?.url || '');
+      const registered = Boolean(externalImageOrbRegistration(url));
+      if (event?.type === 'Document' && event?.frameId && event?.loaderId) {
+        observedDocumentLoaders.set(event.frameId, event.loaderId);
+      }
+      const known = orbCandidates.get(requestId);
+      if (!registered) {
+        // A redirect hop may leave the registered URL. Keep the request id
+        // unusable instead of silently forgetting that it redirected.
+        if (known) known.redirects += 1;
+        return;
+      }
+      // CDP carries documentURL at the top level of requestWillBeSent; older
+      // fixtures nested it under request. Sanitize either shape so credentials,
+      // query strings and fragments never reach the report.
+      const rawDocumentURL = String(event?.documentURL || event?.request?.documentURL || '');
+      orbCandidates.set(requestId, {
+        requestId,
+        url,
+        method: String(event?.request?.method || ''),
+        type: String(event?.type || ''),
+        frameId: String(event?.frameId || ''),
+        loaderId: String(event?.loaderId || ''),
+        documentURL: rawDocumentURL ? smokeDiagnosticUrl(rawDocumentURL) : '',
+        redirects: known || event.redirectResponse ? 1 : 0,
+        extraInfoStatuses: [],
+        errorText: ''
+      });
+    };
+    const handleCdpResponseReceivedExtraInfo = (event) => {
+      const known = orbCandidates.get(String(event?.requestId || ''));
+      if (!known) return;
+      known.extraInfoStatuses.push(Number(event?.statusCode));
+    };
+    const handleCdpLoadingFinished = (event) => {
+      const requestId = String(event?.requestId || '');
+      orbCandidates.delete(requestId);
+    };
+    const handleCdpLoadingFailed = (event) => {
+      const requestId = String(event?.requestId || '');
+      const known = orbCandidates.get(requestId);
+      if (!known) return;
+      // Keep the evidence until attribution. ExtraInfo can arrive after
+      // loadingFailed, and a later extra status must invalidate the candidate
+      // instead of being ignored once a matching ORB block was seen.
+      known.errorText = String(event?.errorText || '');
     };
 
     const handleDomContentLoaded = () => { documentPhase = 'after-domcontentloaded'; };
@@ -925,6 +1022,12 @@ async function main() {
     page.on('framenavigated', handleFrameNavigated);
     page.on('domcontentloaded', handleDomContentLoaded);
     page.on('load', handleLoad);
+    if (browserCdp?.on) {
+      browserCdp.on('Network.requestWillBeSent', handleCdpRequestWillBeSent);
+      browserCdp.on('Network.responseReceivedExtraInfo', handleCdpResponseReceivedExtraInfo);
+      browserCdp.on('Network.loadingFinished', handleCdpLoadingFinished);
+      browserCdp.on('Network.loadingFailed', handleCdpLoadingFailed);
+    }
 
     return {
       snapshot() {
@@ -945,6 +1048,141 @@ async function main() {
               && typeof resource.status === 'number' && resource.status < 400)
           }
         };
+      },
+      // A deliberate document replacement would cancel these images. Wait only
+      // for requests already in flight. The collector still records every error.
+      async waitForMainFrameImages() {
+        const images = new Set();
+        for (const [request, entry] of pendingRequests) {
+          if (entry.method === 'GET' && entry.resourceType === 'image' && requestUsesMainFrame(request, page)) {
+            images.add(request);
+          }
+        }
+        if (!images.size) return;
+        let timer, settle;
+        try {
+          await new Promise((resolve, reject) => {
+            settle = request => {
+              if (images.delete(request) && !images.size) resolve();
+            };
+            page.on('requestfinished', settle);
+            page.on('requestfailed', settle);
+            timer = setTimeout(() => reject(new Error(`友链换页前图片请求超时，剩余 ${images.size} 项`)), 5_500);
+          });
+        } finally {
+          clearTimeout(timer);
+          page.off('requestfinished', settle);
+          page.off('requestfailed', settle);
+        }
+      },
+      // Playwright reports an ORB-blocked image only as a failed request. Move
+      // it to the registered expectation only when the same CDP session proves
+      // the real 404, one non-redirected main-frame GET on the current document
+      // loader, the exact ORB error, and the same URL actually degraded inside
+      // the desktop links-feed card. Any mismatch leaves it a fatal failure.
+      async attributeExternalImageOrbFailures() {
+        const failures = requestFailures.filter((failure) => failure.method === 'GET'
+          && failure.resourceType === 'image'
+          && failure.errorText === ORB_BLOCKED_IMAGE_ERROR
+          && externalImageOrbRegistration(failure.url));
+        if (!failures.length || !orbCandidates.size) return [];
+        let frame;
+        try {
+          const tree = await browserCdp?.send?.('Page.getFrameTree');
+          frame = tree?.frameTree?.frame;
+        } catch {
+          return [];
+        }
+        if (!frame?.id || !frame.loaderId) return [];
+        const isConfirmed = (candidate) => (
+          observedDocumentLoaders.get(frame.id) === frame.loaderId
+          && candidate.frameId === frame.id && candidate.loaderId === frame.loaderId
+          && orbCandidates.get(candidate.requestId) === candidate
+          && candidate.redirects === 0
+          && candidate.method === 'GET'
+          && candidate.type === 'Image'
+          && candidate.errorText === ORB_BLOCKED_IMAGE_ERROR
+          && candidate.extraInfoStatuses.length === 1
+          && candidate.extraInfoStatuses[0] === 404
+        );
+        const candidates = [...orbCandidates.values()].filter(isConfirmed);
+        if (candidates.length !== failures.length) return [];
+        const candidatesByUrl = new Map();
+        for (const candidate of candidates) {
+          const list = candidatesByUrl.get(candidate.url) || [];
+          list.push(candidate);
+          candidatesByUrl.set(candidate.url, list);
+        }
+        const pairs = [];
+        for (const failure of failures) {
+          const candidate = candidatesByUrl.get(failure.url)?.shift();
+          if (!candidate) return [];
+          pairs.push({ failure, candidate });
+        }
+        const urls = [...candidatesByUrl.keys()];
+        let domReport;
+        try {
+          domReport = await page.evaluate(({ targets, cardSelector }) => {
+            const images = [...document.querySelectorAll(`${cardSelector} img.wg-friends-bg.is-broken[hidden]`)];
+            return targets.map((url) => {
+              const matches = images.filter((image) => image.currentSrc === url
+                || image.src === url || image.getAttribute('src') === url);
+              return {
+                url,
+                degraded: matches.length,
+                failed: matches.filter((image) => image.naturalWidth === 0).length
+              };
+            });
+          }, { targets: urls, cardSelector: DESKTOP_LINKS_FEED_CARD });
+        } catch {
+          return [];
+        }
+        // Navigation or late response metadata can invalidate an earlier match
+        // while Playwright is inspecting the fallback in the document.
+        if (!candidates.every(isConfirmed)) return [];
+        const domByUrl = new Map((Array.isArray(domReport) ? domReport : []).map((entry) => [entry.url, entry]));
+        if (!urls.every((url) => {
+          const entry = domByUrl.get(url);
+          return Boolean(entry) && entry.degraded > 0 && entry.failed === entry.degraded;
+        })) return [];
+        const consumed = new Set();
+        const accepted = [];
+        for (const { failure, candidate } of pairs) {
+          const entry = externalImageOrbRegistration(failure.url);
+          const dom = domByUrl.get(failure.url);
+          consumed.add(failure);
+          // Consume the matching CDP evidence so a later attribution cannot
+          // reuse the same 404 block for a different Playwright failure.
+          orbCandidates.delete(candidate.requestId);
+          const evidence = {
+            source: 'cdp-network',
+            requestId: candidate.requestId,
+            status: candidate.extraInfoStatuses[0],
+            errorText: candidate.errorText,
+            method: candidate.method,
+            resourceType: 'image',
+            documentURL: candidate.documentURL,
+            frameId: candidate.frameId,
+            loaderId: candidate.loaderId,
+            redirects: candidate.redirects,
+            dom: {
+              selector: 'img.wg-friends-bg.is-broken[hidden]',
+              cardSelector: DESKTOP_LINKS_FEED_CARD,
+              degraded: dom.degraded,
+              failed: dom.failed
+            }
+          };
+          accepted.push(evidence);
+          const expected = { kind: 'requestFailures', value: failure, reason: entry.id, evidence };
+          expectedErrors.push(expected);
+          if (recordExpectedGlobally) expectedRuntimeErrors.push(expected);
+        }
+        if (consumed.size) {
+          const remaining = requestFailures.filter((failure) => !consumed.has(failure));
+          requestFailures.length = 0;
+          requestFailures.push(...remaining);
+        }
+        return accepted;
       },
       assertEmpty(scope) {
         if (!pageErrors.length && !consoleErrors.length && !requestFailures.length && !responseErrors.length) return;
@@ -970,6 +1208,12 @@ async function main() {
         page.off('framenavigated', handleFrameNavigated);
         page.off('domcontentloaded', handleDomContentLoaded);
         page.off('load', handleLoad);
+        if (browserCdp?.off) {
+          browserCdp.off('Network.requestWillBeSent', handleCdpRequestWillBeSent);
+          browserCdp.off('Network.responseReceivedExtraInfo', handleCdpResponseReceivedExtraInfo);
+          browserCdp.off('Network.loadingFinished', handleCdpLoadingFinished);
+          browserCdp.off('Network.loadingFailed', handleCdpLoadingFailed);
+        }
       }
     };
   }
@@ -1108,6 +1352,40 @@ async function main() {
       }
     }
 
+    // The links-feed card can redraw while the blocked author logo is still in
+    // flight: the same registered URL is re-requested before the fallback class
+    // lands, so the DOM still looks healthy although the 404+ORB already
+    // happened. Only that exact overlap gets one bounded wait for the same card
+    // image to finish or disappear; the collector keeps observing and the
+    // attribution below still decides pass/fail on its own evidence.
+    const awaitRedrawnOrbCardImage = async () => {
+      const observed = runtimeErrors.snapshot();
+      const inflightImages = new Set(observed.pendingRequests
+        .filter((pending) => pending.method === 'GET' && pending.resourceType === 'image')
+        .map((pending) => pending.url));
+      const redrawnUrls = [...new Set(observed.requestFailures
+        .filter((failure) => failure.method === 'GET'
+          && failure.resourceType === 'image'
+          && failure.errorText === ORB_BLOCKED_IMAGE_ERROR
+          && externalImageOrbRegistration(failure.url)
+          && inflightImages.has(smokeDiagnosticUrl(failure.url)))
+        .map((failure) => smokeDiagnosticUrl(failure.url)))];
+      if (!redrawnUrls.length) return;
+      await page.waitForFunction(({ urls, cardSelector }) => {
+        const images = [...document.querySelectorAll(`${cardSelector} img.wg-friends-bg`)];
+        return urls.every((url) => {
+          const matches = images.filter((image) => image.currentSrc === url
+            || image.src === url || image.getAttribute('src') === url);
+          return !matches.length
+            || matches.some((image) => image.matches('.is-broken[hidden]') && image.naturalWidth === 0);
+        });
+      }, { urls: redrawnUrls, cardSelector: DESKTOP_LINKS_FEED_CARD }, { timeout: 2_000, polling: 'raf' }).catch((error) => {
+        // On timeout the original ORB failure still needs to pass the evidence check.
+        if (error?.name !== 'TimeoutError') throw error;
+      });
+    };
+    await awaitRedrawnOrbCardImage();
+    await runtimeErrors.attributeExternalImageOrbFailures();
     routeSnapshot = runtimeErrors.snapshot();
     const errorFields = ['pageErrors', 'consoleErrors', 'requestFailures', 'responseErrors', 'expectedErrors'];
     const observedCounts = new Map(errorFields.map((key) => [key, routeSnapshot[key].length]));
@@ -1169,12 +1447,16 @@ async function main() {
     };
 
     const runtimeErrors = createRuntimeErrorCollector();
+    // This collector outlives several documents. Attribute each document's ORB
+    // evidence on its own DOM before the next full navigation replaces it; the
+    // last page must never vouch for a previous document.
     try {
       const baseValidation = await validateRoute(route);
       if (!baseValidation) return null;
 
       const firstCard = page.locator('[data-link-card]').first();
       if (await firstCard.count() < 1) {
+        await runtimeErrors.attributeExternalImageOrbFailures();
         runtimeErrors.assertEmpty('友链交互');
         return { ...baseValidation, ...runtimeErrors.snapshot() };
       }
@@ -1216,6 +1498,10 @@ async function main() {
         await page.waitForFunction((key) => new URL(window.location.href).searchParams.get('group') === key, groupKey);
       }
 
+      // The initial /links document is about to be replaced. Attribute its ORB
+      // evidence while its own DOM is still live.
+      await runtimeErrors.waitForMainFrameImages();
+      await runtimeErrors.attributeExternalImageOrbFailures();
       await page.goto(toAbsoluteUrl('/links?group=__missing_group__'), { waitUntil: 'domcontentloaded' });
       await page.waitForSelector('[data-app-root="links"]');
       await page.waitForFunction(() => !new URL(window.location.href).searchParams.has('group'));
@@ -1258,13 +1544,46 @@ async function main() {
       await page.locator('.links-detail-close').click();
       await page.waitForFunction(() => !new URL(window.location.href).searchParams.has('link'));
 
+      // The server only renders #links-comments when comments are enabled.
+      // Wait for its mounted widget, list and optional editor so the board
+      // reload cannot abort comment JS, requests or avatar loading mid-flight.
+      // Read-only/empty boards have no editor or loading block; skip those.
+      const boardCommentsTimeout = 5_500;
+      const waitForMountedBoardComments = async () => {
+        if (await page.locator('#view-board #links-comments').count() === 0) return;
+        const widget = page.locator('#view-board comment-widget').first();
+        await widget.waitFor({ state: 'attached', timeout: boardCommentsTimeout });
+        // The widget paints a bare editor skeleton before its real content
+        // mounts. The skeleton has no list, so the loading block is merely
+        // absent and "hidden" would resolve without any list existing. Wait
+        // for the list host itself before judging whether it left loading.
+        const list = widget.locator('comment-list').first();
+        await list.waitFor({ state: 'attached', timeout: boardCommentsTimeout });
+        const loading = list.locator('loading-block').first();
+        await loading.waitFor({ state: 'hidden', timeout: boardCommentsTimeout });
+        // Whether an editor is expected is decided by its host, not by a
+        // hydrated descendant: the host may already exist while its own
+        // skeleton is still being replaced by the visible editable area.
+        const editor = widget.locator('comment-editor').first();
+        if (await editor.count() > 0) {
+          const editable = editor.locator('[contenteditable]').first();
+          await editable.waitFor({ state: 'visible', timeout: boardCommentsTimeout });
+        }
+      };
+
       const boardButton = page.locator('#nav-board');
       if (await boardButton.count() > 0) {
         await boardButton.click();
         await page.waitForFunction(() => new URL(window.location.href).searchParams.get('view') === 'board');
         await page.waitForSelector('#view-board:visible');
+        await waitForMountedBoardComments();
+        // The board view is about to reload a fresh document. Attribute the
+        // current document before it is replaced.
+        await runtimeErrors.waitForMainFrameImages();
+        await runtimeErrors.attributeExternalImageOrbFailures();
         await page.reload({ waitUntil: 'domcontentloaded' });
         await page.waitForSelector('#view-board:visible');
+        await waitForMountedBoardComments();
         if (new URL(page.url()).searchParams.get('view') !== 'board') {
           throw new Error('留言板刷新后没有保留 view=board 深链状态');
         }
@@ -1355,8 +1674,12 @@ async function main() {
         const button = document.querySelector('.links-detail-action[aria-label="刷新动态"]');
         return button && !button.disabled;
       });
+      const beforeRefresh = feedApiRequests.length;
       await Promise.all([
-        page.waitForResponse((response) => new URL(response.url()).pathname === '/apis/api.link.halo.run/v1alpha1/linkfeeds'),
+        page.waitForResponse((response) => {
+          const url = new URL(response.url());
+          return url.pathname === '/apis/api.link.halo.run/v1alpha1/linkfeeds' && !url.searchParams.has('beforeId');
+        }),
         refreshFeedButton.click()
       ]);
       await page.waitForFunction(() => document.querySelectorAll('[data-feed-item]').length >= 2);
@@ -1368,6 +1691,7 @@ async function main() {
       // A prior cursor request may have been cancelled by the refresh while
       // remaining in the request log; it does not prove the third card exists.
       await page.waitForFunction(() => {
+        if (document.querySelector('[data-feed-list]')?.getAttribute('aria-busy') !== 'false') return false;
         if (document.querySelectorAll('[data-feed-item]').length >= 3) return true;
         const button = document.querySelector('.links-feed-more');
         return button && !button.disabled && getComputedStyle(button).display !== 'none';
@@ -1376,7 +1700,7 @@ async function main() {
         await page.locator('.links-feed-more').click();
       }
       await page.waitForFunction(() => document.querySelectorAll('[data-feed-item]').length === 3);
-      if (!feedApiRequests.some((requestUrl) => requestUrl.searchParams.get('beforePublishedAt')
+      if (!feedApiRequests.slice(beforeRefresh).some((requestUrl) => requestUrl.searchParams.get('beforePublishedAt')
         && requestUrl.searchParams.get('beforeId') === 'feed-2')) {
         throw new Error('朋友圈继续加载没有携带完整游标');
       }
@@ -1473,6 +1797,7 @@ async function main() {
 
       await page.unroute('**/apis/api.link.halo.run/v1alpha1/linkfeeds**');
 
+      await runtimeErrors.attributeExternalImageOrbFailures();
       runtimeErrors.assertEmpty('友链交互');
       return { ...baseValidation, ...runtimeErrors.snapshot() };
     } catch (error) {
@@ -1525,6 +1850,7 @@ async function main() {
 
       const button = page.locator('.menubar-search-btn').first();
       if (await button.count() < 1) {
+        await runtimeErrors.attributeExternalImageOrbFailures();
         runtimeErrors.assertEmpty('搜索交互');
         if (requirePluginRoutes) {
           throw new Error('PluginSearchWidget 已进入严格插件清单，但首页缺少搜索入口');
@@ -1589,6 +1915,7 @@ async function main() {
       await page.keyboard.press('Escape').catch(() => {});
       await page.waitForTimeout(100);
 
+      await runtimeErrors.attributeExternalImageOrbFailures();
       runtimeErrors.assertEmpty('搜索交互');
       return {
         status: nav.status,
@@ -1621,8 +1948,9 @@ async function main() {
     let response = null;
     let documentResponse = null;
     let documentRequest = null;
+    // Let the context's preview-theme handler select the same theme as the live checks.
     const ssrOnly = (route) => route.request().resourceType() === 'document'
-      ? route.continue()
+      ? route.fallback()
       : route.abort();
     const runtimeErrors = createRuntimeErrorCollector(null, { recordExpectedGlobally: false });
     const recordDocumentResponse = (candidate) => {

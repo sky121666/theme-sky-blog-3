@@ -1,8 +1,7 @@
 const SEARCH_STYLE_OBSERVER_TIMEOUT_MS = 2000;
 const SEARCH_STYLE_RETRY_MS = 50;
-let searchStyleObserver = null;
-let searchStyleObserverTimer = null;
-let searchStyleRetryTimer = null;
+let observation = null;
+let cancelNavigation = null;
 const keyboardRoots = new WeakSet();
 const navigationForms = new WeakSet();
 const SEARCH_OPEN_METHOD = /^handleOpenLink\(([$\w]+)\)\{let([$\w]+)=[$\w]+\(\[\1,\.\.\.this\.historyHits\],[`'"]id[`'"]\)\.slice\(0,50\);localStorage\.setItem\([$\w]+,JSON\.stringify\(\2\)\),this\.historyHits=\2,window\.location\.href=\1\.permalink\}$/;
@@ -13,7 +12,7 @@ function bindSearchNavigation(modal, form) {
     return;
   navigationForms.add(form);
   const original = form.handleOpenLink;
-  let pending = false;
+  let pending = null;
   form.addEventListener('keydown', (event) => {
     if (event.key === 'Enter' && event.composedPath()[0]?.matches?.('input')) {
       event.preventDefault();
@@ -35,9 +34,17 @@ function bindSearchNavigation(modal, form) {
       || (url.pathname === window.location.pathname && url.search === window.location.search && url.hash)) {
       return original.call(this, hit);
     }
-    pending = true;
+    cancelNavigation?.();
+    const cancel = () => {
+      document.removeEventListener('sky:visit:start', onVisitStart);
+      window.removeEventListener('pagehide', cancel);
+      if (pending === cancel)
+        pending = null;
+      if (cancelNavigation === cancel)
+        cancelNavigation = null;
+    };
     const onVisitStart = ({ detail }) => {
-      if (detail?.toUrl !== url.href)
+      if (pending !== cancel || detail?.toUrl !== url.href || !modal.isConnected || !form.isConnected)
         return;
       document.removeEventListener('sky:visit:start', onVisitStart);
       const seen = new Set();
@@ -54,11 +61,21 @@ function bindSearchNavigation(modal, form) {
       }
       modal.close();
     };
+    pending = cancelNavigation = cancel;
     document.addEventListener('sky:visit:start', onVisitStart);
-    return Promise.resolve(navigateFn(url.href, { sourceEl: form })).catch(error => {
-      console.warn('[theme] Search navigation failed', error);
-      return false;
-    }).finally(() => { document.removeEventListener('sky:visit:start', onVisitStart); pending = false; });
+    window.addEventListener('pagehide', cancel);
+    return (async () => {
+      try {
+        return await navigateFn(url.href, { sourceEl: form });
+      }
+      catch (error) {
+        console.warn('[theme] Search navigation failed', error);
+        return false;
+      }
+      finally {
+        cancel();
+      }
+    })();
   };
 }
 function searchControls(root) {
@@ -230,59 +247,94 @@ function injectSearchModalStyles(modalEl) {
   appendStyle(root, 'mac-search-form-style', searchFormStyles('.modal__content'));
   return true;
 }
-function stopSearchWidgetObserver() {
-  searchStyleObserver?.disconnect();
-  searchStyleObserver = null;
-  if (searchStyleRetryTimer !== null) {
-    window.clearTimeout(searchStyleRetryTimer);
-    searchStyleRetryTimer = null;
-  }
-  if (searchStyleObserverTimer !== null) {
-    window.clearTimeout(searchStyleObserverTimer);
-    searchStyleObserverTimer = null;
-  }
-}
+// A live collection follows replacements without querying the document on each retry.
+const searchModals = document.getElementsByTagName('search-modal');
 function scanSearchWidgetStyles() {
-  const modals = Array.from(document.querySelectorAll('search-modal'));
-  if (!modals.length)
-    return false;
-  let allStyled = true;
-  modals.forEach((modal) => {
-    if (!injectSearchModalStyles(modal)) {
-      allStyled = false;
-    }
-  });
-  if (allStyled) {
-    stopSearchWidgetObserver();
+  let ready = searchModals.length > 0;
+  for (const modal of searchModals) {
+    if (!injectSearchModalStyles(modal))
+      ready = false;
   }
-  return allStyled;
+  return ready;
 }
+
 export function openSearchWidget(options) {
-  if (typeof window.SearchWidget?.open === 'function') {
-    observeSearchWidget();
-    window.SearchWidget.open(options);
-    window.requestAnimationFrame(() => {
-      window.setTimeout(() => {
-        scanSearchWidgetStyles();
-      }, 0);
-    });
-    return true;
-  }
-  return false;
+  if (typeof window.SearchWidget?.open !== 'function')
+    return false;
+  cancelNavigation?.();
+  startObservation(() => window.SearchWidget.open(options));
+  return true;
 }
+
 export function observeSearchWidget() {
-  if (scanSearchWidgetStyles())
-    return;
-  if (searchStyleObserver)
-    return;
-  searchStyleObserver = new MutationObserver(() => { scanSearchWidgetStyles(); });
-  searchStyleObserver.observe(document.documentElement, { childList: true, subtree: true });
-  searchStyleObserverTimer = window.setTimeout(() => { stopSearchWidgetObserver(); }, SEARCH_STYLE_OBSERVER_TIMEOUT_MS);
-  const retry = () => {
-    searchStyleRetryTimer = null;
-    if (!searchStyleObserver || scanSearchWidgetStyles())
-      return;
-    searchStyleRetryTimer = window.setTimeout(retry, SEARCH_STYLE_RETRY_MS);
-  };
-  searchStyleRetryTimer = window.setTimeout(retry, SEARCH_STYLE_RETRY_MS);
+  if (!observation)
+    startObservation();
+}
+
+function startObservation(open) {
+  // A second open can reuse the document observer, but owns its own deadline
+  // and post-open frame. Old callbacks must not settle the new attempt.
+  const previous = observation;
+  previous?.clearJobs();
+  const current = { observer: previous?.observer, schedule, clearJobs };
+  observation = current;
+  let frame = null, retry = null;
+  const deadline = window.setTimeout(stop, SEARCH_STYLE_OBSERVER_TIMEOUT_MS);
+  window.addEventListener('pagehide', stop);
+
+  function clearJobs() {
+    window.removeEventListener('pagehide', stop);
+    window.clearTimeout(deadline);
+    if (frame !== null) window.cancelAnimationFrame(frame);
+    if (retry !== null) window.clearTimeout(retry);
+  }
+  function stop() {
+    if (observation !== current) return;
+    observation = null;
+    clearJobs();
+    current.observer?.disconnect();
+  }
+  function schedule() {
+    if (observation !== current || frame !== null) return;
+    frame = window.requestAnimationFrame(() => {
+      frame = null;
+      check();
+    });
+  }
+  function watch() {
+    if (!current.observer) {
+      const observer = new MutationObserver(() => {
+        if (observation?.observer === observer) observation.schedule();
+      });
+      current.observer = observer;
+      observer.observe(document.documentElement, { childList: true, subtree: true });
+    }
+    // attachShadow() does not notify a document observer.
+    if (retry === null) {
+      retry = window.setTimeout(() => {
+        retry = null;
+        check();
+      }, SEARCH_STYLE_RETRY_MS);
+    }
+  }
+  function check() {
+    if (observation !== current) return;
+    try {
+      if (scanSearchWidgetStyles()) stop();
+      else watch();
+    } catch (error) {
+      stop();
+      throw error;
+    }
+  }
+  if (!open) return check();
+  try {
+    if (!scanSearchWidgetStyles()) watch();
+    open();
+    // Even a styled host can be replaced by the plugin's open microtask.
+    schedule();
+  } catch (error) {
+    stop();
+    throw error;
+  }
 }

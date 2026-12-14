@@ -2,6 +2,15 @@ import { formatWidgetDate } from '../../shared/format.js';
 import { buildWidgetPjaxLink } from '../../shared/link.js';
 import { flattenCategoryTree, resolveWidgetCover } from '../../shared/data.js';
 
+function renderCover(className, spec, fallbackCover, escapeHtml) {
+  const cover = resolveWidgetCover(spec?.cover, fallbackCover);
+  const thumb = spec?.thumbnail;
+  const fallback = thumb && cover && thumb !== cover ? ` data-fallback-src="${escapeHtml(cover)}"` : '';
+  const art = `<div class="${className} is-placeholder" aria-hidden="true"${cover ? ' style="display:none"' : ''}></div>`;
+  if (!cover) return art;
+  return `<img class="${className}" src="${escapeHtml(thumb || cover)}"${fallback} alt="" loading="lazy" decoding="async" fetchpriority="low" data-fallback-sibling="true" data-fallback-sibling-display="block">${art}`;
+}
+
 function defaultLimitForSize(size) {
   if (size === 'small') return 1;
   if (size === 'large') return 4;
@@ -47,10 +56,7 @@ export function renderWidget({ sources, escapeHtml, mode }, widget, options = {}
     const post = posts[0];
     const title = escapeHtml(post?.spec?.title || '未命名文章');
     const date = escapeHtml(formatWidgetDate(post?.spec?.publishTime) || '');
-    const cover = resolveWidgetCover(post?.spec?.cover, sources.fallbackCover);
-    const coverMedia = cover
-      ? `<img class="wg-news-sm-img" src="${escapeHtml(cover)}" alt="" loading="lazy" decoding="async" fetchpriority="low">`
-      : '<div class="wg-news-sm-img is-placeholder"></div>';
+    const coverMedia = renderCover('wg-news-sm-img', post?.spec, sources.fallbackCover, escapeHtml);
     inner = buildWidgetPjaxLink({
       href: escapeHtml(post?.status?.permalink || '#'),
       app: 'reader',
@@ -71,10 +77,7 @@ export function renderWidget({ sources, escapeHtml, mode }, widget, options = {}
   } else if (size === 'medium') {
     const post = posts[0];
     const title = escapeHtml(post?.spec?.title || '未命名文章');
-    const cover = resolveWidgetCover(post?.spec?.cover, sources.fallbackCover);
-    const coverImg = cover
-      ? `<img class="wg-news-md-img" src="${escapeHtml(cover)}" alt="" loading="lazy" decoding="async" fetchpriority="low" />`
-      : '<div class="wg-news-md-img is-placeholder"></div>';
+    const coverImg = renderCover('wg-news-md-img', post?.spec, sources.fallbackCover, escapeHtml);
 
     const listPosts = posts.slice(1);
     const listHTML = listPosts.map((p) => {
@@ -121,10 +124,7 @@ export function renderWidget({ sources, escapeHtml, mode }, widget, options = {}
   } else {
     const heroPost = posts[0];
     const heroTitle = escapeHtml(heroPost?.spec?.title || '未命名文章');
-    const heroCover = resolveWidgetCover(heroPost?.spec?.cover, sources.fallbackCover);
-    const coverImg = heroCover
-      ? `<img class="wg-news-lg-cover-img" src="${escapeHtml(heroCover)}" alt="" loading="lazy" decoding="async" fetchpriority="low">`
-      : '<div class="wg-news-lg-cover-img is-placeholder"></div>';
+    const coverImg = renderCover('wg-news-lg-cover-img', heroPost?.spec, sources.fallbackCover, escapeHtml);
 
     const listPosts = posts.slice(1);
     const listHTML = listPosts.map((p) => {

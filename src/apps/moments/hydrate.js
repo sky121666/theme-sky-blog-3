@@ -17,35 +17,84 @@ function setupMomentsScrollChrome(root = document) {
   const bar = win.querySelector('.window-titlebar');
   if (!body || !bar)
     return null;
-  if (body._momentsScrollFn) {
-    body.removeEventListener('scroll', body._momentsScrollFn);
-    body._momentsScrollFn = null;
-  }
-  const isFeed = !!body.querySelector('.moments-app--feed');
-  if (!isFeed) {
+  body._momentsScrollCleanup?.();
+  if (!body.querySelector('.moments-app--feed')) {
     bar.classList.remove('scrolled');
-    return () => { bar.classList.remove('scrolled'); };
+    return () => {};
   }
-  function onScroll() { const cover = body.querySelector('.moments-cover'); const threshold = cover ? cover.offsetHeight - 48 : 200; bar.classList.toggle('scrolled', body.scrollTop > threshold); }
-  body._momentsScrollFn = onScroll;
-  body.addEventListener('scroll', onScroll, { passive: true });
-  let tries = 0;
-  (function poll() {
-    const cover = body.querySelector('.moments-cover');
-    if ((cover && cover.offsetHeight > 0) || tries > 20) {
-      onScroll();
+
+  let cover = null;
+  let threshold = 200;
+  let needsMeasure = true;
+  let retries = 20;
+  let frame = null;
+  let scrolled = bar.classList.contains('scrolled');
+  const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(invalidate) : null;
+
+  function cleanup() {
+    if (body._momentsScrollCleanup !== cleanup)
+      return;
+    body._momentsScrollCleanup = null;
+    body.removeEventListener('scroll', schedule);
+    if (!observer)
+      window.removeEventListener('resize', invalidate);
+    observer?.disconnect();
+    if (frame !== null)
+      cancelAnimationFrame(frame);
+    if (scrolled)
+      bar.classList.remove('scrolled');
+  }
+  function schedule() {
+    if (body._momentsScrollCleanup === cleanup && frame === null)
+      frame = requestAnimationFrame(update);
+  }
+  function invalidate() {
+    needsMeasure = true;
+    schedule();
+  }
+  function update() {
+    frame = null;
+    if (body._momentsScrollCleanup !== cleanup)
+      return;
+    if (!body.isConnected || !bar.isConnected) {
+      cleanup();
       return;
     }
-    tries += 1;
-    requestAnimationFrame(poll);
-  })();
-  return () => {
-    if (body._momentsScrollFn) {
-      body.removeEventListener('scroll', body._momentsScrollFn);
-      body._momentsScrollFn = null;
+    if (cover && !cover.isConnected) {
+      observer?.disconnect();
+      cover = null;
+      needsMeasure = true;
     }
-    bar.classList.remove('scrolled');
-  };
+    if (needsMeasure) {
+      if (!cover) {
+        cover = body.querySelector('.moments-cover');
+        if (cover)
+          observer?.observe(cover);
+      }
+      const height = cover?.offsetHeight || 0;
+      threshold = height > 0 ? height - 48 : 200;
+      // A hidden cover can become measurable after the window opens.
+      needsMeasure = !height && (!cover || !observer);
+      if (needsMeasure && retries > 0) {
+        retries -= 1;
+        schedule();
+      } else if (!cover) {
+        needsMeasure = false;
+      }
+    }
+    const next = body.scrollTop > threshold;
+    if (next !== scrolled) {
+      scrolled = next;
+      bar.classList.toggle('scrolled', next);
+    }
+  }
+
+  body._momentsScrollCleanup = cleanup;
+  body.addEventListener('scroll', schedule, { passive: true });
+  if (!observer)
+    window.addEventListener('resize', invalidate);
+  update();
+  return cleanup;
 }
 const MOMENT_NOTIFICATION_PAGE_SIZE = 10;
 const MOMENT_NOTIFICATION_FETCH_SIZE = 50;

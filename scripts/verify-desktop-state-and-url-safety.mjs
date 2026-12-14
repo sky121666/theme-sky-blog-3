@@ -21,6 +21,10 @@ const desktopShellStyles = readFileSync(new URL('../src/shell/desktop-shell/styl
 const editFeedbackBlock = desktopShellStyles.match(/\.desktop-edit-feedback \{([\s\S]*?)\n\}/)?.[1] ?? '';
 assert.match(editFeedbackBlock, /pointer-events: none/, 'the edit status chip must never capture pointer input from the grid it sits below');
 assert.match(editFeedbackBlock, /bottom: -3\dpx/, 'the edit status chip must sit in the dock reserve below the grid instead of covering icons');
+const feedbackTag = desktopTemplate.match(/<div class="desktop-edit-feedback"[^>]*>/)?.[0] ?? '';
+assert.match(feedbackTag, /:hidden="!desktopEditStatusVisible"/);
+assert.doesNotMatch(feedbackTag, /x-transition/, 'rapid arrange and undo can cancel an Alpine hide promise before its first frame');
+assert.match(desktopShellStyles, /\.desktop-edit-feedback\[hidden\]\s*\{[^}]*display: none/, 'hidden feedback must override the inline-flex rule');
 assert.doesNotMatch(desktopShellStyles, /\.desktop-save-hint/, 'the persistent bottom-left shortcut glass bar must stay removed');
 assert.doesNotMatch(desktopTemplate, /desktop-save-hint/, 'desktop-widgets.html must not reintroduce the persistent shortcut bar');
 assert.doesNotMatch(desktopSurfaceSource, /saveShortcutHintMarkup/, 'the shortcut bar markup getter must stay removed');
@@ -64,8 +68,8 @@ for (const unsafeHref of ['javascript:alert(1)', 'data:text/html,<script>alert(1
 }
 assert.equal(normalizeNotificationHref('/moments/example', origin), '/moments/example');
 assert.equal(normalizeNotificationHref('https://outside.example.test/notice', origin), 'https://outside.example.test/notice');
-assert.equal(normalizeNotificationHref('https://www.5ee.net/archives/example', 'http://localhost:8090', 'https://www.5ee.net'), '/archives/example', 'configured-site absolute links must stay on the active Halo instance');
-assert.equal(normalizeNotificationHref('http://www.5ee.net/console/backup?tab=synchronization', 'http://localhost:8090', 'https://www.5ee.net'), '/console/backup?tab=synchronization', 'historic protocol variants of the configured site must stay on the active Halo instance');
+assert.equal(normalizeNotificationHref('https://blog.example.test/archives/example', 'http://localhost:8090', 'https://blog.example.test'), '/archives/example', 'configured-site absolute links must stay on the active Halo instance');
+assert.equal(normalizeNotificationHref('http://blog.example.test/console/backup?tab=synchronization', 'http://localhost:8090', 'https://blog.example.test'), '/console/backup?tab=synchronization', 'historic protocol variants of the configured site must stay on the active Halo instance');
 assert.equal(isNotificationPjaxHref('/archives/example', origin), true);
 assert.equal(isNotificationPjaxHref('/console/backup', origin), false);
 assert.equal(isNotificationPjaxHref('/challenges/totp', origin), false);
@@ -143,7 +147,13 @@ try {
   assert.equal(normalIconClick.prevented, 0, 'normal desktop icon clicks must remain available to the document router or browser');
   assert.equal(normalIconClick.stopped, 0);
   assert.equal(notificationNavigations.length, navigationCountBeforeIcon, 'surface must not call pjax.loadUrl for a normal icon click');
-  iconClicks.isEditing = true;
+  Object.assign(iconClicks, { enabled: true, editEnabled: true, isHome: true, isEditing: true, editStage: 'decorate' });
+  const unauthorizedClick = makeClick({ tagName: 'A' });
+  iconClicks.handleDesktopIconClick(unauthorizedClick, 'docs-icon');
+  assert.equal(iconClicks.selectedDesktopKey, null, 'an edit flag without management permission cannot select an icon');
+  assert.equal(iconClicks.selectedIconKeys.size, 0);
+  assert.equal(unauthorizedClick.prevented, 1);
+  iconClicks.canManageDefaultDesktopLayout = true;
   const editingIconClick = makeClick({ tagName: 'A' });
   iconClicks.handleDesktopIconClick(editingIconClick, 'docs-icon');
   assert.equal(editingIconClick.prevented, 1, 'editing must block icon navigation');

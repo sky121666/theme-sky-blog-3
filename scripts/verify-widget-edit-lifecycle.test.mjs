@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
+import { getEventListeners } from 'node:events';
+import { globalOverlayStack } from '../src/core/overlay/index.ts';
 import { registerDesktopSurface } from '../src/shell/desktop-shell/runtime/desktop/surface/index.js';
 import { editModeMethods } from '../src/shell/desktop-shell/runtime/desktop/surface/edit-mode.js';
 import { registerWindowManager } from '../src/shell/desktop-shell/runtime/desktop/window-manager.js';
@@ -8,6 +10,7 @@ import { selectDailyRandomTags } from '../src/widgets/shared/data.js';
 const originalWindow = globalThis.window;
 const originalDocument = globalThis.document;
 afterEach(() => {
+  globalOverlayStack.closeAll();
   globalThis.window = originalWindow;
   globalThis.document = originalDocument;
 });
@@ -37,13 +40,211 @@ function desktopFixture() {
     syncDesktopBodyState() {},
     syncGridMetrics() {},
     dispatchNotificationWidgetsChange() {},
-    closeDesktopContextMenu() {},
     endCenterSheetDrag() {},
     endDrag() {}
   });
   globalThis.window = { confirm: () => true };
   return surface;
 }
+
+function contextMenuFixture() {
+  const surface = desktopFixture();
+  globalThis.document = Object.assign(new EventTarget(), { body: { dataset: {} } });
+  globalThis.window = Object.assign(new EventTarget(), { innerWidth: 800, innerHeight: 500 });
+  const focusable = () => ({
+    isConnected: true,
+    focus() { document.activeElement = this; },
+    blur() { document.activeElement = document.body; },
+    getClientRects() { return this.hidden ? [] : [{}]; },
+    scrollIntoView() { this.scrolled = true; }
+  });
+  const gridShell = {
+    ...focusable(), contains: (el) => el === gridShell || el === trigger, closest: () => null,
+    getBoundingClientRect: () => ({ left: 40, top: 60, width: 720, height: 340 })
+  };
+  const trigger = {
+    ...focusable(), dataset: { desktopKey: 'app' },
+    closest(selector) { return /desktop-node-slot|a\[href\]/.test(selector) ? this : null; },
+    getBoundingClientRect: () => ({ left: 700, top: 360, width: 60, height: 80 })
+  };
+  const items = Array.from({ length: 5 }, focusable);
+  items[1].hidden = true;
+  items[4].disabled = true;
+  const menu = {
+    ...focusable(), hidden: true, inert: true,
+    style: { setProperty(name, value) { this[name] = value; } },
+    offsetWidth: 204, offsetHeight: 86,
+    contains: (el) => el === menu || items.includes(el),
+    querySelectorAll: () => items
+  };
+  Object.assign(surface, {
+    enabled: true, isHome: true, editEnabled: true, editStage: 'decorate',
+    serverLayoutAccessReady: true, canManageDefaultDesktopLayout: true,
+    icons: [{ key: 'app', kind: 'icon' }], widgets: [{ key: 'clock', widget: 'system.clock' }],
+    visibleDesktopNodeKeys: ['app', 'clock'], editingRuntime: editModeMethods,
+    $refs: { contextMenu: menu, gridShell }, $nextTick: async () => {}
+  });
+  trigger.focus();
+  const event = (key, target = document.activeElement) => ({
+    key, target, shiftKey: key === 'F10', preventDefault() { this.defaultPrevented = true; },
+    stopPropagation() { this.stopped = true; }
+  });
+  return { surface, trigger, menu, items, event };
+}
+
+test('anonymous or denied visitors retain native context actions without loading the editor', async () => {
+  const { surface, event, trigger } = contextMenuFixture();
+  surface.isEditing = surface.canManageDefaultDesktopLayout = false;
+  surface.ensureEditingRuntime = () => assert.fail('the visitor does not need the editor');
+  for (const knownDenial of [false, true]) {
+    surface.serverLayoutAccessReady = knownDenial;
+    surface.sources.currentUser = { authenticated: knownDenial };
+    assert.equal(surface.canOpenDesktopContextMenu, false);
+    const keyboard = event('F10', trigger);
+    const pointer = event('', trigger);
+    await surface.handleDesktopKeydown(keyboard);
+    await surface.openDesktopNodeContextMenu(surface.icons[0], pointer);
+    assert.ok(!keyboard.defaultPrevented && !pointer.defaultPrevented);
+  }
+  surface.serverLayoutAccessReady = false;
+  assert.equal(surface.canOpenDesktopContextMenu, true, 'an authenticated user can still request access');
+});
+
+test('desktop, icon and widget menus use the rendered size and preserve a zero pointer coordinate', async () => {
+  const { surface, trigger, menu, event } = contextMenuFixture();
+  await surface.handleDesktopSurfaceContextMenu({ ...event('', surface.$refs.gridShell), clientX: 770, clientY: 470 });
+  assert.deepEqual([menu.style.left, menu.style.top], ['566px', '384px']);
+  assert.equal(menu.style['--popover-origin'], '204px 86px');
+  await surface.openDesktopNodeContextMenu(surface.icons[0], { ...event('', trigger), clientX: 0, clientY: 0 });
+  assert.deepEqual([menu.style.left, menu.style.top], ['16px', '44px']);
+  assert.equal(menu.style['--popover-origin'], '0px 0px');
+  assert.equal(surface.desktopContextMenu.targetKind, 'icon');
+  assert.equal(globalOverlayStack.size(), 1);
+  menu.scrollTop = 48;
+  menu.offsetHeight = 219;
+  await surface.openDesktopNodeContextMenu(surface.widgets[0], { ...event('', trigger), clientX: 70, clientY: 450 });
+  assert.equal(surface.desktopContextMenu.targetKind, 'widget');
+  assert.deepEqual([menu.style.left, menu.style.top], ['70px', '231px']);
+  assert.equal(menu.scrollTop, 0);
+  window.innerHeight = 180;
+  menu.offsetHeight = 120;
+  window.dispatchEvent(new Event('resize'));
+  assert.equal(menu.style.top, '44px');
+  assert.equal(menu.hidden, false);
+  assert.equal(menu.inert, false);
+  window.innerHeight = 500;
+  window.dispatchEvent(new Event('resize'));
+  await surface.openWidgetContextMenuFromEvent({ key: 'clock', source: 'notification-center', x: 780, y: 12 });
+  assert.deepEqual([menu.style.left, menu.style.top], ['576px', '44px']);
+  assert.equal(surface.desktopContextMenu.sourceSurface, 'notification-center');
+});
+
+test('Shift+F10 anchors to focus, skips hidden and disabled actions, wraps and returns focus without exiting edit mode', async () => {
+  const { surface, trigger, menu, items, event } = contextMenuFixture();
+  const open = event('F10');
+  await surface.handleDesktopKeydown(open);
+  assert.ok(open.defaultPrevented);
+  assert.equal(surface.desktopContextMenu.targetKey, 'app');
+  assert.deepEqual([menu.style.left, menu.style.top], ['526px', '314px']);
+  assert.equal(document.activeElement, items[0]);
+  for (const [key, index] of [['ArrowDown', 2], ['End', 3], ['ArrowDown', 0], ['ArrowUp', 3], ['Home', 0]]) {
+    const press = event(key);
+    surface.handleDesktopContextMenuKeydown(press);
+    assert.ok(press.defaultPrevented && press.stopped);
+    assert.equal(document.activeElement, items[index]);
+    assert.ok(items[index].scrolled);
+  }
+  const escape = event('Escape');
+  surface.handleDesktopContextMenuKeydown(escape);
+  assert.ok(escape.defaultPrevented && escape.stopped);
+  assert.equal(document.activeElement, trigger);
+  assert.ok(menu.hidden && menu.inert);
+  assert.equal(surface.isEditing, true);
+  assert.equal(globalOverlayStack.size(), 0);
+
+  await surface.handleDesktopKeydown(event('ContextMenu', document.body));
+  assert.equal(surface.desktopContextMenu.targetKind, 'desktop');
+  globalOverlayStack.handleEscape();
+  assert.equal(document.activeElement, surface.$refs.gridShell);
+  assert.ok(menu.hidden && menu.inert);
+
+  trigger.dataset.desktopKey = 'clock';
+  items[0].hidden = true;
+  await surface.handleDesktopKeydown(event('F10', trigger));
+  assert.equal(surface.desktopContextMenu.targetKind, 'widget');
+  assert.equal(document.activeElement, items[2]);
+  const tab = event('Tab');
+  surface.handleDesktopContextMenuKeydown(tab);
+  assert.ok(!tab.defaultPrevented && menu.hidden && menu.inert);
+  assert.equal(document.activeElement, trigger);
+});
+
+test('a replaced render and navigation cannot refocus or reopen the menu', async () => {
+  const { surface, menu, event } = contextMenuFixture();
+  const tick = deferred();
+  surface.$nextTick = () => tick.promise;
+  const old = surface.handleDesktopKeydown(event('F10'));
+  await new Promise((resolve) => setImmediate(resolve));
+  surface.$nextTick = async () => {};
+  await surface.openWidgetEditorContextMenu(100, 140);
+  tick.resolve();
+  await old;
+  assert.equal(document.activeElement, menu);
+  assert.deepEqual([menu.style.left, menu.style.top], ['100px', '140px']);
+  document.dispatchEvent(new Event('sky:visit:start'));
+  assert.ok(menu.hidden && menu.inert);
+  assert.equal(document.activeElement, document.body);
+  assert.equal(globalOverlayStack.size(), 0);
+  assert.equal(getEventListeners(window, 'resize').length, 0);
+  assert.equal(getEventListeners(document, 'sky:visit:start').length, 0);
+  assert.equal(getEventListeners(document, 'pointerdown').length, 0);
+  assert.equal(getEventListeners(document, 'focusin').length, 0);
+});
+
+test('escape, outside press, navigation and destruction invalidate a still-loading editor', async () => {
+  for (const reason of ['Escape', 'pointerdown', 'sky:visit:start', 'destroy']) {
+    const { surface, menu, event } = contextMenuFixture();
+    const runtime = deferred();
+    surface.ensureEditingRuntime = () => runtime.promise;
+    surface.setDesktopIconSelection(new Set(['app']));
+    const pending = surface.handleDesktopKeydown(event('F10'));
+    if (reason === 'destroy') surface.destroy();
+    else if (reason === 'Escape') surface.handleDesktopKeydown(event(reason));
+    else document.dispatchEvent(new Event(reason));
+    runtime.resolve();
+    await pending;
+    assert.ok(menu.hidden && menu.inert, reason);
+    assert.equal(globalOverlayStack.size(), 0, reason);
+    assert.equal(getEventListeners(document, 'sky:visit:start').length, 0, reason);
+    if (reason !== 'destroy') assert.deepEqual([...surface.selectedIconKeys], ['app'], reason);
+  }
+});
+
+test('cancelled permission reads cannot overwrite a newer denial or resurrect a dismissed menu', async (t) => {
+  const { surface, menu } = contextMenuFixture();
+  surface.themeJsonConfigEndpoint = '/mock-config';
+  surface.serverLayoutAccessReady = surface.canManageDefaultDesktopLayout = false;
+  const started = deferred();
+  const oldResponse = deferred();
+  let firstSignal;
+  t.mock.method(globalThis, 'fetch', async (_url, { signal }) => {
+    if (firstSignal) return new Response(null, { status: 403 });
+    firstSignal = signal;
+    started.resolve();
+    return oldResponse.promise;
+  });
+  const old = surface.openWidgetEditorContextMenu(20, 30);
+  await started.promise;
+  await surface.openWidgetEditorContextMenu(50, 60);
+  oldResponse.resolve(Response.json({}));
+  await old;
+  assert.ok(firstSignal.aborted);
+  assert.equal(surface.canManageDefaultDesktopLayout, false);
+  assert.equal(surface.serverLayoutAccessReady, true);
+  assert.equal(surface.desktopContextMenu.open, false);
+  assert.ok(menu.hidden && menu.inert);
+  assert.equal(globalOverlayStack.size(), 0);
+});
 
 test('desktop feedback can render before the editor runtime loads', () => {
   let factory;
@@ -280,7 +481,7 @@ test('a stale batch owner cannot append through the internal add entry in a new 
 
 function tagStage() {
   const items = [true, false].map((focused) => ({
-    focused,
+    matches(selector) { return selector === ':focus-visible' && this === document.activeElement && this.keyboard; },
     classList: {
       contains() { return focused; },
       toggle(_name, value) { focused = value; }
@@ -289,7 +490,18 @@ function tagStage() {
   return {
     visible: true,
     items,
+    matches(selector) { return selector === ':hover' && this.hovered; },
+    focusItem(index, keyboard) {
+      const item = items[index];
+      item.parentElement = this;
+      document.activeElement = item;
+      item.keyboard = keyboard;
+      item.onfocus?.({ target: item });
+    },
     checkVisibility() { return this.visible; },
+    querySelector(selector) {
+      if (selector === '.wg-tag-focus-item:focus-visible') return items.find((item) => item.matches(':focus-visible'));
+    },
     querySelectorAll() { return items; }
   };
 }
@@ -354,6 +566,91 @@ test('a hidden first random tag stage does not block another visible stage', asy
   f.timers.shift()();
   assert.equal(hidden.items[0].classList.contains('is-focus'), true);
   assert.equal(visible.items[1].classList.contains('is-focus'), true);
+});
+
+test('hover pauses only that stage and pointer focus never relocates the pressed link', async () => {
+  const f = await rotationFixture();
+  const stage = tagStage();
+  const other = tagStage();
+  f.stages.push(stage, other);
+  f.ensureTagFocusRotation(document);
+  stage.hovered = true;
+  stage.focusItem(1, false);
+  assert.equal(stage.items[0].classList.contains('is-focus'), true);
+  f.timers.shift()();
+  assert.equal(stage.items[0].classList.contains('is-focus'), true);
+  assert.equal(other.items[1].classList.contains('is-focus'), true);
+  stage.hovered = false;
+  f.timers.shift()();
+  assert.equal(stage.items[1].classList.contains('is-focus'), true);
+  assert.equal(f.timers.length, 1);
+});
+
+test('keyboard focus takes immediate precedence even on a later stage sharing the timer', async () => {
+  const f = await rotationFixture();
+  const first = tagStage();
+  f.stages.push(first);
+  f.ensureTagFocusRotation(document);
+  const stage = tagStage();
+  f.stages.push(stage);
+  f.ensureTagFocusRotation(document);
+  assert.equal(f.timers.length, 1);
+  stage.focusItem(1, true);
+  assert.equal(stage.items[1].classList.contains('is-focus'), true);
+  assert.equal(stage.items[0].classList.contains('is-focus'), false);
+  f.timers.shift()();
+  assert.equal(stage.items[1].classList.contains('is-focus'), true);
+  assert.equal(first.items[1].classList.contains('is-focus'), true);
+  assert.equal(document.activeElement, stage.items[1]);
+  stage.focusItem(0, true);
+  assert.equal(stage.items[0].classList.contains('is-focus'), true);
+  document.activeElement = null;
+  f.timers.shift()();
+  assert.equal(stage.items[1].classList.contains('is-focus'), true);
+});
+
+test('reduced motion stops automatic rotation but preserves keyboard highlighting', async () => {
+  const f = await rotationFixture();
+  const stage = tagStage();
+  f.stages.push(stage);
+  window.matchMedia = (query) => ({ matches: query === '(prefers-reduced-motion: reduce)' });
+  f.renderWidget({ sources: { randomTags: tags }, escapeHtml: String }, { size: 'small' });
+  f.ensureTagFocusRotation(document);
+  assert.equal(f.timers.length, 0);
+  stage.focusItem(1, true);
+  assert.equal(stage.items[1].classList.contains('is-focus'), true);
+  document.activeElement = null;
+  delete window.matchMedia;
+  assert.equal(f.ensureTagFocusRotation(document), true);
+  window.matchMedia = () => ({ matches: true });
+  f.timers.shift()();
+  assert.equal(stage.items[1].classList.contains('is-focus'), true);
+  assert.equal(f.timers.length, 0);
+});
+
+test('switching motion back on restarts only visible tags without remounting the widget', async () => {
+  const f = await rotationFixture();
+  const preference = { matches: true, onchange: null };
+  window.matchMedia = () => preference;
+  const stage = tagStage();
+  f.stages.push(stage);
+  f.ensureTagFocusRotation(document);
+  f.ensureTagFocusRotation(document);
+  assert.equal(f.timers.length, 0);
+  preference.matches = false;
+  preference.onchange?.();
+  assert.equal(f.timers.length, 1);
+  assert.equal(preference.onchange, null);
+  f.timers.shift()();
+  assert.equal(stage.items[1].classList.contains('is-focus'), true);
+  preference.matches = true;
+  f.timers.shift()();
+  assert.equal(f.timers.length, 0);
+  f.stages.length = 0;
+  preference.matches = false;
+  preference.onchange?.();
+  assert.equal(preference.onchange, null);
+  assert.equal(f.timers.length, 0);
 });
 
 test('daily tags stay stable within the local day and change after local midnight', () => {

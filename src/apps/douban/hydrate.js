@@ -3,47 +3,63 @@ import { initLazyImages } from '../../shell/desktop-shell/runtime/shared/lazy-me
 import { resolveDoubanAppProtocol } from './protocol.js';
 import { mountDoubanApp } from './runtime.js';
 const showcaseCleanups = new WeakMap();
-function syncDoubanBookCards(root, appRoot) {
-  if (!appRoot?.querySelector?.('[data-showcase="book-card"], [data-book-card]')) {
+function releaseBookCards(entry) {
+  entry.cardAc?.abort();
+  entry.cardAc = null;
+  entry.refresh = null;
+}
+function syncDoubanBookCards(entry, appRoot) {
+  if (appRoot?.dataset?.['enable-3dBooks'] === 'false' || !appRoot?.querySelector?.('[data-showcase="book-card"], [data-book-card]')) {
+    releaseBookCards(entry);
     return;
   }
-  const prev = showcaseCleanups.get(root);
-  prev?.cardAc?.abort();
+  if (entry.cardAc || entry.failed) {
+    entry.refresh?.();
+    return;
+  }
   const cardAc = new AbortController();
-  const entry = prev || { listenerAc: new AbortController(), cardAc };
   entry.cardAc = cardAc;
-  showcaseCleanups.set(root, entry);
   void Promise.all([
     import('../../core/showcase/book-card.ts'),
     typeof document !== 'undefined' ? import('../../core/showcase/book-card.css') : null
   ]).then(([mod]) => {
-    if (!cardAc.signal.aborted && !entry.listenerAc.signal.aborted) {
-      mod.mountBookCards(appRoot, { signal: cardAc.signal });
+    if (!cardAc.signal.aborted)
+      entry.refresh = mod.mountBookCards(appRoot, { signal: cardAc.signal });
+  }).catch(() => {
+    if (entry.cardAc === cardAc) {
+      entry.failed = true;
+      releaseBookCards(entry);
     }
   });
+}
+function disposeShowcase(root, entry) {
+  if (!entry) return;
+  entry.listenerAc.abort();
+  releaseBookCards(entry);
+  if (showcaseCleanups.get(root) === entry)
+    showcaseCleanups.delete(root);
 }
 registerPageAppLifecycle('douban', {
   resolveProtocol: resolveDoubanAppProtocol, hydrate(root) {
     const appRoot = root?.querySelector('[data-app-root="douban"]') || root;
-    const prev = showcaseCleanups.get(root);
-    prev?.cardAc?.abort();
-    prev?.listenerAc?.abort();
-    const listenerAc = new AbortController();
-    showcaseCleanups.set(root, { listenerAc, cardAc: null });
-    syncDoubanBookCards(root, appRoot);
+    disposeShowcase(root, showcaseCleanups.get(root));
+    const entry = { listenerAc: new AbortController(), cardAc: null, refresh: null, failed: false };
+    showcaseCleanups.set(root, entry);
+    syncDoubanBookCards(entry, appRoot);
     appRoot?.addEventListener?.('douban:items-rendered', () => {
       const grid = appRoot.querySelector?.('[data-douban-grid]');
       if (grid) initLazyImages(grid);
       const list = appRoot.querySelector?.('[data-douban-list-body]');
       if (list) initLazyImages(list);
-      syncDoubanBookCards(root, appRoot);
-    }, { signal: listenerAc.signal });
-    return mountDoubanApp(appRoot);
+      syncDoubanBookCards(entry, appRoot);
+    }, { signal: entry.listenerAc.signal });
+    const cleanup = mountDoubanApp(appRoot);
+    return () => {
+      disposeShowcase(root, entry);
+      cleanup?.();
+    };
   }, dispose(root) {
-    const entry = showcaseCleanups.get(root);
-    entry?.cardAc?.abort();
-    entry?.listenerAc?.abort();
-    showcaseCleanups.delete(root);
+    disposeShowcase(root, showcaseCleanups.get(root));
     const appRoot = root?.matches?.('[data-app-root="douban"]')
       ? root
       : root?.querySelector?.('[data-app-root="douban"]');

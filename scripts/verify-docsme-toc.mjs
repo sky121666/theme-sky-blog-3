@@ -142,6 +142,116 @@ try {
     const pinPage = await pinContext.newPage();
     await pinPage.goto('http://docsme.test/docs/current');
     await pinPage.addScriptTag({ content: runtimeBundle.outputFiles[0].text });
+    const updates = await pinPage.evaluate(() => {
+      const NativeObserver = window.IntersectionObserver;
+      window.IntersectionObserver = class {
+        targets = [];
+        constructor(callback, options) {
+          this.callback = callback;
+          this.options = options;
+        }
+        observe(target) { this.targets.push(target); }
+        disconnect() { this.disconnected = true; }
+        // Deliver even after disconnect to simulate already queued notifications.
+        emit(...indices) {
+          this.callback(indices.map((index, i) => ({
+            target: this.targets[index], isIntersecting: true, boundingClientRect: { top: 100 - i }
+          })));
+        }
+      };
+      document.body.innerHTML = `<button>Outside</button><main class="docsme-app" style="width:960px">
+        <aside data-docsme-toc><nav data-docsme-toc-list></nav></aside>
+        <div class="docsme-main"><article data-toc-content>${Array.from({ length: 420 }, (_, i) =>
+          `<h2 id="section-${i}">Section ${i}</h2>`).join('')}</article></div></main>`;
+      const app = document.querySelector('main');
+      const list = app.querySelector('nav');
+      const outside = document.querySelector('button');
+      let scrolls = 0;
+      for (const heading of app.querySelectorAll('h2'))
+        heading.scrollIntoView = () => scrolls++;
+      const writes = [];
+      function render() {
+        window.__verifyDocsmeToc(app);
+        const links = Array.from(list.children);
+        links.forEach((link, index) => {
+          for (const [object, method] of [[link.classList, 'toggle'], [link.classList, 'add'], [link.classList, 'remove'],
+            [link, 'setAttribute'], [link, 'removeAttribute']]) {
+            const original = object[method];
+            object[method] = function (...args) {
+              if (['is-active', 'aria-current'].includes(args[0]))
+                writes.push(index);
+              return original.apply(this, args);
+            };
+          }
+        });
+        return { links, observer: app._docsmeTocObserver };
+      }
+      const state = () => ({
+        writes: writes.splice(0), active: Array.from(list.querySelectorAll('.is-active'), a => a.hash),
+        current: Array.from(list.querySelectorAll('[aria-current="location"]'), a => a.hash)
+      });
+      const first = render();
+      const { observer, links } = first;
+      const initial = state();
+      observer.emit(8, 419);
+      const changed = state();
+      observer.emit(419);
+      observer.emit(8, 419);
+      const repeated = state();
+      links[7].click();
+      const clicked = state();
+      links[7].click();
+      const reclicked = state();
+      observer.targets[21].remove();
+      links[22].remove();
+      observer.emit(20, 21, 22);
+      const mixed = state();
+      function stale({ observer, links }) {
+        outside.focus();
+        const before = [location.href, scrolls, app.className];
+        observer?.emit(33);
+        const event = new MouseEvent('click', { bubbles: true, cancelable: true });
+        links[34].dispatchEvent(event);
+        const untouched = writes.splice(0).length === 0;
+        return event.defaultPrevented && document.activeElement === outside && untouched
+          && JSON.stringify(before) === JSON.stringify([location.href, scrolls, app.className]);
+      }
+      app.remove();
+      const detached = stale(first);
+      document.body.append(app);
+      const second = render();
+      list.append(links[34]);
+      const rebuilt = stale(first);
+      links[34].remove();
+      second.observer.emit(15);
+      const resumed = state();
+      window.__disposeDocsmeToc(app);
+      const disposed = stale(second);
+      delete window.IntersectionObserver;
+      const fallback = render();
+      window.__disposeDocsmeToc(app);
+      const fallbackDisposed = stale(fallback);
+      window.IntersectionObserver = NativeObserver;
+      return { count: observer.targets.length, margin: observer.options.rootMargin,
+        disconnected: observer.disconnected && second.observer.disconnected,
+        initial, changed, repeated, clicked, reclicked, mixed, detached, rebuilt, resumed, disposed, fallbackDisposed };
+    });
+    const selection = (index, previous) => ({
+      writes: previous === undefined ? [] : [previous, previous, index, index],
+      active: [`#section-${index}`], current: [`#section-${index}`]
+    });
+    assert.equal(updates.count, 420);
+    assert.equal(updates.margin, '-18% 0px -68% 0px');
+    assert.deepEqual(updates.initial, selection(0));
+    assert.equal(updates.changed.writes.length, 4, 'A batch must update only the previous and topmost visible links');
+    assert.deepEqual(updates.changed, selection(419, 0));
+    assert.deepEqual(updates.repeated, selection(419));
+    assert.deepEqual(updates.clicked, selection(7, 419));
+    assert.deepEqual(updates.reclicked, selection(7));
+    assert.deepEqual(updates.mixed, selection(20, 7));
+    for (const phase of ['detached', 'rebuilt', 'disposed', 'fallbackDisposed', 'disconnected'])
+      assert.equal(updates[phase], true, phase);
+    assert.deepEqual(updates.resumed, selection(15, 0));
     const mount = async (width = 1080, headings = true, initialize = true) => pinPage.evaluate(({ width, headings, initialize, tocMarkup, styles }) => {
       const previous = document.querySelector('.docsme-app');
       if (previous)
@@ -206,6 +316,21 @@ try {
     assert.equal(await trigger.evaluate(el => el === document.activeElement), true);
     await trigger.click();
     assert.equal((await snapshot()).pinned, true, 'Closing does not forget the chosen pin mode');
+    await pin.evaluate(button => {
+      document.activeElement.blur();
+      button.click();
+    });
+    assert.equal(await pin.evaluate(el => el === document.activeElement), true,
+      'Unpinning must keep Escape in the document panel even if the pointer did not focus the button');
+    await pin.click();
+    await toc.locator('[data-docsme-toggle-toc]').evaluate(button => {
+      // WebKit does not necessarily focus a button on pointer activation.
+      document.activeElement.blur();
+      button.click();
+    });
+    assert.equal(await trigger.evaluate(el => el === document.activeElement), true,
+      'An internal close must return focus even when the button did not receive focus on click');
+    await trigger.click();
     await pin.click();
     assert.equal((await snapshot()).pinned, false);
     assert.equal((await snapshot()).hidden, false, 'Unpin keeps the floating TOC open');
@@ -296,7 +421,7 @@ try {
   finally {
     await pinContext.close();
   }
-  console.log('Docsme TOC IDs, native gestures, sticky-toolbar scrolling and pin/close/resize/remount scenarios passed');
+  console.log('Docsme TOC incremental updates, stale callbacks, IDs, native gestures, sticky-toolbar scrolling and pin/close/resize/remount scenarios passed');
 }
 finally {
   await browser.close();

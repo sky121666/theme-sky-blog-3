@@ -48,7 +48,8 @@ const report = {
 };
 const browser = await chromium.launch({ headless: true });
 try {
-  for (const viewport of [{ name: 'desktop', width: 1440, height: 1000 }, { name: 'mobile', width: 390, height: 844 }]) {
+  const viewports = [{ name: 'desktop', width: 1440, height: 1000 }, { name: 'mobile', width: 390, height: 844 }];
+  async function verifyViewport(viewport) {
     for (const caseName of ['cart-empty', 'cart-items', 'cart-inquiry-mixed', 'cart-inquiry-only', 'checkout', 'payments', 'payments-success', 'payments-success-leave'].filter((name) => !process.env.SHOP_TRANSACTION_CASE || name === process.env.SHOP_TRANSACTION_CASE)) {
       const scene = caseName.startsWith('cart') ? 'cart' : caseName.startsWith('payments') ? 'payments' : caseName;
       const scenarioCart = caseName === 'cart-empty' ? [] : structuredClone(cartItems);
@@ -259,6 +260,12 @@ try {
       }
     }
   }
+  const runs = await Promise.allSettled(viewports.map(verifyViewport));
+  for (const result of runs) {
+    if (result.status === 'rejected') throw result.reason;
+  }
+  if (!report.results.length) report.failures.push('No matching SHOP_TRANSACTION_CASE');
+  report.results.sort((left, right) => left.viewport.name.localeCompare(right.viewport.name));
 }
 finally {
   await browser.close();

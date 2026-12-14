@@ -66,6 +66,26 @@ export function initPostOutline(root = document) {
     mobileList.innerHTML = '';
   }
 
+  let mobileDrag = null;
+  let draggedPointer = null;
+
+  function resetMobileDrag() {
+    const drag = mobileDrag;
+    mobileDrag = null;
+    if (drag) {
+      drag.controller.abort();
+      if (drag.frame) window.cancelAnimationFrame(drag.frame);
+      try {
+        mobileHandle.releasePointerCapture?.(drag.id);
+      } catch {
+        // The browser may already have released this pointer.
+      }
+    }
+    mobileSheet.removeAttribute('data-dragging');
+    mobileSheet.style.removeProperty('transform');
+    mobileBackdrop.style.removeProperty('opacity');
+  }
+
   const closeMobileOutline = ({ restoreFocus = true } = {}) => {
     if (!mobileManaged) return;
     const wasOpen = !mobileSheet.hidden;
@@ -74,13 +94,11 @@ export function initPostOutline(root = document) {
     sheetOpenFrame = 0;
     isolatedSiblings.forEach((inert, node) => { node.inert = inert; });
     isolatedSiblings.clear();
-    mobileSheet.style.removeProperty('transform');
-    mobileBackdrop.style.removeProperty('opacity');
+    resetMobileDrag();
     mobileSheet.hidden = true;
     mobileBackdrop.hidden = true;
     mobileSheet.removeAttribute('data-open');
     mobileBackdrop.removeAttribute('data-open');
-    mobileSheet.removeAttribute('data-dragging');
     mobileTrigger.setAttribute('aria-expanded', 'false');
     document.body.classList.remove('post-outline-mobile-open');
     if (wasOpen && restoreFocus && ownedFocus) {
@@ -132,7 +150,8 @@ export function initPostOutline(root = document) {
     if (existing) existing.count += 1;
     else existingIdOwners.set(element.id, { owner: element, count: 1 });
   });
-  const usedIds = new Set();
+  const buttonsById = new Map();
+  const lists = mobileManaged ? [list, mobileList] : [list];
   headings.forEach((heading, index) => {
     const baseId = heading.id || slugifyHeading(heading.textContent, index);
     let headingId = baseId;
@@ -141,32 +160,25 @@ export function initPostOutline(root = document) {
       && (!originalOwners || originalOwners.count === 1 && originalOwners.owner === heading);
 
     let suffix = index + 1;
-    while (usedIds.has(headingId)
+    while (buttonsById.has(headingId)
       || (existingIdOwners.has(headingId) && !(headingId === baseId && keepExplicitId))) {
       headingId = `${baseId}-${suffix++}`;
     }
 
-    usedIds.add(headingId);
-    heading.id = headingId;
+    if (heading.id !== headingId) heading.id = headingId;
 
     const buttonClass = `post-outline-link post-outline-link--${heading.tagName.toLowerCase()}`;
     const buttonText = extractTextPreview(heading.textContent || '');
 
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = buttonClass;
-    button.dataset.targetId = headingId;
-    button.textContent = buttonText;
-    list.appendChild(button);
-
-    if (mobileManaged) {
-      const mobileButton = document.createElement('button');
-      mobileButton.type = 'button';
-      mobileButton.className = buttonClass;
-      mobileButton.dataset.targetId = headingId;
-      mobileButton.textContent = buttonText;
-      mobileList.appendChild(mobileButton);
-    }
+    buttonsById.set(headingId, lists.map((host) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = buttonClass;
+      button.dataset.targetId = headingId;
+      button.textContent = buttonText;
+      host.appendChild(button);
+      return button;
+    }));
   });
 
   outline.hidden = false;
@@ -174,15 +186,13 @@ export function initPostOutline(root = document) {
     mobileTrigger.hidden = false;
   }
 
-  const buttons = [
-    ...Array.from(list.querySelectorAll('.post-outline-link')),
-    ...(mobileManaged ? Array.from(mobileList.querySelectorAll('.post-outline-link')) : [])
-  ];
-
+  let activeButtons = [];
   const setActive = (id) => {
-    buttons.forEach((button) => {
-      button.classList.toggle('is-active', button.dataset.targetId === id);
-    });
+    const next = buttonsById.get(id);
+    if (!next || next === activeButtons) return;
+    for (const button of activeButtons) button.classList.remove('is-active');
+    for (const button of next) button.classList.add('is-active');
+    activeButtons = next;
   };
   let cancelHashScrollRestore = () => {};
 
@@ -203,10 +213,8 @@ export function initPostOutline(root = document) {
     if (wasMobileOpen) focusReaderTarget(target);
   };
 
-  let mobileDragActive = false;
-  let mobileDragStartY = 0;
-  let mobileDragPointerId = null;
   const mobileCloseThreshold = 64;
+  const mobileDragSlop = 5;
 
   const applyMobileDrag = (offset) => {
     const safeOffset = Math.max(0, offset);
@@ -215,51 +223,57 @@ export function initPostOutline(root = document) {
     mobileBackdrop.style.opacity = ratio.toFixed(3);
   };
 
-  const resetMobileDrag = () => {
-    mobileDragActive = false;
-    mobileDragStartY = 0;
-    mobileDragPointerId = null;
-    mobileSheet.removeAttribute('data-dragging');
-    mobileSheet.style.removeProperty('transform');
-    mobileBackdrop.style.removeProperty('opacity');
-  };
-
-  const handleMobileDragMove = (event) => {
-    if (!mobileManaged || !mobileDragActive) return;
-    if (mobileDragPointerId !== null && event.pointerId !== mobileDragPointerId) return;
-
-    const offset = Math.max(0, event.clientY - mobileDragStartY);
-    applyMobileDrag(offset);
-  };
-
-  const handleMobileDragEnd = (event) => {
-    if (!mobileManaged || !mobileDragActive) return;
-    if (mobileDragPointerId !== null && event.pointerId !== mobileDragPointerId) return;
-
-    const offset = Math.max(0, event.clientY - mobileDragStartY);
-    if (offset >= mobileCloseThreshold) {
-      resetMobileDrag();
-      closeMobileOutline();
+  const handleMobileHandleClick = (event) => {
+    // A captured drag can generate a click even when released outside the handle.
+    if (event.detail && draggedPointer !== null
+      && (event.pointerId == null || event.pointerId === draggedPointer)) {
+      draggedPointer = null;
       return;
     }
-
-    resetMobileDrag();
+    closeMobileOutline();
   };
 
   const handleMobileDragStart = (event) => {
-    if (!mobileManaged) return;
-    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    if (mobileSheet.hidden || mobileDrag || !event.isPrimary || event.button !== 0
+      || !Number.isFinite(event.clientY) || !Number.isFinite(event.pointerId)) return;
 
-    mobileDragActive = true;
-    mobileDragStartY = event.clientY;
-    mobileDragPointerId = event.pointerId ?? null;
+    draggedPointer = null;
+    const drag = { id: event.pointerId, offset: 0, frame: 0, controller: new AbortController() };
+    mobileDrag = drag;
+    const options = { signal: drag.controller.signal };
+    const updateOffset = (pointer) => {
+      const offset = pointer.clientY - event.clientY;
+      if (!Number.isFinite(offset)) return false;
+      drag.offset = offset;
+      if (Math.abs(offset) >= mobileDragSlop) draggedPointer = drag.id;
+      return true;
+    };
+    const cancel = (pointer) => {
+      if (pointer.pointerId === drag.id) resetMobileDrag();
+    };
+    window.addEventListener('pointermove', (pointer) => {
+      if (pointer.pointerId !== drag.id || !updateOffset(pointer) || drag.frame) return;
+      drag.frame = window.requestAnimationFrame(() => {
+        drag.frame = 0;
+        if (mobileDrag !== drag) return;
+        applyMobileDrag(drag.offset);
+      });
+    }, options);
+    window.addEventListener('pointerup', (pointer) => {
+      if (pointer.pointerId !== drag.id) return;
+      updateOffset(pointer);
+      if (drag.offset >= mobileCloseThreshold) closeMobileOutline();
+      else resetMobileDrag();
+    }, options);
+    window.addEventListener('pointercancel', cancel, options);
+    mobileHandle.addEventListener('lostpointercapture', cancel, options);
+    window.addEventListener('blur', resetMobileDrag, options);
+    window.addEventListener('pagehide', resetMobileDrag, options);
     mobileSheet.setAttribute('data-dragging', '');
-    if (typeof mobileHandle.setPointerCapture === 'function' && event.pointerId != null) {
-      try {
-        mobileHandle.setPointerCapture(event.pointerId);
-      } catch (_e) {
-        // Ignore capture errors on unsupported browsers.
-      }
+    try {
+      mobileHandle.setPointerCapture?.(drag.id);
+    } catch {
+      // Window listeners still track the gesture without capture.
     }
   };
 
@@ -270,16 +284,18 @@ export function initPostOutline(root = document) {
       event.stopPropagation();
       closeMobileOutline();
     } else if (event.key === 'Tab') {
-      const controls = Array.from(mobileSheet.querySelectorAll('button, a[href], input, select, textarea, [tabindex]'))
-        .filter((node) => !node.disabled && node.tabIndex >= 0 && node.getClientRects().length);
-      const first = controls[0] || mobileSheet;
-      const last = controls.at(-1) || mobileSheet;
-      if (event.shiftKey && (document.activeElement === first || !mobileSheet.contains(document.activeElement))) {
+      const controls = mobileSheet.querySelectorAll('button, a[href], input, select, textarea, [tabindex]');
+      // Only the edge in the direction of travel can wrap focus.
+      const edge = (fromStart) => {
+        for (let i = 0; i < controls.length; i++) {
+          const node = controls[fromStart ? i : controls.length - 1 - i];
+          if (!node.disabled && node.tabIndex >= 0 && node.getClientRects().length) return node;
+        }
+        return mobileSheet;
+      };
+      if (!mobileSheet.contains(document.activeElement) || document.activeElement === edge(event.shiftKey)) {
         event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && (document.activeElement === last || !mobileSheet.contains(document.activeElement))) {
-        event.preventDefault();
-        first.focus();
+        edge(!event.shiftKey).focus();
       }
     }
   };
@@ -292,17 +308,14 @@ export function initPostOutline(root = document) {
       mobileList.removeEventListener('click', handleClick);
       mobileTrigger.removeEventListener('click', openMobileOutline);
       mobileBackdrop.removeEventListener('click', closeMobileOutline);
-      mobileHandle.removeEventListener('click', closeMobileOutline);
+      mobileHandle.removeEventListener('click', handleMobileHandleClick);
       mobileHandle.removeEventListener('pointerdown', handleMobileDragStart);
       mobileSheet.removeEventListener('keydown', handleSheetKeydown);
-      window.removeEventListener('pointermove', handleMobileDragMove);
-      window.removeEventListener('pointerup', handleMobileDragEnd);
-      window.removeEventListener('pointercancel', handleMobileDragEnd);
-      resetMobileDrag();
       closeMobileOutline({ restoreFocus: false });
     }
     narrowObserver?.disconnect();
     if (observer) observer.disconnect();
+    buttonsById.clear();
   };
 
   try {
@@ -311,12 +324,9 @@ export function initPostOutline(root = document) {
       mobileList.addEventListener('click', handleClick);
       mobileTrigger.addEventListener('click', openMobileOutline);
       mobileBackdrop.addEventListener('click', closeMobileOutline);
-      mobileHandle.addEventListener('click', closeMobileOutline);
+      mobileHandle.addEventListener('click', handleMobileHandleClick);
       mobileHandle.addEventListener('pointerdown', handleMobileDragStart);
       mobileSheet.addEventListener('keydown', handleSheetKeydown);
-      window.addEventListener('pointermove', handleMobileDragMove);
-      window.addEventListener('pointerup', handleMobileDragEnd);
-      window.addEventListener('pointercancel', handleMobileDragEnd);
     }
     if (mobileManaged && windowSurface && typeof MutationObserver === 'function') {
       narrowObserver = new MutationObserver(() => {
@@ -327,13 +337,13 @@ export function initPostOutline(root = document) {
 
     if ('IntersectionObserver' in window) {
       observer = new IntersectionObserver((entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-
-        if (visible.length > 0) {
-          setActive(visible[0].target.id);
+        let first;
+        for (const entry of entries) {
+          if (entry.isIntersecting && (!first || entry.boundingClientRect.top < first.boundingClientRect.top)) {
+            first = entry;
+          }
         }
+        if (first) setActive(first.target.id);
       }, {
         rootMargin: '-20% 0px -65% 0px',
         threshold: [0, 1]
@@ -343,7 +353,7 @@ export function initPostOutline(root = document) {
     }
 
     const rawHash = String(window.location.hash || '').replace(/^#/, '');
-    let hash = usedIds.has(rawHash) ? rawHash : '';
+    let hash = buttonsById.has(rawHash) ? rawHash : '';
     if (!hash && rawHash.includes('%')) {
       const normalizeEscapes = (value) => value.replace(/%[0-9a-f]{2}/gi, (escape) => escape.toUpperCase());
       const normalizedHash = normalizeEscapes(rawHash);
@@ -353,12 +363,12 @@ export function initPostOutline(root = document) {
     if (!hash && rawHash) {
       try {
         const decodedHash = decodeURIComponent(rawHash);
-        if (usedIds.has(decodedHash)) hash = decodedHash;
+        if (buttonsById.has(decodedHash)) hash = decodedHash;
       } catch (_error) {
         // An invalid URL escape has no matching heading; keep the first heading active.
       }
     }
-    setActive(hash && usedIds.has(hash) ? hash : headings[0].id);
+    setActive(hash || headings[0].id);
 
     const hashTarget = hash ? headings.find((heading) => heading.id === hash) : null;
     const scroller = hashTarget?.closest?.('[data-window-scroll]');

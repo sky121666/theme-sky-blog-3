@@ -2,6 +2,12 @@ import { withRequestDeadline } from '../../shared/request-deadline.js';
 import { warnApiCall } from '../../shell/desktop-shell/runtime/shared/debug.js';
 import { parseCommentPermalink, watchCommentPermalink } from '../../shared/comment-permalink.js';
 import { updateLocalHistory } from '../../core/navigation/client.js';
+import { fetchSiteMetadata, formatBackendMetadataFailure, formatMetadataFailure } from './site-metadata.js';
+import { normalizeUrl, sanitizePlainText } from './site-text.js';
+
+export { formatBackendMetadataFailure, formatMetadataFailure, normalizeUrl, sanitizePlainText };
+export { parseSiteMetadata, resolveMetadataUrl } from './site-metadata.js';
+
 export const LINK_FEED_API = '/apis/api.link.halo.run/v1alpha1/linkfeeds';
 export const LINK_FEED_CONSOLE_API = '/apis/console.api.link.halo.run/v1alpha1/rss/items';
 export const LINK_FEED_UNREAD_SUMMARY_API = `${LINK_FEED_CONSOLE_API}/-/unread-summary`;
@@ -14,22 +20,10 @@ export const CURRENT_USER_API = '/apis/api.console.halo.run/v1alpha1/users/-';
 export const USER_PERMISSIONS_API = '/apis/api.console.halo.run/v1alpha1/users';
 const SITE_METADATA_TIMEOUT_MS = 8000;
 const CAPABILITY_TIMEOUT_MS = 6000;
-const SITE_METADATA_MAX_BYTES = 1500000;
 const LINK_FEED_PAGE_SIZE = 20;
 const HALO_ANONYMOUS_USERNAME = 'anonymousUser';
 function normalizeText(value) { return String(value || '').trim().toLowerCase(); }
 function textValue(value, maxLength = 0) { const text = sanitizePlainText(value); return maxLength > 0 ? text.slice(0, maxLength) : text; }
-export function normalizeUrl(value) {
-  try {
-    const url = new URL(String(value || '').trim());
-    if (url.protocol !== 'http:' && url.protocol !== 'https:')
-      return '';
-    return url.toString();
-  }
-  catch {
-    return '';
-  }
-}
 export function buildLinkApplicationPayload(form, challengeId, captchaCode) {
   const rssUrl = normalizeUrl(form.rssUrl);
   return {
@@ -47,38 +41,6 @@ export function buildCsrfHeaders(cookie = globalThis.document?.cookie || '') {
   }
   catch { }
   return { 'X-XSRF-TOKEN': token };
-}
-function decodeTextEntities(value) {
-  const namedEntities = { amp: '&', apos: "'", gt: '>', lt: '<', nbsp: ' ', quot: '"' };
-  return String(value || '').replace(/&#(x[\da-f]+|\d+);/gi, (match, code) => {
-    const radix = String(code).toLowerCase().startsWith('x') ? 16 : 10;
-    const valueText = radix === 16 ? String(code).slice(1) : String(code);
-    const codePoint = Number.parseInt(valueText, radix);
-    if (!Number.isFinite(codePoint) || codePoint < 0 || codePoint > 0x10ffff)
-      return match;
-    try {
-      return String.fromCodePoint(codePoint);
-    }
-    catch {
-      return match;
-    }
-  })
-    .replace(/&(amp|apos|gt|lt|nbsp|quot);/gi, (match, name) => namedEntities[name.toLowerCase()] || match);
-}
-export function sanitizePlainText(value) { return decodeTextEntities(value).replace(/<[^>]*>/g, ' ').replace(/[\s\u00a0]+/g, ' ').trim(); }
-export function resolveMetadataUrl(value, baseUrl) {
-  try {
-    const rawValue = String(value || '').trim();
-    if (!rawValue)
-      return '';
-    const url = new URL(rawValue, baseUrl);
-    if (url.protocol !== 'http:' && url.protocol !== 'https:')
-      return '';
-    return url.toString();
-  }
-  catch {
-    return '';
-  }
 }
 function readableHost(value) {
   try {
@@ -187,130 +149,6 @@ export function formatFeedFailure(response, message = '') {
   if (status >= 500)
     return '朋友圈服务暂时不可用，请稍后重试。';
   return detail || '朋友圈加载失败，请检查网络后重试。';
-}
-function metadataContent(documentNode, selectors) {
-  for (const selector of selectors) {
-    const node = documentNode.querySelector(selector);
-    const value = node?.getAttribute?.('content') || node?.getAttribute?.('href') || node?.textContent || '';
-    const text = sanitizePlainText(value);
-    if (text)
-      return text;
-  }
-  return '';
-}
-function detectSitePlatform(generator) {
-  const value = sanitizePlainText(generator).slice(0, 80);
-  const normalized = value.toLowerCase();
-  if (!normalized)
-    return '';
-  if (normalized.includes('halo'))
-    return 'Halo';
-  if (normalized.includes('wordpress'))
-    return 'WordPress';
-  if (normalized.includes('typecho'))
-    return 'Typecho';
-  if (normalized.includes('hexo'))
-    return 'Hexo';
-  if (normalized.includes('hugo'))
-    return 'Hugo';
-  if (normalized.includes('ghost'))
-    return 'Ghost';
-  return value;
-}
-export function parseSiteMetadata(html, baseUrl) {
-  if (typeof DOMParser === 'undefined') {
-    throw new Error('当前浏览器不支持 HTML 元数据解析');
-  }
-  const documentNode = new DOMParser().parseFromString(String(html || ''), 'text/html');
-  const title = metadataContent(documentNode, ['meta[property="og:title"]', 'meta[name="twitter:title"]', 'title']).slice(0, 120);
-  const description = metadataContent(documentNode, ['meta[property="og:description"]', 'meta[name="description"]', 'meta[name="twitter:description"]']).slice(0, 500);
-  const logo = resolveMetadataUrl(metadataContent(documentNode, [
-    'meta[property="og:image"]', 'meta[name="twitter:image"]', 'link[rel~="apple-touch-icon"]', 'link[rel~="icon"]'
-  ]), baseUrl);
-  const rssUrl = resolveMetadataUrl(metadataContent(documentNode, [
-    'link[rel="alternate"][type="application/rss+xml"]', 'link[rel="alternate"][type="application/atom+xml"]'
-  ]), baseUrl);
-  const platform = detectSitePlatform(metadataContent(documentNode, ['meta[name="generator"]']));
-  return { title, description, logo, rssUrl, platform };
-}
-async function fetchSiteMetadata(url, signal) {
-  const targetUrl = new URL(url);
-  if (typeof window !== 'undefined'
-    && window.location?.protocol === 'https:'
-    && targetUrl.protocol === 'http:') {
-    const error = new Error('mixed-content');
-    error.code = 'mixed-content';
-    throw error;
-  }
-  const response = await fetch(url, { method: 'GET', mode: 'cors', credentials: 'omit', cache: 'no-store', redirect: 'follow', referrerPolicy: 'no-referrer', headers: { Accept: 'text/html,application/xhtml+xml' }, signal });
-  if (!response.ok || response.type === 'opaque' || response.status === 0) {
-    const error = new Error(`HTTP ${response.status || 'blocked'}`);
-    error.code = 'request-failed';
-    error.status = Number(response.status || 0);
-    throw error;
-  }
-  const contentType = String(response.headers?.get?.('content-type') || '').toLowerCase();
-  if (contentType && !contentType.includes('text/html') && !contentType.includes('application/xhtml+xml')) {
-    const error = new Error(`unsupported-content-type:${contentType}`);
-    error.code = 'not-html';
-    throw error;
-  }
-  const contentLength = Number(response.headers?.get?.('content-length') || 0);
-  if (contentLength > SITE_METADATA_MAX_BYTES) {
-    const error = new Error('site-html-too-large');
-    error.code = 'too-large';
-    throw error;
-  }
-  const html = await response.text();
-  if (!html.trim()) {
-    const error = new Error('empty-site-html');
-    error.code = 'empty';
-    throw error;
-  }
-  if (new Blob([html]).size > SITE_METADATA_MAX_BYTES) {
-    const error = new Error('site-html-too-large');
-    error.code = 'too-large';
-    throw error;
-  }
-  const resolvedUrl = normalizeUrl(response.url) || url;
-  const metadata = parseSiteMetadata(html, resolvedUrl);
-  if (!metadata.title && !metadata.description && !metadata.logo && !metadata.rssUrl && !metadata.platform) {
-    const error = new Error('site-metadata-empty');
-    error.code = 'empty';
-    throw error;
-  }
-  return metadata;
-}
-export function formatMetadataFailure(error) {
-  if (error?.code === 'mixed-content') {
-    return '当前页面使用 HTTPS，浏览器会阻止读取 HTTP 站点';
-  }
-  if (error?.code === 'not-html') {
-    return '目标地址没有返回可识别的网页';
-  }
-  if (error?.code === 'too-large') {
-    return '目标网页内容过大，已停止自动识别';
-  }
-  if (error?.code === 'timeout' || error?.name === 'TimeoutError') {
-    return '目标站点响应超时';
-  }
-  return '浏览器读取被目标站点的跨域策略或访问规则阻止';
-}
-export function formatBackendMetadataFailure(error) {
-  const status = Number(error?.status || 0);
-  if (status === 401)
-    return '当前登录已失效，官方后台识别未执行';
-  if (status === 403)
-    return '当前账号没有链接管理权限，官方后台识别被拒绝';
-  if (status === 400 || status === 422)
-    return '目标网址未通过官方后台校验';
-  if (status === 429)
-    return '官方后台识别请求过于频繁';
-  if (status >= 500)
-    return '官方后台识别服务暂时异常';
-  if (error?.name === 'TimeoutError')
-    return '官方后台识别请求超时';
-  return '官方后台识别请求失败';
 }
 export function formatCreateFailure(error) {
   const status = Number(error?.status || 0);
@@ -1657,10 +1495,8 @@ export function registerLinksExplorer(Alpine) {
         return this.selectedFeedItem?.title || this.activeFeedLabel();
       return this.selectedLink?.name || '链接详情';
     }, detailSubtitle() {
-      if (this.activeView === 'apply')
-        return '添加或申请友链';
-      if (this.activeView === 'board')
-        return '友链申请与站点留言';
+      if (this.activeView === 'apply' || this.activeView === 'board')
+        return '';
       if (this.activeView === 'friends') {
         if (this.selectedFeedItem)
           return this.selectedFeedItem.author || 'RSS 动态';
@@ -2021,30 +1857,28 @@ export function registerLinkSubmitForm(Alpine) {
       if (this.capabilityStatus === 'checking')
         return '正在确认提交方式';
       if (this.canManage && this.form.type === 'add')
-        return '管理员直连';
+        return '管理员添加';
       if (this.canManage)
-        return '修改申请 · 留言确认';
+        return '申请修改';
       if (this.isApplicationMode())
-        return '官方访客申请';
+        return '访客申请';
       if (this.capabilityStatus === 'denied')
         return '已登录 · 无链接管理权限';
       if (this.capabilityStatus === 'error')
-        return '权限检查失败 · 安全降级';
-      return '访客申请';
+        return '暂时无法确认权限';
+      return '留言申请';
     }, capabilityDescription() {
       if (this.capabilityStatus === 'checking')
-        return '只检查当前 Halo 会话，不会请求目标站点。';
+        return '';
       if (this.canManage && this.form.type === 'add')
-        return '识别和创建均通过站点受保护接口完成。';
+        return '确认后直接加入友链。';
       if (this.canManage)
-        return '修改已有链接仍生成申请内容，避免直接覆盖。';
+        return '复制到留言板，等待确认。';
       if (this.isApplicationMode())
-        return '通过 PluginLinks 官方申请接口提交，审核后才会加入友链。';
-      if (this.capabilityStatus === 'denied')
-        return '不会尝试受保护写入，只生成可复制的申请内容。';
-      if (this.capabilityStatus === 'error')
-        return '为避免误用后台能力，本次只使用访客申请流程。';
-      return '浏览器识别目标站点，确认后复制申请到留言板。';
+        return '审核通过后显示。';
+      if (this.capabilityStatus === 'denied' || this.capabilityStatus === 'error')
+        return '可复制申请到留言板。';
+      return '复制申请，在留言板粘贴并发送。';
     }, cancelAutofill() { this.autofillGeneration += 1; this.autofillController?.abort(); this.autofillController = null; this.fetchingMeta = false; }, async fillFromUrl() {
       this.cancelAutofill();
       const normalized = normalizeUrl(this.form.url);
@@ -2256,13 +2090,13 @@ export function registerLinkSubmitForm(Alpine) {
     primaryActionNote() {
       if (this.isDirectCreateMode())
         return this.submitted
-          ? '链接已经写入 PluginLinks，刷新页面后可见。'
-          : '将通过 Halo 受保护的标准 Link CRUD 接口直接创建。';
+          ? '刷新后可见。'
+          : '直接添加，无需审核。';
       if (this.isApplicationMode())
-        return '申请将进入 PluginLinks 审核队列，不会直接展示为友链。';
+        return '提交后等待审核。';
       if (this.isUpdateMode())
         return '修改申请不会直接覆盖现有链接，由管理员确认后处理。';
-      return '申请接口未开放时，可复制内容并前往留言板。';
+      return '复制后还需在留言板发送。';
     },
     async submitApplication() {
       if (!this.canSubmitApplication())

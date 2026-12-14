@@ -89,8 +89,9 @@ function makeIcon(className) {
 }
 
 function hydrateAdjacentImages(images, activeIndex) {
-  for (let i = 0; i < images.length; i += 1) {
-    if (Math.abs(i - activeIndex) > ADJACENT_PRELOAD_RADIUS) continue;
+  const first = Math.max(0, activeIndex - ADJACENT_PRELOAD_RADIUS);
+  const end = Math.min(images.length, activeIndex + ADJACENT_PRELOAD_RADIUS + 1);
+  for (let i = first; i < end; i += 1) {
     const img = images[i];
     if (!img || img.dataset.cfLoaded === 'true') continue;
     const pending = img.dataset.cfSrc || '';
@@ -111,7 +112,7 @@ function hydrateAdjacentImages(images, activeIndex) {
   }
 }
 
-function buildCoverFlowDom(stage, items, onExit) {
+function buildCoverFlowDom(stage, items, onExit, signal, index) {
   stage.replaceChildren();
 
   if (items.length === 0) {
@@ -124,7 +125,7 @@ function buildCoverFlowDom(stage, items, onExit) {
     backBtn.className = 'photos-cf-btn';
     backBtn.style.marginTop = '12px';
     backBtn.textContent = '返回网格视图';
-    backBtn.addEventListener('click', () => onExit({ restoreFocus: true }));
+    backBtn.addEventListener('click', () => onExit({ restoreFocus: true }), { signal });
     empty.append(copy, backBtn);
     stage.append(empty);
     return null;
@@ -141,6 +142,7 @@ function buildCoverFlowDom(stage, items, onExit) {
     const slide = item.href ? document.createElement('a') : document.createElement('div');
     slide.setAttribute('data-coverflow-item', '');
     slide.setAttribute('data-coverflow-index', String(i));
+    slide.toggleAttribute('data-no-swup', i !== index);
     slide.setAttribute('aria-label', item.title);
     slide.setAttribute('title', item.title);
     if (item.href) slide.setAttribute('href', item.href);
@@ -237,13 +239,13 @@ function buildCoverFlowDom(stage, items, onExit) {
     makeIcon('icon-[lucide--x] w-[13px] h-[13px]'),
     Object.assign(document.createElement('span'), { className: 'photos-cf-btn-label', textContent: '退出' })
   );
-  exitBtn.addEventListener('click', () => onExit({ restoreFocus: true }));
+  exitBtn.addEventListener('click', () => onExit({ restoreFocus: true }), { signal });
 
   controls.append(prevBtn, scrubber, nextBtn, detailLink, exitBtn);
   footer.append(meta, controls);
   stage.append(viewport, footer);
 
-  return { slides, images, titleEl, counterEl, prevBtn, nextBtn, scrubber, detailLink };
+  return { slides, images, titleEl, counterEl, prevBtn, nextBtn, scrubber, detailLink, controls };
 }
 
 // Cover Flow 入口由配置开关控制；模板关闭时不渲染 toggle，这里再做防御性判定，
@@ -267,14 +269,22 @@ function attachOptInCoverFlow(root, state) {
 
   if (!toggleBtn) return;
 
+  const densityTabs = new Map();
   const setDensitySuspended = (suspended) => {
     if (!densityGroup) return;
     if (suspended) {
       densityGroup.setAttribute('data-coverflow-suspended', 'true');
-      densityGroup.querySelectorAll('button').forEach((btn) => btn.setAttribute('tabindex', '-1'));
+      densityGroup.querySelectorAll('button').forEach((btn) => {
+        densityTabs.set(btn, btn.getAttribute('tabindex'));
+        btn.setAttribute('tabindex', '-1');
+      });
     } else {
       densityGroup.removeAttribute('data-coverflow-suspended');
-      densityGroup.querySelectorAll('button').forEach((btn) => btn.removeAttribute('tabindex'));
+      densityTabs.forEach((value, btn) => {
+        if (value === null) btn.removeAttribute('tabindex');
+        else btn.setAttribute('tabindex', value);
+      });
+      densityTabs.clear();
     }
   };
 
@@ -336,20 +346,26 @@ function attachOptInCoverFlow(root, state) {
 
   state.close = close;
 
-  const renderStageItems = (mod, items, { initialIndex = 0, focusStage = false } = {}) => {
+  const renderStageItems = (mod, items, initialIndex = 0) => {
+    const focused = document.activeElement;
+    const restore = focused !== stage && stage.contains(focused);
+    const controlIndex = restore && focused.parentElement?.classList.contains('photos-cf-controls')
+      ? Array.from(focused.parentElement.children).indexOf(focused) : -1;
     renderAc?.abort();
     const localAc = new AbortController();
     renderAc = localAc;
     activeItems = items;
     activeHandle = null;
 
-    const ui = buildCoverFlowDom(stage, items, close);
+    const ui = buildCoverFlowDom(stage, items, close, localAc.signal, initialIndex);
     if (!ui) {
       stage.removeAttribute('data-coverflow-stage');
+      if (restore) stage.focus({ preventScroll: true });
       return;
     }
 
     stage.setAttribute('data-coverflow-stage', '');
+    let selected = initialIndex;
     const syncUi = (index) => {
       const current = items[index];
       if (!current) return;
@@ -365,8 +381,10 @@ function attachOptInCoverFlow(root, state) {
         ui.detailLink.hidden = true;
         ui.detailLink.removeAttribute('href');
       }
-      for (let i = 0; i < ui.slides.length; i += 1) {
-        ui.slides[i].toggleAttribute('data-no-swup', i !== index);
+      if (index !== selected) {
+        ui.slides[selected].toggleAttribute('data-no-swup', true);
+        ui.slides[index].toggleAttribute('data-no-swup', false);
+        selected = index;
       }
       hydrateAdjacentImages(ui.images, index);
     };
@@ -381,6 +399,7 @@ function attachOptInCoverFlow(root, state) {
 
     ui.slides.forEach((slide, index) => {
       slide.addEventListener('click', (event) => {
+        if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
         if (index !== handle.getActiveIndex()) {
           event.preventDefault();
           event.stopPropagation();
@@ -393,8 +412,9 @@ function attachOptInCoverFlow(root, state) {
     ui.nextBtn.addEventListener('click', () => handle.setActiveIndex(handle.getActiveIndex() + 1), { signal: localAc.signal });
     ui.scrubber.addEventListener('input', () => handle.setActiveIndex(Number(ui.scrubber.value)), { signal: localAc.signal });
 
-    if (focusStage) {
-      stage.focus({ preventScroll: true });
+    if (restore) {
+      const target = focused.closest('[data-coverflow-item]') ? ui.slides[initialIndex] : ui.controls.children[controlIndex];
+      (target && !target.disabled && !target.hidden ? target : stage).focus({ preventScroll: true });
     }
   };
 
@@ -415,6 +435,7 @@ function attachOptInCoverFlow(root, state) {
 
     gridScroll.hidden = true;
     stage.hidden = false;
+    stage.focus({ preventScroll: true });
 
     win.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape' || !isOpen || event.defaultPrevented) return;
@@ -432,10 +453,10 @@ function attachOptInCoverFlow(root, state) {
       loadedCoverFlowMod = mod;
 
       const items = collectCoverFlowItems(root);
-      renderStageItems(mod, items, { initialIndex: 0, focusStage: true });
+      renderStageItems(mod, items);
     } catch {
       if (!ac.signal.aborted && seq === openSeq) {
-        close({ restoreFocus: false });
+        close({ restoreFocus: stage.contains(document.activeElement) });
       }
     }
   };
@@ -461,8 +482,7 @@ function attachOptInCoverFlow(root, state) {
       ? nextItems.findIndex((item) => (item.name || item.href || '') === prevKey)
       : -1;
     const initialIndex = preservedIdx >= 0 ? preservedIdx : Math.min(prevIdx, Math.max(0, nextItems.length - 1));
-    const hadFocusInside = Boolean(typeof document !== 'undefined' && stage.contains(document.activeElement));
-    renderStageItems(loadedCoverFlowMod, nextItems, { initialIndex, focusStage: hadFocusInside });
+    renderStageItems(loadedCoverFlowMod, nextItems, initialIndex);
   }, { signal: state.lifecycleAc.signal });
 }
 
@@ -494,7 +514,7 @@ registerPageAppLifecycle('photos', {
         if (!ac.signal.aborted && staticStage) {
           mod.mountCoverFlowStage(staticStage, { signal: ac.signal });
         }
-      });
+      }).catch(() => ac.abort());
     } else if (showcaseMode === 'opt-in') {
       attachOptInCoverFlow(root, state);
     }

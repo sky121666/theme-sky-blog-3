@@ -186,7 +186,7 @@ overrides:
   vue@3.5.41>@vue/server-renderer: '-'
 
 patchedDependencies:
-  '@halo-dev/theme-package-cli@1.2.0': 91fea2324db5fc7f766db35b815d3831d3f0dd18a4d868dada6c2840e0fb265c
+  '@halo-dev/theme-package-cli@1.2.0': 688083a8f4ab00a551b0969266af5e5449aa825fc5946fe0bfa4c6dbcb253d76
 
 importers:
 
@@ -219,7 +219,7 @@ importers:
         version: 2.1.2
       '@halo-dev/theme-package-cli':
         specifier: 1.2.0
-        version: 1.2.0(patch_hash=91fea2324db5fc7f766db35b815d3831d3f0dd18a4d868dada6c2840e0fb265c)
+        version: 1.2.0(patch_hash=688083a8f4ab00a551b0969266af5e5449aa825fc5946fe0bfa4c6dbcb253d76)
       '@halo-dev/ui-plugin-bundler-kit':
         specifier: 2.27.0
         version: 2.27.0(@vitejs/plugin-vue@6.0.11(vite@8.4.0(esbuild@0.28.2)(jiti@2.7.0))(vue@3.5.41(typescript@7.0.2)))(axios@1.21.1(debug@4.4.3))(vite@8.4.0(esbuild@0.28.2)(jiti@2.7.0))
@@ -1974,7 +1974,7 @@ snapshots:
       axios: 1.21.1(debug@4.4.3)
       qs: 6.17.1
 
-  '@halo-dev/theme-package-cli@1.2.0(patch_hash=91fea2324db5fc7f766db35b815d3831d3f0dd18a4d868dada6c2840e0fb265c)':
+  '@halo-dev/theme-package-cli@1.2.0(patch_hash=688083a8f4ab00a551b0969266af5e5449aa825fc5946fe0bfa4c6dbcb253d76)':
     dependencies:
       archiver: 8.0.0
       commander: 13.1.0

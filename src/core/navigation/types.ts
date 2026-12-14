@@ -92,5 +92,15 @@ export interface NavigationAdapters {
     scope: VisitScope;
     toUrl: string;
   }) => void;
-  onAfterSwap?: (detail: SkyVisitDetail) => void;
+  captureLaunchOrigin?: (source: Element | null) => DOMRectReadOnly | null;
+  /** Return true when the shell owns focus, including a deferred first visible frame. */
+  onAfterSwap?: (detail: SkyVisitDetail, motion?: {
+    /** Interrupted as soon as another visit starts, before its page arrives. */
+    signal?: AbortSignal;
+    origin: DOMRectReadOnly | null;
+    postTitle: { key: string; text: string; rect: DOMRectReadOnly } | null;
+    source: Element | null;
+    backwards: boolean;
+    animate: boolean;
+  }) => boolean | void;
 }

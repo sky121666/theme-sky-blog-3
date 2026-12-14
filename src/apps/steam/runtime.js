@@ -118,6 +118,30 @@ function readPaginationPage(doc, html, requestUrl, response) {
   return cards;
 }
 
+// Keep a longest increasing subsequence of existing DOM positions in place.
+// Incoming page cards have no position and go directly to their final slot.
+function stableCards(grid, cards) {
+  const positions = new Map(Array.from(grid.children, (el, index) => [el, index]));
+  const tails = [];
+  const previous = new Map();
+  for (const card of cards) {
+    const position = positions.get(card);
+    if (position === undefined) continue;
+    let low = 0;
+    let high = tails.length;
+    while (low < high) {
+      const mid = (low + high) >>> 1;
+      if (positions.get(tails[mid]) < position) low = mid + 1;
+      else high = mid;
+    }
+    previous.set(card, tails[low - 1]);
+    tails[low] = card;
+  }
+  const stable = new Set();
+  for (let card = tails.at(-1); card; card = previous.get(card)) stable.add(card);
+  return stable;
+}
+
 export function registerSteamExplorer(Alpine) {
   Alpine.data('steamExplorer', () => ({
     activeView: 'profile',
@@ -132,6 +156,8 @@ export function registerSteamExplorer(Alpine) {
     _observer: null,
     _fallbackScrollHandler: null,
     _heatmapLoaded: false,
+    _heatmapTabStop: null,
+    _describedDay: null,
     _heatmapAbortController: null,
     _paginationAbortController: null,
     _destroyed: false,
@@ -167,6 +193,8 @@ export function registerSteamExplorer(Alpine) {
       this._paginationAbortController?.abort();
       this._paginationAbortController = null;
       this._heatmapLoaded = false;
+      this._heatmapTabStop = null;
+      this._describedDay = null;
       this.loading = false;
       this.heatmapError = false;
     },
@@ -183,10 +211,10 @@ export function registerSteamExplorer(Alpine) {
       }
     },
 
-    readGames() {
+    readGames(incoming = []) {
       const cards = Array.from(this.$root.querySelectorAll('[data-steam-game-card]'));
-      this.games = cards.map((card, index) => {
-        card.dataset.steamIndex = String(index);
+      this.games = cards.concat(incoming).map((card, index) => {
+        if (card.dataset.steamIndex !== String(index)) card.dataset.steamIndex = String(index);
         return {
           el: card,
           index,
@@ -267,16 +295,26 @@ export function registerSteamExplorer(Alpine) {
     },
 
     applyGameOrdering() {
+      if (!this.isAlive()) return;
       const grid = this.$root.querySelector('.steam-library-grid');
-      const focused = grid?.contains(document.activeElement) ? document.activeElement : null;
-      this.sortedGames().forEach((game, order) => {
-        if (game.el) {
-          game.el.style.order = String(order);
-          // Keep reading and keyboard order aligned with the visual order.
-          grid?.appendChild(game.el);
-        }
+      if (!grid) return;
+      const cards = this.sortedGames().map(game => game.el);
+      let aligned = true;
+      cards.forEach((card, order) => {
+        if (card.style.order !== String(order)) card.style.order = String(order);
+        if (grid.children[order] !== card) aligned = false;
       });
-      if (focused?.isConnected) focused.focus({ preventScroll: true });
+      if (aligned) return;
+
+      const focused = grid.contains(document.activeElement) ? document.activeElement : null;
+      const stable = stableCards(grid, cards);
+      let anchor = null;
+      for (let i = cards.length - 1; i >= 0; i--) {
+        const card = cards[i];
+        if (!stable.has(card)) grid.insertBefore(card, anchor);
+        anchor = card;
+      }
+      if (focused?.isConnected && document.activeElement !== focused) focused.focus({ preventScroll: true });
     },
 
     clearSearch() {
@@ -287,23 +325,45 @@ export function registerSteamExplorer(Alpine) {
     },
 
     describeHeatmapDay(event) {
+      // Reflow can fire pointerover while the keyboard owns the date readout.
+      if (this._destroyed || event.target === this._describedDay) return;
       const cell = event.target.closest?.('[data-steam-heatmap-grid] > span');
       if (!cell) return;
       const detail = this.$root.querySelector('[data-steam-heatmap-detail]');
-      if (detail) detail.textContent = cell.getAttribute('aria-label');
+      if (detail) {
+        this._describedDay = cell;
+        detail.textContent = cell.getAttribute('aria-label');
+      }
     },
 
     focusHeatmapDay(event) {
-      const cells = Array.from(this.$root.querySelectorAll('[data-steam-heatmap-grid] > span'));
-      const index = cells.indexOf(event.target);
-      if (index < 0) return;
+      if (!this.isAlive()) return;
+      const grid = this.$root.querySelector('[data-steam-heatmap-grid]');
+      let target = event.target;
+      if (!grid || target.parentElement !== grid) return;
       const offsets = { ArrowUp: -1, ArrowDown: 1, ArrowLeft: -7, ArrowRight: 7 };
-      const next = event.key === 'Home' ? 0 : event.key === 'End' ? cells.length - 1 : index + offsets[event.key];
-      if (!Number.isFinite(next)) return;
+      if (event.key === 'Home') target = grid.firstElementChild;
+      else if (event.key === 'End') target = grid.lastElementChild;
+      else {
+        const offset = offsets[event.key];
+        if (!Number.isFinite(offset)) return;
+        for (let i = 0; i < Math.abs(offset); i++) {
+          const sibling = offset < 0 ? target.previousElementSibling : target.nextElementSibling;
+          if (!sibling) break;
+          target = sibling;
+        }
+      }
       event.preventDefault();
-      const target = cells[Math.max(0, Math.min(cells.length - 1, next))];
-      cells.forEach((cell) => { cell.tabIndex = cell === target ? 0 : -1; });
+      const previous = this._heatmapTabStop?.parentElement === grid
+        ? this._heatmapTabStop : grid.querySelector('[tabindex="0"]');
+      if (previous !== target) {
+        if (previous) previous.tabIndex = -1;
+        target.tabIndex = 0;
+      }
+      this._heatmapTabStop = target;
       target?.focus({ preventScroll: true });
+      // Home/End at the current boundary does not emit another focusin.
+      if (target === event.target) this.describeHeatmapDay(event);
       target?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     },
 
@@ -433,6 +493,8 @@ export function registerSteamExplorer(Alpine) {
         const safeTitle = escapeAttribute(title);
         return `<span class="is-${level}" role="img" tabindex="${index === cells.length - 1 ? 0 : -1}" title="${safeTitle}" aria-label="${safeTitle}"></span>`;
       }).join('');
+      this._heatmapTabStop = grid.lastElementChild;
+      this._describedDay = null;
       panel.dataset.steamHeatmapState = failed ? 'unavailable' : 'ready';
     },
 
@@ -497,17 +559,14 @@ export function registerSteamExplorer(Alpine) {
     },
 
     appendCards(cards) {
+      if (!this.isAlive()) return;
       const grid = this.$root.querySelector('.steam-library-grid');
       if (!grid || !cards.length) return;
 
-      cards.forEach((card) => {
-        card.classList.add('steam-game-card--injected');
-        grid.appendChild(card);
-        window.Alpine?.initTree?.(card);
-      });
-
-      this.readGames();
+      cards.forEach(card => card.classList.add('steam-game-card--injected'));
+      this.readGames(cards);
       this.applyGameOrdering();
+      cards.forEach(card => window.Alpine?.initTree?.(card));
     },
 
     updatePaginationFrom(doc) {

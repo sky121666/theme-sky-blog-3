@@ -243,8 +243,17 @@ export function applyPostSwapPhotosContinuity(doc: Document, context: PhotosSwap
   const contentContainer = doc.querySelector('[data-window-content-root]');
   if (!contentContainer)
     return;
+  const root = findPhotosAppRoot(contentContainer);
+  // The generic titlebar can still say "图库" at snapshot time. Use the same
+  // detail metadata Alpine will pick up after the transition callback.
+  if (root?.dataset.photosView === PHOTOS_DETAIL_VIEW) {
+    const title = doc.querySelector('[data-window-title]');
+    const subtitle = doc.querySelector('[data-window-subtitle]');
+    if (title && root.dataset.photosChromeTitle) title.textContent = root.dataset.photosChromeTitle;
+    if (subtitle) subtitle.textContent = root.dataset.photosChromeSubtitle ?? '';
+  }
   if (context.photosPreview && context.targetPhotoName) {
-    attachReadyPhotosPreview(findPhotosAppRoot(contentContainer), context.targetPhotoName, context.photosPreview);
+    attachReadyPhotosPreview(root, context.targetPhotoName, context.photosPreview);
   }
   if (typeof context.photosSidebarScrollTop === 'number' && Number.isFinite(context.photosSidebarScrollTop)) {
     const nextPhotosSidebar = contentContainer.querySelector<HTMLElement>('[data-app-root="photos"] > .photos-sidebar');

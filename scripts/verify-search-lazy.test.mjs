@@ -72,6 +72,7 @@ test('the synchronous boolean wrapper merges repeated triggers and prepares styl
 for (const [target, type, data] of [
   ['window', 'keydown', { key: 'Escape' }],
   ['document', 'theme:navigation-accepted', {}],
+  ['document', 'sky:visit:start', {}],
   ['window', 'pagehide', {}],
   ['window', 'popstate', {}],
 ]) {
@@ -128,6 +129,18 @@ test('a cancelled failed load cannot reopen the official fallback', async () => 
   assert.equal(f.listenerCount(), 0);
 });
 
+test('a Swup visit supersedes an old project search even when styling fails', async () => {
+  const f = fixture();
+  f.open({ includeCategoryNames: ['project:previous'] });
+  f.document.emit('sky:visit:start');
+  assert.equal(f.listenerCount(), 0);
+  f.open();
+  f.loads[0].reject(new Error('offline chunk'));
+  await flush();
+  assert.deepEqual(f.openedOptions, [undefined]);
+  assert.equal(f.listenerCount(), 0);
+});
+
 test('removal of the official plugin while loading cancels the open', async () => {
   const f = fixture();
   f.open();
@@ -172,4 +185,160 @@ for (const failure of [false, true]) test(`pending search keeps only the latest 
   f.open(project); f.open();
   if (failure) f.loads[1].resolve(f.runtime);
   await flush(); assert.deepEqual(f.openedOptions, [project, undefined]);
+});
+
+const runtimeSource = await readFile(new URL('../src/shared/search-widget-runtime.js', import.meta.url), 'utf8');
+function runtimeFixture() {
+  const jobs = new Map(), observers = new Set(), modals = [], saved = [], warnings = [];
+  let id = 0, scans = 0;
+  function schedule(fn, delay) { jobs.set(++id, { fn, delay }); return id; }
+  function run(delay) {
+    for (const [key, job] of [...jobs]) {
+      if (job.delay === delay && jobs.delete(key)) job.fn();
+    }
+  }
+  const window = eventTarget({
+    SearchWidget: { open() {} }, location: new URL('https://offline.test/'),
+    localStorage: { setItem(key, value) { saved.push([key, JSON.parse(value)]); } },
+    setTimeout: schedule, clearTimeout: key => jobs.delete(key),
+    requestAnimationFrame: fn => schedule(fn, 'frame'), cancelAnimationFrame: key => jobs.delete(key),
+  });
+  const document = eventTarget({
+    documentElement: {}, createElement: () => ({}),
+    querySelectorAll() { scans++; return modals.slice(); },
+    getElementsByTagName() { scans++; return modals; },
+  });
+  class MutationObserver {
+    constructor(fn) { this.fn = fn; }
+    observe() { observers.add(this); }
+    disconnect() { observers.delete(this); }
+  }
+  const context = vm.createContext({ window, document, MutationObserver, URL, console: { warn: (...args) => warnings.push(args) } });
+  vm.runInContext(runtimeSource.replace(/^export /gm, ''), context);
+  function mount(modal) {
+    const styles = new Map();
+    modal.shadowRoot = eventTarget({
+      getElementById: key => styles.get(key), appendChild: style => styles.set(style.id, style),
+      querySelector: selector => selector === 'form' ? {} : null,
+    });
+    return styles;
+  }
+  // Keep the official method's source shape, with only in-memory dependencies.
+  const unique = hits => hits, localStorage = window.localStorage, key = 'native';
+  function replace(ready = false) {
+    if (modals.length) modals[0].isConnected = false;
+    const modal = eventTarget({
+      isConnected: true, closed: 0, close() { this.closed++; }, historyHits: [],
+      handleOpenLink(hit) {
+        let hits = unique([hit, ...this.historyHits], 'id').slice(0, 50);
+        localStorage.setItem(key, JSON.stringify(hits)), this.historyHits = hits, window.location.href = hit.permalink
+      },
+    });
+    modals.splice(0, 1, modal);
+    if (ready) mount(modal);
+    return modal;
+  }
+  function idle() {
+    assert.deepEqual([jobs.size, observers.size, window.listenerCount(), document.listenerCount()], [0, 0, 0, 0]);
+  }
+  return { open: context.openSearchWidget, replace, mount, run, jobs, observers, window, document, saved, warnings, idle, scans: () => scans };
+}
+
+test('official open replaces a styled modal with a delayed shadow root', () => {
+  const f = runtimeFixture(), old = f.replace(true);
+  let next;
+  f.window.SearchWidget.open = () => {
+    assert.ok(old.shadowRoot.getElementById('mac-search-style'));
+    next = f.replace();
+  };
+  f.open();
+  f.run('frame'); f.run(0);
+  const styles = f.mount(next);
+  f.run(50);
+  assert.ok(styles.has('mac-search-form-style'));
+  f.idle();
+});
+
+test('reentry discards stale work, coalesces DOM churn and releases on pagehide or deadline', () => {
+  const f = runtimeFixture(), modal = f.replace();
+  f.open(); f.run('frame');
+  const stale = [...f.jobs.values()].map(job => job.fn).concat([...f.observers].map(observer => observer.fn));
+  for (let i = 0; i < 10; i++) f.open();
+  assert.ok(f.jobs.size <= 3 && f.observers.size <= 1);
+  f.run('frame');
+  assert.equal(f.observers.size, 1);
+  const scans = f.scans();
+  for (let i = 0; i < 20; i++) for (const observer of f.observers) observer.fn([]);
+  assert.equal([...f.jobs.values()].filter(job => job.delay === 'frame').length, 1);
+  for (const fn of stale) fn([]);
+  assert.equal(f.scans(), scans);
+  const styles = f.mount(modal);
+  f.run('frame');
+  assert.ok(styles.has('mac-search-style'));
+  f.idle();
+  f.replace(); f.open(); f.run(2000); f.idle();
+  f.open(); f.window.emit('pagehide'); f.idle();
+  f.window.SearchWidget.open = () => { throw new Error('plugin'); };
+  assert.throws(() => f.open(), /plugin/);
+  f.idle();
+});
+
+const hit = { id: 1, permalink: '/post' };
+test('synchronous navigation failure unlocks retry and removes visit listeners', async () => {
+  const f = runtimeFixture(), form = f.replace(true);
+  f.open(); f.run('frame'); f.run(0);
+  f.window.__SKY_NAVIGATE__ = () => { throw new Error('sync'); };
+  assert.equal(await form.handleOpenLink(hit), false);
+  assert.equal(f.warnings.length, 1);
+  f.idle();
+  f.window.__SKY_NAVIGATE__ = toUrl => f.document.emit('sky:visit:start', { detail: { toUrl } });
+  await form.handleOpenLink(hit);
+  assert.equal(form.closed, 1);
+  assert.deepEqual(f.saved, [['halo:search-widgets:history:hits', [hit]]]);
+  f.idle();
+});
+
+test('late visits cannot close a reopened modal or remove its pending handler', async () => {
+  const f = runtimeFixture(), form = f.replace(true), old = deferred(), current = deferred();
+  f.open();
+  f.window.__SKY_NAVIGATE__ = () => old.promise;
+  const first = form.handleOpenLink(hit);
+  f.open();
+  f.window.__SKY_NAVIGATE__ = () => current.promise;
+  const second = form.handleOpenLink({ id: 2, permalink: '/new' });
+  f.document.emit('sky:visit:start', { detail: { toUrl: 'https://offline.test/post' } });
+  assert.equal(form.closed, 0);
+  old.resolve(); await first;
+  f.document.emit('sky:visit:start', { detail: { toUrl: 'https://offline.test/new' } });
+  assert.equal(form.closed, 1);
+  current.resolve(); await second;
+  f.run('frame'); f.run(0); f.idle();
+});
+
+test('pagehide cancels unsettled navigation and a detached form cannot close the modal', async () => {
+  const f = runtimeFixture(), form = f.replace(true), visit = deferred();
+  f.open();
+  f.window.__SKY_NAVIGATE__ = () => visit.promise;
+  const pending = form.handleOpenLink(hit);
+  f.replace(true);
+  f.document.emit('sky:visit:start', { detail: { toUrl: 'https://offline.test/post' } });
+  assert.equal(form.closed, 0);
+  f.window.emit('pagehide');
+  f.idle();
+  visit.resolve(); await pending;
+  assert.deepEqual(f.saved, []);
+});
+
+test('unknown methods stay untouched and external results use native history and navigation', () => {
+  const f = runtimeFixture(), unknown = f.replace(true);
+  const custom = unknown.handleOpenLink = () => 'custom';
+  f.open();
+  assert.equal(unknown.handleOpenLink, custom);
+  const form = f.replace(true), external = { id: 3, permalink: 'https://external.test/' };
+  f.window.__SKY_NAVIGATE__ = () => assert.fail('external link intercepted');
+  f.open();
+  form.handleOpenLink(external);
+  assert.equal(f.window.location.href, external.permalink);
+  assert.deepEqual(f.saved, [['native', [external]]]);
+  f.run('frame'); f.idle();
 });

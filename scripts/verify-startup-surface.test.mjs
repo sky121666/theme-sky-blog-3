@@ -170,13 +170,13 @@ test('early collision layout matches the final integrity projection used before 
   assert.equal(early.nodes.find((node) => node.key === 'second').x, 3);
 });
 
-function earlyDockFixture({ viewportWidth = 1440, bottomInset = 12, iconCount = 4, reduceMotion = false, dataset = {} } = {}) {
+function earlyDockFixture({ viewportWidth = 1440, bottomInset = 12, iconCount = 4, reduceMotion = false, touch = false, dataset = {} } = {}) {
   const properties = new Map([['--desktop-dock-reserve', '140px']]);
   const style = () => ({ setProperty: (name, value) => properties.set(name, value), getPropertyValue: (name) => properties.get(name) || '' });
   const makeElement = () => ({ dataset: {}, style: {}, children: [], append(...children) { this.children.push(...children); } });
   const icons = Array.from({ length: iconCount }, () => ({ hidden: false, classList: { contains: () => false } }));
   const bar = { querySelectorAll: (selector) => selector === '.dock-icon' ? icons : [] };
-  const dock = { dataset: { dockIconSize: '46', dockPadding: '10', dockMagScale: '1.4', ...dataset }, style: style(), querySelector: () => bar };
+  const dock = { dataset: { dockIconSize: '46', dockPadding: '10', dockMagScale: '1.4', ...dataset }, style: style(), querySelector: () => bar, querySelectorAll: bar.querySelectorAll };
   const grid = makeElement();
   const shell = { clientWidth: 1000 };
   const container = { dataset: {}, hidden: true,
@@ -184,7 +184,7 @@ function earlyDockFixture({ viewportWidth = 1440, bottomInset = 12, iconCount = 
     querySelector: (selector) => selector === '[data-early-desktop-grid-shell]' ? shell : grid };
   const rawIcons = Array.from({ length: 7 }, (_, index) => ({ key: `default-${index}`, title: `图标 ${index}`, href: '/' }));
   const win = { innerWidth: viewportWidth, innerHeight: 600,
-    matchMedia: () => ({ matches: reduceMotion }),
+    matchMedia: (query) => ({ matches: query.includes('prefers-reduced-motion') ? reduceMotion : touch }),
     __THEME_DESKTOP_PROTOCOL__: { icons: rawIcons },
     getComputedStyle: (element) => element === dock ? { bottom: `${bottomInset}px` } : { paddingTop: '0px', display: 'block' } };
   const doc = { defaultView: win, documentElement: { style: style() }, body: { dataset: {} },
@@ -221,6 +221,11 @@ test('early Dock reserve honors width fitting, safe area and reduced-motion geom
   const reduced = earlyDockFixture({ reduceMotion: true, dataset: { dockIconSize: '64', dockPadding: '4', dockMagScale: '2' } });
   renderEarlyDesktopSurface(reduced.doc);
   assert.equal(reduced.properties.get('--desktop-dock-reserve'), '108px');
+  const phone = earlyDockFixture({ touch: true, viewportWidth: 320, iconCount: 6, dataset: { dockIconGap: '12' } });
+  renderEarlyDesktopSurface(phone.doc);
+  assert.equal(phone.properties.get('--dock-fit-scale'), 304 / 312);
+  assert.equal(phone.properties.get('--dock-gap'), '4px');
+  assert.equal(phone.properties.get('--desktop-dock-reserve'), '97px');
 });
 
 test('early Dock count excludes hidden and disabled settings items before fitting', async () => {

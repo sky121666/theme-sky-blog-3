@@ -3,8 +3,32 @@ import { CATEGORY_ICON_OPTIONS } from './category-appearances.js';
 const CONTENT_FIELDS = { categories: 'categories', tags: 'tags', posts: 'posts', singlepages: 'single_pages' };
 const normalize = (value) => String(value || '').trim().toLocaleLowerCase('zh-CN');
 const selectionName = (value) => typeof value === 'string' ? value : value?.name ?? value?.metadata?.name ?? value?.value;
-const APP_LABELS = Object.freeze({ moments: '瞬间', douban: '豆瓣', links: '友链', steam: 'Steam', equipments: '装备', shop: '商店' });
-const APP_ALIASES = Object.freeze({ moments: '瞬间', douban: '豆瓣 书影音', links: '友链', steam: 'Steam', equipments: '装备', shop: '商店 商城' });
+const APP_LABELS = Object.freeze({ reader: '阅读', archives: '归档', auth: '登录', photos: '图库', docsme: '文档', bangumis: '追番', moments: '瞬间', douban: '豆瓣', links: '友链', steam: 'Steam', equipments: '装备', shop: '商店' });
+const APP_ALIASES = Object.freeze({ ...APP_LABELS, douban: '豆瓣 书影音', shop: '商店 商城' });
+const SEARCH_ALIASES = {
+  'visual.typography.cjk_autospace': '排版细节',
+  'visual.typography.tabular_nums': '排版细节',
+  'plugins.equipments.default_card_finish': '卡面材质',
+  'pages.archives.default_view': '时光机 分栏',
+  'pages.reader.default_license': '版权协议',
+  'pages.reader.default_license_url': '版权协议链接',
+  'visual.glass_clarity': '通透度 透明度 clarity',
+  'desktop.dock.glass_opacity': '透明度 底色浓度',
+  'desktop.dock.settings_enabled': '系统设置入口',
+  'general.navigation.dock_menu_name': '快捷入口 菜单来源',
+  'desktop.menubar.search_enabled': 'spotlight cmd ctrl',
+  'desktop.menubar.time_enabled': '日期与时间'
+};
+const searchText = (text) => normalize(text).replaceAll('程序坞', 'dock').replaceAll('顶栏', '菜单栏').replaceAll('壁纸', '墙纸');
+// A pane keyword is a fallback, not a match for every control in that pane.
+const searchIndex = SETTINGS_FIELDS.filter((field) => !field.consoleOnly).map((field) => {
+  const pane = SETTINGS_PANES.find((item) => item.id === field.pane);
+  const context = field.app ? `应用 ${APP_ALIASES[field.app]}` : pane.label;
+  const glass = field.v1Path.startsWith('visual.glass_') ? '液态玻璃' : '';
+  const text = searchText(`${context} ${field.label} ${field.path} ${field.v1Path} ${glass} ${SEARCH_ALIASES[field.v1Path] || ''}`);
+  const fallback = field.app ? text : `${text} ${searchText(pane.keywords.join(' '))}`;
+  return { text, fallback, result: { ...field, paneLabel: field.app ? APP_LABELS[field.app] : pane.label } };
+});
 export function createSettingsPanelMethods(Alpine) {
   const requests = new Map();
   let paneGeneration = 0;
@@ -16,25 +40,35 @@ export function createSettingsPanelMethods(Alpine) {
         return APP_LABELS[this.activeApp];
       return SETTINGS_PANES.find((item) => item.id === pane)?.label || '设置';
     }, paneDirtyCount(pane) { return this.dirtyPaths.filter((path) => SETTINGS_FIELDS.some((field) => field.path === path && field.pane === pane)).length; }, searchResults() {
-      const words = normalize(this.query).split(/\s+/).filter(Boolean);
+      const words = searchText(this.query).split(/\s+/).filter(Boolean);
       if (!words.length)
         return [];
-      return SETTINGS_FIELDS.filter((field) => {
-        if (field.consoleOnly)
-          return false;
-        const pane = SETTINGS_PANES.find((item) => item.id === field.pane);
-        const text = field.app
-          ? normalize(`${field.label} ${field.path} 应用 ${APP_ALIASES[field.app] || ''}`)
-          : normalize(`${field.label} ${field.path} ${pane?.label} ${pane?.keywords?.join(' ')}`);
-        return words.every((word) => text.includes(word));
-      }).map((field) => ({ ...field, paneLabel: field.app ? APP_LABELS[field.app] : this.paneLabel(field.pane) }));
-    }, filteredNavItems() {
-      if (!normalize(this.query))
-        return this.navItems;
-      const matching = new Set(this.searchResults().map((field) => field.pane));
-      return this.navItems.filter((item) => matching.has(item.id));
+      const matches = (text) => words.every((word) => text.includes(word));
+      const direct = searchIndex.filter((entry) => matches(entry.text));
+      return (direct.length ? direct : searchIndex.filter((entry) => matches(entry.fallback))).map((entry) => entry.result);
     },
-    navItemVisible(item) { return this.filteredNavItems().some((visible) => visible.id === item.id); }, canGoBack() { return this.paneHistory.length > 0; }, backPane() {
+    handleSearchKey(event) {
+      if (event.defaultPrevented || event.isComposing || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey)
+        return;
+      if (!this.query.trim() || !['Enter', 'ArrowDown', 'ArrowUp'].includes(event.key)) return;
+      const sidebar = event.currentTarget;
+      const input = sidebar.querySelector('input[type="search"]');
+      if (event.key === 'Enter' && event.target === input) {
+        const first = this.searchResults()[0];
+        if (first) {
+          event.preventDefault();
+          this.focusSetting(first.path);
+        }
+        return;
+      }
+      if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+      const items = [input, ...sidebar.querySelectorAll('.theme-settings-search-results > button')];
+      const current = items.indexOf(event.target);
+      if (current < 0 || items.length === 1) return;
+      event.preventDefault();
+      items[current + (event.key === 'ArrowDown' ? 1 : -1)]?.focus();
+    },
+    canGoBack() { return this.paneHistory.length > 0; }, backPane() {
       if (!this.canGoBack())
         return;
       const previous = this.paneHistory.at(-1);
@@ -97,11 +131,15 @@ export function createSettingsPanelMethods(Alpine) {
         this.navigatePane('apps', field.app);
       else
         this.switchPane(field.pane);
+      const generation = paneGeneration;
       const focusAfterRender = Alpine.nextTick || ((callback) => window.requestAnimationFrame(callback));
       focusAfterRender(() => window.requestAnimationFrame(() => window.requestAnimationFrame(() => {
-        if (this.activePane !== field.pane || (field.app && this.activeApp !== field.app))
+        if (generation !== paneGeneration || this.visible === false || this.activePane !== field.pane || (field.app && this.activeApp !== field.app))
           return;
-        const row = document.querySelector(`[data-theme-settings-window] [data-setting-path="${path}"]`);
+        const findRow = (key) => document.querySelector(`[data-theme-settings-window] [data-setting-path="${key}"]`);
+        let row = findRow(path);
+        if (row?.style?.display === 'none' && row.dataset.settingParent)
+          row = findRow(row.dataset.settingParent);
         let parent = row;
         while (parent) {
           if (parent.tagName === 'DETAILS')
@@ -115,7 +153,7 @@ export function createSettingsPanelMethods(Alpine) {
         input?.focus({ preventScroll: true });
       })));
     },
-    appAvailable(id) { return document.querySelector('[data-theme-settings-protocol]')?.dataset?.[`app${id[0].toUpperCase()}${id.slice(1)}`] === 'true'; },
+    appAvailable(id) { return ['reader', 'archives', 'auth'].includes(id) || document.querySelector('[data-theme-settings-protocol]')?.dataset?.[`app${id[0].toUpperCase()}${id.slice(1)}`] === 'true'; },
     resourceState(kind) { return this.resources[kind] || { items: [], busy: false, error: '', loaded: false, hasNext: false, page: 0, query: '' }; }, searchResources(kind, query) {
       this.resources = { ...this.resources, [kind]: { ...this.resourceState(kind), query: String(query || '') } };
     }, resourceOptions(kind, filter = true) {

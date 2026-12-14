@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html xmlns:th="https://www.thymeleaf.org">
-  <th:block th:fragment="layer(enabled, isHome, hideOnMobile, editEnabled, iconArrangeDirection, columns, gap, layoutVersion, serverLayoutJson, themeName, themeJsonConfigEndpoint, weatherCityName, weatherRefreshMinutes, latestPosts, loadedSources, popularPosts, categoryTree, siteStats, randomTags, momentsAvailable, recentMoments, bangumisAvailable, friendsAvailable, recentFriends, docsmeAvailable, docsmeProjects, photosAvailable, photos, photoGroups, photoGroupName, doubanAvailable, steamAvailable, steamPlaying, steamStatusText, steamPersonaName, steamAvatarFull, steamProfileUrl, steamLevel, steamStatsTotalGames, steamStatsRecentPlaytimeFormatted, steamStatsRecentPlaytimeMinutes, steamRecentGames, steamOwnedGames, siteUrl, siteTitle, siteSubtitle, siteLogo, authenticated, currentUserName, currentUserDisplayName, currentUserAvatar, currentUserBio, archivesUrl, fallbackCover)">
+  <th:block th:fragment="layer(enabled, isHome, hideOnMobile, editEnabled, iconArrangeDirection, columns, gap, layoutVersion, serverLayoutJson, themeName, themeJsonConfigEndpoint, weatherCityName, weatherRefreshMinutes, latestPosts, loadedSources, popularPosts, categoryTree, siteStats, randomTags, momentsAvailable, recentMoments, bangumisAvailable, friendsAvailable, recentFriends, docsmeAvailable, docsmeProjects, photosAvailable, photos, photoTotal, photoGroups, photoGroupName, doubanAvailable, steamAvailable, steamPlaying, steamStatusText, steamPersonaName, steamAvatarFull, steamProfileUrl, steamLevel, steamStatsTotalGames, steamStatsRecentPlaytimeFormatted, steamStatsRecentPlaytimeMinutes, steamRecentGames, steamOwnedGames, siteUrl, siteTitle, siteSubtitle, siteLogo, authenticated, currentUserName, currentUserDisplayName, currentUserAvatar, currentUserBio, archivesUrl, fallbackCover)">
     <!-- Inert, JSON-only response contract. Thymeleaf's JavaScript serializer
          escapes embedded strings before they enter this raw-text element. -->
     <script id="theme-desktop-widget-protocol"
@@ -48,7 +48,7 @@
             /*[# th:if="${!st.first}"]*/ , /*[/]*/
             {
               "metadata": { "name": [[${post?.metadata?.name}]] },
-              "spec": { "title": [[${post?.spec?.title}]], "cover": [[${post?.spec?.cover}]], "publishTime": [[${post?.spec?.publishTime}]] },
+              "spec": { "title": [[${post?.spec?.title}]], "cover": [[${post?.spec?.cover}]], "thumbnail": [[${st.first and !#strings.isEmpty(post?.spec?.cover) ? thumbnail.gen(post.spec.cover, 's') : null}]], "publishTime": [[${post?.spec?.publishTime}]] },
               "status": { "permalink": [[${post?.status?.permalink}]] },
               "stats": { "visit": [[${post?.stats?.visit ?: 0}]] },
               "owner": /*[# th:if="${st.first and post?.owner != null}"]*/ { "displayName": [[${post.owner.displayName}]], "avatar": [[${post.owner.avatar}]], "bio": [[${post.owner.bio}]], "permalink": [[${post.owner.permalink}]] } /*[/]*/ /*[# th:unless="${st.first and post?.owner != null}"]*/ null /*[/]*/
@@ -83,12 +83,13 @@
           "archivesUrl": [[${archivesUrl}]],
           "fallbackCover": [[${fallbackCover}]],
           "photosAvailable": [[${photosAvailable}]],
+          "photoTotal": [[${photoTotal}]],
           "photos": [
             /*[# th:each="photo, st : ${photos}"]*/
             /*[# th:if="${!st.first}"]*/ , /*[/]*/
             {
               "metadata": { "name": [[${photo?.metadata?.name}]] },
-              "spec": { "url": [[${photo?.spec?.url}]], "displayName": [[${photo?.spec?.displayName}]], "groupName": [[${photo?.spec?.groupName}]] }
+              "spec": { "url": [[${photo?.spec?.url}]], "thumbnail": [[${!#strings.isEmpty(photo?.spec?.url) ? thumbnail.gen(photo.spec.url, 's') : null}]], "displayName": [[${photo?.spec?.displayName}]], "groupName": [[${photo?.spec?.groupName}]] }
             }
             /*[/]*/
           ],
@@ -111,7 +112,7 @@
                 /*[# th:if="${!pst.first}"]*/ , /*[/]*/
                 {
                   "metadata": { "name": [[${photo?.metadata?.name}]] },
-                  "spec": { "url": [[${photo?.spec?.url}]], "displayName": [[${photo?.spec?.displayName}]], "groupName": [[${photo?.spec?.groupName}]] }
+                  "spec": { "url": [[${photo?.spec?.url}]], "thumbnail": [[${!#strings.isEmpty(photo?.spec?.url) ? thumbnail.gen(photo.spec.url, 's') : null}]], "displayName": [[${photo?.spec?.displayName}]], "groupName": [[${photo?.spec?.groupName}]] }
                 }
                 /*[/]*/
                 /*[/]*/
@@ -169,37 +170,23 @@
         <div class="desktop-widgets-grid" data-early-desktop-grid></div>
       </div>
     </div>
-    <section class="desktop-widgets-layer"
-             x-ref="layer"
-             x-show="enabled"
-             :class="{
-               'is-editing': isEditing,
-               'is-adding': isEditing && editStage === 'add',
-               'is-decorating': isEditing && editStage === 'decorate'
-             }"
-             x-cloak
-             style="display: none;">
+    <template x-teleport="body">
       <div class="desktop-context-menu surface-liquid-glass sky-popover-menu"
-           x-show="showDesktopContextMenu"
-           :style="desktopContextMenuPositionStyle"
-           @click.outside="closeDesktopContextMenu()"
-           x-transition:enter="transition ease-out duration-120"
-           x-transition:enter-start="opacity-0 scale-95 translate-y-1"
-           x-transition:enter-end="opacity-100 scale-100 translate-y-0"
-           x-transition:leave="transition ease-in duration-90"
-           x-transition:leave-start="opacity-100 scale-100 translate-y-0"
-           x-transition:leave-end="opacity-0 scale-95 translate-y-1"
-           style="display: none;">
+           x-ref="contextMenu" role="menu" aria-label="桌面快捷菜单" tabindex="-1"
+           @keydown="handleDesktopContextMenuKeydown($event)"
+           @pointermove="moveDesktopMenuFocus($event)"
+           @contextmenu.prevent.stop
+           hidden inert>
         <template x-if="desktopContextMenu.targetKind === 'desktop' && canManageDefaultDesktopLayout">
           <div style="display: contents;">
             <div class="desktop-context-menu-group">
-              <button type="button"
+              <button type="button" role="menuitem" tabindex="-1"
                       class="desktop-context-menu-item"
                       @click="openAddWidgetCenterFromContext()">
                 <span class="icon-[lucide--plus]" aria-hidden="true"></span>
                 <span>添加小组件</span>
               </button>
-              <button type="button"
+              <button type="button" role="menuitem" tabindex="-1"
                       class="desktop-context-menu-item"
                       @click="openAddIconFromContext()">
                 <span class="icon-[lucide--file-plus]" aria-hidden="true"></span>
@@ -207,7 +194,7 @@
               </button>
             </div>
             <div class="desktop-context-menu-group">
-              <button type="button"
+              <button type="button" role="menuitem" tabindex="-1"
                       class="desktop-context-menu-item"
                       @click="reArrangeIcons(); closeDesktopContextMenu()">
                 <span class="icon-[lucide--list-ordered]" aria-hidden="true"></span>
@@ -215,14 +202,14 @@
               </button>
             </div>
             <div class="desktop-context-menu-group" x-show="isEditing">
-              <button type="button"
+              <button type="button" role="menuitem" tabindex="-1"
                       class="desktop-context-menu-item"
                       style="color: var(--theme-danger, #ef4444);"
                       @click="resetLayout(); closeDesktopContextMenu()">
                 <span class="icon-[lucide--trash-2]" aria-hidden="true"></span>
                 <span>清空组件</span>
               </button>
-              <button type="button"
+              <button type="button" role="menuitem" tabindex="-1"
                       class="desktop-context-menu-item"
                       style="color: var(--theme-danger, #ef4444);"
                       @click="clearAllIcons(); closeDesktopContextMenu()">
@@ -231,7 +218,7 @@
               </button>
             </div>
             <div class="desktop-context-menu-group" x-show="isEditing">
-              <button type="button"
+              <button type="button" role="menuitem" tabindex="-1"
                       class="desktop-context-menu-item desktop-context-menu-item--primary"
                       :disabled="serverLayoutSaving"
                       @click="saveDesktopEditing(); closeDesktopContextMenu()">
@@ -244,7 +231,7 @@
         <template x-if="desktopContextMenu.targetKind === 'widget' && canManageDefaultDesktopLayout">
           <div style="display: contents;">
             <div class="desktop-context-menu-group" x-show="canDesktopContextWidgetConfigure()">
-              <button type="button"
+              <button type="button" role="menuitem" tabindex="-1"
                       class="desktop-context-menu-item"
                       @click="editDesktopContextWidgetConfig()">
                 <span class="icon-[lucide--settings-2]" aria-hidden="true"></span>
@@ -253,7 +240,7 @@
             </div>
             <div class="desktop-context-menu-group" x-show="hasDesktopContextWidgetSizeOptions()">
               <template x-for="option in desktopContextWidgetSizeOptions()" :key="option.key">
-                <button type="button"
+                <button type="button" role="menuitem" tabindex="-1"
                         class="desktop-context-menu-item"
                         :class="{ 'desktop-context-menu-item--primary': option.active }"
                         @click="changeWidgetSizeFromContext(option)">
@@ -263,7 +250,7 @@
               </template>
             </div>
             <div class="desktop-context-menu-group">
-              <button type="button"
+              <button type="button" role="menuitem" tabindex="-1"
                       class="desktop-context-menu-item"
                       x-show="canDesktopContextWidgetMoveToNotification()"
                       @click="moveWidgetToNotificationFromContext()"
@@ -271,7 +258,7 @@
                 <span class="icon-[lucide--panel-right-open]" aria-hidden="true"></span>
                 <span>移到通知中心</span>
               </button>
-              <button type="button"
+              <button type="button" role="menuitem" tabindex="-1"
                       class="desktop-context-menu-item"
                       x-show="canDesktopContextWidgetMoveToDesktop()"
                       @click="moveWidgetToDesktopFromContext()"
@@ -281,7 +268,7 @@
               </button>
             </div>
             <div class="desktop-context-menu-group">
-              <button type="button"
+              <button type="button" role="menuitem" tabindex="-1"
                       class="desktop-context-menu-item"
                       style="color: var(--theme-danger, #ef4444);"
                       @click="removeDesktopContextTarget()">
@@ -290,7 +277,7 @@
               </button>
             </div>
             <div class="desktop-context-menu-group" x-show="isEditing">
-              <button type="button"
+              <button type="button" role="menuitem" tabindex="-1"
                       class="desktop-context-menu-item desktop-context-menu-item--primary"
                       :disabled="serverLayoutSaving"
                       @click="saveDesktopEditing(); closeDesktopContextMenu()">
@@ -303,14 +290,14 @@
         <template x-if="desktopContextMenu.targetKind === 'icon' && canManageDefaultDesktopLayout">
           <div style="display: contents;">
             <div class="desktop-context-menu-group">
-              <button type="button"
+              <button type="button" role="menuitem" tabindex="-1"
                       class="desktop-context-menu-item"
                       style="color: var(--theme-danger, #ef4444);"
                       @click="removeDesktopContextTarget()">
                 <span class="icon-[lucide--trash-2]" aria-hidden="true"></span>
                 <span>移除图标</span>
               </button>
-              <button type="button"
+              <button type="button" role="menuitem" tabindex="-1"
                       class="desktop-context-menu-item"
                       @click="reArrangeIcons(); closeDesktopContextMenu()">
                 <span class="icon-[lucide--list-ordered]" aria-hidden="true"></span>
@@ -318,7 +305,7 @@
               </button>
             </div>
             <div class="desktop-context-menu-group" x-show="isEditing">
-              <button type="button"
+              <button type="button" role="menuitem" tabindex="-1"
                       class="desktop-context-menu-item desktop-context-menu-item--primary"
                       :disabled="serverLayoutSaving"
                       @click="saveDesktopEditing(); closeDesktopContextMenu()">
@@ -336,6 +323,17 @@
           <span><kbd>Esc</kbd>退出</span>
         </div>
       </div>
+    </template>
+    <section class="desktop-widgets-layer"
+             x-ref="layer"
+             x-show="enabled"
+             :class="{
+               'is-editing': isEditing,
+               'is-adding': isEditing && editStage === 'add',
+               'is-decorating': isEditing && editStage === 'decorate'
+             }"
+             x-cloak
+             style="display: none;">
       <!-- 添加图标 modal -->
       <div class="desktop-add-icon-backdrop"
            x-show="addIconForm.open"
@@ -717,8 +715,15 @@
           <div class="desktop-widget-center-safe-area" aria-hidden="true"></div>
         </div>
       </section>
-      <div class="desktop-widgets-grid-shell" x-ref="gridShell">
+      <div class="desktop-widgets-grid-shell" x-ref="gridShell"
+           role="group" aria-label="桌面" :tabindex="canOpenDesktopContextMenu ? 0 : null"
+           @pointerdown.capture="handleDesktopGridPointerDown($event)"
+           @click.capture="handleDesktopGridClick($event)"
+           @blur.window="closeDesktopContextMenu(); resetDesktopIconSelection()">
         <div class="desktop-widgets-grid" x-ref="grid" :style="gridStyle" :class="{ 'is-editing': isEditing }">
+          <template x-if="dragState.marqueeStyle">
+            <div class="desktop-icon-marquee" :style="dragState.marqueeStyle" aria-hidden="true"></div>
+          </template>
           <template x-for="guide in snapGuides" :key="guide.key">
             <div class="desktop-node-snap-guide"
                  :class="`is-${guide.axis}`"
@@ -729,6 +734,9 @@
                :class="previewPlacementClass()"
                :style="previewStyle"
                style="display: none;"></div>
+          <template x-for="spot in dragState.iconDrop?.placements.slice(1) || []" :key="spot.key">
+            <div :class="previewPlacementClass()" :style="placementToAbsoluteStyle(spot)" aria-hidden="true"></div>
+          </template>
           <template x-for="node in visibleDesktopNodes" :key="desktopNodeLoopKey(node)">
             <div :class="desktopNodeSlotClassName(node)"
                  :style="getDesktopNodeStyle(node)"
@@ -736,6 +744,8 @@
                  @contextmenu="openDesktopNodeContextMenu(node, $event)">
               <template x-if="isWidgetNode(node)">
                 <article class="desktop-widget-card"
+                         :tabindex="canOpenDesktopContextMenu ? 0 : null"
+                         :aria-label="node.title"
                          :data-widget-appearance="widgetAppearanceValue(node)"
                          :class="widgetCardClass(node)"
                          @pointerdown="beginWidgetDrag(node, $event)">
@@ -764,6 +774,9 @@
               <template x-if="isIconNode(node)">
                 <a class="desktop-icon"
                    :class="desktopNodeContentClassName(node)"
+                   :role="canArrangeDesktopIcons ? 'button' : null"
+                   x-effect="canArrangeDesktopIcons ? $el.setAttribute('aria-pressed', String(isDesktopNodeSelected(node))) : $el.removeAttribute('aria-pressed')"
+                   @keydown.space="if (canArrangeDesktopIcons &amp;&amp; !$event.repeat) handleDesktopIconClick($event, node.key)"
                    :href="node.href"
                    :target="node.external ? '_blank' : null"
                    :rel="node.external ? 'noopener noreferrer' : null"
@@ -803,17 +816,15 @@
         <template x-if="dragState.kind === 'icon' && dragState.iconMarkup">
           <div class="desktop-icon desktop-icon--ghost" x-html="dragState.iconMarkup"></div>
         </template>
+        <template x-if="dragState.kind === 'icon' && dragState.hasMoved && (dragState.iconKeys.size > 1 || !dragState.iconDrop)">
+          <span class="desktop-icon-drag-count" :class="{ 'is-blocked': !dragState.iconDrop }"
+                x-text="dragState.iconDrop ? dragState.iconKeys.size : '×'" aria-hidden="true"></span>
+        </template>
       </div>
       <div class="desktop-edit-feedback"
-           x-show="desktopEditStatusVisible"
-           :class="desktopEditStatusClass"
-           x-transition:enter="transition ease-out duration-150"
-           x-transition:enter-start="opacity-0"
-           x-transition:enter-end="opacity-100"
-           x-transition:leave="transition ease-in duration-100"
-           x-transition:leave-start="opacity-100"
-           x-transition:leave-end="opacity-0"
-           style="display: none;">
+           hidden
+           :hidden="!desktopEditStatusVisible"
+           :class="desktopEditStatusClass">
         <span class="desktop-edit-feedback-text"
               x-text="desktopEditStatusText"
               :title="serverLayoutSaveMessage || desktopEditStatusText"

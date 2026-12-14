@@ -1274,12 +1274,21 @@
     font-size: 15px;
   }
   .steam-profile-content {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 24px;
     padding: 24px 16px 40px;
   }
-  .steam-heatmap-panel {
+  .steam-profile-aside {
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .steam-badge-preview { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .steam-badge-chip { min-width: 0; min-height: 0; }
+  .steam-heatmap-grid {
     overflow-x: auto;
+    padding-bottom: 4px;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: thin;
   }
   .steam-recent-card {
     grid-template-columns: 124px minmax(0, 1fr);

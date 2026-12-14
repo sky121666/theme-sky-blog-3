@@ -21,12 +21,12 @@ const opts = (pairs: ReadonlyArray<readonly [
 export function defineField(descriptor: ConfigFieldDescriptor): ConfigFieldDescriptor { return Object.freeze({ ...descriptor }); }
 const f = (v1Path: string, legacyPath: string | undefined, pane: string, label: string, type: ConfigFieldDescriptor['type'], defaultValue: unknown, extra: Partial<ConfigFieldDescriptor> = {}): ConfigFieldDescriptor => Object.freeze({
   v1Path, ...(legacyPath ? { legacyPath } : {}), pane, label, type, default: defaultValue, writable: extra.writable ?? true,
-  consoleOnly: extra.consoleOnly ?? (!legacyPath && !['visual.glass_clarity', 'visual.glass_tint_light', 'visual.glass_tint_dark', 'visual.glass_edge_refraction'].includes(v1Path)), ...extra
+  consoleOnly: false, ...(v1Path.startsWith('pages.') ? { app: v1Path.split('.')[1] } : {}), ...extra
 });
 export const GENERAL_FIELDS = Object.freeze([
   f('general.logo.icon', 'header.logo.icon', 'menu-control', '应用图标', 'icon', ''), f('general.logo.title', 'header.logo.title', 'menu-control', '应用名称', 'text', ''),
-  f('general.navigation.header_menu_name', 'navigation.header.menu_name', 'navigation', '菜单栏导航', 'menu', '', { source: 'menus' }),
-  f('general.navigation.dock_menu_name', 'navigation.dock.menu_name', 'desktop-dock', 'Dock 快捷入口', 'menu', '', { source: 'menus' }), f('general.startup.mode', 'desktop.startup.mode', 'startup', '启动方式', 'select', 'direct', {
+  f('general.navigation.header_menu_name', 'navigation.header.menu_name', 'navigation', '菜单栏菜单', 'menu', '', { source: 'menus' }),
+  f('general.navigation.dock_menu_name', 'navigation.dock.menu_name', 'desktop-dock', 'Dock 菜单', 'menu', '', { source: 'menus' }), f('general.startup.mode', 'desktop.startup.mode', 'startup', '启动方式', 'select', 'direct', {
     options: [
       { value: 'direct', label: '普通显示', description: '零延迟直接呈现桌面与窗口' }, { value: 'boot', label: '开机启动', description: '在完整首次访问时播放短暂 macOS 启动过渡' }
     ]
@@ -44,10 +44,10 @@ export const GENERAL_FIELDS = Object.freeze([
 ]);
 export const VISUAL_FIELDS = Object.freeze([
   f('visual.color_scheme', 'header.theme.default_mode', 'appearance', '默认外观模式', 'select', 'system', { options: opts([['system', '跟随系统'], ['light', '浅色'], ['dark', '深色']]) }),
-  f('visual.enable_frontend_setting', 'header.theme.enable_frontend_setting', 'appearance', '允许访客切换深浅色', 'boolean', true), f('visual.glass_clarity', undefined, 'appearance', '液态玻璃透明度（Clarity）', 'number', 50, { min: 0, max: 100, step: 1 }),
-  f('visual.glass_tint_light', undefined, 'appearance', '浅色玻璃着色强度', 'number', 1, { min: 0, max: 1.5, step: 0.05 }),
-  f('visual.glass_tint_dark', undefined, 'appearance', '深色玻璃着色强度', 'number', 1, { min: 0, max: 1.5, step: 0.05 }),
-  f('visual.glass_edge_refraction', undefined, 'appearance', '大容器边缘光学微折射', 'boolean', true), f('visual.palette.mode', 'desktop.appearance.mode', 'appearance', '配色模式', 'select', 'preset', {
+  f('visual.enable_frontend_setting', 'header.theme.enable_frontend_setting', 'appearance', '允许访客切换外观', 'boolean', true), f('visual.glass_clarity', undefined, 'appearance', '玻璃强度', 'number', 50, { min: 0, max: 100, step: 1 }),
+  f('visual.glass_tint_light', undefined, 'appearance', '浅色着色', 'number', 1, { min: 0, max: 1.5, step: 0.05 }),
+  f('visual.glass_tint_dark', undefined, 'appearance', '深色着色', 'number', 1, { min: 0, max: 1.5, step: 0.05 }),
+  f('visual.glass_edge_refraction', undefined, 'appearance', '边缘微折射', 'boolean', true), f('visual.palette.mode', 'desktop.appearance.mode', 'appearance', '配色模式', 'select', 'preset', {
     options: opts([['preset', '内置'], ['custom', '自定义']])
   }), f('visual.palette.preset', 'desktop.appearance.preset', 'appearance', '内置配色', 'select', 'blue', {
     options: opts([['blue', '海蓝'], ['purple', '紫藤'], ['pink', '玫粉'], ['red', '樱红'],
@@ -60,39 +60,40 @@ export const VISUAL_FIELDS = Object.freeze([
     options: opts([['tahoe-dawn', '晨雾'], ['tahoe-blue', '湖蓝'], ['sequoia-mist', '松雾'], ['graphite-night', '石墨夜'],
     ['sonoma-sunset', '霞粉'], ['aurora-mint', '薄荷'], ['alpine-lilac', '淡紫'], ['coral-haze', '珊瑚'], ['arctic-pearl', '银霜'], ['midnight-indigo', '靛夜'], ['golden-amber', '金砂'], ['deep-sea', '深海']])
   }),
+  f('visual.background.flow', 'desktop.background.flow', 'wallpaper', '动态光影', 'boolean', true),
   f('visual.background.image_url', 'desktop.background.image_url', 'wallpaper', '桌面背景图', 'image', '', { accepts: WALLPAPER_IMAGE_ACCEPTS }),
-  f('visual.background.solid_color', 'desktop.background.solid_color', 'wallpaper', '桌面纯色', 'color', '#0f172a'), f('visual.typography.cjk_autospace', undefined, 'appearance', '中西文自动间距与标点挤压', 'boolean', true),
-  f('visual.typography.tabular_nums', undefined, 'appearance', '动态数字等宽防抖（tabular-nums）', 'boolean', true)
+  f('visual.background.solid_color', 'desktop.background.solid_color', 'wallpaper', '桌面纯色', 'color', '#0f172a'), f('visual.typography.cjk_autospace', undefined, 'appearance', '中西文间距', 'boolean', true),
+  f('visual.typography.tabular_nums', undefined, 'appearance', '等宽数字', 'boolean', true)
 ]);
 export const DESKTOP_FIELDS = Object.freeze([
-  f('desktop.menubar.search_enabled', 'header.actions.search_enabled', 'menu-control', '搜索入口与 Cmd/Ctrl+K', 'boolean', true), f('desktop.menubar.auth_enabled', 'header.actions.auth_enabled', 'menu-control', '登录入口', 'boolean', true),
-  f('desktop.menubar.mobile_menu_enabled', 'header.actions.mobile_menu_enabled', 'menu-control', '启用手机端菜单', 'boolean', true), f('desktop.menubar.login_label', 'header.auth.login_label', 'menu-control', '登录文案', 'text', '登录'),
-  f('desktop.menubar.time_enabled', 'header.time.enabled', 'menu-control', '显示顶栏时间', 'boolean', true),
-  f('desktop.menubar.time_desktop_preset', 'header.time.desktop_preset', 'menu-control', '桌面端时间格式', 'select', 'month-day-weekday-time', { options: TIME_FORMAT_OPTIONS }),
-  f('desktop.menubar.time_mobile_preset', 'header.time.mobile_preset', 'menu-control', '手机端时间格式', 'select', 'time-only', { options: TIME_FORMAT_OPTIONS }),
+  f('desktop.menubar.search_enabled', 'header.actions.search_enabled', 'menu-control', '显示搜索', 'boolean', true), f('desktop.menubar.auth_enabled', 'header.actions.auth_enabled', 'menu-control', '登录入口', 'boolean', true),
+  f('desktop.menubar.mobile_menu_enabled', 'header.actions.mobile_menu_enabled', 'menu-control', '手机端菜单', 'boolean', true), f('desktop.menubar.login_label', 'header.auth.login_label', 'menu-control', '登录文案', 'text', '登录'),
+  f('desktop.menubar.time_enabled', 'header.time.enabled', 'menu-control', '显示时间', 'boolean', true),
+  f('desktop.menubar.time_desktop_preset', 'header.time.desktop_preset', 'menu-control', '桌面时间格式', 'select', 'month-day-weekday-time', { options: TIME_FORMAT_OPTIONS }),
+  f('desktop.menubar.time_mobile_preset', 'header.time.mobile_preset', 'menu-control', '手机时间格式', 'select', 'time-only', { options: TIME_FORMAT_OPTIONS }),
   f('desktop.menubar.time_hour_cycle', 'header.time.hour_cycle', 'menu-control', '小时制', 'select', 12, { options: opts([[12, '12 小时'], [24, '24 小时']]) }),
   f('desktop.menubar.icons.mobile_menu', 'header.icons.mobile_menu', 'menu-control', '菜单按钮图标', 'icon', ''), f('desktop.menubar.icons.search', 'header.icons.search', 'menu-control', '搜索按钮图标', 'icon', ''),
   f('desktop.menubar.icons.auth', 'header.icons.auth', 'menu-control', '登录按钮图标', 'icon', ''), f('desktop.menubar.icons.theme_light', 'header.icons.theme_light', 'menu-control', '浅色模式图标', 'icon', ''),
   f('desktop.menubar.icons.theme_dark', 'header.icons.theme_dark', 'menu-control', '深色模式图标', 'icon', ''),
   f('desktop.menubar.dropdown_light_bg', 'header.dropdown.light_bg', 'menu-control', '二级菜单浅色背景', 'css-color', DEFAULT_DROPDOWN_LIGHT_BG),
   f('desktop.menubar.dropdown_dark_bg', 'header.dropdown.dark_bg', 'menu-control', '二级菜单深色背景', 'css-color', DEFAULT_DROPDOWN_DARK_BG),
-  f('desktop.dock.settings_enabled', 'dock.appearance.settings_enabled', 'desktop-dock', '显示系统设置入口', 'boolean', true), f('desktop.dock.show_labels', 'dock.appearance.show_labels', 'desktop-dock', '显示名称标签', 'boolean', true),
-  f('desktop.dock.magnification', 'dock.appearance.magnification', 'desktop-dock', '启用放大效果', 'boolean', true), f('desktop.dock.icon_size', 'dock.appearance.icon_size', 'desktop-dock', '图标大小', 'number', 48, { min: 36, max: 64, step: 2 }),
+  f('desktop.dock.settings_enabled', 'dock.appearance.settings_enabled', 'desktop-dock', '显示系统设置入口', 'boolean', true), f('desktop.dock.show_labels', 'dock.appearance.show_labels', 'desktop-dock', '显示图标名称', 'boolean', true),
+  f('desktop.dock.magnification', 'dock.appearance.magnification', 'desktop-dock', '图标放大', 'boolean', true), f('desktop.dock.icon_size', 'dock.appearance.icon_size', 'desktop-dock', '图标大小', 'number', 48, { min: 36, max: 64, step: 2 }),
   f('desktop.dock.icon_gap', 'dock.appearance.icon_gap', 'desktop-dock', '图标间距', 'number', 4, { min: 2, max: 12, step: 1 }),
-  f('desktop.dock.dock_padding', 'dock.appearance.dock_padding', 'desktop-dock', '内边距', 'number', 6, { min: 4, max: 16, step: 1 }),
+  f('desktop.dock.dock_padding', 'dock.appearance.dock_padding', 'desktop-dock', '面板内边距', 'number', 6, { min: 4, max: 16, step: 1 }),
   f('desktop.dock.magnification_scale', 'dock.appearance.magnification_scale', 'desktop-dock', '放大倍率', 'number', 1.4, { min: 1, max: 2, step: 0.1 }),
   f('desktop.dock.glass_blur', 'dock.appearance.glass_blur', 'desktop-dock', '背景模糊', 'number', 60, { min: 20, max: 100, step: 5 }),
-  f('desktop.dock.glass_opacity', 'dock.appearance.glass_opacity', 'desktop-dock', '背景透明度', 'number', 28, { min: 10, max: 80, step: 2 }),
-  f('desktop.notification_center.title', 'sidebar.notification_center.title', 'notifications', '通知中心名称', 'text', '通知中心'),
-  f('desktop.notification_center.guest_title', 'sidebar.notification_center.guest_title', 'notifications', '未登录名称', 'text', '小组件'),
-  f('desktop.notification_center.default_open', 'sidebar.notification_center.default_open', 'notifications', '默认展开', 'boolean', false)
+  f('desktop.dock.glass_opacity', 'dock.appearance.glass_opacity', 'desktop-dock', '背景不透明度', 'number', 28, { min: 10, max: 80, step: 2 }),
+  f('desktop.notification_center.title', 'sidebar.notification_center.title', 'notifications', '登录后名称', 'text', '通知中心'),
+  f('desktop.notification_center.guest_title', 'sidebar.notification_center.guest_title', 'notifications', '访客名称', 'text', '小组件'),
+  f('desktop.notification_center.default_open', 'sidebar.notification_center.default_open', 'notifications', '首次进入桌面时展开', 'boolean', false)
 ]);
 export const ICON_ARRANGE_DIRECTION_FIELD = f('widgets.icons.arrange_direction', undefined, 'widgets', '图标整理方向', 'select', 'right', {
   options: opts([['left', '靠左'], ['right', '靠右']])
 });
 export const WIDGETS_FIELDS = Object.freeze([
-  f('widgets.behavior.enabled', 'widgets.behavior.enabled', 'widgets', '启用桌面小组件', 'boolean', true), f('widgets.behavior.hide_on_mobile', 'widgets.behavior.hide_on_mobile', 'widgets', '手机端隐藏桌面小组件', 'boolean', false),
-  f('widgets.behavior.edit_enabled', 'widgets.behavior.edit_enabled', 'widgets', '允许编辑桌面布局', 'boolean', true),
+  f('widgets.behavior.enabled', 'widgets.behavior.enabled', 'widgets', '启用桌面小组件', 'boolean', true), f('widgets.behavior.hide_on_mobile', 'widgets.behavior.hide_on_mobile', 'widgets', '在手机上隐藏小组件', 'boolean', false),
+  f('widgets.behavior.edit_enabled', 'widgets.behavior.edit_enabled', 'widgets', '允许管理员编辑布局', 'boolean', true),
   f('widgets.behavior.fallback_cover', 'widgets.behavior.fallback_cover', 'widgets', '组件回退封面', 'image', '', { accepts: STANDARD_IMAGE_ACCEPTS }),
   f('widgets.weather.city_name', 'widgets.modules.weather.city_name', 'widgets', '默认城市', 'text', '北京'),
   f('widgets.weather.refresh_minutes', 'widgets.modules.weather.refresh_minutes', 'widgets', '天气刷新间隔（分钟）', 'number', 30, { min: 10, max: 180, step: 1 }),
@@ -138,7 +139,7 @@ export const PLUGINS_FIELDS = Object.freeze([
     app: 'equipments', options: opts([['holo-iridescent', '棱镜 × 虹彩（旗舰全息）'], ['holo', '棱镜折射'], ['iridescent', '柔光虹彩'],
     ['pearl', '珠光陶瓷'], ['sparkle', '星闪微粒'], ['chrome', '阳极镜铬'], ['etched', '精密蚀刻']])
   }), f('plugins.shop.display.show_description', 'shop.display.show_description', 'apps', '显示商品简介', 'boolean', true, { app: 'shop' }),
-  f('plugins.shop.display.dock_entry_enabled', 'shop.display.dock_entry_enabled', 'apps', '显示商店Dock入口', 'boolean', false, { app: 'shop' }),
+  f('plugins.shop.display.dock_entry_enabled', 'shop.display.dock_entry_enabled', 'apps', '在 Dock 中显示商店', 'boolean', false, { app: 'shop' }),
   f('plugins.shop.navigation.sidebar_categories', 'shop.navigation.sidebar_categories', 'apps', '侧栏精选分类', 'content-list', [], { app: 'shop', source: 'shopCategories' }),
   f('plugins.shop.navigation.category_appearances', 'shop.navigation.category_appearances', 'apps', '分类图标与颜色', 'category-appearances', [], { app: 'shop' }),
   f('plugins.shop.home.hero_product', 'shop.home.hero_product', 'apps', '首页主推商品', 'text', '', { app: 'shop', source: 'shopProducts' }),

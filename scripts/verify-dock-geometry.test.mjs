@@ -69,19 +69,30 @@ test('shared appearance applies the effective bar height and label visibility', 
   const element = { style: { setProperty: (name, value) => properties.set(name, value) }, querySelectorAll: () => [label] };
   applyDockAppearance(element, readDockSettings(currentDataset, { reduceMotion: true }));
   assert.equal(properties.get('--dock-glass-height'), '66px');
+  assert.equal(properties.get('--dock-blur'), '12px');
   assert.equal(properties.get('--dock-bar-height'), '66px');
   assert.equal(properties.get('--dock-icon-radius'), '12px');
   assert.equal(label.hidden, false);
   assert.deepEqual(removed, ['display']);
   applyDockAppearance(element, readDockSettings({ ...currentDataset, showLabels: 'false' }));
   assert.equal(label.hidden, true);
+  for (const [amount, radius] of [[20, '4px'], [100, '20px']]) {
+    applyDockAppearance(element, readDockSettings({ ...currentDataset, dockGlassBlur: amount }));
+    assert.equal(properties.get('--dock-blur'), radius);
+  }
 });
 function createStyle() {
   const values = new Map();
-  return {
+  const style = {
     writes: [], setProperty(name, value, priority = '') { values.set(name, { value, priority }); this.writes.push([name, value]); },
     getPropertyValue: (name) => values.get(name)?.value || '', getPropertyPriority: (name) => values.get(name)?.priority || '', removeProperty(name) { values.delete(name); this.writes.push([name, '']); }
   };
+  for (const name of ['width', 'height', 'transform', 'zIndex'])
+    Object.defineProperty(style, name, {
+      get: () => values.get(name)?.value || '',
+      set(value) { values.set(name, { value, priority: '' }); style.writes.push([name, value]); }
+    });
+  return style;
 }
 function createElement() {
   const classes = new Set();
@@ -95,12 +106,28 @@ function createElement() {
 function createRuntime(t, { viewportWidth = 1440, bottomInset = 12 } = {}) {
   const frames = new Map();
   let nextFrame = 1;
+  let cancels = 0;
   const observers = [];
   const root = createElement();
   const dock = createElement();
+  const glass = createElement();
+  dock.querySelector = (selector) => selector === '.dock-glass' ? glass : null;
   dock.dataset = { ...currentDataset, dockReady: 'false' };
-  const labels = [Object.assign(createElement(), { hidden: false })];
+  const animations = [];
+  const labels = Array.from({ length: 4 }, (_, index) => Object.assign(createElement(), {
+    hidden: false, textContent: `App ${index}`,
+    animate(keyframes, timing) {
+      const animation = {
+        index, keyframes, timing, cancelled: false, progress: 0,
+        effect: { getComputedTiming: () => ({ progress: animation.progress }) },
+        cancel() { this.cancelled = true; }
+      };
+      animations.push(animation);
+      return animation;
+    }
+  }));
   const icons = Array.from({ length: 4 }, (_, index) => Object.assign(createElement(), {
+    querySelector: (selector) => selector === '.dock-tooltip' ? labels[index] : null,
     getBoundingClientRect: () => ({ left: 100 + index * 50, width: 46 })
   }));
   const separators = [];
@@ -118,8 +145,8 @@ function createRuntime(t, { viewportWidth = 1440, bottomInset = 12 } = {}) {
   dock.querySelectorAll = select;
   const media = Object.assign(new EventTarget(), { matches: false });
   const win = Object.assign(new EventTarget(), {
-    innerWidth: viewportWidth, matchMedia: () => media,
-    requestAnimationFrame(callback) { const id = nextFrame++; frames.set(id, callback); return id; }, cancelAnimationFrame: (id) => frames.delete(id), getComputedStyle: (element) => element === dock
+    innerWidth: viewportWidth, matchMedia: (query) => query.includes('prefers-reduced-motion') ? media : new EventTarget(),
+    requestAnimationFrame(callback) { const id = nextFrame++; frames.set(id, callback); return id; }, cancelAnimationFrame(id) { cancels += 1; frames.delete(id); }, getComputedStyle: (element) => element === dock
       ? { bottom: `${bottomInset}px` }
       : { width: '1px', marginLeft: '3px', marginRight: '3px' }, MutationObserver: class {
         constructor(callback) { this.callback = callback; this.connected = false; observers.push(this); }
@@ -155,7 +182,12 @@ function createRuntime(t, { viewportWidth = 1440, bottomInset = 12 } = {}) {
       globalThis.document = previousDocument;
   });
   return {
-    instance, dock, root, win, media, observers, icons, separators, frames,
+    instance, dock, glass, root, win, media, observers, icons, separators, frames, animations, labels,
+    get cancels() { return cancels; },
+    visibleLabels() {
+      return icons.filter((icon) => icon.classList.contains('dock-tooltip-visible'))
+        .map((icon) => icon.querySelector('.dock-tooltip').textContent);
+    },
     visual(icon, { image = null, label = '相册' } = {}) {
       const face = { children: [], appendChild(child) { this.children.push(child); } };
       if (image)
@@ -172,20 +204,24 @@ function createRuntime(t, { viewportWidth = 1440, bottomInset = 12 } = {}) {
         frames.clear();
         pending.forEach((callback) => callback());
       }
-    }, mouse(type, clientX = 123) {
+    }, mouse(type, clientX = 123, pointerType) {
       const event = new Event(type);
       Object.defineProperty(event, 'clientX', { value: clientX });
+      if (pointerType)
+        Object.defineProperty(event, 'pointerType', { value: pointerType });
       dock.dispatchEvent(event);
     }, focus(type, icon) { const event = new Event(type); Object.defineProperty(event, 'target', { value: icon }); dock.dispatchEvent(event); }
   };
 }
 test('Dock names remain visible without magnification and with reduced motion, including keyboard focus', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
   const fixture = createRuntime(t);
   fixture.dock.dataset.magnification = 'false';
   await fixture.instance.init();
   fixture.flush();
   fixture.mouse('mousemove');
   fixture.flush();
+  t.mock.timers.tick(140);
   assert.equal(fixture.icons[0].classList.contains('dock-tooltip-visible'), true);
   fixture.mouse('mouseleave');
   fixture.flush();
@@ -199,9 +235,198 @@ test('Dock names remain visible without magnification and with reduced motion, i
   fixture.media.matches = true;
   fixture.media.dispatchEvent(new Event('change'));
   fixture.flush();
+  t.mock.timers.tick(321);
+  const animationsBefore = fixture.animations.length;
   fixture.mouse('mousemove');
   fixture.flush();
+  t.mock.timers.tick(140);
   assert.equal(fixture.icons[0].classList.contains('dock-tooltip-visible'), true);
+  fixture.mouse('mousemove', 173);
+  fixture.flush();
+  assert.deepEqual(fixture.visibleLabels(), ['App 1']);
+  assert.equal(fixture.animations.length, animationsBefore);
+});
+test('Dock waits for one target to dwell and checks a queued move before opening', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+  const fixture = createRuntime(t);
+  await fixture.instance.init();
+  fixture.flush();
+  for (const x of [123, 173, 223]) {
+    fixture.mouse('mousemove', x);
+    fixture.flush();
+    t.mock.timers.tick(90);
+    assert.deepEqual(fixture.visibleLabels(), []);
+  }
+  fixture.mouse('mousemove', 273);
+  t.mock.timers.tick(50);
+  assert.deepEqual(fixture.visibleLabels(), []);
+  fixture.flush();
+  t.mock.timers.tick(139);
+  assert.equal(fixture.animations.length, 0);
+  fixture.mouse('mousemove', 274);
+  fixture.flush();
+  t.mock.timers.tick(1);
+  assert.deepEqual(fixture.visibleLabels(), ['App 3']);
+  fixture.mouse('mouseleave');
+  assert.deepEqual(fixture.visibleLabels(), []);
+  assert.equal(fixture.animations[0].cancelled, true);
+  t.mock.timers.tick(320);
+  fixture.mouse('mousemove');
+  fixture.flush();
+  assert.deepEqual(fixture.visibleLabels(), ['App 0']);
+  fixture.mouse('mouseleave');
+  t.mock.timers.tick(321);
+  fixture.mouse('mousemove');
+  fixture.flush();
+  t.mock.timers.tick(139);
+  assert.deepEqual(fixture.visibleLabels(), []);
+  fixture.mouse('mouseleave');
+  t.mock.timers.tick(500);
+  assert.deepEqual(fixture.visibleLabels(), []);
+});
+test('activating a Dock item dismisses pending and visible tooltips without moving the launch origin', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+  const f = createRuntime(t);
+  await f.instance.init();
+  f.flush();
+  for (const wait of [70, 150]) {
+    f.mouse('mousemove');
+    f.flush();
+    t.mock.timers.tick(wait);
+    assert.equal(f.visibleLabels().length, wait < 140 ? 0 : 1);
+    const transform = f.icons[0].style.transform;
+    f.mouse('click');
+    assert.deepEqual(f.visibleLabels(), []);
+    f.flush();
+    t.mock.timers.tick(300);
+    assert.deepEqual(f.visibleLabels(), []);
+    assert.equal(f.icons[0].style.transform, transform);
+  }
+});
+
+test('Dock hands off a single live label, reverses in flight and skips distant slides without layout reads', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+  const fixture = createRuntime(t);
+  fixture.dock.dataset.magnification = 'false';
+  await fixture.instance.init();
+  fixture.flush();
+  for (const icon of fixture.icons)
+    icon.getBoundingClientRect = () => assert.fail('label movement must use cached geometry');
+  fixture.win.getComputedStyle = () => assert.fail('label movement must not force style resolution');
+  fixture.mouse('mousemove');
+  fixture.flush();
+  t.mock.timers.tick(140);
+  fixture.labels[1].textContent = '正在恢复的窗口';
+  fixture.mouse('mousemove', 173);
+  fixture.flush();
+  assert.deepEqual(fixture.visibleLabels(), ['正在恢复的窗口']);
+  const slide = fixture.animations.at(-1);
+  assert.equal(slide.index, 1);
+  assert.equal(slide.timing.duration, 110);
+  assert.match(slide.keyframes[0].transform, /-50px/);
+  assert.equal(slide.keyframes[0].opacity, 1);
+  assert.equal(fixture.animations[0].cancelled, true);
+  slide.progress = 0.5;
+  fixture.mouse('mousemove', 123);
+  fixture.flush();
+  assert.deepEqual(fixture.visibleLabels(), ['App 0']);
+  assert.equal(slide.cancelled, true);
+  const reverse = fixture.animations.at(-1);
+  assert.match(reverse.keyframes[0].transform, / 25px/);
+  fixture.mouse('mousemove', 273);
+  fixture.flush();
+  assert.deepEqual(fixture.visibleLabels(), ['App 3']);
+  assert.equal(reverse.cancelled, true);
+  assert.equal(fixture.animations.at(-1), reverse);
+  fixture.instance.destroy();
+  assert.deepEqual(fixture.visibleLabels(), []);
+});
+test('Dock reversal uses the previous magnified scale and disabling labels cancels the slide', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+  const fixture = createRuntime(t);
+  await fixture.instance.init();
+  fixture.flush();
+  fixture.mouse('mousemove', 173);
+  fixture.flush();
+  t.mock.timers.tick(140);
+  fixture.mouse('mousemove', 223);
+  fixture.flush();
+  const distance = (animation) => Number(animation.keyframes[0].transform.match(/(-?[\d.]+)px/)[1]);
+  const slide = fixture.animations.at(-1);
+  slide.progress = 0.5;
+  fixture.mouse('mousemove', 173);
+  fixture.flush();
+  const reverse = fixture.animations.at(-1);
+  assert.ok(distance(slide) < 0);
+  assert.ok(Math.abs(distance(reverse) + distance(slide) / 2) < 0.01);
+  fixture.dock.dataset.showLabels = 'false';
+  fixture.dock.dispatchEvent(new Event('theme:dock-settings-change'));
+  assert.equal(reverse.cancelled, true);
+  assert.deepEqual(fixture.visibleLabels(), []);
+});
+test('Dock keyboard focus wins immediately over queued and pending hover without a stale second label', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+  const fixture = createRuntime(t);
+  await fixture.instance.init();
+  fixture.flush();
+  fixture.mouse('mousemove');
+  fixture.flush();
+  t.mock.timers.tick(100);
+  fixture.mouse('mousemove', 173);
+  fixture.focus('focusin', fixture.icons[2]);
+  assert.deepEqual(fixture.visibleLabels(), ['App 2']);
+  fixture.flush();
+  t.mock.timers.tick(500);
+  assert.deepEqual(fixture.visibleLabels(), ['App 2']);
+  fixture.mouse('mousemove');
+  fixture.flush();
+  t.mock.timers.tick(140);
+  fixture.focus('focusout', fixture.icons[2]);
+  assert.deepEqual(fixture.visibleLabels(), ['App 0']);
+  fixture.focus('focusin', fixture.icons[1]);
+  assert.deepEqual(fixture.visibleLabels(), ['App 1']);
+  fixture.focus('focusout', fixture.icons[1]);
+  assert.deepEqual(fixture.visibleLabels(), []);
+});
+test('Dock ignores touch and compatibility mouse events and clears animation on touch or disabled labels', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+  const fixture = createRuntime(t);
+  fixture.win.PointerEvent = Event;
+  await fixture.instance.init();
+  fixture.flush();
+  fixture.mouse('pointermove', 123, 'mouse');
+  fixture.flush();
+  t.mock.timers.tick(140);
+  assert.deepEqual(fixture.visibleLabels(), ['App 0']);
+  fixture.mouse('pointerdown', 173, 'touch');
+  fixture.mouse('pointermove', 173, 'touch');
+  fixture.mouse('mousemove', 173);
+  fixture.icons[1].matches = () => false;
+  fixture.focus('focusin', fixture.icons[1]);
+  fixture.flush();
+  t.mock.timers.tick(500);
+  assert.equal(fixture.animations[0].cancelled, true);
+  assert.deepEqual(fixture.visibleLabels(), []);
+  fixture.mouse('pointermove', 123, 'mouse');
+  fixture.flush();
+  fixture.dock.dataset.showLabels = 'false';
+  fixture.dock.dispatchEvent(new Event('theme:dock-settings-change'));
+  fixture.flush();
+  t.mock.timers.tick(500);
+  fixture.focus('focusin', fixture.icons[0]);
+  assert.deepEqual(fixture.visibleLabels(), []);
+  fixture.dock.dataset.showLabels = 'true';
+  fixture.dock.dispatchEvent(new Event('theme:dock-settings-change'));
+  fixture.flush();
+  assert.deepEqual(fixture.visibleLabels(), ['App 0']);
+  fixture.focus('focusout', fixture.icons[0]);
+  fixture.mouse('pointermove', 123, 'mouse');
+  fixture.flush();
+  t.mock.timers.tick(100);
+  fixture.instance.destroy();
+  t.mock.timers.tick(500);
+  assert.deepEqual(fixture.visibleLabels(), []);
+  assert.equal(fixture.animations.length, 1);
 });
 test('Dock becomes ready only after initial icon reset and geometry publication', async (t) => {
   const fixture = createRuntime(t);
@@ -309,6 +534,57 @@ test('hover and mouseleave animate icons via GPU transform without mutating layo
   assert.match(fixture.icons[0].style.transform, /scale\(1\)/);
   assert.equal(fixture.root.style.writes.length, initialWrites);
 });
+test('glass spans the spread icons and labels keep their optical size without layout reads', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+  const f = createRuntime(t);
+  await f.instance.init();
+  f.flush();
+  for (const icon of f.icons)
+    icon.getBoundingClientRect = () => assert.fail('must reuse rest geometry');
+  const stretch = () => f.glass.style.getPropertyValue('--dock-stretch');
+  const scale = icon => Number(icon.style.transform.match(/scale\(([\d.]+)\)/)[1]);
+  for (const x of [123, 133, 173, 273]) {
+    f.mouse('mousemove', x);
+    f.flush();
+    t.mock.timers.tick(150);
+    const extra = f.icons.reduce((width, icon) => width + (scale(icon) - 1) * 46, 0);
+    assert.ok(Math.abs((Number(stretch()) - 1) * 216 - extra) < 0.03);
+    const i = f.icons.findIndex(icon => icon.classList.contains('dock-tooltip-visible'));
+    assert.ok(Math.abs(Number(f.labels[i].style.scale) * scale(f.icons[i]) - 1) < .001);
+  }
+  const writes = f.glass.style.writes.length;
+  f.mouse('mousemove', 273);
+  f.flush();
+  assert.equal(f.glass.style.writes.length, writes);
+  f.mouse('pointercancel');
+  assert.equal(stretch(), '');
+  f.focus('focusin', f.icons[3]);
+  assert.deepEqual(f.visibleLabels(), ['App 3']);
+  assert.equal(f.labels[3].style.scale, '');
+  f.mouse('mousemove');
+  f.flush();
+  f.instance.destroy();
+  assert.equal(stretch(), '');
+});
+test('glass and icons fit the available width at maximum zoom and stop expanding on reduced motion', async t => {
+  const f = createRuntime(t, { viewportWidth: 290 });
+  Object.assign(f.dock.dataset, { dockMagScale: '2', dockIconGap: '2' });
+  await f.instance.init();
+  f.flush();
+  f.mouse('mousemove', 198);
+  f.flush();
+  const fit = Number(f.dock.style.getPropertyValue('--dock-fit-scale'));
+  const stretch = Number(f.glass.style.getPropertyValue('--dock-stretch'));
+  const extra = f.icons.reduce((sum, icon) => sum + (Number(icon.style.transform.match(/scale\(([\d.]+)\)/)[1]) - 1) * 46, 0);
+  assert.ok(stretch > 1 && 210 * stretch * fit <= 274.01);
+  assert.ok(Math.abs((stretch - 1) * 210 - extra) < .03);
+  f.media.matches = true;
+  f.media.dispatchEvent(new Event('change'));
+  f.flush();
+  f.mouse('mousemove', 198);
+  f.flush();
+  assert.equal(f.glass.style.getPropertyValue('--dock-stretch'), '');
+});
 test('compacted Dock measures pointer influence in its unscaled coordinates', async (t) => {
   const fixture = createRuntime(t, { viewportWidth: 260 });
   await fixture.instance.init();
@@ -413,4 +689,100 @@ test('destroy during module loading prevents mounting a stale Dock', async (t) =
   fixture.flush();
   assert.equal(fixture.observers.length, 0);
   assert.equal(fixture.root.style.getPropertyValue('--desktop-dock-reserve'), '');
+});
+test('Dock coalesces a pointer burst into one frame at the final coordinate without cancelling it', async (t) => {
+  const fixture = createRuntime(t);
+  await fixture.instance.init();
+  fixture.flush();
+  const cancels = fixture.cancels;
+  fixture.mouse('mousemove', 123);
+  fixture.mouse('mousemove', 173);
+  fixture.mouse('mousemove', 223);
+  assert.equal(fixture.frames.size, 1);
+  assert.equal(fixture.cancels, cancels);
+  fixture.flush();
+  assert.match(fixture.icons[2].style.transform, /scale\(1\.3913\)/);
+});
+test('Dock does not rewrite icon styles while the pointer stays at one coordinate', async (t) => {
+  const fixture = createRuntime(t);
+  await fixture.instance.init();
+  fixture.flush();
+  fixture.mouse('mousemove', 173);
+  fixture.flush();
+  const writes = fixture.icons.map((icon) => icon.style.writes.length);
+  fixture.mouse('mousemove', 173);
+  fixture.flush();
+  assert.deepEqual(fixture.icons.map((icon) => icon.style.writes.length), writes);
+});
+test('Dock keyboard focus clears stale pointer magnification and queued hover work', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+  const fixture = createRuntime(t);
+  await fixture.instance.init();
+  fixture.flush();
+  fixture.mouse('mousemove', 173);
+  fixture.flush();
+  assert.doesNotMatch(fixture.icons[1].style.transform, /scale\(1\)/);
+  fixture.mouse('mousemove', 223);
+  fixture.focus('focusin', fixture.icons[3]);
+  assert.deepEqual(fixture.visibleLabels(), ['App 3']);
+  fixture.flush();
+  t.mock.timers.tick(500);
+  assert.deepEqual(fixture.visibleLabels(), ['App 3']);
+  assert.match(fixture.icons[1].style.transform, /scale\(1\)/);
+  assert.match(fixture.icons[2].style.transform, /scale\(1\)/);
+});
+test('Dock collapses pointer magnification and tooltips on blur and pagehide, then reactivates', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+  const fixture = createRuntime(t);
+  await fixture.instance.init();
+  fixture.flush();
+  fixture.mouse('mousemove', 173);
+  fixture.flush();
+  t.mock.timers.tick(140);
+  assert.deepEqual(fixture.visibleLabels(), ['App 1']);
+  fixture.mouse('mousemove', 223);
+  fixture.win.dispatchEvent(new Event('blur'));
+  assert.deepEqual(fixture.visibleLabels(), []);
+  assert.equal(fixture.frames.size, 0);
+  assert.match(fixture.icons[1].style.transform, /scale\(1\)/);
+  assert.match(fixture.icons[2].style.transform, /scale\(1\)/);
+  fixture.focus('focusin', fixture.icons[0]);
+  assert.deepEqual(fixture.visibleLabels(), ['App 0']);
+  fixture.win.dispatchEvent(new Event('blur'));
+  assert.deepEqual(fixture.visibleLabels(), []);
+  fixture.mouse('mousemove', 223);
+  fixture.flush();
+  t.mock.timers.tick(140);
+  assert.deepEqual(fixture.visibleLabels(), ['App 2']);
+  fixture.mouse('mousemove', 123);
+  fixture.win.dispatchEvent(new Event('pagehide'));
+  assert.deepEqual(fixture.visibleLabels(), []);
+  assert.equal(fixture.frames.size, 0);
+});
+test('Dock reapplies magnification at the same coordinate after geometry settings change', async (t) => {
+  const fixture = createRuntime(t);
+  await fixture.instance.init();
+  fixture.flush();
+  fixture.mouse('mousemove', 173);
+  fixture.flush();
+  const before = fixture.icons[1].style.transform;
+  fixture.dock.dataset.dockMagScale = '2';
+  fixture.dock.dispatchEvent(new Event('theme:dock-settings-change'));
+  fixture.flush();
+  fixture.mouse('mousemove', 173);
+  fixture.flush();
+  assert.notEqual(fixture.icons[1].style.transform, before);
+  assert.match(fixture.icons[1].style.transform, /scale\(2\.0000\)/);
+});
+
+test('six touch targets fit a narrow phone without reserving space for mouse magnification', () => {
+  const config = { ...currentDataset, dockIconGap: '12' };
+  for (const size of ['36', '46', '64']) {
+    const settings = readDockSettings({ ...config, dockIconSize: size }, { touch: true });
+    assert.equal(settings.enableMagnification, false);
+    const { fitScale, naturalWidth } = calculateDockGeometry(settings, { viewportWidth: 320, iconCount: 6 });
+    assert.ok(fitScale * settings.baseSize >= 44);
+    assert.ok(fitScale * naturalWidth <= 304);
+  }
+  assert.equal(readDockSettings(config).iconGap, 12);
 });

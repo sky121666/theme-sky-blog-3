@@ -177,6 +177,137 @@ try {
     await stage.dispatchEvent('pointerup', { pointerId: 3, pointerType: 'touch', clientX: 300, clientY: 150, button: 0 });
     await stage.dispatchEvent('pointerup', { pointerId: 2, pointerType: 'touch', clientX: 100, clientY: 150, button: 0 });
   }, { width: 390 });
+  async function gesture(page, ...steps) {
+    return page.evaluate(async (steps) => {
+      const viewer = document.querySelector('.moment-photo-viewer');
+      const stage = viewer.querySelector('[data-photo-stage]');
+      const image = viewer.querySelector('[data-photo-image]');
+      for (const [type, pointerId, x, y = 150] of steps) {
+        if (type === 'frame') {
+          await new Promise(requestAnimationFrame);
+          continue;
+        }
+        if (type === 'blur' || type === 'pagehide') {
+          window.dispatchEvent(new Event(type));
+          continue;
+        }
+        const event = new PointerEvent(type, { pointerId, pointerType: 'touch', clientX: x ?? 0, clientY: y, bubbles: true });
+        if (x === null)
+          Object.defineProperty(event, 'clientX', { value: NaN });
+        stage.dispatchEvent(event);
+      }
+      return {
+        counter: viewer.querySelector('[data-photo-counter]').textContent,
+        scale: viewer.dataset.scale,
+        panning: [viewer, image, viewer.querySelector('[data-photo-live]')].some((node) => node.classList.contains('is-panning')),
+        transform: image.style.transform
+      };
+    }, steps);
+  }
+  for (const reason of ['pointercancel', 'lostpointercapture', 'blur', 'pagehide']) {
+    await check(reason + ' ends the entire gesture without navigation or stale releases', async (page) => {
+      await open(page);
+      const result = await gesture(page, ['pointerdown', 1, 230], [reason, 1, 40]);
+      assert.equal(result.counter, '1 / 2');
+      assert.equal(result.panning, false);
+      const late = await gesture(page, ['pointermove', 1, 60], ['pointerup', 1, 40], ['frame']);
+      assert.deepEqual(late, result);
+      assert.equal((await gesture(page, ['pointerdown', 2, 230], ['pointerup', 2, 160])).counter, '2 / 2');
+    });
+  }
+  await check('foreign and invalid pointers cannot take over or navigate', async (page) => {
+    await open(page);
+    const start = await gesture(page, ['pointerdown', 1, 200]);
+    assert.deepEqual(await gesture(page, ['pointermove', 1, null], ['pointercancel', 3, 20], ['pointerup', 3, 20]), start);
+    assert.equal((await gesture(page, ['pointerup', 1, null])).panning, false);
+    assert.equal((await gesture(page, ['pointerdown', 4, null])).panning, false);
+    assert.equal((await gesture(page, ['pointerup', 1, 20])).counter, '1 / 2');
+  });
+  await check('pinch handoff pans to the release point without swiping or seeding a tap', async (page) => {
+    await open(page);
+    const end = await gesture(page, ['pointerdown', 1, 200], ['pointerdown', 2, 300], ['pointerup', 2, 300],
+      ['pointermove', 1, 170], ['pointermove', 1, 160], ['pointerup', 1, 100], ['frame']);
+    assert.equal(end.counter, '1 / 2');
+    assert.match(end.transform, /- 100px/);
+    assert.equal(end.panning, false);
+    const tap = await gesture(page, ['pointerdown', 3, 100], ['pointerdown', 4, 200], ['pointerup', 4, 200],
+      ['pointerup', 3, 100], ['frame'], ['pointerdown', 5, 100], ['pointerup', 5, 100]);
+    assert.equal(tap.scale, '100');
+    assert.equal((await gesture(page, ['frame'], ['pointerdown', 6, 100], ['pointerup', 6, 100])).scale, '200');
+  });
+  await check('final pinch coordinates win and navigation clears pending movement', async (page) => {
+    await open(page);
+    const pinch = await gesture(page, ['pointerdown', 1, 100], ['pointerdown', 2, 200],
+      ['pointermove', 2, 220], ['pointermove', 2, 240], ['pointerup', 2, 300], ['frame']);
+    assert.equal(pinch.scale, '200');
+    await page.keyboard.press('ArrowRight');
+    const next = await gesture(page, ['pointerup', 1, 10], ['frame']);
+    assert.equal(next.counter, '2 / 2');
+    assert.equal(next.scale, '100');
+    assert.equal(next.panning, false);
+  });
+  await check('pinch geometry is read once per paint and capture failure cannot strand a gesture', async (page) => {
+    await open(page);
+    await gesture(page, ['pointerdown', 1, 100], ['pointerdown', 2, 200]);
+    const burst = await page.evaluate(async () => {
+      const stage = document.querySelector('[data-photo-stage]');
+      const original = stage.getBoundingClientRect;
+      let reads = 0;
+      stage.getBoundingClientRect = () => { reads++; return original.call(stage); };
+      for (let clientX = 201; clientX <= 296; clientX++) {
+        stage.dispatchEvent(new PointerEvent('pointermove', { pointerId: 2, pointerType: 'touch', clientX, clientY: 150 }));
+      }
+      const first = reads;
+      await new Promise(requestAnimationFrame);
+      stage.getBoundingClientRect = original;
+      stage.hasPointerCapture = () => true;
+      stage.releasePointerCapture = () => { throw new DOMException('gone', 'NotFoundError'); };
+      return [first, reads, document.querySelector('.moment-photo-viewer').dataset.scale];
+    });
+    assert.deepEqual(burst, [1, 2, '196']);
+    const end = await gesture(page, ['pointercancel', 2, 296], ['pointerup', 1, 20]);
+    assert.equal(end.panning, false);
+    assert.equal(end.counter, '1 / 2');
+  });
+  await check('close and reopen discard previous tap and pointer ownership', async (page) => {
+    await open(page);
+    await gesture(page, ['pointerdown', 1, 200], ['pointerup', 1, 200], ['pointerdown', 2, 200]);
+    await page.keyboard.press('Escape');
+    await open(page);
+    const next = await gesture(page, ['pointerup', 2, 20], ['pointerdown', 3, 200], ['pointerup', 3, 200]);
+    assert.equal(next.counter, '1 / 2');
+    assert.equal(next.scale, '100');
+  });
+  await check('canceling either pinch contact clears both and breaks the tap sequence', async (page) => {
+    await open(page);
+    const end = await gesture(page, ['pointerdown', 1, 100], ['pointerup', 1, 100], ['frame'],
+      ['pointerdown', 2, 100], ['pointerdown', 3, 200], ['pointercancel', 3, 200],
+      ['pointerup', 2, 100], ['frame'], ['pointerdown', 4, 100], ['pointerup', 4, 100]);
+    assert.equal(end.scale, '100');
+    assert.equal(end.panning, false);
+    assert.equal(end.counter, '1 / 2');
+  });
+  await check('same-frame moves coalesce and disposal prevents delayed writes', async (page) => {
+    await open(page);
+    const burst = await gesture(page, ['pointerdown', 1, 100], ['pointermove', 1, 110],
+      ['pointermove', 1, 120], ['pointermove', 1, 130]);
+    assert.match(burst.transform, /10px/);
+    assert.match((await gesture(page, ['frame'])).transform, /30px/);
+    const disposed = await page.evaluate(async () => {
+      const stage = document.querySelector('[data-photo-stage]');
+      const image = stage.querySelector('[data-photo-image]');
+      for (const clientX of [140, 150])
+        stage.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, pointerType: 'touch', clientX, clientY: 150 }));
+      window.__cleanup();
+      let writes = 0;
+      const observer = new MutationObserver((records) => { writes += records.length; });
+      observer.observe(image, { attributes: true });
+      stage.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, clientX: 300 }));
+      await new Promise(requestAnimationFrame);
+      return [image.isConnected, image.classList.contains('is-panning'), writes + observer.takeRecords().length];
+    });
+    assert.deepEqual(disposed, [false, false, 0]);
+  });
 }
 finally {
   await browser.close();

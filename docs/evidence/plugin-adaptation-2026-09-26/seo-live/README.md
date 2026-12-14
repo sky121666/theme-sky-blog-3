@@ -2,7 +2,7 @@
 
 下述原始 JSON、日志和截图文件名只对应本机验证材料；仓库保留本页的人工结论与适用边界。
 
-日期：2026-09-26。测试站点：`http://localhost:8090`。Canonical 使用站点配置的公开域名 `https://www.5ee.net`，没有要求它改成验收站点的 localhost。
+日期：2026-09-26。测试站点：`http://localhost:8090`。Canonical 使用站点配置的公开域名 `https://blog.example.test`，没有要求它改成验收站点的 localhost。
 
 ## 结论
 
@@ -33,15 +33,15 @@ R2 `/tags?p=2` 的真实原始片段：
 ```json
 {
   "name": "Tags",
-  "url": "https://www.5ee.net//tags",
-  "mainEntityOfPage": "https://www.5ee.net//tags",
+  "url": "https://blog.example.test//tags",
+  "mainEntityOfPage": "https://blog.example.test//tags",
   "publisher": { "name": "", "@type": "Organization" },
   "@context": "https://schema.org",
   "@type": "CollectionPage"
 }
 ```
 
-该页 canonical 为 `https://www.5ee.net/tags?p=2`。同类问题出现在归档和分类集合。对本机相同路径 `//archives`、`//categories`、`//tags` 的匿名 GET 均为 400，见 `jsonld-url-probe.json`；没有据此断言公网服务器也返回同一状态码。
+该页 canonical 为 `https://blog.example.test/tags?p=2`。同类问题出现在归档和分类集合。对本机相同路径 `//archives`、`//categories`、`//tags` 的匿名 GET 均为 400，见 `jsonld-url-probe.json`；没有据此断言公网服务器也返回同一状态码。
 
 修改文件：
 
@@ -64,9 +64,9 @@ R2 `/tags?p=2` 的真实原始片段：
 
 | 实际测试 URL | SSR `url` / `mainEntityOfPage` | R3 客户端与 PJAX |
 | --- | --- | --- |
-| `http://localhost:8090/archives` | `https://www.5ee.net//archives` | `https://www.5ee.net/archives` |
-| `http://localhost:8090/categories?p=2` | `https://www.5ee.net//categories` | `https://www.5ee.net/categories?p=2` |
-| `http://localhost:8090/tags?p=2` | `https://www.5ee.net//tags` | `https://www.5ee.net/tags?p=2` |
+| `http://localhost:8090/archives` | `https://blog.example.test//archives` | `https://blog.example.test/archives` |
+| `http://localhost:8090/categories?p=2` | `https://blog.example.test//categories` | `https://blog.example.test/categories?p=2` |
+| `http://localhost:8090/tags?p=2` | `https://blog.example.test//tags` | `https://blog.example.test/tags?p=2` |
 
 R3 从标签分页出发，依次 PJAX 到分类分页 → 归档 → 标签分页 → 分类分页。4 步都保留同一 document 哨兵，完整 head 与该目标的直接加载一致，SEO 更新事件 URL 指向目标 canonical，JSON-LD 始终只保留当前集合页一个块。没有旧分页身份残留。
 
@@ -113,7 +113,7 @@ RSS 属于 PluginFeed/主题 discovery 协作，不归 SEO Tools 生成。全部
 运行环境前缀：
 
 ```sh
-PATH="$PWD/output/interface-fixes-2026-09-26/bin:/Users/sky/Library/pnpm/nodejs/24.18.0/bin:$PATH"
+PATH="$PWD/output/interface-fixes-2026-09-26/bin:$NODE_BIN:$PATH"
 HALO_BASE_URL=http://localhost:8090
 ```
 
@@ -125,7 +125,7 @@ HALO_BASE_URL=http://localhost:8090
 | `node --check scripts/verify-seo-contract.mjs` | 0 | 语法检查 |
 | `SEO_EXPECTED_REVISION=7d606b5e09d7 node output/page-adaptation-2026-09-26/seo-live/verify-seo-r3.mjs` | 0 | `r3-run.log` / `r3-report.json`；5 直接/4 PJAX通过 |
 
-这里的 `node` 实际使用 `/Users/sky/Library/pnpm/nodejs/24.18.0/bin/node`。主代理负责整体 check/build/reload，本代理没有重复构建或 reload。
+这里的 `node` 实际使用 `$NODE_BIN/node`。主代理负责整体 check/build/reload，本代理没有重复构建或 reload。
 
 R2 原始退出码 1 未隐藏：一次 Photo 导航超时；7 条主代理已确认的 reader/Alpine 冷启动注册错误；一条 `Failed to fetch` 与被只读拦截的 `POST /apis/api.halo.run/v1alpha1/trackers/counter` 同次运行出现。该 POST 在发送前已 abort，没有执行计数写入；没有把它当成 SEO 标签错误。R3 定向运行没有这些错误或非 GET 请求。
 

@@ -1,3 +1,4 @@
+import { mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { fetchDesktopWidgetWeather } from '../src/shell/desktop-shell/runtime/widgets/weather-runtime.js';
 
@@ -122,7 +123,67 @@ try {
   };
   assert.equal(await fetchDesktopWidgetWeather('   '), null, '纯空白城市应直接返回 null');
 
+  const tick = () => new Promise((resolve) => setImmediate(resolve));
+  mock.timers.enable({ apis: ['setTimeout'] });
+  for (const stage of ['geo-fetch', 'geo-json', 'forecast-fetch', 'forecast-json']) {
+    const late = Promise.withResolvers();
+    const retry = Promise.withResolvers();
+    const signals = [];
+    const geo = geocodingPayload('旧城市');
+    const location = Promise.withResolvers();
+    const forecast = forecastPayload();
+    globalThis.fetch = (url, { signal }) => {
+      signals.push(signal);
+      if (url.includes('geocoding-api')) {
+        if (stage === 'geo-fetch') return late.promise;
+        if (stage === 'geo-json') return jsonResponse(late.promise);
+        return jsonResponse(location.promise);
+      }
+      return stage === 'forecast-fetch' ? late.promise : jsonResponse(late.promise);
+    };
+    const results = Promise.allSettled([
+      fetchDesktopWidgetWeather('City'), fetchDesktopWidgetWeather(' city ')
+    ]);
+    // Spend most of the original budget before the forecast can start.
+    await tick();
+    assert.equal(signals.length, 1);
+    mock.timers.tick(7000);
+    location.resolve(geo);
+    await tick();
+    const hops = stage.startsWith('geo') ? 1 : 2;
+    assert.equal(signals.length, hops);
+    assert.ok(signals.every((signal) => signal === signals[0]));
+    assert.equal(signals[0].aborted, false);
+    mock.timers.tick(1000);
+    const settled = await Promise.race([results, tick()]);
+    assert.ok(settled, stage + ' 卡住时两个调用方都应在原截止时间结算');
+    for (const result of settled) {
+      assert.equal(result.status, 'rejected');
+      assert.match(result.reason.message, /Weather request timed out after 8000ms/);
+    }
+    assert.equal(signals[0].aborted, true);
+    assert.equal(signals.length, hops, '超时不能自动重试');
+
+    const urls = [];
+    globalThis.fetch = (url) => {
+      urls.push(url);
+      return url.includes('geocoding-api') ? retry.promise : jsonResponse(forecast);
+    };
+    const fresh = fetchDesktopWidgetWeather('city');
+    await tick();
+    const payload = hops === 1 ? geo : forecast;
+    late.resolve(stage.endsWith('fetch') ? jsonResponse(payload) : payload);
+    await tick();
+    const shared = fetchDesktopWidgetWeather('CITY');
+    await tick();
+    assert.equal(urls.length, 1, '迟到结果不能启动预报或清除新请求');
+    retry.resolve(jsonResponse(geocodingPayload('新城市')));
+    for (const result of await Promise.all([fresh, shared])) assert.equal(result.city, '新城市');
+    assert.equal(urls.length, 2);
+  }
+
   console.log('weather runtime contract passed');
 } finally {
+  mock.timers.reset();
   globalThis.fetch = originalFetch;
 }

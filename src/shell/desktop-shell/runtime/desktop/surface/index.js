@@ -18,10 +18,10 @@ import {
   isNavigationReady,
   navigate,
   registerLeaveGuard,
-  SKY_VISIT_READY_EVENT
+  SKY_VISIT_READY_EVENT,
+  SKY_VISIT_START_EVENT
 } from '../../../../../core/navigation/client.js';
-import { computeAnchoredPosition, openOverlay } from '../../../../../core/overlay/index.ts';
-import { showToast } from '../../../../../core/motion/index.ts';
+import { showToast } from '../../../../../core/motion/toast.ts';
 import { inferPageAppFromUrl } from '../../../../../shell-core/runtime/route-manifest.js';
 import { initLazyImages } from '../../shared/lazy-media.js';
 import { initLazyComments } from '../../shared/lazy-comment.js';
@@ -218,6 +218,8 @@ export function registerDesktopSurface(Alpine) {
     defaultWidgets: [],
     widgetCatalog: [],
     selectedDesktopKey: null,
+    selectedIconKeys: new Set(),
+    suppressDesktopDragClick: false,
     isEditing: false,
     editStage: 'add',
     desktopContextMenu: {
@@ -318,7 +320,8 @@ export function registerDesktopSurface(Alpine) {
     },
 
     previewPlacementClass() {
-      return `desktop-widget-drop-preview${this.dragState.kind === 'icon' ? ' is-icon' : ''}`;
+      if (this.dragState.kind !== 'icon') return 'desktop-widget-drop-preview';
+      return `desktop-widget-drop-preview is-icon${this.dragState.iconDrop?.adjusted ? ' is-adjusted' : ''}`;
     },
 
     syncViewportState(measuredWidth = null) {
@@ -535,11 +538,10 @@ export function registerDesktopSurface(Alpine) {
       return runtime.beginWidgetDrag.call(this, widget, event);
     },
 
-    async beginIconDrag(key, event) {
-      if (!this.isEditing || !this.isHome) return;
-      desktopDebug('beginIconDrag', { key, editing: this.isEditing });
-      const runtime = await this.ensureEditingRuntime();
-      return runtime.beginIconDrag.call(this, key, event);
+    async beginIconDrag() {
+      // The lazy editor replaces this method. A pointerdown cannot be replayed
+      // after import() when the event target and capture may already be gone.
+      if (this.canArrangeDesktopIcons) await this.ensureEditingRuntime();
     },
 
     /* ═══ Shell mount checks ═══ */
@@ -866,6 +868,10 @@ export function registerDesktopSurface(Alpine) {
         this.enabled = detail.enabled === true;
         this.hideOnMobile = detail.hideOnMobile === true;
         this.editEnabled = detail.editEnabled === true;
+        if (!this.enabled || !this.editEnabled) {
+          this.closeDesktopContextMenu();
+          this.resetDesktopIconSelection();
+        }
         if (typeof detail.fallbackCover === 'string') {
           this.sources = { ...this.sources, fallbackCover: detail.fallbackCover };
         }
@@ -927,6 +933,7 @@ export function registerDesktopSurface(Alpine) {
       this.resizeHandler = () => {
         const change = this.syncDesktopViewportMetrics();
         if (!change?.widthChanged) return;
+        this.cancelIconArrangement?.();
         this.syncWidgetRuntimes();
         void this.ensureDesktopWidgetSources();
       };
@@ -1012,6 +1019,10 @@ export function registerDesktopSurface(Alpine) {
     },
 
     destroy() {
+      this.closeDesktopContextMenu();
+      this.resetDesktopIconSelection();
+      if (this.dragState.active) this.endDrag?.();
+      this.disposeIconArrangement?.();
       this.unregisterNavigationGuard?.();
       this.unregisterNavigationGuard = null;
       window.removeEventListener(DESKTOP_WIDGET_PROTOCOL_EVENT, this.protocolHydrationHandler);
@@ -1156,7 +1167,7 @@ export function registerDesktopSurface(Alpine) {
       const centerX = left + width / 2;
       const centerY = top + height / 2;
 
-      return [
+      const guides = [
         {
           key: 'vertical',
           axis: 'vertical',
@@ -1168,10 +1179,25 @@ export function registerDesktopSurface(Alpine) {
           style: `left:0;top:${centerY}px;width:${this.gridWidth}px;`
         }
       ];
+      const drop = this.dragState.iconDrop;
+      if (drop) {
+        for (const side of ['left', 'right', 'top', 'bottom']) {
+          if (!drop[side]) continue;
+          const vertical = side === 'left' || side === 'right';
+          guides.push({
+            key: side,
+            axis: vertical ? 'vertical is-edge' : 'horizontal is-edge',
+            style: vertical
+              ? `left:${side === 'left' ? 1 : this.gridWidth - 1}px;top:0;height:${fullHeight}px;`
+              : `left:0;top:${side === 'top' ? 1 : fullHeight - 1}px;width:${this.gridWidth}px;`
+          });
+        }
+      }
+      return guides;
     },
 
     get dragGhostStyle() {
-      if (!this.dragState.active || !this.dragState.hasMoved) return 'display:none;';
+      if (!this.dragState.active || !this.dragState.hasMoved || this.dragState.kind === 'marquee') return 'display:none;';
       const left = this.dragState.pointerX - this.dragState.offsetX;
       const top = this.dragState.pointerY - this.dragState.offsetY;
       return `left:${left}px;top:${top}px;width:${this.dragState.width}px;height:${this.dragState.height}px;`;
@@ -1192,35 +1218,14 @@ export function registerDesktopSurface(Alpine) {
       return `transform: translateY(${offset}px); transition: ${transition};`;
     },
 
-    get showDesktopContextMenu() {
-      return this.desktopContextMenu.open && !this.showWidgetCenter;
+    get canOpenDesktopContextMenu() {
+      return this.enabled && this.editEnabled && this.isHome && !this.widgetsDisposed
+        && (this.canManageDefaultDesktopLayout || (!this.serverLayoutAccessReady && this.sources.currentUser?.authenticated !== false))
+        && !this.showWidgetCenter && !this.addIconForm.open && !this.widgetConfigForm.open;
     },
 
-    get desktopContextMenuPositionStyle() {
-      const menuWidth = 188;
-      /* 编辑态菜单底部多一行快捷键提示；非编辑态维持原有估算高度。 */
-      const menuHeight = this.isEditing
-        ? (this.desktopContextMenu.targetKind === 'desktop' ? 258 : 300)
-        : (this.desktopContextMenu.targetKind === 'desktop' ? 210 : 252);
-      const anchored = computeAnchoredPosition({
-        triggerRect: {
-          left: this.desktopContextMenu.x,
-          top: this.desktopContextMenu.y,
-          width: 0,
-          height: 0
-        },
-        floatingSize: { width: menuWidth, height: menuHeight },
-        viewport: { width: window.innerWidth, height: window.innerHeight },
-        preferredPlacement: 'bottom-start',
-        offsetPx: 0,
-        marginPx: 16
-      });
-      return {
-        left: `${anchored.x}px`,
-        top: `${Math.max(44, anchored.y)}px`,
-        transformOrigin: anchored.transformOrigin,
-        '--popover-origin': anchored.transformOrigin
-      };
+    get showDesktopContextMenu() {
+      return this.desktopContextMenu.open && this.canOpenDesktopContextMenu && this.canManageDefaultDesktopLayout;
     },
 
     get desktopShortcutModifier() {
@@ -1295,8 +1300,42 @@ export function registerDesktopSurface(Alpine) {
 
     /* ═══ Desktop interaction ═══ */
 
+    get canArrangeDesktopIcons() {
+      return this.enabled && this.editEnabled && this.canManageDefaultDesktopLayout
+        && this.isHome && this.isEditing && this.editStage === 'decorate' && !this.widgetsDisposed
+        && !this.addIconForm.open && !this.widgetConfigForm.open;
+    },
+
+    setDesktopIconSelection(keys) {
+      this.selectedIconKeys = keys;
+      this.selectedDesktopKey = keys.size ? Array.from(keys).at(-1) : null;
+    },
+
+    resetDesktopIconSelection() {
+      if (this.dragState.active && this.dragState.kind !== 'widget') this.endDrag();
+      if (this.selectedIconKeys.size) this.setDesktopIconSelection(new Set());
+      this.suppressDesktopDragClick = false;
+    },
+
+    handleDesktopGridPointerDown(event) {
+      this.suppressDesktopDragClick = false;
+      if (event.target === this.$refs.gridShell || event.target === this.$refs.grid) {
+        this.beginIconMarquee?.(event);
+      }
+    },
+
+    handleDesktopGridClick(event) {
+      // Captured pointerup can generate a click on the original icon or the
+      // blank grid. Do not collapse the result or swallow a keyboard activation.
+      if (!this.suppressDesktopDragClick || event.detail === 0) return;
+      this.suppressDesktopDragClick = false;
+      event.preventDefault();
+      event.stopPropagation();
+    },
+
     handleDesktopSurfaceOutsideClick(event) {
       if (!event.target.closest('.desktop-node-slot--icon, .desktop-widget-center, .desktop-widgets-toolbar, .desktop-context-menu')) {
+        this.resetDesktopIconSelection();
         this.selectedDesktopKey = null;
       }
       if (!event.target.closest('.desktop-context-menu')) {
@@ -1312,6 +1351,25 @@ export function registerDesktopSurface(Alpine) {
     },
 
     handleDesktopKeydown(event) {
+      if (event.defaultPrevented) return;
+      if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
+        if (!this.canOpenDesktopContextMenu || event.altKey || event.metaKey || event.ctrlKey || event.isComposing) return;
+        const grid = this.$refs.gridShell;
+        const trigger = event.target === document.body ? grid : event.target;
+        if (!grid?.contains(trigger) || trigger.isContentEditable
+          || trigger.closest('input, textarea, select, [role="textbox"]')) return;
+        event.preventDefault();
+        if (event.repeat) return;
+        const slot = trigger.closest('.desktop-node-slot');
+        const node = slot && this.visibleDesktopNodes.find((item) => item.key === slot.dataset.desktopKey);
+        return this._openDesktopContextMenu({ node, trigger, keyboard: true });
+      }
+      // Escape can arrive while the lazy runtime or permission check is pending.
+      if (this._contextMenuController && (event.key === 'Escape' || event.key === 'Tab')) {
+        if (event.key === 'Escape') event.preventDefault();
+        this.closeDesktopContextMenu(event.key === 'Escape');
+        return;
+      }
       /* ⌘+S / Ctrl+S → save layout */
       if ((event.metaKey || event.ctrlKey) && event.key === 's') {
         if (this.isEditing) {
@@ -1335,10 +1393,15 @@ export function registerDesktopSurface(Alpine) {
           this.reArrangeIcons();
         }
       }
-      /* Esc → exit editing */
+      /* Esc clears an icon gesture/selection before leaving the editor. */
       if (event.key === 'Escape' && this.isEditing) {
         if (this.showWidgetCenter) {
           this.setEditStage('decorate');
+        } else if (this.selectedIconKeys.size || (this.dragState.active && this.dragState.kind !== 'widget')) {
+          event.preventDefault();
+          const wasDragging = this.dragState.active;
+          this.resetDesktopIconSelection();
+          this.suppressDesktopDragClick = wasDragging;
         } else {
           this.exitEditMode();
         }
@@ -1346,91 +1409,62 @@ export function registerDesktopSurface(Alpine) {
     },
 
     handleDesktopSurfaceContextMenu(event) {
-      if (!this.editEnabled || !this.isHome) return;
+      if (!this.canOpenDesktopContextMenu) return;
       if (event.target.closest('.desktop-widget-center, .desktop-node-slot, .dock-container, .window-layer')) return;
       event.preventDefault();
-      void this.openWidgetEditorContextMenu(event.clientX, event.clientY);
+      return this.openWidgetEditorContextMenu(event.clientX, event.clientY);
     },
 
-    _openDesktopContextMenu(nextState) {
-      this.desktopContextMenu = {
-        open: true,
-        isEditing: this.isEditing,
-        ...nextState
-      };
-      this._contextMenuOverlayHandle = openOverlay({
-        id: 'desktop-context-menu',
-        restoreFocus: false,
-        onClose: () => {
-          if (this.desktopContextMenu.open) {
-            this.closeDesktopContextMenu();
-          }
-        }
-      });
+    async _openDesktopContextMenu(options) {
+      if (!this.canOpenDesktopContextMenu) return;
+      this.closeDesktopContextMenu();
+      const controller = new AbortController();
+      this._contextMenuController = controller;
+      const { signal } = controller;
+      document.addEventListener(SKY_VISIT_START_EVENT, () => this.closeDesktopContextMenu(), { signal });
+      document.addEventListener('pointerdown', (event) => {
+        if (!this.$refs.contextMenu.contains(event.target)) this.closeDesktopContextMenu();
+      }, { capture: true, signal });
+      let opened = false;
+      try {
+        await this.ensureEditingRuntime();
+        if (!signal.aborted) opened = await this.presentDesktopContextMenu(options, signal);
+      } finally {
+        if (!opened && !signal.aborted) this.closeDesktopContextMenu();
+      }
     },
 
-    async openWidgetEditorContextMenu(x, y) {
-      await this.ensureEditingRuntime();
-      const canManage = this.serverLayoutAccessReady
-        ? this.canManageDefaultDesktopLayout
-        : await this.probeServerLayoutConfigAccess();
-      if (!canManage) return;
-      this.selectedDesktopKey = null;
-      this._openDesktopContextMenu({
-        x,
-        y,
-        targetKind: 'desktop',
-        targetKey: '',
-        sourceSurface: 'desktop'
-      });
+    openWidgetEditorContextMenu(x, y) {
+      return this._openDesktopContextMenu({ x, y, trigger: this.$refs.gridShell });
     },
 
-    async openDesktopNodeContextMenu(node, event) {
-      if (!this.editEnabled || !this.isHome || !node) return;
+    openDesktopNodeContextMenu(node, event) {
+      if (!this.canOpenDesktopContextMenu || !node) return;
       event?.preventDefault?.();
       event?.stopPropagation?.();
-      await this.ensureEditingRuntime();
-      const canManage = this.serverLayoutAccessReady
-        ? this.canManageDefaultDesktopLayout
-        : await this.probeServerLayoutConfigAccess();
-      if (!canManage) return;
-
-      this.selectedDesktopKey = node.key;
-      this._openDesktopContextMenu({
-        x: event?.clientX || 96,
-        y: event?.clientY || 96,
-        targetKind: this.isWidgetNode(node) ? 'widget' : 'icon',
-        targetKey: node.key,
-        sourceSurface: node.surface || 'desktop'
+      return this._openDesktopContextMenu({
+        node, x: event?.clientX ?? 96, y: event?.clientY ?? 96,
+        trigger: event?.target?.closest('a[href], button, .desktop-widget-card') || this.$refs.gridShell
       });
     },
 
-    async openWidgetContextMenuFromEvent(detail = {}) {
-      if (!this.editEnabled || !this.isHome) return;
-      const key = detail.key || '';
-      const node = key ? this.widgets.find((widget) => widget.key === key) : null;
+    openWidgetContextMenuFromEvent(detail = {}) {
+      const node = this.widgets.find((widget) => widget.key === detail.key);
       if (!node) return;
-      await this.ensureEditingRuntime();
-      const canManage = this.serverLayoutAccessReady
-        ? this.canManageDefaultDesktopLayout
-        : await this.probeServerLayoutConfigAccess();
-      if (!canManage) return;
-
-      this.selectedDesktopKey = key;
-      this._openDesktopContextMenu({
-        x: detail.x || window.innerWidth - 220,
-        y: detail.y || 160,
-        targetKind: 'widget',
-        targetKey: key,
-        sourceSurface: detail.source || node.surface || 'desktop'
+      return this._openDesktopContextMenu({
+        node, x: detail.x ?? window.innerWidth - 220, y: detail.y ?? 160,
+        source: detail.source, trigger: document.activeElement
       });
     },
 
-    closeDesktopContextMenu() {
+    closeDesktopContextMenu(restoreFocus = false) {
+      if (!this._contextMenuController) return;
+      this._contextMenuController.abort();
+      this._contextMenuController = null;
       this.desktopContextMenu.open = false;
       const handle = this._contextMenuOverlayHandle;
       this._contextMenuOverlayHandle = null;
-      handle?.close({ restoreFocus: false });
+      handle?.close({ restoreFocus });
     },
 
     desktopContextTargetNode() {
@@ -1755,7 +1789,7 @@ export function registerDesktopSurface(Alpine) {
 
     /* ═══ Server persistence ═══ */
 
-    async probeServerLayoutConfigAccess() {
+    async probeServerLayoutConfigAccess(signal) {
       this.serverLayoutAccessReady = false;
       this.canManageDefaultDesktopLayout = false;
       setDesktopDebugAccess(false);
@@ -1767,7 +1801,9 @@ export function registerDesktopSurface(Alpine) {
 
       try {
         const { readThemeConfig } = await loadThemeConfigClient();
-        const { response } = await readThemeConfig(this.themeJsonConfigEndpoint);
+        if (signal?.aborted) return false;
+        const { response } = await readThemeConfig(this.themeJsonConfigEndpoint, { signal });
+        if (signal?.aborted) return false;
         this.canManageDefaultDesktopLayout = true;
         setDesktopDebugAccess(this.editEnabled && this.canManageDefaultDesktopLayout);
         desktopDebug('desktop default-layout capability checked', {
@@ -1776,6 +1812,7 @@ export function registerDesktopSurface(Alpine) {
           canManageDefaultDesktopLayout: this.canManageDefaultDesktopLayout
         });
       } catch (error) {
+        if (signal?.aborted) return false;
         this.canManageDefaultDesktopLayout = false;
         setDesktopDebugAccess(false);
         desktopDebugWarn('desktop default-layout capability check failed', {
@@ -2077,7 +2114,13 @@ export function registerDesktopSurface(Alpine) {
       desktopDebug('icon click', { key, href: icon?.href, pjax: icon?.pjax, editing: this.isEditing, target: event.target?.tagName });
 
       if (this.isEditing) {
-        this.selectedDesktopKey = key;
+        if (icon && this.canArrangeDesktopIcons) {
+          const toggle = event.metaKey || event.ctrlKey;
+          const keys = new Set(toggle || event.shiftKey ? this.selectedIconKeys : []);
+          if (toggle && keys.has(key)) keys.delete(key);
+          else keys.add(key);
+          this.setDesktopIconSelection(keys);
+        }
         event.preventDefault();
         event.stopPropagation();
         return;
@@ -2184,9 +2227,7 @@ export function registerDesktopSurface(Alpine) {
 
       this.icons = this.icons.filter((icon) => icon.key !== key);
 
-      if (this.dragState.key === key) {
-        this.endDrag();
-      }
+      this.resetDesktopIconSelection();
       this.selectedDesktopKey = null;
       this.syncResponsiveVisibility();
       this.markDesktopLayoutDirty('图标已移除，保存后生效');
@@ -2229,6 +2270,7 @@ export function registerDesktopSurface(Alpine) {
      * 可编辑时进入 decorate 编辑态，提供保存、取消和撤销入口。
      */
     reArrangeIcons() {
+      this.resetDesktopIconSelection();
       if (!this.icons.length) {
         this.serverLayoutSaveMessage = '当前没有可整理的桌面图标';
         return;
@@ -2308,10 +2350,12 @@ export function registerDesktopSurface(Alpine) {
         }
       }
 
+      const movedKeys = new Set();
       this.icons.forEach((icon, index) => {
         const nextView = viewSlots[index];
         const nextBase = baseSlots[index];
         if (!nextView || !nextBase) return;
+        if (icon.x !== nextView.x || icon.y !== nextView.y) movedKeys.add(icon.key);
         icon.x = nextView.x;
         icon.y = nextView.y;
         icon.baseX = nextBase.x;
@@ -2319,26 +2363,42 @@ export function registerDesktopSurface(Alpine) {
       });
 
       this.syncResponsiveVisibility();
+      this.animateIconArrangement?.(movedKeys);
       this.markDesktopLayoutDirty(`图标已按${side}整理，保存后生效`);
       const arrangedMutationVersion = this.serverLayoutMutationVersion;
       desktopDebug('icons rearranged', { count: this.icons.length, columns: curCols, savedCols, align: direction });
 
       if (canUseDom) {
         const prevMap = new Map(previousIcons.map((item) => [item.key, item]));
-        showToast({
+        this.iconArrangementToast?.dismiss(false);
+        this.iconArrangementToast = showToast({
           message: `已按${side}列优先整理图标`,
           undoLabel: '撤销',
           durationMs: 5000,
+          onCommit: () => { this.iconArrangementToast = null; },
           onUndo: () => {
+            this.iconArrangementToast = null;
+            this.resetDesktopIconSelection();
+            const undoKeys = new Set();
+            const resized = this.currentColumns !== curCols;
             this.icons.forEach((icon) => {
               const prev = prevMap.get(icon.key);
               if (!prev) return;
-              icon.x = prev.x;
-              icon.y = prev.y;
+              if (resized || icon.x !== prev.x || icon.y !== prev.y) undoKeys.add(icon.key);
+              if (!resized) {
+                icon.x = prev.x;
+                icon.y = prev.y;
+              }
               icon.baseX = prev.baseX;
               icon.baseY = prev.baseY;
             });
+            // A pending undo can outlive the viewport that produced its display coordinates.
+            if (resized) {
+              this.normalizeVisibleLayout();
+              this.gridWidth = this.measureGridWidth();
+            }
             this.syncResponsiveVisibility();
+            this.animateIconArrangement?.(undoKeys);
             if (
               this.serverLayoutMutationVersion === arrangedMutationVersion
               && prevMutationVersion === this.serverLayoutSavedMutationVersion
@@ -2450,12 +2510,21 @@ export function registerDesktopSurface(Alpine) {
       return !this.isIconNode(node);
     },
 
+    isDesktopNodeSelected(node) {
+      return this.selectedDesktopKey === node.key || this.selectedIconKeys.has(node.key);
+    },
+
+    isDesktopDragSource(node) {
+      return this.dragState.active && this.dragState.hasMoved
+        && (this.dragState.key === node.key || this.dragState.iconKeys?.has(node.key));
+    },
+
     desktopNodeClassName(node) {
       if (this.isIconNode(node)) {
         return [
           'desktop-icon',
-          this.selectedDesktopKey === node.key ? 'selected' : '',
-          this.dragState.active && this.dragState.key === node.key && this.dragState.hasMoved ? 'is-drag-source' : '',
+          this.isDesktopNodeSelected(node) ? 'selected' : '',
+          this.isDesktopDragSource(node) ? 'is-drag-source' : '',
           this.isEditing ? 'is-editing' : ''
         ].filter(Boolean).join(' ');
       }
@@ -2467,8 +2536,8 @@ export function registerDesktopSurface(Alpine) {
       return [
         'desktop-node-slot',
         this.isIconNode(node) ? 'desktop-node-slot--icon' : 'desktop-node-slot--widget',
-        this.selectedDesktopKey === node.key ? 'is-selected' : '',
-        this.dragState.active && this.dragState.key === node.key && this.dragState.hasMoved ? 'is-drag-source' : '',
+        this.isDesktopNodeSelected(node) ? 'is-selected' : '',
+        this.isDesktopDragSource(node) ? 'is-drag-source' : '',
         this.isEditing ? 'is-editing' : ''
       ].filter(Boolean).join(' ');
     },

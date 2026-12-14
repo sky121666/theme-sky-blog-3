@@ -35,10 +35,10 @@ export function renderWidget({ sources, escapeHtml, mode }, widget) {
   const photos = groupName
     ? (groupPhotos.length ? groupPhotos : legacyGroupPhotos)
     : allPhotos;
-  const declaredGroupCount = Number(activeGroup?.status?.photoCount);
-  const photoCount = groupName && Number.isFinite(declaredGroupCount) && declaredGroupCount >= 0
-    ? Math.max(declaredGroupCount, photos.length)
-    : photos.length;
+  // A Finder page is a sample, not the total. Never reuse another group's count.
+  const pageTotal = groupName === (sources.photoGroupName || '') ? sources.photoTotal : 0;
+  const total = Number(activeGroup?.status?.photoCount ?? pageTotal);
+  const photoCount = Number.isSafeInteger(total) ? Math.max(total, photos.length) : photos.length;
 
   if (!photos.length) {
     return '<div class="desktop-widget-empty">该相册暂无照片。</div>';
@@ -72,12 +72,14 @@ export function renderWidget({ sources, escapeHtml, mode }, widget) {
   };
 
   // ─── 工具 ─────────────────────────────────────────────
-  const src = (photo) => escapeHtml(photo?.spec?.url || '');
   const alt = (photo) => escapeHtml(photo?.spec?.displayName || '');
   const renderImg = (photo, cls) => {
-    const s = src(photo);
+    const url = photo?.spec?.url || '';
+    const thumb = photo?.spec?.thumbnail;
+    const s = escapeHtml(thumb || url);
+    const fallback = thumb && url && thumb !== url ? ` data-fallback-src="${escapeHtml(url)}"` : '';
     return s
-      ? `<img class="${cls}" src="${s}" alt="${alt(photo)}" loading="lazy" decoding="async" fetchpriority="low">`
+      ? `<img class="${cls}" src="${s}"${fallback} alt="${alt(photo)}" loading="lazy" decoding="async" fetchpriority="low">`
       : `<div class="${cls} is-placeholder"></div>`;
   };
 
@@ -87,7 +89,7 @@ export function renderWidget({ sources, escapeHtml, mode }, widget) {
    */
   const topBadge = (photo, cls) => {
     const icon = getIcon(photo);
-    const name = getLabel(photo);  // 分组显示名
+    const name = groupName ? getLabel(photo) : '图库';
     return `
       <div class="${cls}">
         <span class="wg-photos-badge-icon">${icon}</span>
@@ -101,7 +103,6 @@ export function renderWidget({ sources, escapeHtml, mode }, widget) {
   if (size === 'small') {
     const photo = photos[0];
     const desc = getDesc(photo);
-    const label = getLabel(photo);
     const count = photoCount;
 
     return buildWidgetPjaxLink({
@@ -116,8 +117,8 @@ export function renderWidget({ sources, escapeHtml, mode }, widget) {
           ${topBadge(photo, 'wg-photos-sm-badge')}
         </div>
         <div class="wg-photos-sm-bottom">
-          <strong>${desc || label}</strong>
-          <span>${count}\u2009张照片</span>
+          <strong>${desc || `${count}\u2009张照片`}</strong>
+          ${desc ? `<span>${count}\u2009张照片</span>` : ''}
         </div>
       `
     });
@@ -128,7 +129,6 @@ export function renderWidget({ sources, escapeHtml, mode }, widget) {
   // ══════════════════════════════════════════════════════
   if (size === 'medium') {
     const hero = photos[0];
-    const label = getLabel(hero);
     const desc = getDesc(hero);
     const count = photoCount;
 
@@ -142,8 +142,8 @@ export function renderWidget({ sources, escapeHtml, mode }, widget) {
         <div class="wg-photos-md-scrim"></div>
         ${topBadge(hero, 'wg-photos-md-badge')}
         <div class="wg-photos-md-bottom">
-          <strong class="wg-photos-md-title">${desc || label}</strong>
-          <span class="wg-photos-md-sub">${count}\u2009张照片</span>
+          ${desc ? `<strong class="wg-photos-md-title">${desc}</strong>` : ''}
+          <span class="${desc ? 'wg-photos-md-sub' : 'wg-photos-md-title'}">${count}\u2009张照片</span>
         </div>
       `
     });
@@ -153,7 +153,7 @@ export function renderWidget({ sources, escapeHtml, mode }, widget) {
   // LARGE (4×4) — 左上：[icon框] 分组名   底部：说明(大) + 张数 + 缩略行
   // ══════════════════════════════════════════════════════
   const hero = photos[0];
-  const label = getLabel(hero);
+  const label = groupName ? getLabel(hero) : '图库';
   const desc = getDesc(hero);
   const count = photoCount;
   const thumbPhotos = photos.slice(1, 4);
@@ -177,8 +177,8 @@ export function renderWidget({ sources, escapeHtml, mode }, widget) {
         <span class="wg-photos-lg-kicker">${label}</span>
       </div>
       <div class="wg-photos-lg-bottom">
-        <h3 class="wg-photos-lg-title">${desc || label}</h3>
-        <p class="wg-photos-lg-desc">${count}\u2009张照片</p>
+        ${desc ? `<h3 class="wg-photos-lg-title">${desc}</h3>` : ''}
+        <p class="${desc ? 'wg-photos-lg-desc' : 'wg-photos-lg-title'}">${count}\u2009张照片</p>
         <div class="wg-photos-lg-thumbs">
           ${thumbsHtml}${moreHtml}
         </div>

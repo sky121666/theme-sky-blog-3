@@ -1,13 +1,13 @@
 import { resolveThemeMode, persistThemeMode, applyRootThemeState, runThemeTransition } from '../shared/theme.js';
 import { openSearchWidget } from './search.js';
 import { runGenieAnimation } from './window.js';
+import { cancelWindowMorph } from '../../../../core/motion/continuity.ts';
 import { createLogger } from '../shared/debug.js';
 import { parseDesktopLayoutPayload, mergeDesktopWidgetLayout } from '../widgets/persistence-read.js';
 import { getWidgetCatalogEntry, normalizeWidgetAppearance, normalizeWidgetInstance } from '../widgets/catalog-core.js';
 import { ensureWidgetRendererRuntime, renderWidgetBodyWithHost, renderWidgetLoadingMarkup, retryBangumiWidgetDataWithHost, retryRandomTagsWidgetDataWithHost, retryFinderWidgetDataWithHost } from '../widgets/render-runtime.js';
 import { disposeLatestPostsSources } from '../widgets/latest-posts-runtime.js';
 import { ensureDesktopWidgetData } from '../widgets/data-loader.js';
-import { createNotificationCenterMotion } from './notification-center-motion.js';
 import { registerDock } from './dock.js';
 import { openLazyPanel } from '../../../lazy-panels/loader.ts';
 import { applyMenubarForegroundFromBody } from './settings-model/color-controls.js';
@@ -18,9 +18,8 @@ import { isNavigationReady, navigate, SKY_VISIT_READY_EVENT, SKY_VISIT_START_EVE
 import { isExcludedNavigationPath } from '../../../../core/navigation/policy.ts';
 import { computeAnchoredPosition, createHoverDelayGroup, isPointerInsideSafeTriangle, openOverlay } from '../../../../core/overlay/index.ts';
 import { registerNcmMenubarPlayer } from './ncm-menubar-player.js';
-import { createFlipReorderController, morphRectToWindow, morphWidgetToWindow } from '../../../../core/motion/index.ts';
+import { createFlipReorderController } from '../../../../core/motion/flip-reorder.ts';
 const { log: wmLog } = createLogger('window');
-const menubarHoverGroup = createHoverDelayGroup({ openDelayMs: 0, warmWindowMs: 320 });
 const HEADER_MOBILE_BREAKPOINT = 640;
 const MENUBAR_RUNTIME_SYNC_EVENT = 'theme:menubar-settings-change';
 const LOCAL_NOTIFICATION_WIDGETS = new Set(['system.clock', 'system.calendar', 'system.weather']);
@@ -316,7 +315,83 @@ function resolveNotificationWidgets(sourceWidgets = null) {
   const widgets = layout ? mergeDesktopWidgetLayout([], layout) : [];
   return normalizeNotificationCenterWidgets(widgets);
 }
+function focusMenuItem(item) {
+  if (!item) return;
+  item.focus({ preventScroll: true });
+  item.scrollIntoView?.({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+}
+
+function menuPressPoint(event) {
+  return event?.detail > 0 ? { x: event.clientX, y: event.clientY } : null;
+}
+
+// Alpine runs this effect after removing hidden, before the first paint. A reversing
+// transition can still scale the painted rect, so use layout dimensions throughout.
+function positionMenuPanel(panel, trigger, point, desktop) {
+  const rect = trigger.getBoundingClientRect();
+  const width = panel.offsetWidth;
+  const height = panel.offsetHeight;
+  if (!width || !height) return;
+  panel.scrollTop = 0;
+  let left = panel.offsetLeft;
+  let top = panel.offsetTop;
+  if (desktop) {
+    const group = panel.offsetParent.getBoundingClientRect();
+    const anchored = computeAnchoredPosition({
+      triggerRect: rect,
+      floatingSize: { width, height },
+      viewport: { width: window.innerWidth, height: window.innerHeight },
+      preferredPlacement: 'bottom-start', offsetPx: 4, marginPx: 8
+    });
+    left = anchored.x;
+    top += group.top;
+    panel.style.left = `${left - group.left}px`;
+  }
+  const hit = point && point.x >= rect.left && point.x <= rect.right && point.y >= rect.top && point.y <= rect.bottom;
+  const x = hit ? point.x : rect.left + rect.width / 2;
+  const y = hit ? point.y : rect.top + rect.height / 2;
+  panel.style.setProperty('--popover-origin', `${x - left}px ${y - top}px`);
+}
+
+// Alpine merges the data stack into a fresh proxy for every event handler and
+// every Alpine.$data() call, so a component can never be keyed by identity.
+// Track one stable token per menu element and keep only its newest proxy.
+function createMenubarEnvironmentGuard() {
+  const members = new Map();
+  let win = null;
+  const abort = () => {
+    for (const member of [...members.values()])
+      member.abortMenubarInteraction?.();
+  };
+  const release = () => {
+    if (!win)
+      return;
+    win.removeEventListener?.('blur', abort);
+    win.removeEventListener?.('pagehide', abort);
+    document.removeEventListener?.('pointercancel', abort);
+    win = null;
+  };
+  return {
+    arm(token, member) {
+      members.set(token, member);
+      if (win)
+        return;
+      win = window;
+      win.addEventListener?.('blur', abort);
+      win.addEventListener?.('pagehide', abort);
+      document.addEventListener?.('pointercancel', abort);
+    },
+    disarm(token) {
+      if (!members.delete(token) || members.size)
+        return;
+      release();
+    }
+  };
+}
+
 export function registerWindowManager(Alpine) {
+  const menubarHoverGroup = createHoverDelayGroup({ openDelayMs: 90, warmWindowMs: 320 });
+  const menubarEnvironmentGuard = createMenubarEnvironmentGuard();
   Alpine.store('theme', {
     mode: 'system', isDark: false, init() {
       this.mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
@@ -341,249 +416,264 @@ export function registerWindowManager(Alpine) {
     }, refresh() { this.mode = resolveThemeMode(); this.applyTheme(); }, applyTheme() { this.isDark = applyRootThemeState(this.mode, this.mediaQuery); }
   });
   registerNcmMenubarPlayer(Alpine);
-  Alpine.data('desktopMenu', () => ({
-    open: false,
-    hoverOpened: false,
-    focusGeneration: 0,
-    typeahead: '',
-    typeaheadAt: 0,
-    _overlayHandle: null,
-    _hoverOpenTimer: null,
-    _safeLeaveTimer: null,
-    _lastPointer: null,
-    _lastPointerAt: 0,
-    menuItems() {
-      return Array.from(this.$el.querySelectorAll('.menubar-dropdown-item')).filter((item) => (item.getAttribute('aria-disabled') !== 'true' && item.getClientRects().length > 0));
-    },
-    openMenu({ focus = '' } = {}) {
-      if (this._hoverOpenTimer) {
-        window.clearTimeout(this._hoverOpenTimer);
-        this._hoverOpenTimer = null;
-      }
-      if (this._safeLeaveTimer) {
-        window.clearTimeout(this._safeLeaveTimer);
-        this._safeLeaveTimer = null;
-      }
-      const wasOpen = this.open;
-      const generation = ++this.focusGeneration;
-      const siblings = this.$el.parentElement?.querySelectorAll('.menubar-menu-group') || [];
-      for (const group of siblings) {
-        if (group !== this.$el)
-          Alpine.$data(group)?.closeMenu();
-      }
-      this.open = true;
-      if (!wasOpen) {
-        menubarHoverGroup.notifyOpened();
-      }
-      const panel = this.$el.querySelector?.('.menubar-dropdown') || null;
-      if (!this._overlayHandle?.isOpen?.()) {
-        this._overlayHandle = openOverlay({
-          id: 'desktop-menu',
-          triggerEl: this.$refs.trigger || null,
-          panelEl: panel,
-          staggerItemsSelector: '.menubar-dropdown-item',
-          restoreFocus: true,
-          onClose: () => {
-            if (this.open)
-              this.closeMenu({ restoreFocus: false });
-          }
-        });
-      }
-      if (panel?.getBoundingClientRect && this.$refs.trigger?.getBoundingClientRect && typeof window.innerWidth === 'number') {
+  Alpine.data('desktopMenu', () => {
+    // One token per menu element: it outlives every merged proxy Alpine builds
+    // for this element, so arm/disarm always balance and a replaced proxy can
+    // unload without the previous instance detaching the environment guard.
+    const guardToken = {};
+    return {
+      open: false,
+      instantMenu: false,
+      menuPoint: null,
+      hoverOpened: false,
+      focusGeneration: 0,
+      typeahead: '',
+      typeaheadAt: 0,
+      _overlayHandle: null,
+      _hoverOpenTimer: null,
+      _safeLeaveTimer: null,
+      _lastPointer: null,
+      _lastPointerAt: 0,
+      // A click can bind Alpine's $el to the trigger or a link inside the panel.
+      menuItems() {
+        return Array.from(this.$root.querySelectorAll('.menubar-dropdown-item')).filter((item) => (item.getAttribute('aria-disabled') !== 'true' && item.getClientRects().length > 0));
+      },
+      positionMenu(panel) {
+        positionMenuPanel(panel, this.$refs.trigger, this.menuPoint, true);
+      },
+      clearMenuTimers() {
+        if (this._hoverOpenTimer) {
+          window.clearTimeout(this._hoverOpenTimer);
+          this._hoverOpenTimer = null;
+        }
+        if (this._safeLeaveTimer) {
+          window.clearTimeout(this._safeLeaveTimer);
+          this._safeLeaveTimer = null;
+        }
+      },
+      openMenu({ focus = '', roaming = false, point = null } = {}) {
+        this.clearMenuTimers();
+        const wasOpen = this.open;
+        if (!wasOpen) {
+          this.instantMenu = roaming;
+          this.menuPoint = point;
+        }
+        const generation = ++this.focusGeneration;
+        const siblings = this.$root.parentElement?.querySelectorAll('.menubar-menu-group') || [];
+        for (const group of siblings) {
+          if (group !== this.$root)
+            Alpine.$data(group)?.closeMenu({ immediate: true });
+        }
+        this.open = true;
+        if (!wasOpen) {
+          menubarHoverGroup.notifyOpened();
+        }
+        if (!this._overlayHandle?.isOpen?.()) {
+          this._overlayHandle = openOverlay({
+            id: 'desktop-menu',
+            triggerEl: this.$refs.trigger || null,
+            restoreFocus: true,
+            onClose: () => {
+              if (this.open)
+                this.closeMenu({ restoreFocus: false });
+            }
+          });
+        }
+        this.syncMenubarLifecycle();
+        if (!focus)
+          return;
+        this.hoverOpened = false;
         this.$nextTick(() => {
           if (!this.open || generation !== this.focusGeneration)
             return;
-          const triggerRect = this.$refs.trigger.getBoundingClientRect();
-          const panelRect = panel.getBoundingClientRect();
-          if (panelRect.width <= 0 || panelRect.height <= 0)
-            return;
-          const anchored = computeAnchoredPosition({
-            triggerRect,
-            floatingSize: { width: panelRect.width, height: panelRect.height },
-            viewport: { width: window.innerWidth, height: window.innerHeight || 900 },
-            preferredPlacement: 'bottom-start',
-            offsetPx: 4,
-            marginPx: 8
-          });
-          panel.style.transformOrigin = anchored.transformOrigin;
-          panel.style.setProperty('--popover-origin', anchored.transformOrigin);
-          const overflowShift = anchored.x - Math.round(triggerRect.left);
-          panel.style.left = overflowShift !== 0 ? `${overflowShift}px` : '';
+          const items = this.menuItems();
+          focusMenuItem(focus === 'last' ? items.at(-1) : items[0]);
         });
-      }
-      if (!focus)
-        return;
-      this.hoverOpened = false;
-      this.$nextTick(() => {
-        if (!this.open || generation !== this.focusGeneration)
+      },
+      closeMenu({ restoreFocus = false, immediate = false } = {}) {
+        this.clearMenuTimers();
+        const wasOpen = this.open;
+        if (wasOpen || immediate) this.instantMenu = immediate;
+        this.focusGeneration += 1;
+        this.open = false;
+        this.hoverOpened = false;
+        this.typeahead = '';
+        const handle = this._overlayHandle;
+        this._overlayHandle = null;
+        handle?.close({ restoreFocus: false });
+        if (wasOpen) {
+          menubarHoverGroup.notifyClosed();
+        }
+        if (restoreFocus)
+          this.$refs.trigger?.focus({ preventScroll: true });
+        else if (wasOpen && document.activeElement !== this.$refs.trigger && this.$root.contains(document.activeElement))
+          document.activeElement.blur();
+        this.syncMenubarLifecycle();
+      },
+      syncMenubarLifecycle() {
+        if (this.open || this._hoverOpenTimer)
+          menubarEnvironmentGuard.arm(guardToken, this);
+        else
+          menubarEnvironmentGuard.disarm(guardToken);
+      },
+      abortMenubarInteraction() {
+        this.closeMenu({ immediate: this.open });
+      },
+      destroy() { this.closeMenu({ immediate: true }); },
+      openOnHover(event) {
+        if (event.pointerType !== 'mouse' || !window.matchMedia?.('(hover: hover) and (pointer: fine)').matches)
           return;
-        const items = this.menuItems();
-        (focus === 'last' ? items.at(-1) : items[0])?.focus({ preventScroll: true });
-      });
-    },
-    closeMenu({ restoreFocus = false } = {}) {
-      if (this._hoverOpenTimer) {
-        window.clearTimeout(this._hoverOpenTimer);
-        this._hoverOpenTimer = null;
-      }
-      if (this._safeLeaveTimer) {
-        window.clearTimeout(this._safeLeaveTimer);
-        this._safeLeaveTimer = null;
-      }
-      const wasOpen = this.open;
-      this.focusGeneration += 1;
-      this.open = false;
-      this.hoverOpened = false;
-      this.typeahead = '';
-      const handle = this._overlayHandle;
-      this._overlayHandle = null;
-      handle?.close({ restoreFocus: false });
-      if (wasOpen) {
-        menubarHoverGroup.notifyClosed();
-      }
-      if (restoreFocus)
-        this.$refs.trigger?.focus({ preventScroll: true });
-    },
-    openOnHover(event) {
-      if (event.pointerType !== 'mouse' || !window.matchMedia?.('(hover: hover) and (pointer: fine)').matches)
-        return;
-      if (typeof event.clientX === 'number' && typeof event.clientY === 'number') {
-        this._lastPointer = { x: event.clientX, y: event.clientY };
-        this._lastPointerAt = Date.now();
-      }
-      if (this._safeLeaveTimer) {
-        window.clearTimeout(this._safeLeaveTimer);
-        this._safeLeaveTimer = null;
-      }
-      if (!this.$refs.trigger || this.open)
-        return;
-      const delay = menubarHoverGroup.resolveDelay();
-      if (delay <= 0) {
-        this.hoverOpened = true;
-        this.openMenu();
-        return;
-      }
-      if (this._hoverOpenTimer) {
-        window.clearTimeout(this._hoverOpenTimer);
-      }
-      this._hoverOpenTimer = window.setTimeout(() => {
-        this._hoverOpenTimer = null;
+        if (typeof event.clientX === 'number' && typeof event.clientY === 'number') {
+          this._lastPointer = { x: event.clientX, y: event.clientY };
+          this._lastPointerAt = Date.now();
+        }
+        if (this._safeLeaveTimer) {
+          window.clearTimeout(this._safeLeaveTimer);
+          this._safeLeaveTimer = null;
+        }
+        if (event.buttons > 0) {
+          if (this._hoverOpenTimer) {
+            window.clearTimeout(this._hoverOpenTimer);
+            this._hoverOpenTimer = null;
+          }
+          this.syncMenubarLifecycle();
+          return;
+        }
         if (!this.$refs.trigger || this.open)
           return;
-        this.hoverOpened = true;
-        this.openMenu();
-      }, delay);
-    },
-    closeOnLeave(event) {
-      if (this._hoverOpenTimer) {
-        window.clearTimeout(this._hoverOpenTimer);
-        this._hoverOpenTimer = null;
-      }
-      if (this.$el.contains(document.activeElement))
-        return;
-      const panel = this.$el.querySelector?.('.menubar-dropdown') || null;
-      if (this.open && this._lastPointer && typeof event?.clientX === 'number' && typeof event?.clientY === 'number' && panel?.getBoundingClientRect) {
-        const rect = panel.getBoundingClientRect();
-        const curr = { x: event.clientX, y: event.clientY };
-        const insideSafe = isPointerInsideSafeTriangle(this._lastPointer, curr, rect, Date.now() - this._lastPointerAt, 180);
-        this._lastPointer = curr;
-        this._lastPointerAt = Date.now();
-        if (insideSafe) {
-          if (this._safeLeaveTimer)
-            window.clearTimeout(this._safeLeaveTimer);
-          this._safeLeaveTimer = window.setTimeout(() => {
-            this._safeLeaveTimer = null;
-            if (this.open && !this.$el.matches?.(':hover') && !this.$el.contains(document.activeElement)) {
-              this.closeMenu();
-            }
-          }, 180);
+        const delay = menubarHoverGroup.resolveDelay();
+        if (delay <= 0) {
+          this.hoverOpened = true;
+          this.openMenu({ roaming: true, point: this._lastPointer });
           return;
         }
-      }
-      this.closeMenu();
-    }, toggleMenu(event) {
-      if (this.open && this.hoverOpened && event.detail > 0) {
-        this.hoverOpened = false;
-        return;
-      }
-      this.hoverOpened = false;
-      if (this.open)
-        this.closeMenu({ restoreFocus: true });
-      else
-        this.openMenu({ focus: event.detail === 0 ? 'first' : '' });
-    }, moveToSiblingMenu(direction) {
-      const groups = Array.from(this.$el.parentElement.querySelectorAll('.menubar-menu-group'));
-      const index = groups.indexOf(this.$el);
-      if (index < 0 || groups.length < 2)
-        return;
-      const nextGroup = groups[(index + direction + groups.length) % groups.length];
-      const trigger = nextGroup.querySelector('.menubar-item--desktop');
-      this.closeMenu();
-      trigger?.focus({ preventScroll: true });
-      const nextMenu = Alpine.$data(nextGroup);
-      if (nextMenu?.$refs?.trigger)
-        nextMenu.openMenu({ focus: 'first' });
-    }, handleMenuKeydown(event) {
-      if (event.altKey || event.metaKey || event.ctrlKey || event.isComposing)
-        return;
-      const key = event.key;
-      if (key === 'Escape') {
-        if (!this.open)
+        if (this._hoverOpenTimer) {
+          window.clearTimeout(this._hoverOpenTimer);
+        }
+        this._hoverOpenTimer = window.setTimeout(() => {
+          this._hoverOpenTimer = null;
+          if (!this.$refs.trigger || this.open) {
+            this.syncMenubarLifecycle();
+            return;
+          }
+          this.hoverOpened = true;
+          this.openMenu({ point: this._lastPointer });
+        }, delay);
+        this.syncMenubarLifecycle();
+      },
+      closeOnLeave(event) {
+        if (this._hoverOpenTimer) {
+          window.clearTimeout(this._hoverOpenTimer);
+          this._hoverOpenTimer = null;
+        }
+        this.syncMenubarLifecycle();
+        if (this.$root.contains(document.activeElement))
           return;
-        event.preventDefault();
-        event.stopPropagation();
-        this.closeMenu({ restoreFocus: true });
-        return;
-      }
-      if (key === 'Tab') {
+        const panel = this.$root.querySelector?.('.menubar-dropdown') || null;
+        if (this.open && this._lastPointer && typeof event?.clientX === 'number' && typeof event?.clientY === 'number' && panel?.getBoundingClientRect) {
+          const rect = panel.getBoundingClientRect();
+          const curr = { x: event.clientX, y: event.clientY };
+          const insideSafe = isPointerInsideSafeTriangle(this._lastPointer, curr, rect, Date.now() - this._lastPointerAt, 180);
+          this._lastPointer = curr;
+          this._lastPointerAt = Date.now();
+          if (insideSafe) {
+            if (this._safeLeaveTimer)
+              window.clearTimeout(this._safeLeaveTimer);
+            this._safeLeaveTimer = window.setTimeout(() => {
+              this._safeLeaveTimer = null;
+              if (this.open && !this.$root.matches?.(':hover') && !this.$root.contains(document.activeElement)) {
+                this.closeMenu();
+              }
+            }, 180);
+            return;
+          }
+        }
+        this.closeMenu();
+      }, toggleMenu(event) {
+        if (this.open && this.hoverOpened && event.detail > 0) {
+          this.hoverOpened = false;
+          return;
+        }
+        this.hoverOpened = false;
         if (this.open)
           this.closeMenu({ restoreFocus: true });
-        return;
-      }
-      if (key === 'ArrowRight' || key === 'ArrowLeft') {
-        event.preventDefault();
-        this.moveToSiblingMenu(key === 'ArrowRight' ? 1 : -1);
-        return;
-      }
-      if (!this.$refs.trigger)
-        return;
-      if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(key)) {
-        event.preventDefault();
-        if (!this.open || document.activeElement === this.$refs.trigger) {
-          this.openMenu({ focus: key === 'ArrowUp' || key === 'End' ? 'last' : 'first' });
+        else
+          this.openMenu({ focus: event.detail === 0 ? 'first' : '', point: menuPressPoint(event) });
+      }, moveToSiblingMenu(direction) {
+        const groups = Array.from(this.$root.parentElement.querySelectorAll('.menubar-menu-group'));
+        const index = groups.indexOf(this.$root);
+        if (index < 0 || groups.length < 2)
           return;
-        }
-        const items = this.menuItems();
-        if (!items.length)
+        const nextGroup = groups[(index + direction + groups.length) % groups.length];
+        const trigger = nextGroup.querySelector('.menubar-item--desktop');
+        this.closeMenu({ immediate: true });
+        trigger?.focus({ preventScroll: true });
+        const nextMenu = Alpine.$data(nextGroup);
+        if (nextMenu?.$refs?.trigger)
+          nextMenu.openMenu({ focus: 'first', roaming: true });
+      }, handleMenuKeydown(event) {
+        if (event.altKey || event.metaKey || event.ctrlKey || event.isComposing)
           return;
-        const index = items.indexOf(document.activeElement);
-        const nextIndex = key === 'Home' ? 0 : key === 'End' ? items.length - 1
-          : (index + (key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
-        items[nextIndex]?.focus({ preventScroll: true });
-        return;
-      }
-      if (this.open && key.length === 1 && key.trim()) {
-        const now = Date.now();
-        this.typeahead = now - this.typeaheadAt < 600 ? this.typeahead + key.toLocaleLowerCase() : key.toLocaleLowerCase();
-        this.typeaheadAt = now;
-        const items = this.menuItems();
-        const index = items.indexOf(document.activeElement);
-        const ordered = items.slice(index + 1).concat(items.slice(0, index + 1));
-        const query = Array.from(this.typeahead).every((letter) => letter === this.typeahead[0])
-          ? this.typeahead[0] : this.typeahead;
-        const match = ordered.find((item) => item.textContent.trim().toLocaleLowerCase().startsWith(query));
-        if (match) {
+        const key = event.key;
+        if (key === 'Escape') {
+          if (!this.open)
+            return;
           event.preventDefault();
-          match.focus({ preventScroll: true });
+          event.stopPropagation();
+          this.closeMenu({ restoreFocus: true });
+          return;
+        }
+        if (key === 'Tab') {
+          if (this.open)
+            this.closeMenu({ restoreFocus: true });
+          return;
+        }
+        if (key === 'ArrowRight' || key === 'ArrowLeft') {
+          event.preventDefault();
+          this.moveToSiblingMenu(key === 'ArrowRight' ? 1 : -1);
+          return;
+        }
+        if (!this.$refs.trigger)
+          return;
+        if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(key)) {
+          event.preventDefault();
+          if (!this.open || document.activeElement === this.$refs.trigger) {
+            this.openMenu({ focus: key === 'ArrowUp' || key === 'End' ? 'last' : 'first' });
+            return;
+          }
+          const items = this.menuItems();
+          if (!items.length)
+            return;
+          const index = items.indexOf(document.activeElement);
+          const nextIndex = key === 'Home' ? 0 : key === 'End' ? items.length - 1
+            : (index + (key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+          focusMenuItem(items[nextIndex]);
+          return;
+        }
+        if (this.open && key.length === 1 && key.trim()) {
+          const now = Date.now();
+          this.typeahead = now - this.typeaheadAt < 600 ? this.typeahead + key.toLocaleLowerCase() : key.toLocaleLowerCase();
+          this.typeaheadAt = now;
+          const items = this.menuItems();
+          const index = items.indexOf(document.activeElement);
+          const ordered = items.slice(index + 1).concat(items.slice(0, index + 1));
+          const query = Array.from(this.typeahead).every((letter) => letter === this.typeahead[0])
+            ? this.typeahead[0] : this.typeahead;
+          const match = ordered.find((item) => item.textContent.trim().toLocaleLowerCase().startsWith(query));
+          if (match) {
+            event.preventDefault();
+            focusMenuItem(match);
+          }
         }
       }
-    }
-  }));
+    };
+  });
   Alpine.data('menuBar', () => ({
     timeStr: '', appName: '', themeSettingEnabled: true, searchAvailable: false, searchEnabled: true, authEnabled: true, loginLabel: '登录', mobileMenuAvailable: false, mobileMenuEnabled: true,
+    instantMobileMenu: false, mobileMenuPoint: null, mobileFocusGeneration: 0,
     mobileMenuOpen: false, timeEnabled: true, timeDesktopPreset: 'month-day-weekday-time', timeMobilePreset: 'time-only', timeHourCycle: '12', notificationCenterTitle: '通知中心', notificationCenterGuestTitle: '小组件',
     notificationCenterDefaultOpen: false, notificationCenterDefaultOpenConsumed: false, notificationCenterAuthenticated: false, notificationCenterAuthResolved: false, notificationCenterOpen: false, notificationCenterVisible: false,
-    notificationCenterAnimating: false, notificationCenterMotionPhase: 'idle', notificationMotionToken: 0, notificationMotion: null, notificationStatus: 'idle', notificationStatusText: '', notificationActionMessage: '',
+    notificationCenterAnimating: false, notificationCenterMotionPhase: 'idle', notificationMotionToken: 0, notificationMotion: null, notificationMotionPromise: null, notificationStatus: 'idle', notificationStatusText: '', notificationActionMessage: '',
     notificationActionMessageTimer: null, notificationLoading: false, notificationLoadingStatusTimer: null, notificationLoaded: false, notificationController: null, notificationMoreController: null, notificationUsername: '',
     notificationItems: [], notificationGroups: [], notificationExpandedGroupKey: '', notificationGroupDisplayLimits: {}, notificationGroupMenuKey: '', notificationGroupConfirmKey: '', notificationGroupActionBusyKey: '',
     notificationLoadedCount: 0, notificationHasMore: false, notificationNextPage: 2, notificationLoadingMore: false, notificationLoadMoreError: '', notificationUnreadCount: 0, notificationTotalCount: 0, notificationShowRead: false,
@@ -613,32 +703,56 @@ export function registerWindowManager(Alpine) {
       this.notificationCenterDefaultOpen = parseBooleanData(dataset.notificationCenterDefaultOpen, false);
       this.notificationCenterAuthenticated = parseBooleanData(dataset.notificationCenterAuthenticated, false);
       this.notificationCenterAuthResolved = true;
-      this.notificationMotion = createNotificationCenterMotion();
       this.notificationWidgetDataStatus = getDesktopWidgetProtocol().sources?.hydrated === true ? 'ready' : 'idle';
-      this.tick();
-      this.tickTimer = window.setInterval(() => this.tick(), 1000);
+      let timer, deadline, pageHidden = false;
+      const syncClock = this.syncClock = (event) => {
+        if (event)
+          pageHidden = event.type === 'pagehide';
+        const visible = !pageHidden && !this.notificationWidgetsDisposed && document.visibilityState === 'visible';
+        const next = visible && this.tick();
+        if (timer !== undefined) {
+          if (next === deadline)
+            return;
+          window.clearTimeout(timer);
+          timer = undefined;
+        }
+        if (!next)
+          return;
+        deadline = next;
+        const id = timer = window.setTimeout(() => {
+          if (timer !== id)
+            return;
+          timer = undefined;
+          syncClock();
+        }, Math.max(0, next - Date.now()));
+      };
+      window.addEventListener('pagehide', syncClock);
+      window.addEventListener('pageshow', syncClock);
+      syncClock();
       this.syncNotificationWidgets();
       this.handleResize = () => {
-        this.tick(); if (window.innerWidth >= HEADER_MOBILE_BREAKPOINT) {
-          this.closeMobileMenu();
+        syncClock();
+        if (window.innerWidth > HEADER_MOBILE_BREAKPOINT) {
+          this.closeMobileMenu({ immediate: true });
         }
       };
+      this.handleVisitStart = () => this.dismissMenus();
       this.handlePjaxReady = () => {
-        this.closeMobileMenu();
+        this.closeMobileMenu({ immediate: true });
         if (getDesktopWidgetProtocol().sources?.hydrated === true) {
           this.notificationWidgetDataStatus = 'ready';
         }
         this.syncNotificationWidgets();
-        this.tick();
+        syncClock();
       };
       this.handleWidgetVisibilityChange = () => {
+        syncClock();
         if (document.visibilityState !== 'visible')
           return;
-        this.tick();
         if (this.notificationCenterVisible)
           this.scheduleNotificationWidgetEnhancement();
       };
-      this.handleMenubarClose = () => { this.closeMobileMenu(); this.closeNotificationCenter(); };
+      this.handleMenubarClose = () => { this.dismissMenus(); this.closeNotificationCenter(); };
       this.handleNotificationWidgetsChange = (event) => {
         const beforeRects = this.captureNotificationWidgetRects();
         this.notificationWidgetHtmlCache.clear();
@@ -667,9 +781,9 @@ export function registerWindowManager(Alpine) {
         this.notificationCenterGuestTitle = String(detail.notificationCenterGuestTitle || '').trim() || '小组件';
         this.notificationCenterDefaultOpen = detail.notificationCenterDefaultOpen === true;
         if (!this.mobileMenuEnabled) {
-          this.closeMobileMenu();
+          this.closeMobileMenu({ immediate: true });
         }
-        this.tick();
+        syncClock();
       };
       this.handleNotificationDropState = (event) => {
         const active = event.detail?.active === true;
@@ -694,6 +808,7 @@ export function registerWindowManager(Alpine) {
       this.handleNotificationWidgetDragStart = (event) => { this.draggingWidgetKey = event.detail?.widget?.key; };
       this.handleNotificationWidgetDragEnd = () => { this.draggingWidgetKey = null; };
       window.addEventListener('resize', this.handleResize);
+      document.addEventListener(SKY_VISIT_START_EVENT, this.handleVisitStart);
       document.addEventListener(SKY_VISIT_READY_EVENT, this.handlePjaxReady);
       document.addEventListener('visibilitychange', this.handleWidgetVisibilityChange);
       window.addEventListener('theme-menubar-close', this.handleMenubarClose);
@@ -706,17 +821,28 @@ export function registerWindowManager(Alpine) {
       window.addEventListener('theme-widget-drag-state', this.handleWidgetDragState);
       window.addEventListener('keydown', this.handleEscape);
       this.$nextTick(() => {
-        if (!this.notificationCenterDefaultOpen || this.notificationCenterDefaultOpenConsumed)
+        if (this.notificationWidgetsDisposed || !this.notificationCenterDefaultOpen || this.notificationCenterDefaultOpenConsumed)
           return;
         this.notificationCenterDefaultOpenConsumed = true;
         void this.openNotificationCenter({ defaultOpen: true });
       });
     }, destroy() {
+      this.closeMobileMenu({ immediate: true });
       this.notificationWidgetsDisposed = true;
+      this.notificationMotionToken += 1;
+      this.notificationCenterOpen = false;
+      this.notificationCenterVisible = false;
+      this.notificationCenterAnimating = false;
+      this.notificationCenterMotionPhase = 'idle';
+      this.notificationCenterRestoreFocusEl = null;
+      this._notificationOverlayHandle?.close({ restoreFocus: false });
+      this._notificationOverlayHandle = null;
+      this.notificationMotionPromise = null;
       this.notificationWeatherRequestId += 1;
       disposeLatestPostsSources({ widgetRenderVersions: this.notificationWidgetRenderVersions });
       this.notificationOpenGeneration += 1;
       window.removeEventListener('resize', this.handleResize);
+      document.removeEventListener(SKY_VISIT_START_EVENT, this.handleVisitStart);
       document.removeEventListener(SKY_VISIT_READY_EVENT, this.handlePjaxReady);
       document.removeEventListener('visibilitychange', this.handleWidgetVisibilityChange);
       window.removeEventListener('theme-menubar-close', this.handleMenubarClose);
@@ -728,9 +854,9 @@ export function registerWindowManager(Alpine) {
       window.removeEventListener('theme-notification-widget-drag-end', this.handleNotificationWidgetDragEnd);
       window.removeEventListener('theme-widget-drag-state', this.handleWidgetDragState);
       window.removeEventListener('keydown', this.handleEscape);
-      if (this.tickTimer) {
-        window.clearInterval(this.tickTimer);
-      }
+      window.removeEventListener('pagehide', this.syncClock);
+      window.removeEventListener('pageshow', this.syncClock);
+      this.syncClock?.();
       if (this.notificationWidgetEnhanceRafId) {
         window.cancelAnimationFrame(this.notificationWidgetEnhanceRafId);
       }
@@ -743,15 +869,24 @@ export function registerWindowManager(Alpine) {
       this.notificationController?.abort();
       this.notificationMoreController?.abort();
       this.notificationWidgetDataController?.abort();
-      this.notificationMotion?.destroy();
+      this.notificationMotion?.destroy?.();
+      this.notificationMotion = null;
       document.body.classList.remove('notification-center-open');
+    },
+    dismissMenus() {
+      for (const group of this.$root?.querySelectorAll('.menubar-menu-group') || [])
+        Alpine.$data(group)?.closeMenu({ immediate: true });
+      menubarHoverGroup.reset();
+      this.closeMobileMenu({ immediate: true });
     },
     openSearch() {
       if (!this.searchEnabled || typeof window.SearchWidget?.open !== 'function')
         return false;
-      this.closeMobileMenu({ restoreFocus: false });
+      this.dismissMenus();
       void this.closeNotificationCenter({ restoreFocus: false });
       return openSearchWidget();
+    }, positionMobileMenu(panel) {
+      positionMenuPanel(panel, this.$refs.mobileMenuTrigger, this.mobileMenuPoint, false);
     }, toggleMobileMenu(event) {
       if (!this.mobileMenuEnabled)
         return;
@@ -760,18 +895,26 @@ export function registerWindowManager(Alpine) {
         return;
       }
       void this.closeNotificationCenter({ restoreFocus: false });
+      this.instantMobileMenu = false;
+      this.mobileMenuPoint = menuPressPoint(event);
       this.mobileMenuOpen = true;
-      if (event?.detail !== 0)
-        return;
+      if (event?.detail !== 0) return;
+      const generation = ++this.mobileFocusGeneration;
       this.$nextTick(() => {
-        if (this.mobileMenuOpen)
-          this.$refs.mobileMenuPanel?.querySelector('a[href]')?.focus({ preventScroll: true });
+        const panel = this.$refs.mobileMenuPanel;
+        if (this.mobileMenuOpen && generation === this.mobileFocusGeneration && panel)
+          focusMenuItem(panel.querySelector('a[href]'));
       });
-    }, closeMobileMenu({ restoreFocus = false } = {}) {
-      const ownsFocus = this.$refs.mobileMenuPanel?.contains(document.activeElement);
+    }, closeMobileMenu({ restoreFocus = false, immediate = false } = {}) {
+      if (this.mobileMenuOpen || immediate) this.instantMobileMenu = immediate;
+      if (!this.mobileMenuOpen) return;
+      this.mobileFocusGeneration++;
       this.mobileMenuOpen = false;
-      if (restoreFocus && ownsFocus)
+      if (!this.$refs.mobileMenuPanel?.contains(document.activeElement)) return;
+      if (restoreFocus)
         this.$refs.mobileMenuTrigger?.focus({ preventScroll: true });
+      else
+        document.activeElement.blur();
     },
     handleMobileMenuKeydown(event) {
       if (event.key === 'Escape') {
@@ -789,7 +932,7 @@ export function registerWindowManager(Alpine) {
       const index = items.indexOf(document.activeElement);
       const nextIndex = event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1
         : (index + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
-      items[nextIndex]?.focus({ preventScroll: true });
+      focusMenuItem(items[nextIndex]);
     }, toggleNotificationCenter() {
       if (this.notificationCenterOpen) {
         void this.closeNotificationCenter();
@@ -811,13 +954,21 @@ export function registerWindowManager(Alpine) {
       this.notificationLoadMoreError = '';
       this.notificationUnreadCount = 0;
       this.notificationTotalCount = 0;
-    }, async openNotificationCenter(_options = {}) {
-      this.closeMobileMenu();
+    },
+    loadNotificationPanel() {
+      return openLazyPanel('notification-center');
+    },
+    loadNotificationMotion() {
+      return import('./notification-center-motion.js');
+    },
+    async openNotificationCenter(_options = {}) {
+      if (this.notificationWidgetsDisposed) return;
+      this.dismissMenus();
       const alreadyOpen = this.notificationCenterOpen && this.notificationCenterVisible;
       this.notificationCenterOpen = true;
-      this.syncNotificationWidgets();
-      void this.ensureNotificationWidgetData();
       if (alreadyOpen) {
+        this.syncNotificationWidgets();
+        void this.ensureNotificationWidgetData();
         if (this.notificationCenterAuthenticated) {
           void this.loadNotifications();
         }
@@ -829,9 +980,41 @@ export function registerWindowManager(Alpine) {
         ? activeElement
         : this.notificationCenterRestoreFocusEl || this.$refs.notificationCenterTrigger || this.$refs.notificationCenterFallbackTrigger || null;
       const token = ++this.notificationMotionToken;
-      await openLazyPanel('notification-center');
-      if (token !== this.notificationMotionToken)
+      if (!this.notificationMotion && !this.notificationMotionPromise) {
+        this.notificationMotionPromise = this.loadNotificationMotion().catch((error) => {
+          wmLog('notification motion unavailable', error?.message);
+          this.notificationMotionPromise = null;
+          return null;
+        });
+      }
+      const motion = this.notificationMotionPromise;
+      try {
+        await this.loadNotificationPanel();
+      }
+      catch (error) {
+        if (token !== this.notificationMotionToken) return;
+        wmLog('notification panel unavailable', error?.message);
+        this.notificationCenterOpen = false;
+        this.notificationCenterRestoreFocusEl = null;
+        this.notificationCenterAnimating = false;
+        this.notificationCenterMotionPhase = 'idle';
         return;
+      }
+      if (token !== this.notificationMotionToken) return;
+      if (motion && !this.notificationMotion) {
+        const ready = motion.then((module) => {
+          if (module && token === this.notificationMotionToken && !this.notificationMotion) {
+            this.notificationMotion = module.createNotificationCenterMotion();
+          }
+        }).catch((error) => wmLog('notification motion initialization failed', error?.message));
+        // Give the parallel import a short head start without blocking on a slow network.
+        let timer;
+        await Promise.race([ready, new Promise((resolve) => { timer = window.setTimeout(resolve, 50); })]);
+        window.clearTimeout(timer);
+        if (token !== this.notificationMotionToken) return;
+      }
+      this.syncNotificationWidgets();
+      void this.ensureNotificationWidgetData();
       this.notificationExpandedGroupKey = '';
       this.notificationGroupDisplayLimits = {};
       this.notificationGroupMenuKey = '';
@@ -865,6 +1048,7 @@ export function registerWindowManager(Alpine) {
         this.$refs.notificationCenterPanel.scrollTop = 0;
       }
       this.$refs.notificationCenterClose?.focus?.({ preventScroll: true });
+      if (token !== this.notificationMotionToken) return;
       if (this.notificationCenterAuthenticated || !this.notificationCenterAuthResolved) {
         void this.loadNotifications();
       }
@@ -874,7 +1058,7 @@ export function registerWindowManager(Alpine) {
         this.notificationUsername = '';
         this.setNotificationState('guest', '');
       }
-      await this.notificationMotion?.open(this.$refs.notificationCenterPanel);
+      await this.notificationMotion?.open?.(this.$refs.notificationCenterPanel);
       if (token !== this.notificationMotionToken)
         return;
       this.notificationCenterAnimating = false;
@@ -899,6 +1083,10 @@ export function registerWindowManager(Alpine) {
       this.notificationGroupMenuKey = '';
       this.notificationGroupConfirmKey = '';
       this.notificationCenterOpen = false;
+      if (!this.notificationCenterVisible) {
+        this.notificationCenterRestoreFocusEl = null;
+        return;
+      }
       const overlayHandle = this._notificationOverlayHandle;
       this._notificationOverlayHandle = null;
       overlayHandle?.close({ restoreFocus: false });
@@ -907,7 +1095,7 @@ export function registerWindowManager(Alpine) {
       await this.$nextTick();
       if (token !== this.notificationMotionToken)
         return;
-      await this.notificationMotion?.close(this.$refs.notificationCenterPanel);
+      await this.notificationMotion?.close?.(this.$refs.notificationCenterPanel);
       if (token !== this.notificationMotionToken)
         return;
       this.notificationCenterVisible = false;
@@ -1504,11 +1692,7 @@ export function registerWindowManager(Alpine) {
         navigationDocument.addEventListener(SKY_VISIT_START_EVENT, onAccepted);
         if (!anchor) {
           const sourceEl = event?.currentTarget || null;
-          void morphWidgetToWindow({
-            widgetEl: sourceEl,
-            navigateFn: () => navigate(href, { sourceEl }),
-            onInteractingChange: (active) => window.__SKY_REFRACTION_POOL__?.setWindowInteracting?.(active)
-          });
+          void navigate(href, { sourceEl });
         }
         return;
       }
@@ -1866,7 +2050,7 @@ export function registerWindowManager(Alpine) {
       }));
       event.preventDefault();
     }, currentTimePreset() {
-      return window.innerWidth < HEADER_MOBILE_BREAKPOINT
+      return window.innerWidth <= HEADER_MOBILE_BREAKPOINT
         ? this.timeMobilePreset
         : this.timeDesktopPreset;
     }, tick() {
@@ -1881,12 +2065,17 @@ export function registerWindowManager(Alpine) {
         }
         this.notificationWidgetRenderTick += 1;
       }
-      this.notificationCalendarDayKey = calendarDayKey;
-      if (!this.timeEnabled) {
-        this.timeStr = '';
-        return;
-      }
-      this.timeStr = formatHeaderTime(now, this.currentTimePreset(), this.timeHourCycle);
+      if (this.notificationCalendarDayKey !== calendarDayKey)
+        this.notificationCalendarDayKey = calendarDayKey;
+      const preset = this.timeEnabled && this.currentTimePreset();
+      const time = preset ? formatHeaderTime(now, preset, this.timeHourCycle) : '';
+      if (this.timeStr !== time)
+        this.timeStr = time;
+      if (!preset)
+        return now.setHours(24, 0, 0, 0);
+      const stamp = now.getTime();
+      const unit = preset === 'time-seconds' ? 1000 : 60000;
+      return stamp + unit - stamp % unit;
     }
   }));
   Alpine.store('windowManager', {
@@ -1979,6 +2168,7 @@ export function registerWindowManager(Alpine) {
       }
       return winEl;
     }, invalidateAnimation() {
+      cancelWindowMorph(document.querySelector('[data-window-surface]'));
       this.animationToken += 1;
       this.animationController?.abort();
       this.animationController = null;
@@ -1994,20 +2184,8 @@ export function registerWindowManager(Alpine) {
       this.invalidateAnimation();
       this.show = true;
       this.minimized = false;
-      const winEl = this.restoreWindowSurface();
+      this.restoreWindowSurface();
       this.sync();
-      const sourceRect = window.__SKY_LAST_LAUNCH_RECT__ || null;
-      if (sourceRect) {
-        window.__SKY_LAST_LAUNCH_RECT__ = null;
-        if (winEl && typeof winEl.animate === 'function') {
-          morphRectToWindow({
-            sourceRect,
-            windowEl: winEl,
-            direction: 'open',
-            onInteractingChange: (active) => window.__SKY_REFRACTION_POOL__?.setWindowInteracting?.(active)
-          });
-        }
-      }
     }, showDesktop() { wmLog('showDesktop'); this.show = false; this.minimized = false; this.invalidateAnimation(); this.sync(); }, open(title) {
       wmLog('open', { title, show: this.show, minimized: this.minimized, isAnimating: this.isAnimating });
       if (title)
@@ -2053,6 +2231,7 @@ export function registerWindowManager(Alpine) {
         return;
       const dockIcon = document.getElementById('minimized-dock-icon');
       if (!dockIcon) {
+        cancelWindowMorph(winEl);
         winEl.style.visibility = 'hidden';
         winEl.style.opacity = '1';
         winEl.style.transform = 'none';
@@ -2066,6 +2245,7 @@ export function registerWindowManager(Alpine) {
       dockIcon.style.opacity = '';
       this.animationStarted = true;
       const animPromise = runGenieAnimation({ windowEl: winEl, dockEl: dockIcon, action: 'minimize', signal: controller.signal });
+      cancelWindowMorph(winEl);
       previousController?.abort();
       winEl.style.visibility = 'hidden';
       const titlebar = winEl.querySelector('[data-window-titlebar]');

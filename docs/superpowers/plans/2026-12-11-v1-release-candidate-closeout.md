@@ -4,7 +4,7 @@
 
 **目标**　完成 1.0 的真实页面、后台配置、插件兼容和候选包验收。按 `v0.9.60` 固定基线追踪速度、代码量、属性测试和不变量四项目标。
 
-**基线**　`main` 起点 `0b4269ad`，工作区已有未提交的图标方向设置，当前构建 `1.0.0 / 5bec3917636e`。旧候选 ZIP 对应上一构建。设计依据为 [1.0 架构与设计](/Users/sky/Public/work/sky-blog1/themes/theme-sky-blog-3/docs/superpowers/specs/2026-12-07-v1-macos27-architecture-and-design-spec.md) 和 12 月 10 日需求复核。
+**基线**　`main` 起点 `0b4269ad`，工作区已有未提交的图标方向设置，当前构建 `1.0.0 / 5bec3917636e`。旧候选 ZIP 对应上一构建。设计依据为 [1.0 架构与设计](../specs/2026-12-07-v1-macos27-architecture-and-design-spec.md) 和 12 月 10 日需求复核。
 
 ## 共同约束
 

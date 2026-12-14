@@ -83,6 +83,7 @@ export interface ResolvedThemeConfig {
     };
     background: {
       mode: 'preset' | 'solid' | 'image';
+      flow: boolean;
       preset: 'tahoe-dawn' | 'tahoe-blue' | 'sequoia-mist' | 'graphite-night' | 'sonoma-sunset' | 'aurora-mint' | 'alpine-lilac' | 'coral-haze' | 'arctic-pearl' | 'midnight-indigo' | 'golden-amber' | 'deep-sea';
       image_url: string;
       solid_color: string;

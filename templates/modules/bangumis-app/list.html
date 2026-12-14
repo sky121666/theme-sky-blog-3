@@ -13,6 +13,7 @@
             headerSubtitle=${'共 ' + totalCount + ' 部'}">
   <div class="bangumis-app"
        data-app-root="bangumis"
+       th:data-default-tab="${theme.config.plugins?.bangumis?.default_tab ?: 'watching'}"
        th:data-bangumis-current-type="${currentType}"
        x-data="bangumisExplorer">
     <script type="application/json" data-app-props="bangumis">{"version":1,"appId":"bangumis","data":{"scene":"collection"}}</script>

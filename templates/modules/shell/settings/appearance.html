@@ -35,7 +35,7 @@
            :style="'--preview-clarity:' + (($store.themeSettings.value('visual.glass_clarity') ?? 50) / 100)">
         <div class="theme-settings-row-heading">
           <span class="ts-title-with-tip">
-            <strong>玻璃通透度</strong>
+            <strong>玻璃强度</strong>
             <span class="ts-help-tip" tabindex="0" role="note" aria-label="兼容系统降低透明度偏好" data-tip="兼容系统「降低透明度」偏好">?</span>
           </span>
           <span class="theme-settings-current-value ts-num-pill" x-text="($store.themeSettings.value('visual.glass_clarity') ?? 50) + '%'">50%</span>
@@ -57,57 +57,60 @@
         <div class="ts-slider-ends">
           <span>清透</span>
           <input type="range" min="0" max="100" step="1" class="theme-settings-range"
-                 aria-label="玻璃通透度"
+                 aria-label="玻璃强度"
                  :value="$store.themeSettings.value('visual.glass_clarity') ?? 50"
                  @input="$store.themeSettings.update('visual.glass_clarity', Number($event.target.value))" />
-          <span>着色</span>
+          <span>浓郁</span>
         </div>
       </div>
-      <div class="theme-settings-group-row theme-settings-slider-row" data-setting-path="visual.glass_tint_light">
-        <div class="theme-settings-row-heading">
-          <span class="ts-title-with-tip">
-            <strong>浅色着色</strong>
-            <span class="ts-help-tip" tabindex="0" role="note" aria-label="浅色模式玻璃着色倍率，0 仅留模糊与折射" data-tip="0 仅留模糊与折射，1.0 为默认">?</span>
+      <details class="theme-settings-resource-picker theme-settings-fine-tuning">
+        <summary><span class="theme-settings-copy"><strong>着色与折射</strong></span><span class="icon-[lucide--chevron-right]" aria-hidden="true"></span></summary>
+        <div class="theme-settings-group-row theme-settings-slider-row" data-setting-path="visual.glass_tint_light">
+          <div class="theme-settings-row-heading">
+            <span class="ts-title-with-tip">
+              <strong>浅色着色</strong>
+              <span class="ts-help-tip" tabindex="0" role="note" aria-label="浅色模式玻璃着色倍率，0 仅留模糊与折射" data-tip="0 仅留模糊与折射，1.0 为默认">?</span>
+            </span>
+            <span class="theme-settings-current-value ts-num-pill" x-text="Number($store.themeSettings.value('visual.glass_tint_light') ?? 1).toFixed(2) + '×'">1.00×</span>
+          </div>
+          <div class="ts-slider-ends">
+            <span>0×</span>
+            <input type="range" min="0" max="1.5" step="0.05" class="theme-settings-range"
+                   aria-label="浅色着色"
+                   :value="$store.themeSettings.value('visual.glass_tint_light') ?? 1"
+                   @input="$store.themeSettings.update('visual.glass_tint_light', Number($event.target.value))" />
+            <span>1.5×</span>
+          </div>
+        </div>
+        <div class="theme-settings-group-row theme-settings-slider-row" data-setting-path="visual.glass_tint_dark">
+          <div class="theme-settings-row-heading">
+            <span class="ts-title-with-tip">
+              <strong>深色着色</strong>
+              <span class="ts-help-tip" tabindex="0" role="note" aria-label="深色模式独立着色倍率，切色平滑过渡" data-tip="深色模式独立倍率，切色平滑过渡">?</span>
+            </span>
+            <span class="theme-settings-current-value ts-num-pill" x-text="Number($store.themeSettings.value('visual.glass_tint_dark') ?? 1).toFixed(2) + '×'">1.00×</span>
+          </div>
+          <div class="ts-slider-ends">
+            <span>0×</span>
+            <input type="range" min="0" max="1.5" step="0.05" class="theme-settings-range"
+                   aria-label="深色着色"
+                   :value="$store.themeSettings.value('visual.glass_tint_dark') ?? 1"
+                   @input="$store.themeSettings.update('visual.glass_tint_dark', Number($event.target.value))" />
+            <span>1.5×</span>
+          </div>
+        </div>
+        <label class="theme-settings-group-row" data-setting-path="visual.glass_edge_refraction">
+          <span class="theme-settings-copy">
+            <span class="ts-title-with-tip">
+              <strong>边缘微折射</strong>
+              <span class="ts-help-tip" tabindex="0" role="note" aria-label="Chromium 桌面端生效，拖拽时自动降级" data-tip="Chromium 桌面端生效，拖拽时自动降级">?</span>
+            </span>
           </span>
-          <span class="theme-settings-current-value ts-num-pill" x-text="Number($store.themeSettings.value('visual.glass_tint_light') ?? 1).toFixed(2) + '×'">1.00×</span>
-        </div>
-        <div class="ts-slider-ends">
-          <span>0×</span>
-          <input type="range" min="0" max="1.5" step="0.05" class="theme-settings-range"
-                 aria-label="浅色着色"
-                 :value="$store.themeSettings.value('visual.glass_tint_light') ?? 1"
-                 @input="$store.themeSettings.update('visual.glass_tint_light', Number($event.target.value))" />
-          <span>1.5×</span>
-        </div>
-      </div>
-      <div class="theme-settings-group-row theme-settings-slider-row" data-setting-path="visual.glass_tint_dark">
-        <div class="theme-settings-row-heading">
-          <span class="ts-title-with-tip">
-            <strong>深色着色</strong>
-            <span class="ts-help-tip" tabindex="0" role="note" aria-label="深色模式独立着色倍率，切色平滑过渡" data-tip="深色模式独立倍率，切色平滑过渡">?</span>
-          </span>
-          <span class="theme-settings-current-value ts-num-pill" x-text="Number($store.themeSettings.value('visual.glass_tint_dark') ?? 1).toFixed(2) + '×'">1.00×</span>
-        </div>
-        <div class="ts-slider-ends">
-          <span>0×</span>
-          <input type="range" min="0" max="1.5" step="0.05" class="theme-settings-range"
-                 aria-label="深色着色"
-                 :value="$store.themeSettings.value('visual.glass_tint_dark') ?? 1"
-                 @input="$store.themeSettings.update('visual.glass_tint_dark', Number($event.target.value))" />
-          <span>1.5×</span>
-        </div>
-      </div>
-      <label class="theme-settings-group-row" data-setting-path="visual.glass_edge_refraction">
-        <span class="theme-settings-copy">
-          <span class="ts-title-with-tip">
-            <strong>边缘微折射</strong>
-            <span class="ts-help-tip" tabindex="0" role="note" aria-label="Chromium 桌面端生效，拖拽时自动降级" data-tip="Chromium 桌面端生效，拖拽时自动降级">?</span>
-          </span>
-        </span>
-        <input type="checkbox" class="theme-settings-switch-input" :checked="$store.themeSettings.value('visual.glass_edge_refraction')"
-               @change="$store.themeSettings.update('visual.glass_edge_refraction', $event.target.checked)" />
-        <span class="theme-settings-switch" aria-hidden="true"></span>
-      </label>
+          <input type="checkbox" class="theme-settings-switch-input" :checked="$store.themeSettings.value('visual.glass_edge_refraction')"
+                 @change="$store.themeSettings.update('visual.glass_edge_refraction', $event.target.checked)" />
+          <span class="theme-settings-switch" aria-hidden="true"></span>
+        </label>
+      </details>
     </div>
   </section>
   <section class="theme-settings-section">
@@ -156,6 +159,21 @@
         <label data-setting-path="desktop.appearance.folder_color2"><span>阴影层</span><input type="color" :value="$store.themeSettings.value('desktop.appearance.folder_color2')" @input="$store.themeSettings.update('desktop.appearance.folder_color2', $event.target.value)" /></label>
         <label data-setting-path="desktop.appearance.folder_color3"><span>亮部层</span><input type="color" :value="$store.themeSettings.value('desktop.appearance.folder_color3')" @input="$store.themeSettings.update('desktop.appearance.folder_color3', $event.target.value)" /></label>
       </div>
+    </div>
+  </section>
+  <section class="theme-settings-section">
+    <h3 class="theme-settings-section-title">排版细节</h3>
+    <div class="theme-settings-group">
+      <label class="theme-settings-group-row" data-setting-path="visual.typography.cjk_autospace">
+        <span class="theme-settings-copy"><strong>中西文间距</strong></span>
+        <input type="checkbox" class="theme-settings-switch-input" :checked="$store.themeSettings.value('visual.typography.cjk_autospace')" @change="$store.themeSettings.update('visual.typography.cjk_autospace', $event.target.checked)" />
+        <span class="theme-settings-switch" aria-hidden="true"></span>
+      </label>
+      <label class="theme-settings-group-row" data-setting-path="visual.typography.tabular_nums">
+        <span class="theme-settings-copy"><strong>等宽数字</strong></span>
+        <input type="checkbox" class="theme-settings-switch-input" :checked="$store.themeSettings.value('visual.typography.tabular_nums')" @change="$store.themeSettings.update('visual.typography.tabular_nums', $event.target.checked)" />
+        <span class="theme-settings-switch" aria-hidden="true"></span>
+      </label>
     </div>
   </section>
 </section>

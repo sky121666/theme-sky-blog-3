@@ -444,7 +444,7 @@ function getPhotoViewer(root = document.body) {
   root.appendChild(overlay);
   const state = {
     items: [], index: 0, scale: 1, pointX: 0, pointY: 0, panning: false, live: false, activePointers: new Map(), pinchStartDistance: 0, pinchStartScale: 1, pinchStartPointX: 0, pinchStartPointY: 0,
-    previousFocus: null, background: [], lastTapTime: 0, lastTapX: 0, lastTapY: 0, swipePointerType: '', startX: 0, startY: 0, oldPointX: 0, oldPointY: 0
+    previousFocus: null, background: [], lastTapTime: 0, lastTapX: 0, lastTapY: 0, multiTouch: false, startX: 0, startY: 0, oldPointX: 0, oldPointY: 0
   };
   const stage = overlay.querySelector('[data-photo-stage]');
   const image = overlay.querySelector('[data-photo-image]');
@@ -457,7 +457,30 @@ function getPhotoViewer(root = document.body) {
   function current() {
     return state.items[state.index] || null;
   }
+  let moveFrame = null;
+  let movePending = false;
+  function stopMoveFrame() {
+    if (moveFrame !== null)
+      cancelAnimationFrame(moveFrame);
+    moveFrame = null;
+    movePending = false;
+  }
+  // Paint the first move immediately, then publish only the latest state per frame.
+  function paintMove() {
+    if (moveFrame !== null) {
+      movePending = true;
+      return;
+    }
+    syncPinch();
+    updateTransform({ immediate: true });
+    moveFrame = requestAnimationFrame(() => {
+      moveFrame = null;
+      if (movePending)
+        paintMove();
+    });
+  }
   function updateTransform({ immediate = false } = {}) {
+    stopMoveFrame();
     image.classList.toggle('is-panning', state.panning || immediate);
     live.classList.toggle('is-panning', state.panning || immediate);
     const transform = `translate(calc(-50% + ${state.pointX}px), calc(-50% + ${state.pointY}px)) scale(${state.scale})`;
@@ -494,10 +517,10 @@ function getPhotoViewer(root = document.body) {
       state.pointY = focal.y - centerY - contentY * next;
     }
     state.scale = next;
-    updateTransform({ immediate: true });
   }
   function stageCenter() { const rect = stage.getBoundingClientRect(); return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }; }
   function prepareView() {
+    cancelGesture();
     state.scale = 1;
     state.pointX = 0;
     state.pointY = 0;
@@ -513,6 +536,7 @@ function getPhotoViewer(root = document.body) {
     updateTransform();
   }
   function resetView() {
+    cancelGesture();
     state.scale = 1;
     state.pointX = 0;
     state.pointY = 0;
@@ -613,10 +637,7 @@ function getPhotoViewer(root = document.body) {
     state.previousFocus = null;
     overlay.hidden = true;
     overlay.parentElement?.classList.remove('is-photo-viewer-open');
-    overlay.classList.remove('is-panning');
-    state.panning = false;
-    state.activePointers.clear();
-    state.pinchStartDistance = 0;
+    cancelGesture();
     live.pause();
     image.removeAttribute('src');
     live.removeAttribute('src');
@@ -705,95 +726,131 @@ function getPhotoViewer(root = document.body) {
     event.preventDefault();
     toggleZoomAt(event.clientX, event.clientY);
   });
+  function validPoint(event) {
+    return Number.isFinite(event.clientX) && Number.isFinite(event.clientY);
+  }
+  function releasePointer(id) {
+    state.activePointers.delete(id);
+    try {
+      if (stage.hasPointerCapture?.(id))
+        stage.releasePointerCapture(id);
+    } catch {
+      // Capture can disappear between the check and release on a page swap.
+    }
+  }
+  function cancelGesture() {
+    state.lastTapTime = 0;
+    if (!state.activePointers.size) return;
+    for (const id of state.activePointers.keys())
+      releasePointer(id);
+    state.multiTouch = false;
+    state.pinchStartDistance = 0;
+    state.panning = false;
+    overlay.classList.remove('is-panning');
+    updateTransform();
+  }
+  function cancelPointer(event) {
+    if (state.activePointers.has(event.pointerId))
+      cancelGesture();
+  }
+  function startPan(point) {
+    state.panning = true;
+    state.startX = point.x;
+    state.startY = point.y;
+    state.oldPointX = state.pointX;
+    state.oldPointY = state.pointY;
+    overlay.classList.add('is-panning');
+    updateTransform({ immediate: true });
+  }
   stage.addEventListener('pointerdown', (event) => {
-    if (event.pointerType === 'mouse' && event.button !== 0)
+    if (overlay.hidden || !validPoint(event) || state.activePointers.has(event.pointerId)
+      || state.activePointers.size >= 2 || (event.pointerType === 'mouse' && event.button !== 0))
       return;
     event.preventDefault();
     try {
       stage.setPointerCapture?.(event.pointerId);
     }
     catch { }
-    state.activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-    if (state.activePointers.size === 2) {
-      state.panning = false;
-      state.pinchStartDistance = pointerDistance();
-      state.pinchStartScale = state.scale;
-      state.pinchStartPointX = state.pointX;
-      state.pinchStartPointY = state.pointY;
-      overlay.classList.remove('is-panning');
+    const point = { x: event.clientX, y: event.clientY };
+    state.activePointers.set(event.pointerId, point);
+    if (state.activePointers.size === 1) {
+      startPan(point);
       return;
     }
-    state.panning = true;
-    state.swipePointerType = event.pointerType;
-    state.startX = event.clientX;
-    state.startY = event.clientY;
-    state.oldPointX = state.pointX;
-    state.oldPointY = state.pointY;
-    overlay.classList.add('is-panning');
-    updateTransform({ immediate: true });
+    state.multiTouch = true;
+    state.lastTapTime = 0;
+    state.panning = false;
+    state.pinchStartDistance = pointerDistance();
+    state.pinchStartScale = state.scale;
+    state.pinchStartPointX = state.pointX;
+    state.pinchStartPointY = state.pointY;
+    overlay.classList.remove('is-panning');
   });
-  stage.addEventListener('pointermove', (event) => {
-    if (overlay.hidden || !state.activePointers.has(event.pointerId))
-      return;
-    event.preventDefault();
+  function syncPinch() {
+    if (state.activePointers.size !== 2 || !state.pinchStartDistance) return;
+    const ratio = pointerDistance() / state.pinchStartDistance;
+    setScaleFromBase(state.pinchStartScale * ratio, pointerCenter(), state.pinchStartScale, state.pinchStartPointX, state.pinchStartPointY);
+  }
+  function trackPointer(event) {
     state.activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-    if (state.activePointers.size >= 2 && state.pinchStartDistance > 0) {
-      const nextDistance = pointerDistance();
-      const ratio = nextDistance / state.pinchStartDistance;
-      setScaleFromBase(state.pinchStartScale * ratio, pointerCenter(), state.pinchStartScale, state.pinchStartPointX, state.pinchStartPointY);
-      return;
-    }
-    if (!state.panning)
-      return;
+    if (state.activePointers.size === 2) return;
     state.pointX = state.oldPointX + event.clientX - state.startX;
     state.pointY = state.oldPointY + event.clientY - state.startY;
-    updateTransform({ immediate: true });
+  }
+  stage.addEventListener('pointermove', (event) => {
+    if (overlay.hidden || !state.activePointers.has(event.pointerId) || !validPoint(event))
+      return;
+    event.preventDefault();
+    trackPointer(event);
+    paintMove();
   });
   function endPointer(event) {
-    const dx = event.clientX - state.startX;
-    const dy = event.clientY - state.startY;
-    const elapsed = Date.now() - state.lastTapTime;
-    const tapDistance = Math.hypot(event.clientX - state.lastTapX, event.clientY - state.lastTapY);
-    const isTap = Math.hypot(dx, dy) < 10;
-    if (state.activePointers.has(event.pointerId)) {
-      state.activePointers.delete(event.pointerId);
-    }
-    try {
-      stage.releasePointerCapture?.(event.pointerId);
-    }
-    catch { }
-    if (state.activePointers.size === 1) {
-      const point = Array.from(state.activePointers.values())[0];
-      state.panning = true;
-      state.startX = point.x;
-      state.startY = point.y;
-      state.oldPointX = state.pointX;
-      state.oldPointY = state.pointY;
-      overlay.classList.add('is-panning');
+    if (overlay.hidden || !state.activePointers.has(event.pointerId))
+      return;
+    if (!validPoint(event)) {
+      cancelGesture();
       return;
     }
+    trackPointer(event);
+    syncPinch();
+    releasePointer(event.pointerId);
     state.pinchStartDistance = 0;
+    if (state.activePointers.size === 1) {
+      startPan(state.activePointers.values().next().value);
+      return;
+    }
+    const singleTouch = !state.multiTouch && event.pointerType !== 'mouse';
+    state.multiTouch = false;
     state.panning = false;
     overlay.classList.remove('is-panning');
-    if (state.swipePointerType !== 'mouse' && Math.abs(dx) > 64 && Math.abs(dx) > Math.abs(dy) * 1.5 && state.scale <= 1.08) {
+    updateTransform();
+    const dx = event.clientX - state.startX;
+    const dy = event.clientY - state.startY;
+    if (singleTouch && Math.abs(dx) > 64 && Math.abs(dx) > Math.abs(dy) * 1.5 && state.scale <= 1.08) {
+      state.lastTapTime = 0;
       move(dx < 0 ? 1 : -1);
       return;
     }
-    if (state.swipePointerType !== 'mouse' && isTap) {
-      if (elapsed > 0 && elapsed < 300 && tapDistance < 28) {
-        toggleZoomAt(event.clientX, event.clientY);
-        state.lastTapTime = 0;
-      }
-      else {
-        state.lastTapTime = Date.now();
-        state.lastTapX = event.clientX;
-        state.lastTapY = event.clientY;
-      }
+    if (!singleTouch || Math.hypot(dx, dy) >= 10) {
+      state.lastTapTime = 0;
+      return;
     }
-    updateTransform();
+    const now = Date.now();
+    const elapsed = now - state.lastTapTime;
+    const tapDistance = Math.hypot(event.clientX - state.lastTapX, event.clientY - state.lastTapY);
+    if (elapsed > 0 && elapsed < 300 && tapDistance < 28) {
+      toggleZoomAt(event.clientX, event.clientY);
+      state.lastTapTime = 0;
+    }
+    else {
+      state.lastTapTime = now;
+      state.lastTapX = event.clientX;
+      state.lastTapY = event.clientY;
+    }
   }
   stage.addEventListener('pointerup', endPointer);
-  stage.addEventListener('pointercancel', endPointer);
+  stage.addEventListener('pointercancel', cancelPointer);
+  stage.addEventListener('lostpointercapture', cancelPointer);
   function onViewerKeydown(event) {
     if (overlay.hidden)
       return;
@@ -820,7 +877,15 @@ function getPhotoViewer(root = document.body) {
       move(1);
     }
   }
-  function destroy() { close({ restoreFocus: false }); window.removeEventListener('keydown', onViewerKeydown); overlay.remove(); }
+  function destroy() {
+    close({ restoreFocus: false });
+    window.removeEventListener('keydown', onViewerKeydown);
+    window.removeEventListener('blur', cancelGesture);
+    window.removeEventListener('pagehide', cancelGesture);
+    overlay.remove();
+  }
+  window.addEventListener('blur', cancelGesture);
+  window.addEventListener('pagehide', cancelGesture);
   window.addEventListener('keydown', onViewerKeydown);
   photoViewer = { overlay, show, close, destroy };
   return photoViewer;

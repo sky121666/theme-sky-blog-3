@@ -1,3 +1,4 @@
+import { knownStaleContentUrls } from './lib/known-stale-content-urls.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { chromium } from 'playwright';
@@ -11,12 +12,6 @@ const requirePluginRoutes = /^(?:1|true)$/i.test(String(process.env.AUDIT_REQUIR
 // A repeatable laboratory regression gate, not a claim about field p75.
 // https://web.dev/articles/cls#what_is_a_good_cls_score
 const maxSampleCls = 0.1;
-const knownStaleContentUrls = new Set([
-  'http://192.168.1.23:8090/upload/5BB751C4-JdQx.JPEG',
-  'http://192.168.1.23:8090/upload/2E3462BD-FtZg.jpeg',
-  'http://192.168.1.23:8090/upload/1D1AF973-QjDN.jpg',
-  'http://192.168.1.23:8090/upload/1D3408F2-pylZ.JPEG'
-]);
 
 const routes = [
   { name: 'home', target: '/', required: true, focus: 'Dock / Header / widgets / theme' },

@@ -68,6 +68,35 @@ try {
     assert.equal(await page.locator('halo-contact-form-floating').evaluate((node) => getComputedStyle(node).display), 'none', 'Floating plugin does not cover the open directory');
     const handleBox = await page.locator('[data-post-outline-mobile-handle]').boundingBox();
     assert.ok(handleBox.width >= 44 && handleBox.height >= 44, 'directory handle needs a usable touch target');
+    const tabProbe = await page.locator('[data-post-outline-mobile-sheet]').evaluate((sheet) => {
+      const handle = sheet.querySelector('[data-post-outline-mobile-handle]');
+      const list = sheet.querySelector('[data-post-outline-mobile-list]');
+      const extra = Array.from({ length: 500 }, () => document.createElement('button'));
+      list.append(...extra);
+      extra.at(-1).disabled = true;
+      extra.at(-2).hidden = true;
+      let reads = 0;
+      const original = Element.prototype.getClientRects;
+      Element.prototype.getClientRects = function () {
+        if (sheet.contains(this)) reads++;
+        return original.call(this);
+      };
+      try {
+        const tab = (shiftKey) => document.activeElement.dispatchEvent(new KeyboardEvent('keydown', {
+          bubbles: true, key: 'Tab', shiftKey, cancelable: true
+        }));
+        tab(true);
+        const wrapped = document.activeElement === extra.at(-3);
+        tab(false);
+        return { wrapped, returned: document.activeElement === handle, reads };
+      } finally {
+        Element.prototype.getClientRects = original;
+        extra.forEach((button) => button.remove());
+        list.scrollTop = 0;
+      }
+    });
+    assert.ok(tabProbe.wrapped && tabProbe.returned);
+    assert.ok(tabProbe.reads <= 6, `Tab measured ${tabProbe.reads} controls instead of the two visible edges`);
     await page.keyboard.press('Shift+Tab');
     assert.equal(await page.locator('[data-post-outline-mobile-list] button').last().evaluate((node) => node === document.activeElement), true);
     await page.keyboard.press('Tab');
@@ -79,6 +108,106 @@ try {
     assert.equal(await page.locator('[data-post-outline-mobile-sheet]').isVisible(), false);
     assert.equal(await page.locator('halo-contact-form-floating').isVisible(), true, 'Floating form returns after directory closes');
     assert.equal(await page.locator('halo-contact-form-floating input').inputValue(), '未提交的草稿', 'Hiding does not remount or clear plugin state');
+
+    const handle = page.locator('[data-post-outline-mobile-handle]');
+    await trigger.click();
+    await handle.hover();
+    const box = await handle.boundingBox();
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + 16);
+    await page.mouse.up();
+    const shortDragOpen = await trigger.getAttribute('aria-expanded');
+    if (shortDragOpen === 'true') await page.keyboard.press('Enter');
+    assert.equal(await trigger.getAttribute('aria-expanded'), 'false', 'keyboard activation closes after dragging');
+
+    await trigger.click();
+    const dragFailures = await handle.evaluate(async (handle) => {
+      const sheet = document.querySelector('[data-post-outline-mobile-sheet]');
+      const backdrop = document.querySelector('[data-post-outline-mobile-backdrop]');
+      const trigger = document.querySelector('[data-post-outline-trigger]');
+      const surface = document.querySelector('.macos-window');
+      const frame = () => new Promise(requestAnimationFrame);
+      const failures = [];
+      const check = (ok, label) => { if (!ok) failures.push(label); };
+      const send = (type, clientY, pointerId = 7, isPrimary = true) => {
+        const event = new PointerEvent(type, { bubbles: true, pointerId, isPrimary, pointerType: 'touch' });
+        Object.defineProperty(event, 'clientY', { value: clientY });
+        (type === 'pointerdown' || type === 'lostpointercapture' ? handle : window).dispatchEvent(event);
+      };
+      let captured = null;
+      handle.setPointerCapture = (id) => { captured = id; };
+      handle.releasePointerCapture = (id) => { if (captured === id) captured = null; };
+      const clean = () => captured === null && !sheet.hasAttribute('data-dragging')
+        && !sheet.style.transform && !backdrop.style.opacity;
+      for (const reason of ['pointercancel', 'lostpointercapture', 'blur', 'pagehide', 'Escape', 'widen', 'destroy']) {
+        await frame();
+        send('pointerdown', 10);
+        send('pointermove', 90);
+        await frame();
+        check(sheet.style.transform === 'translateY(80px)' && captured === 7, reason + ' active');
+        send('pointermove', 100);
+        if (reason === 'destroy') window.readingTest.cleanupPostOutline();
+        else if (reason === 'widen') {
+          surface.dataset.windowNarrow = 'false';
+          await Promise.resolve();
+          surface.dataset.windowNarrow = 'true';
+        } else if (reason === 'Escape') handle.dispatchEvent(new KeyboardEvent('keydown', { key: reason, bubbles: true }));
+        else if (reason === 'blur' || reason === 'pagehide') window.dispatchEvent(new Event(reason));
+        else send(reason, 100);
+        check(clean(), reason + ' cleanup');
+        check(sheet.hidden === ['Escape', 'widen', 'destroy'].includes(reason), reason + ' visibility');
+        if (reason === 'destroy') window.readingTest.initPostOutline();
+        if (sheet.hidden) trigger.click();
+        send('pointermove', 120);
+        await frame();
+        check(clean(), reason + ' stale frame');
+        send('pointerup', 120);
+        check(!sheet.hidden && clean(), reason + ' stale gesture');
+        if (sheet.hidden) trigger.click();
+      }
+      delete handle.setPointerCapture;
+      delete handle.releasePointerCapture;
+      await frame();
+      send('pointerdown', 0, 8, false);
+      send('pointerdown', NaN);
+      check(clean(), 'invalid starts');
+      send('pointerdown', 10);
+      send('pointerdown', 40, 8);
+      send('pointerup', 150, 8);
+      let scheduled = 0;
+      const request = window.requestAnimationFrame;
+      window.requestAnimationFrame = (callback) => {
+        scheduled++;
+        return request(callback);
+      };
+      try {
+        send('pointermove', 30);
+        send('pointermove', 90);
+        send('pointermove', Infinity);
+      } finally {
+        window.requestAnimationFrame = request;
+      }
+      check(scheduled === 1, 'one frame for a move burst');
+      check(!sheet.style.transform, 'defer moves until frame');
+      await frame();
+      check(sheet.style.transform === 'translateY(80px)', 'latest valid move without capture');
+      send('pointerup', 73);
+      check(!sheet.hidden && clean(), '63px release');
+      send('pointerdown', 10);
+      send('pointermove', 12);
+      send('pointerup', 74);
+      check(sheet.hidden && clean(), '64px release before frame');
+      trigger.click();
+      send('pointerdown', 10);
+      send('pointermove', 90);
+      send('pointerup', NaN);
+      check(sheet.hidden && clean(), 'invalid release uses last valid position');
+      return failures;
+    });
+    assert.deepEqual({ shortDragOpen, dragFailures }, { shortDragOpen: 'true', dragFailures: [] });
+    await trigger.click();
+    await handle.click();
+    assert.equal(await trigger.getAttribute('aria-expanded'), 'false', 'deliberate handle click closes');
 
     // A close in the opening frame must revoke the pending animation and isolation.
     await page.evaluate(() => {

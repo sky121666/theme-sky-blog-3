@@ -42,7 +42,8 @@ const ROOT_GLASS_PROPERTIES = ['--sky-glass-clarity', '--sky-glass-tint-light', 
 const MENUBAR_CUSTOM_PROPERTIES = [
   '--mac-header-dropdown-light-bg', '--mac-header-dropdown-dark-bg', '--mac-header-dropdown-light-fg', '--mac-header-dropdown-dark-fg', '--mac-header-dropdown-light-outline', '--mac-header-dropdown-dark-outline'
 ];
-const BODY_RUNTIME_CUSTOM_PROPERTIES = [...BODY_CUSTOM_PROPERTIES, ...MENUBAR_CUSTOM_PROPERTIES];
+// SSR also sets these on body. Restoring :root alone leaves the preview in the cascade.
+const BODY_RUNTIME_CUSTOM_PROPERTIES = [...BODY_CUSTOM_PROPERTIES, ...MENUBAR_CUSTOM_PROPERTIES, ...ROOT_GLASS_PROPERTIES];
 const DOCK_DATASET_FIELDS = ['settingsEnabled', 'showLabels', 'magnification', 'dockIconSize', 'dockIconGap', 'dockPadding',
   'dockMagScale', 'dockGlassBlur', 'dockGlassOpacity'];
 const DOCK_CUSTOM_PROPERTIES = ['--dock-icon-size', '--dock-gap', '--dock-padding', '--dock-glass-height', '--dock-bar-height', '--dock-blur', '--dock-opacity', '--dock-icon-radius'
@@ -57,6 +58,7 @@ function captureBodyRuntime() {
   if (!body)
     return null;
   return {
+    cjkAutospace: body.dataset?.cjkAutospace, tabularNums: body.dataset?.tabularNums,
     schemeClasses: classNamesWithPrefix(body, SCHEME_CLASS_PREFIX),
     wallpaperClasses: classNamesWithPrefix(body, WALLPAPER_CLASS_PREFIX), background: body.style.background, backgroundColor: body.style.backgroundColor, backgroundImage: body.style.backgroundImage,
     backgroundPosition: body.style.backgroundPosition, backgroundSize: body.style.backgroundSize, backgroundRepeat: body.style.backgroundRepeat, glassRefraction: rootEl?.dataset?.glassRefraction, rootProperties: Object.fromEntries(ROOT_GLASS_PROPERTIES.map((property) => [property, rootEl?.style?.getPropertyValue?.(property) || ''])), customProperties: Object.fromEntries(BODY_RUNTIME_CUSTOM_PROPERTIES.map((property) => [property, body.style.getPropertyValue(property)]))
@@ -71,6 +73,12 @@ export function restoreBodyRuntime(snapshot) {
   classNamesWithPrefix(body, WALLPAPER_CLASS_PREFIX).forEach((className) => body.classList.remove(className));
   snapshot.schemeClasses.forEach((className) => body.classList.add(className));
   snapshot.wallpaperClasses.forEach((className) => body.classList.add(className));
+  if (body.dataset) {
+    for (const key of ['cjkAutospace', 'tabularNums']) {
+      if (snapshot[key] === undefined) delete body.dataset[key];
+      else body.dataset[key] = snapshot[key];
+    }
+  }
   body.style.background = snapshot.background;
   body.style.backgroundColor = snapshot.backgroundColor;
   body.style.backgroundImage = snapshot.backgroundImage;
@@ -167,6 +175,10 @@ function readableTextOnColor(value) {
 export function applyBodyPreview(draft, { remoteImageReady = true } = {}) {
   const body = document.body;
   const rootEl = document.documentElement;
+  if (body?.dataset) {
+    body.dataset.cjkAutospace = String(themeSettingsValueAt(draft, 'visual.typography.cjk_autospace', true));
+    body.dataset.tabularNums = String(themeSettingsValueAt(draft, 'visual.typography.tabular_nums', true));
+  }
   const rawClarity = Number(themeSettingsValueAt(draft, 'visual.glass_clarity', 50));
   const clampedClarity = Math.min(100, Math.max(0, Number.isFinite(rawClarity) ? rawClarity : 50));
   const clarityRatio = String(Number((clampedClarity / 100).toFixed(4)));
@@ -211,6 +223,8 @@ export function applyBodyPreview(draft, { remoteImageReady = true } = {}) {
   if (background.mode === 'preset') {
     body.style.backgroundColor = '';
     body.classList.add(`${WALLPAPER_CLASS_PREFIX}${background.preset}`);
+    if (background.flow !== false)
+      body.classList.add('wallpaper-flow');
   }
   else if (background.mode === 'solid') {
     body.style.backgroundColor = background.solid_color;

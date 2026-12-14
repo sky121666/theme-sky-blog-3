@@ -161,6 +161,15 @@
   min-width: 0;
 }
 
+.wg-friends-small-foot > .wg-friends-avatar:first-child {
+  margin-left: auto;
+}
+
+.wg-friends-medium-foot.is-date-only,
+.wg-friends-feature-copy.is-date-only {
+  justify-content: flex-end;
+}
+
 .wg-friends-small-foot time,
 .wg-friends-date time,
 .wg-friends-feature-copy time,
@@ -210,6 +219,10 @@
   -webkit-line-clamp: 2;
 }
 
+:is(.wg-friends-medium-main, .wg-friends-feature-main) strong:only-child {
+  -webkit-line-clamp: 3;
+}
+
 .wg-friends-medium-main span,
 .wg-friends-feature-main span {
   overflow: hidden;
@@ -228,32 +241,15 @@
   min-width: 0;
 }
 
-.wg-friends-author > span:last-child {
-  display: flex;
-  flex-direction: column;
+.wg-friends-author b {
   min-width: 0;
-}
-
-.wg-friends-author b,
-.wg-friends-author em {
   overflow: hidden;
-  font-style: normal;
   line-height: 1.15;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.wg-friends-author b {
   color: rgba(255, 255, 255, 0.9);
   font-size: 12px;
   font-weight: 560;
-}
-
-.wg-friends-author em,
-.wg-friends-date em {
-  margin-top: 3px;
-  color: rgba(255, 255, 255, 0.42);
-  font-size: 9px;
 }
 
 .wg-friends-date {
@@ -271,6 +267,12 @@
 
 .wg-friends--large > .wg-friends-bg {
   opacity: 0;
+}
+
+.wg-friends--large.is-solo .wg-friends-feature {
+  flex: 1;
+  height: auto;
+  min-height: 0;
 }
 
 .wg-friends--large > .wg-friends-bg[data-bg-index="0"] {
@@ -397,7 +399,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  align-self: flex-end;
+  align-self: center;
   gap: 3px;
   min-height: 24px;
   margin-top: 2px;
@@ -434,6 +436,7 @@
 }
 
 .wg-friends--empty {
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 8px;
@@ -569,13 +572,6 @@
 :root:not(.dark) .desktop-widget-card[data-widget-appearance="follow"] .wg-friends-author b,
 .desktop-widget-card[data-widget-appearance="light"] .wg-friends-author b {
   color: #27272a !important;
-}
-
-:root:not(.dark) .desktop-widget-card[data-widget-appearance="follow"] .wg-friends-author em,
-.desktop-widget-card[data-widget-appearance="light"] .wg-friends-author em,
-:root:not(.dark) .desktop-widget-card[data-widget-appearance="follow"] .wg-friends-date em,
-.desktop-widget-card[data-widget-appearance="light"] .wg-friends-date em {
-  color: #a1a1aa !important;
 }
 
 :root:not(.dark) .desktop-widget-card[data-widget-appearance="follow"] .wg-friends-divider,

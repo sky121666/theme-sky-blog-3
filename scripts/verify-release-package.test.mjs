@@ -83,11 +83,23 @@ test('finalizer independently rejects source changes made after packaging', (t) 
   assert.match(result.stderr + result.stdout, /stale/i);
   assert.deepEqual(fs.readFileSync(f.zip), previous);
 });
+// Every corruption case starts from identical, verified ZIP bytes in its own temp directory.
+let cleanZip;
+function mutationFixture(t) {
+  const f = fixture(t);
+  if (!cleanZip) {
+    passed(f.pack());
+    cleanZip = fs.readFileSync(f.zip);
+  } else {
+    fs.mkdirSync(path.dirname(f.zip), { recursive: true });
+    fs.writeFileSync(f.zip, cleanZip, { flag: 'wx' });
+  }
+  return f;
+}
 test('rejects leftover runtime files absent from the current workspace', async (t) => {
   for (const entry of ['templates/assets/js/chunks/obsolete.js', 'theme-setting.yaml']) {
     await t.test(entry, (t) => {
-      const f = fixture(t);
-      passed(f.pack());
+      const f = mutationFixture(t);
       f.write(entry, 'obsolete bytes');
       passed(f.updateZip(entry));
       fs.unlinkSync(path.join(f.root, entry));
@@ -100,8 +112,7 @@ test('rejects leftover runtime files absent from the current workspace', async (
 test('rejects packages missing runtime entries', async (t) => {
   for (const entry of ['settings.yaml', 'annotation-setting.yaml', 'templates/index.html', 'templates/assets/asset-manifest.json', 'templates/assets/js/shell-core/index.js', 'templates/assets/js/chunks/shared.js', 'templates/assets/css/shell-core/index.css']) {
     await t.test(entry, (t) => {
-      const f = fixture(t);
-      passed(f.pack());
+      const f = mutationFixture(t);
       passed(f.run('zip', ['-q', '-d', f.zip, entry]));
       const result = f.verify();
       assert.notEqual(result.status, 0, `missing ${entry} must fail`);
@@ -112,8 +123,7 @@ test('rejects packages missing runtime entries', async (t) => {
 test('rejects old or altered runtime bytes even when the version is unchanged', async (t) => {
   for (const entry of ['settings.yaml', 'templates/assets/asset-manifest.json', 'templates/assets/js/shell-core/index.js', 'templates/assets/js/chunks/shared.js', 'templates/assets/css/shell-core/index.css', 'templates/assets/images/runtime.png']) {
     await t.test(entry, (t) => {
-      const f = fixture(t);
-      passed(f.pack());
+      const f = mutationFixture(t);
       const original = fs.readFileSync(path.join(f.root, entry));
       f.write(entry, 'different package bytes');
       passed(f.updateZip(entry));
@@ -127,8 +137,7 @@ test('rejects old or altered runtime bytes even when the version is unchanged', 
 test('rejects development assets injected after packaging', async (t) => {
   for (const entry of ['docs/demo.png', 'scripts/fixtures/images/test.png', 'templates/assets/images/shop-demo/old.png', 'src/console/settings.ts', 'ui-plugin/vite.config.ts']) {
     await t.test(entry, (t) => {
-      const f = fixture(t);
-      passed(f.pack());
+      const f = mutationFixture(t);
       f.write(entry, 'development image');
       passed(f.updateZip(entry));
       const result = f.verify();
@@ -136,4 +145,93 @@ test('rejects development assets injected after packaging', async (t) => {
       assert.ok((result.stderr + result.stdout).includes(entry));
     });
   }
+});
+test('matches each file even when adjacent files have the same combined bytes', (t) => {
+  const f = mutationFixture(t);
+  const first = 'templates/part one.txt', second = 'templates/part two.txt';
+  f.write(first, 'abc');
+  f.write(second, 'de');
+  passed(f.updateZip(first));
+  passed(f.updateZip(second));
+  passed(f.verify());
+  f.write(first, 'ab');
+  f.write(second, 'cde');
+  const result = f.verify();
+  assert.notEqual(result.status, 0);
+  assert.ok(result.stderr.includes(first));
+});
+test('checks equal-length binary changes after an empty file', (t) => {
+  const f = mutationFixture(t);
+  const empty = 'templates/empty.txt', image = 'templates/assets/images/binary.png';
+  f.write(empty, '');
+  f.write(image, Buffer.from([0, 255, 13, 10]));
+  passed(f.updateZip(empty));
+  passed(f.updateZip(image));
+  passed(f.verify());
+  f.write(image, Buffer.from([0, 254, 13, 10]));
+  const result = f.verify();
+  assert.notEqual(result.status, 0);
+  assert.ok(result.stderr.includes(image));
+});
+
+const privateEntries = [
+  '.env', '.env.production', '.env.yaml', '.codex/config.toml', '.superpowers/state.json',
+  '.playwright-cli/log', '.playwright-mcp/log', 'output/report.json', 'screenshots/debug.png',
+  'design-qa.md', 'theme-settings-preview.png'
+];
+test('CLI excludes local materials even inside essential paths', (t) => {
+  const f = fixture(t);
+  for (const entry of privateEntries) {
+    f.write(entry, 'local fixture');
+    f.write('i18n/' + entry, 'local fixture');
+  }
+  passed(f.pack());
+  const listing = f.run('unzip', ['-Z1', f.zip]);
+  passed(listing);
+  for (const entry of privateEntries) assert.ok(!listing.stdout.includes(entry), entry);
+});
+test('rejects private paths injected after packaging', async (t) => {
+  for (const entry of [...privateEntries, 'i18n/.ENV.staging', 'i18n/.CODEX/config.toml']) {
+    await t.test(entry, (t) => {
+      const f = mutationFixture(t);
+      f.write(entry, 'local fixture');
+      passed(f.updateZip(entry));
+      const result = f.verify();
+      assert.notEqual(result.status, 0);
+      assert.match(result.stderr, /禁止路径/);
+    });
+  }
+});
+test('rejects sensitive text in extra ZIP entries without echoing the match', async (t) => {
+  const samples = {
+    mac: ['', 'Users', 'alice', ''].join('/'),
+    linux: ['', 'home', 'fixture', ''].join('/'),
+    windows: ['C:', 'Users', 'fixture'].join('\\'),
+    lan: [192, 168, 1, 10].join('.'),
+    private10: [10, 0, 0, 1].join('.'),
+    private16: [172, 16, 0, 1].join('.'),
+    private31: [172, 31, 0, 1].join('.'),
+    key: ['-----BEGIN', 'RSA', 'PRIVATE KEY-----'].join(' '),
+    pat: 'ghp' + '_fixture',
+    github: 'github' + '_pat_fixture',
+    api: 'sk-' + 'a'.repeat(20),
+    halo: 'FIVEEE_PAT' + '=fixture'
+  };
+  for (const [name, sample] of Object.entries(samples)) {
+    await t.test(name, (t) => {
+      const f = mutationFixture(t);
+      f.write('extra.txt', 'prefix\n' + sample);
+      passed(f.updateZip('extra.txt'));
+      const result = f.verify();
+      assert.notEqual(result.status, 0);
+      assert.match(result.stderr, /敏感信息.*extra\.txt/);
+      assert.ok(!result.stderr.includes(sample));
+    });
+  }
+});
+test('allows a clean example env and addresses outside the private ranges', (t) => {
+  const f = mutationFixture(t);
+  f.write('.env.example', 'FIVEEE_PAT' + '=\n# 172.15.0.1 172.32.0.1\n# /apis/api.console.halo.run/v1alpha1/users/-\n');
+  passed(f.updateZip('.env.example'));
+  passed(f.verify());
 });

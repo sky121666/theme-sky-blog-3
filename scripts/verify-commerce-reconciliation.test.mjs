@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import test, { before, after } from 'node:test';
+import test, { before, after, describe } from 'node:test';
 import { chromium } from 'playwright';
 import { mkdir, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -185,55 +185,57 @@ test('a failed reconciliation read can remount the surviving row without losing 
   assert.equal(await page.locator('.shop-cart-summary button').isDisabled(), true);
   assert.deepEqual(writes, ['DELETE ' + cartPath + '/2901']);
 });
-for (const operation of ['apply', 'remove', 'coupons'])
-  test(`an accepted ${operation} followed by a failed summary read only retries the GET`, async (t) => {
-    let reads = 0, recovering = false;
-    const saved = { ...checkout, isShippingRequired: false };
-    saved.calculateResult = { ...checkout.calculateResult, ...(operation === 'remove' ? { discountAmount: 2, discountCode: 'SAVE', discountName: '折扣' } : {}) };
-    const { page, writes } = await fixture(t, 'checkout', (m, p) => {
-      if (m === 'GET' && p === contextPath)
-        return ++reads > 1 && !recovering ? { status: 422, json: { detail: 'fixture: summary not available' } } : { json: saved };
-      if (m === 'GET' && p === '/shop/coupons/mine')
-        return { json: [{ id: 93, status: 'AVAILABLE', couponName: '示例券' }] };
-      if (m === ({ apply: 'POST', remove: 'DELETE', coupons: 'PUT' })[operation] && p === (operation === 'coupons' ? api + '/checkout/' + contextId + '/coupons' : '/shop/checkout/' + contextId + '/discount'))
-        return { json: saved };
+describe('Independent promotion readbacks', { concurrency: 3 }, () => {
+  for (const operation of ['apply', 'remove', 'coupons'])
+    test(`an accepted ${operation} followed by a failed summary read only retries the GET`, async (t) => {
+      let reads = 0, recovering = false;
+      const saved = { ...checkout, isShippingRequired: false };
+      saved.calculateResult = { ...checkout.calculateResult, ...(operation === 'remove' ? { discountAmount: 2, discountCode: 'SAVE', discountName: '折扣' } : {}) };
+      const { page, writes } = await fixture(t, 'checkout', (m, p) => {
+        if (m === 'GET' && p === contextPath)
+          return ++reads > 1 && !recovering ? { status: 422, json: { detail: 'fixture: summary not available' } } : { json: saved };
+        if (m === 'GET' && p === '/shop/coupons/mine')
+          return { json: [{ id: 93, status: 'AVAILABLE', couponName: '示例券' }] };
+        if (m === ({ apply: 'POST', remove: 'DELETE', coupons: 'PUT' })[operation] && p === (operation === 'coupons' ? api + '/checkout/' + contextId + '/coupons' : '/shop/checkout/' + contextId + '/discount'))
+          return { json: saved };
+      });
+      await page.waitForFunction(() => document.querySelector('.shop-checkout')?.getAttribute('aria-busy') === 'false');
+      await page.evaluate(() => {
+        window.messages = [];
+        new MutationObserver(() => {
+          for (const toast of document.querySelectorAll('[data-sonner-toast]')) {
+            const msg = toast.innerText.trim();
+            if (msg && !window.messages.includes(msg))
+              window.messages.push(msg);
+          }
+        }).observe(document.body, { subtree: true, childList: true, characterData: true });
+      });
+      const card = page.locator('.shop-checkout-discount-card').first();
+      if (operation === 'apply') {
+        await card.locator('input').fill('SAVE');
+        await card.locator('input').press('Enter');
+      }
+      if (operation === 'remove')
+        await card.getByRole('button', { name: '移除', exact: true }).click();
+      if (operation === 'coupons') {
+        const coupons = page.locator('.shop-checkout-discount-card').last();
+        await coupons.locator('input[type=checkbox]').check();
+        await coupons.locator('button').last().click();
+      }
+      const summary = page.locator('.shop-checkout__actions');
+      await summary.getByRole('alert').waitFor({ timeout: 15000 });
+      assert.ok(await summary.locator('button[type=submit]').isDisabled());
+      assert.doesNotMatch(await page.evaluate(() => window.messages.join(' ')), /无效|过期|移除失败|应用失败|更新失败|fixture: summary not available/, 'a read error must not appear as a rejected write');
+      if (operation === 'apply')
+        await capture(page, 'checkout-refresh-failed');
+      const readsBeforeRetry = reads;
+      recovering = true;
+      await summary.getByRole('button', { name: '重试', exact: true }).click();
+      await page.waitForFunction(() => !document.querySelector('.shop-checkout button[type=submit]')?.disabled);
+      assert.equal(reads, readsBeforeRetry + 1);
+      assert.equal(writes.length, 1);
     });
-    await page.waitForFunction(() => document.querySelector('.shop-checkout')?.getAttribute('aria-busy') === 'false');
-    await page.evaluate(() => {
-      window.messages = [];
-      new MutationObserver(() => {
-        for (const toast of document.querySelectorAll('[data-sonner-toast]')) {
-          const msg = toast.innerText.trim();
-          if (msg && !window.messages.includes(msg))
-            window.messages.push(msg);
-        }
-      }).observe(document.body, { subtree: true, childList: true, characterData: true });
-    });
-    const card = page.locator('.shop-checkout-discount-card').first();
-    if (operation === 'apply') {
-      await card.locator('input').fill('SAVE');
-      await card.locator('input').press('Enter');
-    }
-    if (operation === 'remove')
-      await card.getByRole('button', { name: '移除', exact: true }).click();
-    if (operation === 'coupons') {
-      const coupons = page.locator('.shop-checkout-discount-card').last();
-      await coupons.locator('input[type=checkbox]').check();
-      await coupons.locator('button').last().click();
-    }
-    const summary = page.locator('.shop-checkout__actions');
-    await summary.getByRole('alert').waitFor({ timeout: 15000 });
-    assert.ok(await summary.locator('button[type=submit]').isDisabled());
-    assert.doesNotMatch(await page.evaluate(() => window.messages.join(' ')), /无效|过期|移除失败|应用失败|更新失败|fixture: summary not available/, 'a read error must not appear as a rejected write');
-    if (operation === 'apply')
-      await capture(page, 'checkout-refresh-failed');
-    const readsBeforeRetry = reads;
-    recovering = true;
-    await summary.getByRole('button', { name: '重试', exact: true }).click();
-    await page.waitForFunction(() => !document.querySelector('.shop-checkout button[type=submit]')?.disabled);
-    assert.equal(reads, readsBeforeRetry + 1);
-    assert.equal(writes.length, 1);
-  });
+});
 for (const outcome of [504, 201])
   test(`subscription POST ${outcome}: an explicit cart check is a GET, with no second add or purchase`, async (t) => {
     const { page, writes } = await fixture(t, 'subscription', (m, p) => m === 'POST' && p === cartPath ? { status: outcome, json: {} } : undefined);

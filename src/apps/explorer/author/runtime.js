@@ -1,8 +1,40 @@
+import { withRequestDeadline } from '../../../shared/request-deadline.js';
 import { escapeHtml, toPositiveInt } from '../../../shared/utils.js';
 import { normalizeMomentRecord, renderMomentRow, renderMomentPreview } from '../../../shared/moments.js';
 import { renderBatch } from '../shared/render-batch.js';
 
 const MOMENT_REQUEST_TIMEOUT_MS = 10000;
+
+function momentCacheKey(authorName, page) {
+  return `author-moments-${authorName}-page-${page}`;
+}
+
+function readMomentCache({ authorName, momentPageSize: pageSize }, page) {
+  try {
+    const entry = JSON.parse(window.sessionStorage.getItem(momentCacheKey(authorName, page)));
+    if (!Number.isSafeInteger(entry?.timestamp)) return null;
+    const age = Date.now() - entry.timestamp;
+    if (age < 0 || age >= 5 * 60 * 1000) return null;
+    // Only accept legacy rows with no size information at the original default.
+    const legacy = entry.pageSize === undefined && entry.total === undefined && entry.totalPages === undefined;
+    if ((legacy ? 10 : entry.pageSize) !== pageSize) return null;
+    if (!Array.isArray(entry.data) || entry.data.length > pageSize) return null;
+    for (const row of entry.data) {
+      if (typeof row?.key !== 'string' || !row.key || typeof row.title !== 'string') return null;
+      if (row.tags === undefined) row.tags = [];
+      if (!Array.isArray(row.tags) || (row.mediaCount > 0 && !Array.isArray(row.media))) return null;
+    }
+    if (entry.total !== undefined || entry.totalPages !== undefined) {
+      if (!Number.isSafeInteger(entry.total) || entry.total < 0
+        || entry.totalPages !== Math.ceil(entry.total / pageSize)
+        || page > Math.max(1, entry.totalPages)
+        || entry.data.length > entry.total - (page - 1) * pageSize) return null;
+    }
+    return entry;
+  } catch (_error) {
+    return null;
+  }
+}
 
 export function registerAuthorPostsExplorer(Alpine) {
   Alpine.data('authorPostsExplorer', () => ({
@@ -32,6 +64,8 @@ export function registerAuthorPostsExplorer(Alpine) {
     _momentPreviewRenderGeneration: 0,
     _momentListRenderJob: null,
     _momentPreviewRenderJob: null,
+    _pendingMomentPreview: null,
+    _pvResizeObserver: null,
     previewVisible: true,
 
     checkPreviewVisible() {
@@ -42,32 +76,7 @@ export function registerAuthorPostsExplorer(Alpine) {
 
       if (!wasVisible && this.previewVisible) {
         this.syncSourceSelection({ preserveCurrent: true, updateUrl: false });
-        if (this.activeSource === 'moments' && this.renderedMomentPage > 0) {
-          this._cancelMomentFetch();
-          const targetPage = this.momentPage;
-          const generation = ++this._momentPageGeneration;
-          this.fetchMomentPage(targetPage, generation).then((items) => {
-            if (items
-              && generation === this._momentPageGeneration
-              && targetPage === this.momentPage
-              && this.activeSource === 'moments'
-              && this.momentPreviewEl) {
-              const previewHtml = items.map((m) => renderMomentPreview(m, this.authorDisplayName));
-              this._momentPreviewRenderJob?.cancel();
-              const renderGeneration = ++this._momentPreviewRenderGeneration;
-              let renderJob = null;
-              renderJob = renderBatch(this.momentPreviewEl, previewHtml, {
-                isCurrent: () => renderGeneration === this._momentPreviewRenderGeneration,
-                onComplete: () => {
-                  if (renderGeneration !== this._momentPreviewRenderGeneration) return;
-                  if (this._momentPreviewRenderJob === renderJob) this._momentPreviewRenderJob = null;
-                  this.syncMomentPanelVisibility();
-                }
-              });
-              this._momentPreviewRenderJob = renderJob.completed ? null : renderJob;
-            }
-          });
-        }
+        this.renderPendingMomentPreview();
       }
     },
 
@@ -86,11 +95,23 @@ export function registerAuthorPostsExplorer(Alpine) {
       this.bindMomentControls();
 
       this.checkPreviewVisible();
-      this._pvResizeHandler = () => {
-        clearTimeout(this._pvResizeTimeout);
-        this._pvResizeTimeout = setTimeout(() => this.checkPreviewVisible(), 120);
-      };
-      window.addEventListener('resize', this._pvResizeHandler);
+      // Container queries also switch the pane when the desktop window alone changes size.
+      const pane = this.$root.querySelector('.author-preview-pane');
+      if (pane && window.ResizeObserver) {
+        const observer = new window.ResizeObserver(([entry]) => {
+          if (this._pvResizeObserver === observer && (entry.contentRect.width > 0) !== this.previewVisible) {
+            this.checkPreviewVisible();
+          }
+        });
+        this._pvResizeObserver = observer;
+        observer.observe(pane);
+      } else if (pane) {
+        this._pvResizeHandler = () => {
+          clearTimeout(this._pvResizeTimeout);
+          this._pvResizeTimeout = setTimeout(() => this.checkPreviewVisible(), 120);
+        };
+        window.addEventListener('resize', this._pvResizeHandler);
+      }
 
       const urlState = this.readUrlState();
       const defaultSource = this.$root.dataset.defaultSource || 'posts';
@@ -100,12 +121,10 @@ export function registerAuthorPostsExplorer(Alpine) {
       this.momentPage = urlState.momentPage;
 
       if (this.activeSource === 'moments' && this.momentsEnabled && this.momentPage > 1) {
-        await this.goToMomentPage(this.momentPage, { preserveSelection: false, updateUrl: false });
+        await this.goToMomentPage(this.momentPage);
       } else {
-        await this.syncSourceSelection({ preserveCurrent: false, updateUrl: false });
+        await this.syncSourceSelection();
       }
-
-      this.writeUrlState();
     },
 
     cacheMomentElements() {
@@ -191,8 +210,7 @@ export function registerAuthorPostsExplorer(Alpine) {
 
       if (source === 'moments') {
         this.activeSource = source;
-        await this.goToMomentPage(1, { preserveSelection: false, updateUrl: false });
-        this.writeUrlState();
+        await this.goToMomentPage(1);
         return;
       }
 
@@ -201,6 +219,7 @@ export function registerAuthorPostsExplorer(Alpine) {
         this._momentPageGeneration += 1;
       }
       this.activeSource = source;
+      this.syncMomentPanelVisibility();
       this.momentPage = this.renderedMomentPage;
       await this.syncSourceSelection({ preserveCurrent: false, updateUrl: true });
     },
@@ -275,7 +294,7 @@ export function registerAuthorPostsExplorer(Alpine) {
     syncMomentPanelVisibility() {
       if (!this.momentPreviewEl) return;
       this.momentPreviewEl.querySelectorAll('[data-author-moment-panel]').forEach((panel) => {
-        panel.style.display = panel.dataset.momentKey === this.activeMomentKey ? '' : 'none';
+        panel.style.display = this.activeSource === 'moments' && panel.dataset.momentKey === this.activeMomentKey ? '' : 'none';
       });
     },
 
@@ -289,7 +308,8 @@ export function registerAuthorPostsExplorer(Alpine) {
     },
 
     async goToMomentPage(page, { preserveSelection = false, updateUrl = true } = {}) {
-      const nextPage = Math.max(1, Math.min(page, this.momentTotalPages || 1));
+      const cached = !this.momentTotalPages && page > 1 ? readMomentCache(this, page) : undefined;
+      const nextPage = Math.max(1, Math.min(page, this.momentTotalPages || cached?.totalPages || 1));
       this.momentLoadError = '';
       this.momentRetryPage = nextPage;
       this._cancelMomentFetch();
@@ -297,6 +317,7 @@ export function registerAuthorPostsExplorer(Alpine) {
       this.momentPage = nextPage;
 
       if (nextPage === this.renderedMomentPage) {
+        this.renderPendingMomentPreview();
         if (!preserveSelection) {
           const firstMoment = this.$root?.querySelector('[data-author-moment-option]');
           if (firstMoment) {
@@ -311,7 +332,7 @@ export function registerAuthorPostsExplorer(Alpine) {
         return;
       }
 
-      const momentItems = await this.fetchMomentPage(nextPage, generation);
+      const momentItems = await this.fetchMomentPage(nextPage, generation, nextPage === page ? cached : undefined);
       const requestIsCurrent = generation === this._momentPageGeneration
         && nextPage === this.momentPage
         && this.activeSource === 'moments';
@@ -363,63 +384,53 @@ export function registerAuthorPostsExplorer(Alpine) {
       this._momentPreviewRenderJob?.cancel();
       this._momentListRenderJob = null;
       this._momentPreviewRenderJob = null;
+      this._pendingMomentPreview = null;
     },
 
-    async fetchMomentPage(page, generation = ++this._momentPageGeneration) {
+    async fetchMomentPage(page, generation = ++this._momentPageGeneration, cached = readMomentCache(this, page)) {
       this._cancelMomentFetch();
 
       const controller = new AbortController();
       this.momentFetchController = controller;
-      let requestTimedOut = false;
-      const timeoutId = setTimeout(() => {
-        requestTimedOut = true;
-        controller.abort();
-      }, MOMENT_REQUEST_TIMEOUT_MS);
-
-      const cacheKey = `author-moments-${this.authorName}-page-${page}`;
+      const pageSize = this.momentPageSize;
+      const cacheKey = momentCacheKey(this.authorName, page);
+      const isCurrent = () => generation === this._momentPageGeneration && !controller.signal.aborted;
       try {
-        const cached = window.sessionStorage.getItem(cacheKey);
+        if (!isCurrent()) return null;
         if (cached) {
-          const entry = JSON.parse(cached);
-          if (entry?.data && Date.now() - entry.timestamp < 5 * 60 * 1000) {
-            const cachedData = generation === this._momentPageGeneration && !controller.signal.aborted
-              ? entry.data
-              : null;
-            if (cachedData) this.momentLoadError = '';
-            clearTimeout(timeoutId);
-            if (this.momentFetchController === controller) this.momentFetchController = null;
-            return cachedData;
+          if (cached.total !== undefined) {
+            this.momentTotal = cached.total;
+            this.momentTotalPages = cached.totalPages;
           }
-        }
-      } catch (_error) {}
-
-      try {
-        const url = `/apis/api.moment.halo.run/v1alpha1/moments?page=${page}&size=${this.momentPageSize}&sort=spec.releaseTime%2Cdesc&ownerName=${encodeURIComponent(this.authorName)}`;
-        const response = await fetch(url, { signal: controller.signal });
-        if (!response.ok) {
-          const error = new Error(`Moments request failed with status ${response.status}`);
-          error.status = response.status;
-          throw error;
+          this.momentLoadError = '';
+          return cached.data;
         }
 
-        const json = await response.json();
+        const url = `/apis/api.moment.halo.run/v1alpha1/moments?page=${page}&size=${pageSize}&sort=spec.releaseTime%2Cdesc&ownerName=${encodeURIComponent(this.authorName)}`;
+        const json = await withRequestDeadline(async (signal) => {
+          const response = await fetch(url, { signal });
+          signal.throwIfAborted();
+          if (!isCurrent()) return null;
+          if (!response.ok) throw new Error(`Moments request failed with status ${response.status}`);
+          return response.json();
+        }, { signal: controller.signal, timeoutMs: MOMENT_REQUEST_TIMEOUT_MS });
+
+        if (!isCurrent()) return null;
         const items = Array.isArray(json?.items) ? json.items : [];
-
-        if (generation !== this._momentPageGeneration || controller.signal.aborted) return null;
-
-        if (json?.total != null) {
-          this.momentTotal = json.total;
-          this.momentTotalPages = json.totalPages ?? Math.ceil(this.momentTotal / this.momentPageSize);
-        }
-
         const data = items.map((item) => normalizeMomentRecord(item));
+        const total = json?.total ?? undefined;
+        const totalPages = total === undefined ? undefined : json.totalPages ?? Math.ceil(total / pageSize);
+        if (total !== undefined) {
+          this.momentTotal = total;
+          this.momentTotalPages = totalPages;
+        }
         this.momentLoadError = '';
 
         if (typeof window !== 'undefined') {
           try {
             window.sessionStorage.setItem(cacheKey, JSON.stringify({
               timestamp: Date.now(),
-              data
+              pageSize, total, totalPages, data
             }));
           } catch (_error) {
             // Storage is optional; a cache failure must not discard a successful response.
@@ -428,15 +439,13 @@ export function registerAuthorPostsExplorer(Alpine) {
 
         return data;
       } catch (error) {
-        const requestIsCurrent = generation === this._momentPageGeneration;
-        if (requestIsCurrent && (requestTimedOut || error?.name !== 'AbortError')) {
-          this.momentLoadError = requestTimedOut
+        if (isCurrent() && error?.name !== 'AbortError') {
+          this.momentLoadError = error?.name === 'TimeoutError'
             ? '瞬间加载超时，请检查网络后重试。'
             : '瞬间暂时无法加载，请稍后重试。';
         }
         return null;
       } finally {
-        clearTimeout(timeoutId);
         if (this.momentFetchController === controller) this.momentFetchController = null;
       }
     },
@@ -444,9 +453,7 @@ export function registerAuthorPostsExplorer(Alpine) {
     renderMomentPage(momentItems) {
       this._cancelMomentRenderJobs();
       const listRenderGeneration = this._momentListRenderGeneration;
-      const previewRenderGeneration = this._momentPreviewRenderGeneration;
       const listHtmlItems = momentItems.map((moment) => renderMomentRow(moment));
-      const previewHtmlItems = momentItems.map((moment) => renderMomentPreview(moment, this.authorDisplayName));
 
       if (this.momentListEl) {
         let renderJob = null;
@@ -462,21 +469,30 @@ export function registerAuthorPostsExplorer(Alpine) {
         this._momentListRenderJob = renderJob.completed ? null : renderJob;
       }
 
-      if (this.previewVisible && this.momentPreviewEl) {
-        let renderJob = null;
-        renderJob = renderBatch(this.momentPreviewEl, previewHtmlItems, {
-          isCurrent: () => previewRenderGeneration === this._momentPreviewRenderGeneration,
-          onComplete: () => {
-            if (previewRenderGeneration !== this._momentPreviewRenderGeneration) return;
-            if (this._momentPreviewRenderJob === renderJob) this._momentPreviewRenderJob = null;
-          }
-        });
-        this._momentPreviewRenderJob = renderJob.completed ? null : renderJob;
-      }
+      // The initial preview comes from Halo. For later pages keep only the
+      // current list's rows until the pane is visible, even without storage.
+      if (this.momentPreviewEl) this._pendingMomentPreview = momentItems;
+      this.renderPendingMomentPreview();
 
       if (this.momentEmptyEl) {
         this.momentEmptyEl.hidden = momentItems.length > 0;
       }
+    },
+
+    renderPendingMomentPreview() {
+      if (!this.previewVisible || this.activeSource !== 'moments' || !this._pendingMomentPreview) return;
+      const items = this._pendingMomentPreview;
+      this._pendingMomentPreview = null;
+      const generation = this._momentPreviewRenderGeneration;
+      const html = items.map((moment) => renderMomentPreview(moment, this.authorDisplayName));
+      const job = renderBatch(this.momentPreviewEl, html, {
+        isCurrent: () => generation === this._momentPreviewRenderGeneration,
+        onComplete: () => {
+          this._momentPreviewRenderJob = null;
+          this.syncMomentPanelVisibility();
+        }
+      });
+      this._momentPreviewRenderJob = job.completed ? null : job;
     },
 
     renderMomentPagination() {
@@ -526,6 +542,8 @@ export function registerAuthorPostsExplorer(Alpine) {
       this._momentPageGeneration += 1;
       this._cancelMomentFetch();
       this._cancelMomentRenderJobs();
+      this._pvResizeObserver?.disconnect();
+      this._pvResizeObserver = null;
       if (this._pvResizeHandler) {
         window.removeEventListener('resize', this._pvResizeHandler);
         this._pvResizeHandler = null;

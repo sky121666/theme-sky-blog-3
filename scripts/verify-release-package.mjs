@@ -3,7 +3,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 const root = process.cwd();
-const forbiddenSegments = new Set(['.env.local', '.git', '.agents', 'node_modules']);
+const forbiddenSegments = new Set([
+  '.git', '.agents', 'node_modules', '.codex', '.superpowers', '.playwright-cli',
+  '.playwright-mcp', 'output', 'screenshots', 'design-qa.md'
+]);
 const developmentOnlyPrefixes = ['templates/assets/images/shop-demo', 'docs', 'scripts', 'src', 'ui-plugin/vite.config.ts'];
 const runtimeConfigFiles = ['theme.yaml', 'settings.yaml', 'annotation-setting.yaml', 'theme-setting.yaml'];
 const requiredEntries = ['LICENSE', 'THIRD_PARTY_NOTICES.md', 'theme.yaml', 'settings.yaml', 'annotation-setting.yaml',
@@ -49,8 +52,9 @@ function readThemeIdentity(yaml) {
   assert(version, 'theme.yaml 缺少 spec.version');
   return { name, version };
 }
+const maxBuffer = 64 * 1024 * 1024;
 function runUnzip(args, encoding = 'utf8') {
-  const result = spawnSync('unzip', args, { cwd: root, encoding, maxBuffer: 64 * 1024 * 1024 });
+  const result = spawnSync('unzip', args, { cwd: root, encoding, maxBuffer });
   if (result.error) {
     throw new Error(`无法执行 unzip: ${result.error.message}`);
   }
@@ -63,7 +67,33 @@ function runUnzip(args, encoding = 'utf8') {
   return result.stdout;
 }
 function readZipEntries(zipPath) { return String(runUnzip(['-Z1', zipPath])).split(/\r?\n/).filter(Boolean); }
-function readZipEntry(zipPath, entry) { return runUnzip(['-p', zipPath, entry], null); }
+// Info-ZIP streams selected files in archive order. Only use that stream when
+// its independent size listing agrees with every entry name, in the same order.
+function readZipBatch(zipPath, entries) {
+  const names = entries.filter(entry => !entry.endsWith('/'));
+  if (names.some(name => /[*?\[]/.test(name)) || Buffer.byteLength(names.join('\0')) > 64 * 1024) return null;
+  let rows;
+  try {
+    rows = runUnzip(['-lqq', zipPath]).split(/\r?\n/).filter(Boolean);
+  } catch {
+    return null;
+  }
+  if (rows.length !== entries.length) return null;
+  const ranges = new Map();
+  let total = 0;
+  for (const [index, entry] of entries.entries()) {
+    const row = rows[index].match(/^\s*(\d+)\s+\S+\s+\S+\s+(.+)$/);
+    if (!row || row[2] !== entry) return null;
+    if (entry.endsWith('/')) continue;
+    const start = total;
+    total += Number(row[1]);
+    if (total > maxBuffer) return null;
+    ranges.set(entry, [start, total]);
+  }
+  const bytes = runUnzip(['-p', zipPath, ...names], null);
+  assert(bytes.length === total, 'ZIP 批量读取长度与清单不符');
+  return entry => bytes.subarray(...ranges.get(entry));
+}
 function verifyEntryPaths(entries) {
   const seen = new Set();
   const seenCaseInsensitive = new Set();
@@ -80,7 +110,9 @@ function verifyEntryPaths(entries) {
     seenCaseInsensitive.add(folded);
     assert(!developmentOnlyPrefixes.some((prefix) => folded === prefix || folded.startsWith(`${prefix}/`)), `ZIP 包含开发专用路径: ${entry}`);
     for (const segment of segments) {
-      assert(!forbiddenSegments.has(segment.toLowerCase()), `ZIP 包含禁止路径 ${segment}: ${entry}`);
+      const lower = segment.toLowerCase();
+      const envFile = (lower === '.env' || lower.startsWith('.env.')) && segment !== '.env.example';
+      assert(!envFile && !forbiddenSegments.has(lower) && !/^theme-settings-.*\.png$/i.test(segment), `ZIP 包含禁止路径 ${segment}: ${entry}`);
     }
   }
 }
@@ -118,6 +150,25 @@ function collectRuntimeFiles() {
   }
   return files;
 }
+const noticeEntries = new Set(['THIRD_PARTY_NOTICES.md', 'templates/assets/licenses/THIRD_PARTY_NOTICES.md']);
+const sensitivePatterns = [
+  ['本机路径', /\/(?:Users|home)\/[^/\s"'<>]+\/|[a-zA-Z]:[\\/]+[Uu]sers[\\/]+/],
+  ['私有 IP', /(?<![\d.])(?:192\.168|10\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01]))\.\d{1,3}\.\d{1,3}(?!\d)/],
+  ['私钥', /BEGIN (?:[A-Z0-9-]+ )*PRIVATE KEY/i],
+  ['令牌', /ghp_|github_pat_|sk-[A-Za-z0-9]{20,}/],
+  ['FIVEEE_PAT', /FIVEEE_PAT[ \t]*=[ \t]*\S/]
+];
+function verifyText(entry, bytes) {
+  if (noticeEntries.has(entry)) return;
+  // Detect binary data by content so renamed text and SVG are still inspected.
+  const bom = bytes.length >= 2 ? bytes.readUInt16LE() : 0;
+  const encoding = bom === 0xfeff ? 'utf-16le' : bom === 0xfffe ? 'utf-16be' : 'utf-8';
+  if (encoding === 'utf-8' && bytes.subarray(0, 8192).includes(0)) return;
+  const text = new TextDecoder(encoding).decode(bytes);
+  for (const [kind, pattern] of sensitivePatterns) {
+    assert(!pattern.test(text), 'ZIP 文本包含敏感信息 (' + kind + '): ' + entry);
+  }
+}
 function verifyEmbeddedFiles(zipPath, entries, localFiles) {
   const entrySet = new Set(entries);
   for (const entry of entries) {
@@ -125,11 +176,19 @@ function verifyEmbeddedFiles(zipPath, entries, localFiles) {
       assert(localFiles.has(entry), `ZIP 包含工作区不存在的运行文件: ${entry}`);
     }
   }
-  for (const [entry, localPath] of localFiles) {
+  for (const entry of localFiles.keys()) {
     assert(entrySet.has(entry), `ZIP 缺少运行文件: ${entry}`);
-    const local = fs.readFileSync(localPath);
-    const embedded = readZipEntry(zipPath, entry);
-    assert(embedded.equals(local), `ZIP 内 ${entry} 与工作区文件不一致`);
+  }
+  const readEntry = readZipBatch(zipPath, entries)
+    ?? (entry => runUnzip(['-p', zipPath, entry], null));
+  for (const entry of entries) {
+    if (entry.endsWith('/')) continue;
+    const embedded = readEntry(entry);
+    verifyText(entry, embedded);
+    if (localFiles.has(entry)) {
+      const local = fs.readFileSync(localFiles.get(entry));
+      assert(embedded.equals(local), `ZIP 内 ${entry} 与工作区文件不一致`);
+    }
   }
 }
 function main() {

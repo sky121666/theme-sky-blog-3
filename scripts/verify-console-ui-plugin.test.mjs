@@ -2,8 +2,27 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { pluginStatusHints } from '../src/console/plugin-status.ts';
 const helpersMod = await import('../src/console/settings-dom.ts').catch(() => null);
 const visualMod = await import('../src/console/settings-visual.ts').catch(() => null);
+
+test('应用设置仅提示异常，权限不足和不完整列表不误报未安装', () => {
+  const list = { last: true, items: [
+    { metadata: { name: 'PluginMoments' }, spec: { enabled: false } },
+    { metadata: { name: 'PluginPhotos' }, status: { phase: 'STARTING' } },
+    { metadata: { name: 'steam' }, spec: { enabled: false } },
+    { metadata: { name: 'halo-plugin-steam' }, status: { phase: 'STARTED' } }
+  ] };
+  const hints = pluginStatusHints(list);
+  assert.equal(hints.moments, '插件已停用');
+  assert.equal(hints.photos, '插件尚未启动');
+  assert.equal(hints.steam, undefined);
+  assert.equal(hints.shop, undefined);
+  assert.equal(hints.links, '插件未安装');
+  assert.equal(pluginStatusHints({ ...list, last: false }).links, '无法确认插件状态');
+  assert.equal(pluginStatusHints(null).moments, '无法确认插件状态');
+  assert.equal(pluginStatusHints({ items: [{ metadata: { name: 'PluginPhotos' } }] }).photos, '无法确认插件状态');
+});
 function createMiniDom() {
   const elementsById = new Map();
   class MiniElement {

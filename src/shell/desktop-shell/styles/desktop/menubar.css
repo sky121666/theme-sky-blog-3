@@ -28,22 +28,33 @@
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  background-color: var(--shell-menubar-bg);
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.035), transparent 82%);
-  border-bottom: 0.5px solid rgba(255, 255, 255, 0.045);
-  box-shadow: none;
-  --_glass-filter: blur(18px) saturate(128%) brightness(1.02);
+  --_glass-filter: blur(calc(6px + 10px * var(--sky-glass-clarity, .5))) saturate(1.16);
+  background-color: rgb(14 17 26 / clamp(.29, calc(var(--_glass-alpha) + .38 * var(--sky-glass-luma, .5)), .68));
+  background-image: linear-gradient(rgb(255 255 255 / 6%), transparent);
+  box-shadow: inset 0 -1px rgb(255 255 255 / 10%);
 }
 
-.menubar-backdrop::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 1px;
-  pointer-events: none;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.055), transparent);
+/* The strip alone samples the wallpaper. Menus keep their own tint and ink. */
+:root:not(.dark, [data-theme="dark"]) .menubar:has(> .menubar-backdrop[data-glass-ink="dark"]) {
+  color: #151724;
+  text-shadow: none;
+  --shell-menubar-hover-bg: rgb(15 21 38 / 10%);
+}
+
+:root:not(.dark, [data-theme="dark"]) .menubar-backdrop[data-glass-ink="dark"] {
+  background-color: rgb(250 251 255 / clamp(.42, calc(var(--_glass-alpha) + .2), .68));
+  box-shadow: inset 0 -1px rgb(255 255 255 / 24%);
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  .menubar {
+    color: var(--sky-canvas-ink) !important;
+    text-shadow: none;
+  }
+  .menubar-backdrop {
+    background: var(--sky-glass-solid-fallback) !important;
+    box-shadow: none !important;
+  }
 }
 
 .menubar-left, .menubar-right {
@@ -88,7 +99,7 @@ button.menubar-mobile-trigger {
 }
 
 .menubar-item, .menubar-icon-btn, .menubar-auth-btn {
-  color: var(--shell-text-primary);
+  color: inherit;
   text-decoration: none;
 }
 
@@ -103,16 +114,29 @@ button.menubar-mobile-trigger {
   color: inherit;
   font: inherit;
   cursor: pointer;
-  transition: background-color 0.1s ease, box-shadow 0.1s ease;
 }
 
-:is(.menubar-item, .menubar-icon-btn, .menubar-auth-btn, .menubar-time):is(:hover, :active) {
-  background: var(--shell-menubar-hover-bg);
+:is(.menubar-item, .menubar-icon-btn, .menubar-auth-btn, .menubar-time) {
+  transition: background-color 120ms var(--ease-out), box-shadow 120ms var(--ease-out);
 }
 
-.menubar-item.is-open {
-  background: color-mix(in srgb, var(--shell-menubar-hover-bg) 76%, rgba(255, 255, 255, 0.025));
-  box-shadow: none;
+@media (hover: hover) and (pointer: fine) {
+  :is(.menubar-item, .menubar-icon-btn, .menubar-auth-btn, .menubar-time):hover {
+    background-color: var(--shell-menubar-hover-bg);
+  }
+}
+
+.menubar-item.is-open,
+:is(.menubar-icon-btn, .menubar-time)[aria-expanded="true"] {
+  background-color: var(--shell-menubar-hover-bg);
+  box-shadow: inset 0 1px var(--sky-glass-specular-inner), inset 0 -1px rgb(0 0 0 / 8%),
+    inset 0 5px 8px -5px var(--sky-glass-inner-light);
+}
+
+:is(.menubar-item, .menubar-icon-btn, .menubar-auth-btn, .menubar-time):active {
+  background-color: rgb(255 255 255 / 22%);
+  box-shadow: inset 0 1px 3px rgb(0 0 0 / 14%);
+  transition-duration: 55ms;
 }
 
 .menubar-icon-btn {
@@ -127,7 +151,6 @@ button.menubar-mobile-trigger {
   border-radius: 5px;
   cursor: pointer;
   background: transparent;
-  transition: background-color 0.1s ease;
 }
 
 .menubar-theme-icon-slot {
@@ -189,7 +212,7 @@ button.menubar-mobile-trigger {
   align-items: center;
   height: 22px;
   padding: 0 7px;
-  color: var(--shell-text-primary);
+  color: inherit;
   font-weight: 620;
   letter-spacing: 0;
   white-space: nowrap;
@@ -231,11 +254,13 @@ button.menubar-mobile-trigger {
   display: inline-flex;
   align-items: center;
   justify-content: flex-end;
-  min-width: 120px;
+  min-width: 44px;
+  font-variant-numeric: tabular-nums;
   height: 22px;
+  border-radius: 5px;
   padding: 0 8px 0 10px;
   overflow: hidden;
-  color: var(--shell-text-primary);
+  color: inherit;
   text-align: right;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -264,53 +289,112 @@ button.menubar-mobile-trigger {
   color: #e5e7eb;
 }
 
-.menubar-dropdown {
-  position: absolute;
-  top: calc(100% + 1px);
-  left: -2px;
-  z-index: 100;
-  display: flex;
-  flex-direction: column;
-  min-width: 184px;
-  padding: 4px;
-  border-radius: 10px;
-  background-color: var(--mac-header-dropdown-light-bg, rgba(78, 82, 90, 0.62));
-  border: 0.5px solid rgba(255, 255, 255, 0.14);
-  --sky-glass-density: 0.58;
-  --_glass-filter: blur(18px) saturate(155%) brightness(1.04);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.22),
-    inset 0 0 0 0.5px rgba(255, 255, 255, 0.08),
-    0 10px 26px rgba(0, 0, 0, 0.22);
+:is(.menubar-dropdown, .menubar-mobile-dropdown)[hidden] {
+  display: none;
+  pointer-events: none;
 }
 
-.dark .menubar-dropdown {
-  background-color: var(--mac-header-dropdown-dark-bg, rgba(58, 62, 70, 0.72));
-  border-color: rgba(255, 255, 255, 0.1);
-  --_glass-filter: blur(18px) saturate(148%) brightness(0.94);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.16),
-    inset 0 0 0 0.5px rgba(255, 255, 255, 0.06),
-    0 12px 28px rgba(0, 0, 0, 0.32);
+/* One surface, one entrance. Keep the tint chosen in Settings and shade the
+ * glass once instead of outlining every glyph against a busy wallpaper. */
+.menubar :is(.menubar-dropdown, .menubar-mobile-dropdown) {
+  --menu-tint: var(--mac-header-dropdown-light-bg, rgba(88, 92, 100, .66));
+  --menu-shade: var(--mac-header-dropdown-light-outline, transparent);
+  --menu-scrim: color-mix(in srgb, var(--menu-shade) 70%, transparent);
+  --_glass-filter: blur(20px) saturate(145%);
+  z-index: 100;
+  padding: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 5px;
+  scrollbar-width: thin;
+  color: var(--mac-header-dropdown-light-fg, #fff);
+  background-color: var(--menu-tint);
+  background-image:
+    radial-gradient(ellipse 120px 46px at var(--popover-origin, 32px 0), rgb(255 255 255 / 14%), transparent),
+    linear-gradient(var(--menu-scrim), var(--menu-scrim));
+  border: 1px solid rgb(255 255 255 / 14%);
+  box-shadow: inset 0 1px rgb(255 255 255 / 16%), 0 0 0 .5px var(--sky-glass-rim-outer),
+    0 2px 5px rgb(0 0 0 / 9%), 0 12px 28px -6px rgb(0 0 0 / 26%);
+  text-shadow: none;
+  animation: none;
+  transition: none;
+  transform-origin: var(--popover-origin, 32px 0);
+}
+
+.dark .menubar :is(.menubar-dropdown, .menubar-mobile-dropdown) {
+  --menu-tint: var(--mac-header-dropdown-dark-bg, rgba(70, 74, 82, .72));
+  --menu-shade: var(--mac-header-dropdown-dark-outline, transparent);
+  color: var(--mac-header-dropdown-dark-fg, #fff);
+  border-color: rgb(255 255 255 / 10%);
+}
+
+/* WebKit can report blur on a scrolling menu but still paint sharp text underneath. */
+@supports (-webkit-backdrop-filter: blur(1px)) {
+  .menubar :is(.menubar-dropdown, .menubar-mobile-dropdown) {
+    background-color: rgb(from var(--menu-tint) r g b / clamp(alpha, alpha * 1.45, .96));
+  }
+}
+
+/* Only paint lingers after dismissal. The browser can reverse an interrupted
+ * transition in place, without a second panel or a delayed hide callback. */
+@media (prefers-reduced-motion: no-preference) {
+  .menubar :is(.menubar-dropdown, .menubar-mobile-dropdown):not([data-instant]) {
+    transition: opacity 130ms var(--ease-out), transform 130ms var(--ease-out);
+  }
+
+  @starting-style {
+    .menubar :is(.menubar-dropdown, .menubar-mobile-dropdown):not([data-instant]) {
+      opacity: 0;
+      transform: translateY(-2px) scale(.985);
+    }
+  }
+
+  @supports (transition-behavior: allow-discrete) {
+    .menubar :is(.menubar-dropdown, .menubar-mobile-dropdown)[hidden]:not([data-instant]) {
+      opacity: 0;
+      transform: translateY(-2px) scale(.985);
+      transition: opacity 90ms ease-in, transform 90ms ease-in, display 90ms allow-discrete;
+    }
+  }
+}
+
+.menubar-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  min-width: min(184px, 100vw - 16px);
+  max-width: min(360px, 100vw - 16px);
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px - env(safe-area-inset-bottom, 0px));
+  border-radius: 12px;
 }
 
 .menubar-dropdown-item {
   display: grid;
+  flex: none;
   grid-template-columns: 16px minmax(0, 1fr) 12px;
   align-items: center;
   column-gap: 7px;
-  min-height: 21px;
-  padding: 2px 8px 2px 7px;
-  border-radius: 4px;
-  color: var(--mac-header-dropdown-light-fg, #ffffff);
+  min-height: 25px;
+  padding: 3px 8px;
+  border-radius: 7px;
+  color: inherit;
   text-decoration: none;
-  --menu-text-outline: var(--mac-header-dropdown-light-outline, transparent);
-  text-shadow: 0 1px 1px var(--menu-text-outline), 0 -1px 1px var(--menu-text-outline), 1px 0 1px var(--menu-text-outline), -1px 0 1px var(--menu-text-outline);
   letter-spacing: 0;
-  line-height: 1.2;
-  font-size: 12.5px;
-  font-weight: 540;
-  transition: background-color 0.06s ease, box-shadow 0.06s ease;
+  line-height: 1.25;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* Omit the icon gutter only when the entire menu is text-only. */
+.menubar-dropdown:not(:has(.menubar-dropdown-leading > *)) .menubar-dropdown-item {
+  grid-template-columns: minmax(0, 1fr) 12px;
+}
+
+.menubar-dropdown:not(:has(.menubar-dropdown-leading > *)) .menubar-dropdown-leading {
+  display: none;
 }
 
 .menubar-dropdown-leading {
@@ -366,103 +450,63 @@ button.menubar-mobile-trigger {
   opacity: 0.5;
 }
 
-.menubar-dropdown-item:hover {
-  color: #ffffff;
-  text-shadow: none;
-  background: var(--theme-accent);
-  box-shadow: none;
+/* Enter activates the focused link even when the pointer rests on a different row. */
+.menubar-dropdown:not(:has(:focus-visible)) .menubar-dropdown-item:hover,
+.menubar-dropdown-item:focus-visible,
+.menubar-mobile-item:focus-visible {
+  color: var(--theme-accent-contrast, #fff);
+  background-color: var(--theme-accent);
+  box-shadow: inset 0 1px rgb(255 255 255 / 21%), inset 0 -1px rgb(0 0 0 / 10%);
 }
 
-.menubar-dropdown-item:hover .menubar-dropdown-icon-svg {
+.menubar :is(.menubar-dropdown, .menubar-mobile-dropdown) a:focus-visible {
+  outline: 1px solid currentColor;
+  outline-offset: -2px;
+}
+
+.menubar-dropdown-item:is(:hover, :focus-visible) :is(.menubar-dropdown-icon-svg, .menubar-dropdown-trailing > *) {
   opacity: 1;
 }
 
-.dark .menubar-dropdown-item {
-  color: var(--mac-header-dropdown-dark-fg, #ffffff);
-  --menu-text-outline: var(--mac-header-dropdown-dark-outline, transparent);
-}
-
-.dark .menubar-dropdown-item:hover, .dark .menubar-dropdown-item:focus-visible {
-  color: #ffffff;
-}
-
-.menubar-dropdown-item:hover .menubar-dropdown-trailing svg, .menubar-dropdown-item:hover .menubar-dropdown-trailing span {
-  opacity: 0.82;
-}
-
-.menubar-dropdown-item:focus-visible {
-  color: #ffffff;
-  text-shadow: none;
-  background: var(--theme-accent);
-  box-shadow: none;
-  outline: 1.5px solid rgba(255, 255, 255, 0.32);
-  outline-offset: -1px;
-}
-
-.menubar-dropdown-separator {
+.menubar-dropdown-separator, .menubar-mobile-dropdown-separator {
+  flex: none;
   height: 1px;
-  margin: 4px 8px 4px 30px;
-  background: rgba(255, 255, 255, 0.08);
+  margin: 4px 8px;
+  background-color: currentColor;
+  opacity: .16;
 }
 
 .menubar-mobile-dropdown {
   position: fixed;
-  top: 36px;
+  top: 48px;
   left: 10px;
   right: 10px;
-  z-index: 100;
+  max-height: calc(100vh - 58px);
+  max-height: calc(100dvh - 58px - env(safe-area-inset-bottom, 0px));
   border-radius: 14px;
-  background-color: var(--mac-header-dropdown-light-bg, rgba(78, 82, 90, 0.62));
-  color: var(--mac-header-dropdown-light-fg, #ffffff);
-  border: 0.5px solid rgba(255, 255, 255, 0.14);
-  --sky-glass-density: 0.58;
-  --_glass-filter: blur(18px) saturate(155%) brightness(1.04);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.22),
-    0 12px 28px rgba(0, 0, 0, 0.22);
-}
-
-.dark .menubar-mobile-dropdown {
-  background-color: var(--mac-header-dropdown-dark-bg, rgba(58, 62, 70, 0.72));
-  color: var(--mac-header-dropdown-dark-fg, #ffffff);
-  border-color: rgba(255, 255, 255, 0.1);
-  --_glass-filter: blur(18px) saturate(148%) brightness(0.94);
+  touch-action: pan-y pinch-zoom;
 }
 
 .menubar-mobile-dropdown-inner {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 8px;
+  padding: 2px;
 }
 
 .menubar-mobile-item {
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 36px;
-  padding: 0 10px;
-  border-radius: 10px;
-  color: var(--mac-header-dropdown-light-fg, #ffffff);
-  --menu-text-outline: var(--mac-header-dropdown-light-outline, transparent);
-  text-shadow: 0 1px 1px var(--menu-text-outline), 0 -1px 1px var(--menu-text-outline), 1px 0 1px var(--menu-text-outline), -1px 0 1px var(--menu-text-outline);
-  text-decoration: none;
-  font-size: 13px;
-  font-weight: 560;
-}
-
-.menubar-mobile-item:hover {
-  background: rgba(255, 255, 255, 0.1);
-}
-
-.dark .menubar-mobile-item {
-  color: var(--mac-header-dropdown-dark-fg, #ffffff);
-  --menu-text-outline: var(--mac-header-dropdown-dark-outline, transparent);
-}
-
-.menubar-mobile-item--child {
-  padding-left: 18px;
+  gap: 10px;
+  min-height: 44px;
+  padding: 4px 12px;
+  border-radius: 8px;
   color: inherit;
+  text-decoration: none;
+  font-size: 15px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.menubar-mobile-item:active {
+  background-color: color-mix(in srgb, currentColor 13%, transparent);
 }
 
 .menubar-mobile-item-icon {
@@ -470,50 +514,51 @@ button.menubar-mobile-trigger {
   align-items: center;
   justify-content: center;
   flex: none;
-  width: 16px;
-  height: 16px;
-  color: currentColor;
-  opacity: 0.9;
+  width: 17px;
+  height: 17px;
 }
 
-.menubar-mobile-item-icon > svg, .menubar-mobile-item-icon svg, .menubar-mobile-item-icon>span, .menubar-mobile-item-icon > img {
+.menubar-mobile-item-icon > * {
   display: block;
   width: 100%;
   height: 100%;
-}
-
-.menubar-mobile-item-icon > img {
   object-fit: contain;
 }
 
-.menubar-mobile-item-label {
-  min-width: 0;
-}
-
-.menubar-mobile-section {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+.menubar-mobile-section:has(.menubar-mobile-item-icon) .menubar-mobile-item--child:not(:has(.menubar-mobile-item-icon)) {
+  padding-left: 39px;
 }
 
 .menubar-mobile-section-label {
-  margin: 6px 10px 0;
-  color: var(--mac-header-dropdown-light-fg, #ffffff);
-  opacity: 0.7;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  margin: 10px 12px 2px;
+  font-size: 12px;
+  font-weight: 600;
+  opacity: .84;
 }
 
-.dark .menubar-mobile-section-label {
-  color: var(--mac-header-dropdown-dark-fg, #ffffff);
+@media (pointer: coarse) {
+  .menubar-dropdown-item {
+    min-height: 44px;
+  }
 }
 
-.menubar-mobile-dropdown-separator {
-  height: 1px;
-  margin: 4px 10px;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.02));
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .menubar :is(.menubar-dropdown, .menubar-mobile-dropdown) {
+    background: var(--sky-glass-solid-fallback) !important;
+    color: var(--sky-canvas-ink) !important;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    text-shadow: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .menubar :is(.menubar-dropdown, .menubar-mobile-dropdown) {
+    background: Canvas !important;
+    color: CanvasText !important;
+    border: 1px solid CanvasText;
+    box-shadow: none;
+  }
 }
 
 @media (max-width: 640px) {
@@ -553,9 +598,6 @@ button.menubar-mobile-trigger {
     height: 36px;
     padding: 0 0 0 4px;
     font-size: 12px;
-  }
-  .menubar-mobile-dropdown {
-    top: 48px;
   }
 }
 
@@ -600,7 +642,7 @@ button.menubar-mobile-trigger {
   line-height: 1;
   cursor: pointer;
   text-shadow: inherit;
-  transition: background-color 140ms var(--ease-out, ease), transform 120ms var(--ease-out, ease);
+  transition: background-color 140ms var(--ease-out, ease);
 }
 
 .menubar-ncm-trigger:hover,
@@ -609,7 +651,7 @@ button.menubar-mobile-trigger {
 }
 
 .menubar-ncm-trigger:active {
-  transform: scale(0.96);
+  background: rgba(255, 255, 255, 0.26);
 }
 
 .menubar-ncm-trigger.is-elsewhere {
@@ -932,6 +974,9 @@ button.menubar-mobile-trigger {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .menubar-ncm-btn:active:not(:disabled) {
+    transform: none;
+  }
   .menubar-ncm-eq.is-playing > i {
     animation: none;
     height: 6px;

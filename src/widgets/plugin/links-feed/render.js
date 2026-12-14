@@ -1,34 +1,35 @@
 import { buildWidgetExternalLink, buildWidgetPjaxLink } from '../../shared/link.js';
 
-function stripText(value, fallback = '') {
-  return String(value || fallback || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+function stripText(value) {
+  return String(value || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
 }
 
-function formatFriendTime(value) {
-  const date = value ? new Date(value) : null;
-  if (!date || Number.isNaN(date.getTime())) return '';
-  const pad = (segment) => String(segment).padStart(2, '0');
-  return `${pad(date.getMonth() + 1)}.${pad(date.getDate())}`;
+function isRedundantSummary(summary, title) {
+  const normalize = value => value.replace(/[.。!！?？…]+$/g, '').trimEnd().toLowerCase();
+  const headline = normalize(title);
+  const body = normalize(summary);
+  if (headline === body) return true;
+  // Some feeds synthesize the headline by clipping the opening sentence.
+  return /(?:\.{3}|…)$/.test(title) && headline.length >= 8 && body.startsWith(headline);
 }
 
 function normalizeLinkFeedPost(item) {
-  const title = stripText(item?.title, item?.summary || '新的友链动态');
-  const author = stripText(item?.author, item?.linkName || '友链');
+  const title = stripText(item?.title);
+  const summary = stripText(item?.summary);
+  const displayTitle = title || summary;
   return {
-    key: item?.id || `${item?.linkName || author || title}`,
-    title,
-    description: stripText(item?.summary, ''),
-    author,
+    title: displayTitle,
+    description: summary && !isRedundantSummary(summary, displayTitle) ? summary : '',
+    author: stripText(item?.author),
     logo: String(item?.authorLogo || '').trim(),
     href: String(item?.url || '').trim(),
-    authorUrl: String(item?.authorUrl || '').trim(),
-    linkName: String(item?.linkName || '').trim(),
-    time: formatFriendTime(item?.publishedAt)
+    publishedAt: item?.publishedAt
   };
 }
 
 function renderAvatar(item, escapeHtml, className = 'wg-friends-avatar') {
-  const initial = (item.author || '友').slice(0, 1) || '友';
+  if (!item.author) return '';
+  const initial = String.fromCodePoint(item.author.codePointAt(0));
   if (item.logo) {
     return `
       <span class="${className}" data-fallback-initial="${escapeHtml(initial)}">
@@ -42,6 +43,38 @@ function renderAvatar(item, escapeHtml, className = 'wg-friends-avatar') {
       <span>${escapeHtml(initial)}</span>
     </span>
   `;
+}
+
+function renderTime(item) {
+  const date = item.publishedAt ? new Date(item.publishedAt) : null;
+  if (!date || Number.isNaN(date.getTime())) return '';
+  const pad = value => String(value).padStart(2, '0');
+  return `<time datetime="${date.toISOString()}">${pad(date.getMonth() + 1)}.${pad(date.getDate())}</time>`;
+}
+
+function titleRepeatsAuthor({ title, author }) {
+  return title.startsWith(author) && /^(?:$|\s*[:：]|\s+对[《「])/.test(title.slice(author.length));
+}
+
+function renderAuthor(item, escapeHtml) {
+  if (!item.author) return '';
+  const name = titleRepeatsAuthor(item)
+    ? ''
+    : `<b>${escapeHtml(item.author)}</b>`;
+  return `
+    <span class="wg-friends-author">
+      ${renderAvatar(item, escapeHtml)}
+      ${name}
+    </span>
+  `;
+}
+
+function renderFoot(className, item, escapeHtml) {
+  const author = renderAuthor(item, escapeHtml);
+  const time = renderTime(item);
+  if (!author && !time) return '';
+  const date = time ? `<span class="wg-friends-date">${time}</span>` : '';
+  return `<span class="${className}${author ? '' : ' is-date-only'}">${author}${date}</span>`;
 }
 
 function renderBackground(item, escapeHtml, index = 0) {
@@ -87,15 +120,20 @@ function renderFriendItem({ item, escapeHtml, mode, index }) {
         ${renderAvatar(item, escapeHtml, 'wg-friends-avatar is-square')}
         <span class="wg-friends-copy">
           <span class="wg-friends-title">${escapeHtml(item.title)}</span>
-          <span class="wg-friends-description">${escapeHtml(item.description || '打开原文继续阅读')}</span>
+          ${item.description ? `<span class="wg-friends-description">${escapeHtml(item.description)}</span>` : ''}
         </span>
-        ${item.time ? `<time>${escapeHtml(item.time)}</time>` : ''}
+        ${renderTime(item)}
       </span>
     `
   });
 }
 
 function renderSmall({ item, escapeHtml, mode }) {
+  const time = renderTime(item);
+  const avatar = renderAvatar(item, escapeHtml);
+  const foot = time || avatar
+    ? `<span class="wg-friends-small-foot">${time}${avatar}</span>`
+    : '';
   return renderFriendPostLink({
     item,
     escapeHtml,
@@ -106,10 +144,7 @@ function renderSmall({ item, escapeHtml, mode }) {
       <span class="wg-friends-overlay"></span>
       <span class="wg-friends-small-content">
         <span class="wg-friends-small-title">${escapeHtml(item.title)}</span>
-        <span class="wg-friends-small-foot">
-          ${item.time ? `<time>${escapeHtml(item.time)}</time>` : '<time>最新</time>'}
-          ${renderAvatar(item, escapeHtml)}
-        </span>
+        ${foot}
       </span>
     `
   });
@@ -128,67 +163,52 @@ function renderMedium({ items, escapeHtml, mode }) {
       <span class="wg-friends-copy">
         <span class="wg-friends-medium-main">
           <strong>${escapeHtml(item.title)}</strong>
-          <span>${escapeHtml(item.description || '分享有价值的内容，连接有趣的灵魂。')}</span>
+          ${item.description ? `<span>${escapeHtml(item.description)}</span>` : ''}
         </span>
-        <span class="wg-friends-medium-foot">
-          <span class="wg-friends-author">
-            ${renderAvatar(item, escapeHtml)}
-            <span>
-              <b>${escapeHtml(item.author)}</b>
-              <em>${escapeHtml(item.linkName || '朋友圈动态')}</em>
-            </span>
-          </span>
-          <span class="wg-friends-date">
-            ${item.time ? `<time>${escapeHtml(item.time)}</time><em>发布于</em>` : '<time>最新</time>'}
-          </span>
-        </span>
+        ${renderFoot('wg-friends-medium-foot', item, escapeHtml)}
       </span>
     `
   });
 }
 
-function renderOpenFriendsLink(escapeHtml, mode, label = '朋友圈') {
+function renderOpenFriendsLink() {
   return buildWidgetPjaxLink({
     href: '/links?view=friends',
     app: 'links',
     className: 'wg-friends-more',
-    attrs: `aria-label="${escapeHtml('打开朋友圈')}"`,
-    disabled: mode === 'preview',
+    attrs: 'aria-label="打开朋友圈"',
     innerHtml: `
-      <span>${escapeHtml(label)}</span>
+      <span>打开</span>
       <span class="icon-[lucide--chevron-right]" aria-hidden="true"></span>
     `
   });
 }
 
-function renderEmpty({ escapeHtml, mode, installed, hydrated = true }) {
+function renderEmpty({ mode, installed, hydrated = true }) {
   const title = !installed
-    ? '未安装链接管理插件'
-    : hydrated ? '暂无友链动态' : '朋友圈动态待同步';
-  const description = !installed
-    ? '启用支持 RSS 动态的友链插件后可使用朋友圈小组件。'
-    : hydrated
-      ? '在 PluginLinks 中启用并公开 RSS 动态后，这里会显示最近更新。'
-      : '当前页面未加载桌面数据；返回首页后会自动同步最近更新。';
+    ? '朋友圈暂不可用'
+    : hydrated ? '暂无朋友圈动态' : '朋友圈动态待同步';
+  const hint = mode === 'preview' && !installed ? '<p>请启用链接管理插件</p>' : '';
   return `
     <div class="wg-friends wg-friends--empty">
       <span class="wg-friends-empty-icon">
         <span class="icon-[lucide--rss]" aria-hidden="true"></span>
       </span>
       <strong>${title}</strong>
-      <p>${description}</p>
-      ${installed ? renderOpenFriendsLink(escapeHtml, mode, '打开') : ''}
+      ${hint}
+      ${installed && mode !== 'preview' ? renderOpenFriendsLink() : ''}
     </div>
   `;
 }
 
 function renderLarge({ items, escapeHtml, mode }) {
   const featured = items[0];
-  const rest = items.slice(1, 4);
+  const rest = items.slice(1);
+  const soloClass = rest.length ? '' : ' is-solo';
 
   return `
-    <div class="wg-friends wg-friends--large">
-      ${items.slice(0, 4).map((item, index) => renderBackground(item, escapeHtml, index)).join('')}
+    <div class="wg-friends wg-friends--large${soloClass}">
+      ${items.map((item, index) => renderBackground(item, escapeHtml, index)).join('')}
       <span class="wg-friends-overlay"></span>
       ${renderFriendPostLink({
         item: featured,
@@ -198,35 +218,28 @@ function renderLarge({ items, escapeHtml, mode }) {
         innerHtml: `
           <span class="wg-friends-feature-main">
             <strong>${escapeHtml(featured.title)}</strong>
-            <span>${escapeHtml(featured.description || '打开原文继续阅读')}</span>
+            ${featured.description ? `<span>${escapeHtml(featured.description)}</span>` : ''}
           </span>
-          <span class="wg-friends-feature-copy">
-            <span class="wg-friends-author">
-              ${renderAvatar(featured, escapeHtml)}
-              <span>
-                <b>${escapeHtml(featured.author)}</b>
-                <em>${escapeHtml(featured.linkName || '朋友圈动态')}</em>
-              </span>
-            </span>
-            ${featured.time ? `<time>${escapeHtml(featured.time)}</time>` : ''}
-          </span>
+          ${renderFoot('wg-friends-feature-copy', featured, escapeHtml)}
         `
       })}
-      <span class="wg-friends-divider"></span>
-      <span class="wg-friends-list" aria-label="${escapeHtml('最近朋友圈动态')}">
-        ${rest.map((item, index) => renderFriendItem({ item, escapeHtml, mode, index: index + 1 })).join('')}
-      </span>
+      ${rest.length ? `
+        <span class="wg-friends-divider"></span>
+        <span class="wg-friends-list" aria-label="${escapeHtml('最近朋友圈动态')}">
+          ${rest.map((item, index) => renderFriendItem({ item, escapeHtml, mode, index: index + 1 })).join('')}
+        </span>
+      ` : ''}
     </div>
   `;
 }
 
 export function renderWidget({ sources, escapeHtml, mode }, widget) {
   if (!sources.friendsAvailable) {
-    return renderEmpty({ escapeHtml, mode, installed: false });
+    return renderEmpty({ mode, installed: false });
   }
 
   if (!sources.hydrated) {
-    return renderEmpty({ escapeHtml, mode, installed: true, hydrated: false });
+    return renderEmpty({ mode, installed: true, hydrated: false });
   }
 
   const size = widget?.size || 'medium';
@@ -236,12 +249,15 @@ export function renderWidget({ sources, escapeHtml, mode }, widget) {
     : Array.isArray(sources.recentFriends?.items)
       ? sources.recentFriends.items
       : [];
-  const items = sourceItems.length
-    ? sourceItems.slice(0, limit).map((item) => normalizeLinkFeedPost(item)).filter((item) => item.title)
-    : [];
+  const items = [];
+  for (const source of sourceItems) {
+    const item = normalizeLinkFeedPost(source);
+    if (item.title) items.push(item);
+    if (items.length === limit) break;
+  }
 
   if (!items.length) {
-    return renderEmpty({ escapeHtml, mode, installed: true });
+    return renderEmpty({ mode, installed: true });
   }
 
   if (size === 'large') {

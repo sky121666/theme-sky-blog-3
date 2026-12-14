@@ -26,7 +26,10 @@ export async function signedInSettingsFixture(html) {
     assert.match(tag, /\bdata-authenticated="/);
     return tag.replace(/\bdata-authenticated="[^"]*"/, 'data-authenticated="true"');
   });
-  if (authenticated.includes('class="theme-settings-layer"')) return authenticated;
+  // With the lazy host, the built island installs the full store before it
+  // mounts the panel. Injecting controls here binds them to the shell stub.
+  if (authenticated.includes('id="theme-settings-host"') || authenticated.includes('class="theme-settings-layer"'))
+    return authenticated;
   const base = html.match(/(?:src|href)="([^"?]*\/themes\/[^/"]+\/assets)\//)?.[1];
   assert.ok(base, 'theme asset URL missing from served document');
   const template = await fs.readFile(new URL('theme-settings.html', shell), 'utf8');

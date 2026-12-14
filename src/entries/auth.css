@@ -1603,6 +1603,7 @@ body.auth-gateway-page--lockscreen {
   --auth-system-selection: var(--theme-selection, var(--mac-selection, #244d9b));
   --auth-system-shell-light: var(--theme-shell-light, var(--mac-shell-light, #ffffff));
   --auth-system-shell-dark: var(--theme-shell-dark, var(--mac-shell-dark, #141414));
+  --auth-card-solid: var(--auth-system-shell-light);
   --auth-lockscreen-text: color-mix(in srgb, var(--auth-system-shell-dark) 91%, #000 9%);
   --auth-lockscreen-muted: color-mix(in srgb, var(--auth-system-shell-dark) 70%, transparent);
   --auth-lockscreen-subtle: color-mix(in srgb, var(--auth-system-shell-dark) 36%, transparent);
@@ -1645,6 +1646,7 @@ body.auth-gateway-page--lockscreen {
 }
 
 html.dark body.auth-gateway-page--lockscreen {
+  --auth-card-solid: var(--auth-system-shell-dark);
   --auth-lockscreen-text: color-mix(in srgb, var(--auth-system-shell-light) 100%, transparent);
   --auth-lockscreen-muted: color-mix(in srgb, var(--auth-system-shell-light) 74%, transparent);
   --auth-lockscreen-subtle: color-mix(in srgb, var(--auth-system-shell-light) 38%, transparent);
@@ -1670,6 +1672,7 @@ html.dark body.auth-gateway-page--lockscreen {
 
 @media (prefers-color-scheme: dark) {
   html.system body.auth-gateway-page--lockscreen {
+    --auth-card-solid: var(--auth-system-shell-dark);
     --auth-lockscreen-text: color-mix(in srgb, var(--auth-system-shell-light) 100%, transparent);
     --auth-lockscreen-muted: color-mix(in srgb, var(--auth-system-shell-light) 74%, transparent);
     --auth-lockscreen-subtle: color-mix(in srgb, var(--auth-system-shell-light) 38%, transparent);
@@ -1823,8 +1826,42 @@ html.dark body.auth-gateway-page--lockscreen .auth-theme-toggle {
   align-items: center;
   gap: 0;
   max-width: 500px;
+  isolation: isolate;
+  padding: clamp(16px, 4vw, 32px);
   transform: none;
   width: 100%;
+}
+
+[data-auth-lockscreen-clock] {
+  color: var(--auth-lockscreen-text);
+  font-family: var(--mac-font);
+  font-size: clamp(44px, min(15vw, 10dvh), 96px);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  text-shadow: var(--auth-lockscreen-shadow);
+}
+
+/* Filter only the background so fixed verification panels stay viewport-relative. */
+.auth-gateway-page--lockscreen .auth-login-flow::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: 28px;
+  border: 1px solid var(--auth-window-border);
+  background: var(--auth-window-bg);
+  -webkit-backdrop-filter: blur(28px) saturate(1.3);
+  backdrop-filter: blur(28px) saturate(1.3);
+  box-shadow: var(--auth-window-shadow);
+}
+
+.auth-gateway-page--lockscreen[data-lockscreen-glass-card="false"] .auth-login-flow::before {
+  background: var(--auth-card-solid);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-radius: 16px;
 }
 
 .auth-gateway-page--lockscreen .auth-view-header-centered {

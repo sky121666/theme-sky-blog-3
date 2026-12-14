@@ -43,7 +43,7 @@ export function collectShopCoverFlowItems(root) {
   return items;
 }
 
-function buildShopCoverFlowDom(stage, items, onExit) {
+function buildShopCoverFlowDom(stage, items, onExit, signal) {
   stage.replaceChildren();
   stage.setAttribute('data-coverflow-stage', '');
   stage.hidden = false;
@@ -105,7 +105,7 @@ function buildShopCoverFlowDom(stage, items, onExit) {
   exitBtn.setAttribute('data-shop-coverflow-exit', '');
   exitBtn.setAttribute('aria-label', '退出商品展廊');
   exitBtn.append(Object.assign(document.createElement('span'), { textContent: '退出' }));
-  exitBtn.addEventListener('click', () => onExit({ restoreFocus: true }));
+  exitBtn.addEventListener('click', () => onExit({ restoreFocus: true }), { signal });
   controls.append(exitBtn);
 
   footer.append(meta, controls);
@@ -184,18 +184,25 @@ function attachShopCoverFlow(root, state) {
     }, { signal: ac.signal });
 
     try {
+      // The launcher is inside the hidden carousel. Keep Escape available while loading.
+      stage.focus({ preventScroll: true });
       const [mod] = await Promise.all([
         import('../../core/showcase/coverflow.ts'),
         typeof document !== 'undefined' ? import('../../core/showcase/coverflow.css') : null
       ]);
       if (stale()) return;
-      ui = buildShopCoverFlowDom(stage, items, close);
+      ui = buildShopCoverFlowDom(stage, items, close, ac.signal);
+      let selected = 0;
       const onChange = (index) => {
         const item = items[index];
         if (!item || !ui) return;
         ui.titleEl.textContent = item.name || '';
         ui.counterEl.textContent = `${index + 1} / ${items.length}`;
-        ui.slides.forEach((slide, i) => slide.toggleAttribute('data-no-swup', i !== index));
+        if (selected !== index) {
+          ui.slides[selected].toggleAttribute('data-no-swup', true);
+          ui.slides[index].toggleAttribute('data-no-swup', false);
+          selected = index;
+        }
       };
       // 复用既有 Cover Flow 组件，不引入新 API、架构或交易流程。
       handle = mod.mountCoverFlowStage(stage, { signal: ac.signal, initialIndex: 0, wheelCooldownMs: 120, onChange });
@@ -213,10 +220,9 @@ function attachShopCoverFlow(root, state) {
           handle.setActiveIndex(index);
         }, { signal: ac.signal });
       });
-      stage.focus({ preventScroll: true });
     } catch (error) {
       if (error?.name === 'AbortError' || stale()) return;
-      close({ restoreFocus: true });
+      close({ restoreFocus: stage.contains(document.activeElement) });
     }
   };
 

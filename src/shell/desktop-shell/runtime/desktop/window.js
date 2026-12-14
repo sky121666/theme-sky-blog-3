@@ -1,5 +1,9 @@
 import { constrainDesktopRect, desktopBounds, initialDesktopRect } from './window-placement.js';
+import { cancelWindowMorph, playWindowMotion } from '../../../../core/motion/continuity.ts';
 import { isNavigationReady, navigate, SKY_VISIT_ABORT_EVENT, SKY_VISIT_READY_EVENT, SKY_VISIT_START_EVENT } from '../../../../core/navigation/client.js';
+function hasPointerPosition(event) {
+  return Number.isFinite(event?.clientX) && Number.isFinite(event?.clientY);
+}
 function readHeadAttribute(selectors, attribute = 'content') {
   for (const selector of selectors) {
     const node = document.head.querySelector(selector);
@@ -74,18 +78,26 @@ export function runGenieAnimation({ windowEl, dockEl, action, duration = 480, on
   const interrupted = activeGenieMotions.get(windowEl)?.interrupt();
   const startPosition = interrupted?.position ?? (action === 'minimize' ? 0 : 1);
   const endPosition = action === 'minimize' ? 1 : 0;
-  if (window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) {
-    onBeforeFinish?.();
+  const motionPreference = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+  const finishNow = () => {
+    if (typeof onBeforeFinish === 'function')
+      onBeforeFinish();
     return Promise.resolve(true);
-  }
+  };
+  if (motionPreference?.matches)
+    return finishNow();
   const windowRect = windowEl.getBoundingClientRect();
   const targetGraphic = dockEl.querySelector('svg') || dockEl;
   const dockRect = targetGraphic.getBoundingClientRect();
+  const sourceWidth = windowRect.width;
+  const sourceHeight = windowRect.height;
+  const targetWidth = dockRect.width;
+  const targetHeight = dockRect.height;
+  // Zero or missing geometry has nowhere to morph to: settle right away instead of
+  // leaving a 1px ghost on screen and a window stuck in its busy state.
+  if (!(sourceWidth > 0 && sourceHeight > 0 && targetWidth > 0 && targetHeight > 0))
+    return finishNow();
   const { ghostWrapper, ghostInner } = createGenieGhost(windowEl);
-  const sourceWidth = Math.max(windowRect.width, 1);
-  const sourceHeight = Math.max(windowRect.height, 1);
-  const targetWidth = Math.max(dockRect.width, 1);
-  const targetHeight = Math.max(dockRect.height, 1);
   ghostWrapper.style.left = `${windowRect.left}px`;
   ghostWrapper.style.top = `${windowRect.top}px`;
   ghostWrapper.style.width = `${sourceWidth}px`;
@@ -112,17 +124,35 @@ export function runGenieAnimation({ windowEl, dockEl, action, duration = 480, on
       { transform: 'translateX(0px) scale(1, 1)' }
     ];
   if (interrupted) {
-    yFrames[0].transform = interrupted.wrapperTransform;
-    xFrames[0].transform = interrupted.innerTransform;
+    const { base, visible: seen } = interrupted;
+    const drifted = base && ['left', 'top', 'width', 'height'].some((key) => Math.abs(base[key] - windowRect[key]) > 0.5);
+    if (drifted && seen) {
+      // The old ghost sat on a mid-morph frame: start the new ghost on that visible frame.
+      yFrames[0].transform = 'translateY(0px)';
+      xFrames[0].transform = `translate(${seen.left + seen.width / 2 - windowCenterX}px, ${seen.top + seen.height / 2 - windowCenterY}px) scale(${Number((seen.width / sourceWidth).toFixed(4))}, ${Number((seen.height / sourceHeight).toFixed(4))})`;
+    }
+    else {
+      yFrames[0].transform = interrupted.wrapperTransform;
+      xFrames[0].transform = interrupted.innerTransform;
+    }
     const distance = Math.abs(endPosition - startPosition);
     duration = Math.min(duration, Math.max(120, duration * distance));
   }
-  const wrapperAnimation = ghostWrapper.animate(yFrames, { duration, easing: action === 'minimize' ? easeIn : easeOut, fill: 'forwards' });
-  const innerAnimation = ghostInner.animate(xFrames, {
-    duration,
-    easing: action === 'minimize' ? easeOut : easeIn, fill: 'forwards'
-  });
-  return new Promise((resolve) => {
+  let wrapperAnimation;
+  let innerAnimation;
+  try {
+    wrapperAnimation = ghostWrapper.animate(yFrames, { duration, easing: action === 'minimize' ? easeIn : easeOut, fill: 'forwards' });
+    innerAnimation = ghostInner.animate(xFrames, {
+      duration,
+      easing: action === 'minimize' ? easeOut : easeIn, fill: 'forwards'
+    });
+  }
+  catch (_error) {
+    wrapperAnimation?.cancel();
+    ghostWrapper.remove();
+    return finishNow();
+  }
+  return new Promise((resolve, reject) => {
     let settled = false;
     const finish = (completed) => {
       if (settled)
@@ -130,23 +160,36 @@ export function runGenieAnimation({ windowEl, dockEl, action, duration = 480, on
       settled = true;
       if (activeGenieMotions.get(windowEl) === motion)
         activeGenieMotions.delete(windowEl);
+      motionPreference?.removeEventListener?.('change', finishIfReduced);
       signal?.removeEventListener('abort', abort);
-      if (completed && typeof onBeforeFinish === 'function') {
-        onBeforeFinish();
-      }
       wrapperAnimation.cancel();
       innerAnimation.cancel();
       ghostWrapper.remove();
-      resolve(completed);
+      if (!completed) {
+        resolve(false);
+        return;
+      }
+      try {
+        if (typeof onBeforeFinish === 'function')
+          onBeforeFinish();
+        resolve(true);
+      }
+      catch (error) {
+        reject(error);
+      }
     };
     const abort = () => finish(false);
+    const finishIfReduced = () => {
+      if (motionPreference.matches) finish(true);
+    };
     const motion = {
       interrupt() {
         const progress = innerAnimation.effect?.getComputedTiming()?.progress
           ?? Math.min(1, Math.max(0, Number(innerAnimation.currentTime || 0) / duration));
         const snapshot = {
           wrapperTransform: window.getComputedStyle(ghostWrapper).transform, innerTransform: window.getComputedStyle(ghostInner).transform,
-          position: startPosition + (endPosition - startPosition) * progress
+          position: startPosition + (endPosition - startPosition) * progress,
+          base: windowRect, visible: ghostInner.getBoundingClientRect?.()
         };
         finish(false);
         return snapshot;
@@ -156,6 +199,7 @@ export function runGenieAnimation({ windowEl, dockEl, action, duration = 480, on
     innerAnimation.onfinish = () => finish(true);
     wrapperAnimation.oncancel = abort;
     innerAnimation.oncancel = abort;
+    motionPreference?.addEventListener?.('change', finishIfReduced);
     signal?.addEventListener('abort', abort, { once: true });
     if (signal?.aborted)
       abort();
@@ -163,15 +207,22 @@ export function runGenieAnimation({ windowEl, dockEl, action, duration = 480, on
 }
 export function registerWindowComponents(Alpine) {
   Alpine.data('windowTitlebar', () => ({
-    title: document.title, shareOpen: false, shareFocusGeneration: 0, shareView: 'actions', shareFeedback: '', shareFeedbackTimer: null,
-    wechatQrDataUrl: '', wechatQrLoading: false, wechatQrError: '', shareMeta: { url: '', title: '', description: '', image: '', host: '' }, init() { this.sync(); }, sync() {
+    title: document.title, shareOpen: false, shareGeneration: 0, shareFocusGeneration: 0, shareView: 'actions', shareFeedback: '', shareFeedbackTimer: null,
+    wechatQrDataUrl: '', wechatQrPending: null, wechatQrError: '',
+    get wechatQrLoading() { return !!this.wechatQrPending; },
+    shareMeta: { url: '', title: '', description: '', image: '', host: '' }, init() { this.sync(); }, sync() {
       this.title = document.title;
       const previousUrl = this.shareMeta.url;
       this.shareMeta = getShareMetadata();
       if (previousUrl && previousUrl !== this.shareMeta.url) {
+        this.resetShareAction();
         this.wechatQrDataUrl = '';
         this.wechatQrError = '';
       }
+    }, resetShareAction() {
+      this.wechatQrPending = null;
+      this.setShareFeedback('');
+      return ++this.shareGeneration;
     }, setShareFeedback(message) {
       this.shareFeedback = message || '';
       if (this.shareFeedbackTimer) {
@@ -182,6 +233,7 @@ export function registerWindowComponents(Alpine) {
         return;
       this.shareFeedbackTimer = window.setTimeout(() => { this.shareFeedback = ''; this.shareFeedbackTimer = null; }, 1800);
     }, openSharePanel() {
+      this.resetShareAction();
       this.sync();
       this.shareView = 'actions';
       this.shareOpen = true;
@@ -200,6 +252,7 @@ export function registerWindowComponents(Alpine) {
     }, closeSharePanel({ restoreFocus = true } = {}) {
       const ownsFocus = this.$refs.sharePanel?.contains(document.activeElement);
       this.shareFocusGeneration += 1;
+      this.resetShareAction();
       this.shareOpen = false;
       this.shareView = 'actions';
       if (restoreFocus && ownsFocus)
@@ -215,49 +268,65 @@ export function registerWindowComponents(Alpine) {
       }
       this.openSharePanel();
     }, async copyLink(feedback = '链接已复制') {
+      const generation = this.resetShareAction();
+      let copied = false;
       try {
-        const copied = await copyTextFallback(this.shareMeta.url);
-        this.setShareFeedback(copied ? feedback : '复制失败');
-        if (copied) {
-          this.closeSharePanel();
-        }
-        return copied;
+        copied = await copyTextFallback(this.shareMeta.url);
       }
-      catch (_error) {
-        this.setShareFeedback('复制失败');
+      catch (_error) { }
+      if (generation !== this.shareGeneration)
         return false;
-      }
-    }, backToShareActions() { this.shareView = 'actions'; this.focusShareAction(); }, async openWeChatShare() {
+      if (copied)
+        this.closeSharePanel();
+      this.setShareFeedback(copied ? feedback : '复制失败');
+      return copied;
+    }, backToShareActions() {
+      this.resetShareAction();
+      this.shareView = 'actions';
+      this.focusShareAction();
+    }, openWeChatShare() {
       this.sync();
       this.shareView = 'wechat';
-      this.wechatQrError = '';
       this.focusShareAction('.share-panel-back');
-      if (this.wechatQrDataUrl || this.wechatQrLoading) {
-        return;
-      }
-      this.wechatQrLoading = true;
-      try {
-        const { default: QRCode } = await import('qrcode');
-        this.wechatQrDataUrl = await QRCode.toDataURL(this.shareMeta.url, {
+      return this.prepareWeChatQr();
+    }, async prepareWeChatQr() {
+      const pending = this.wechatQrPending;
+      const generation = this.resetShareAction();
+      this.wechatQrError = '';
+      if (this.wechatQrDataUrl)
+        return generation;
+      const url = this.shareMeta.url;
+      this.wechatQrPending = pending || import('qrcode').then(({ default: QRCode }) =>
+        QRCode.toDataURL(url, {
           errorCorrectionLevel: 'M', margin: 1, width: 264, color: {
             dark: '#111827',
             light: '#0000'
           }
-        });
+        }));
+      let dataUrl = '';
+      try {
+        dataUrl = await this.wechatQrPending;
       }
-      catch (_error) {
-        this.wechatQrError = '二维码生成失败';
+      catch (_error) { }
+      if (generation === this.shareGeneration) {
+        this.wechatQrPending = null;
+        this.wechatQrDataUrl = dataUrl;
+        if (!dataUrl)
+          this.wechatQrError = '二维码生成失败';
       }
-      finally {
-        this.wechatQrLoading = false;
-      }
+      return generation;
     }, async saveWeChatQr() {
-      if (!this.wechatQrDataUrl) {
-        await this.openWeChatShare();
-      }
-      if (!this.wechatQrDataUrl) {
-        this.setShareFeedback('暂无可保存二维码');
-        return;
+      this.sync();
+      if (this.wechatQrDataUrl)
+        this.resetShareAction();
+      else {
+        const generation = await this.prepareWeChatQr();
+        if (generation !== this.shareGeneration)
+          return;
+        if (!this.wechatQrDataUrl) {
+          this.setShareFeedback('暂无可保存二维码');
+          return;
+        }
       }
       const safeTitle = (this.shareMeta.title || 'share').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40) || 'share';
       const link = document.createElement('a');
@@ -291,35 +360,34 @@ export function registerWindowComponents(Alpine) {
         `mailto:?subject=${encodeURIComponent(this.shareMeta.title)}&body=${encodeURIComponent(body)}`;
       this.closeSharePanel();
     }, async shareCurrent() {
-      const payload = getSharePayload();
-      try {
-        if (navigator.share) {
-          await navigator.share(payload);
-          this.setShareFeedback('已调起分享');
+      this.sync();
+      const generation = this.resetShareAction();
+      if (navigator.share) {
+        try {
+          await navigator.share({ url: this.shareMeta.url });
+        }
+        catch (error) {
+          if (generation === this.shareGeneration && error?.name !== 'AbortError')
+            await this.copyLink();
+          return;
+        }
+        if (generation === this.shareGeneration) {
           this.closeSharePanel();
-          return;
+          this.setShareFeedback('已调起分享');
         }
+        return;
       }
-      catch (error) {
-        if (error?.name === 'AbortError') {
-          return;
-        }
-      }
-      try {
-        await this.copyLink();
-      }
-      catch (_error) { }
+      await this.copyLink();
     }, destroy() {
-      this.shareFocusGeneration += 1; if (this.shareFeedbackTimer) {
-        window.clearTimeout(this.shareFeedbackTimer);
-        this.shareFeedbackTimer = null;
-      }
+      this.shareFocusGeneration += 1;
+      this.resetShareAction();
     }
   }));
   Alpine.data('draggableWindow', () => ({
     isDragging: false, isResizing: false, isMaximized: false, x: 0, y: 0, width: 0, height: 0, startX: 0, startY: 0, initialX: 0, initialY: 0, preMaxX: 0, preMaxY: 0, preMaxWidth: 0, preMaxHeight: 0,
     resizeDirection: '', resizeStartWidth: 0, resizeStartHeight: 0, resizeStartWindowX: 0, resizeStartWindowY: 0, isDesktop: window.innerWidth > 768, windowEl: null, metricsKey: 'none', _resizeObserver: null, _resizeReadFrame: 0,
     _resizeSyncTimer: 0, _viewportResizeTimer: 0, _viewportResizeHandler: null, _viewportModeQuery: null, _viewportModeHandler: null, _viewportResizing: false, _lifecycleInstalled: false, _closeHomeTimer: 0,
+    _pendingRestore: null, _pointerId: null, _pointerStyles: null, _pointerMoves: null, _pointerBlurHandler: null,
     _closeHomeNavigationHandler: null, _closeHomeSettledHandler: null, _closeHomePending: false, _closeHomeGeneration: 0, naturalMinWidth: 0, naturalMinHeight: 0, applyResizeMode() {
       if (!this.windowEl)
         return;
@@ -333,15 +401,11 @@ export function registerWindowComponents(Alpine) {
         return;
       }
       this.windowEl.style.borderRadius = '';
-    }, getMinWidth() {
-      if (!this.windowEl)
-        return 400;
-      const computed = Number.parseFloat(window.getComputedStyle(this.windowEl).minWidth);
+    }, getMinWidth(style = this.windowEl && window.getComputedStyle(this.windowEl)) {
+      const computed = Number.parseFloat(style?.minWidth);
       return Number.isFinite(computed) && computed > 0 ? computed : 400;
-    }, getMinHeight() {
-      if (!this.windowEl)
-        return 400;
-      const computed = Number.parseFloat(window.getComputedStyle(this.windowEl).minHeight);
+    }, getMinHeight(style = this.windowEl && window.getComputedStyle(this.windowEl)) {
+      const computed = Number.parseFloat(style?.minHeight);
       return Number.isFinite(computed) && computed > 0 ? computed : 400;
     }, desktopViewportBounds({ maximized = false } = {}) { return desktopBounds(window, document, maximized); },
     applyDesktopMinimumConstraints(bounds = this.desktopViewportBounds()) {
@@ -356,8 +420,9 @@ export function registerWindowComponents(Alpine) {
         return;
       const bounds = this.desktopViewportBounds();
       this.applyDesktopMinimumConstraints(bounds);
-      const minWidth = Math.min(this.getMinWidth(), bounds.width);
-      const minHeight = Math.min(this.getMinHeight(), bounds.height);
+      const style = window.getComputedStyle(this.windowEl);
+      const minWidth = Math.min(this.getMinWidth(style), bounds.width);
+      const minHeight = Math.min(this.getMinHeight(style), bounds.height);
       Object.assign(this, constrainDesktopRect(this, bounds, minWidth, minHeight));
     }, applyMaximizedRect() {
       if (!this.isDesktop || !this.windowEl)
@@ -383,11 +448,13 @@ export function registerWindowComponents(Alpine) {
       this.height = height;
       if (!this.windowEl || !this.isDesktop)
         return;
-      this.windowEl.style.left = `${this.x}px`;
-      this.windowEl.style.top = `${this.y}px`;
+      this.applyWindowPosition();
       this.windowEl.style.width = `${this.width}px`;
       this.windowEl.style.height = `${this.height}px`;
       this.windowEl.style.transform = 'none';
+    }, applyWindowPosition() {
+      this.windowEl.style.left = `${this.x}px`;
+      this.windowEl.style.top = `${this.y}px`;
     }, syncState() {
       this.syncNarrowState();
       if (!this.isDesktop)
@@ -483,7 +550,11 @@ export function registerWindowComponents(Alpine) {
         this._resizeObserver.observe(this.windowEl);
       }
       this._viewportResizing = false;
+      this._pointerBlurHandler = () => this.onPointerEnd();
+      window.addEventListener('blur', this._pointerBlurHandler);
       this._viewportResizeHandler = () => {
+        cancelWindowMorph(this.windowEl);
+        this.onPointerEnd();
         this._viewportResizing = true;
         window.clearTimeout(this._viewportResizeTimer);
         this._viewportResizeTimer = window.setTimeout(() => {
@@ -503,13 +574,11 @@ export function registerWindowComponents(Alpine) {
       window.addEventListener('resize', this._viewportResizeHandler);
       this._viewportModeQuery = window.matchMedia('(min-width: 769px)');
       this._viewportModeHandler = (e) => {
+        cancelWindowMorph(this.windowEl);
+        this.onPointerEnd();
         this.isDesktop = e.matches;
         this.syncNarrowState();
         if (!this.isDesktop) {
-          this.isDragging = false;
-          this.isResizing = false;
-          document.body.style.userSelect = '';
-          document.body.style.cursor = '';
           this.windowEl.style.transform = '';
           this.windowEl.style.left = '';
           this.windowEl.style.top = '';
@@ -557,6 +626,11 @@ export function registerWindowComponents(Alpine) {
         this.windowEl.style.transform = 'none';
       }
     }, destroy() {
+      cancelWindowMorph(this.windowEl);
+      this.releasePointer();
+      if (this._pointerBlurHandler)
+        window.removeEventListener('blur', this._pointerBlurHandler);
+      this._pointerBlurHandler = null;
       this.cancelCloseHomeNavigation();
       if (this._viewportResizeHandler) {
         window.removeEventListener('resize', this._viewportResizeHandler);
@@ -580,13 +654,6 @@ export function registerWindowComponents(Alpine) {
       this._viewportModeHandler = null;
       this._viewportResizing = false;
       this._lifecycleInstalled = false;
-      this.isDragging = false;
-      this.isResizing = false;
-      this.resizeDirection = '';
-      if (document.body) {
-        document.body.style.userSelect = '';
-        document.body.style.cursor = '';
-      }
     }, updateMeasurements() {
       if (this.isDesktop) {
         const bounds = this.desktopViewportBounds();
@@ -595,11 +662,11 @@ export function registerWindowComponents(Alpine) {
         this.applyResizeMode();
         this.syncState();
       }
-    }, clampPositions() {
+    }, clampPositions({ innerWidth, innerHeight } = window) {
       if (!this.isDesktop || this.isMaximized)
         return;
-      const maxX = window.innerWidth - 80;
-      const maxY = window.innerHeight - 40;
+      const maxX = innerWidth - 80;
+      const maxY = innerHeight - 40;
       const minX = -this.width + 80;
       const minY = 25;
       if (this.x > maxX)
@@ -614,23 +681,42 @@ export function registerWindowComponents(Alpine) {
       if (!this.isDesktop)
         return; this.setWindowRect();
     },
-    toggleMaximize() {
+    animateWindowRect(first) {
+      const winEl = this.windowEl;
+      const last = winEl.getBoundingClientRect();
+      if (!first.width || !first.height || !last.width || !last.height)
+        return;
+      // The window surface scales around its center. Keep the layout at its final size.
+      const dx = first.left - last.left + (first.width - last.width) / 2;
+      const dy = first.top - last.top + (first.height - last.height) / 2;
+      const sx = first.width / last.width;
+      const sy = first.height / last.height;
+      if (!dx && !dy && sx === 1 && sy === 1)
+        return;
+      playWindowMotion(winEl, [
+        { transform: `translate3d(${dx}px, ${dy}px, 0) scale(${sx}, ${sy})` },
+        { transform: 'translate3d(0, 0, 0) scale(1, 1)' }
+      ], { duration: 200, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'none' });
+    }, restoreWindowRect() {
+      this.isMaximized = false;
+      this.width = this.preMaxWidth;
+      this.height = this.preMaxHeight;
+      this.x = this.preMaxX;
+      this.y = this.preMaxY;
+      this.constrainWindowRectToViewport();
+    }, toggleMaximize() {
       if (!this.isDesktop || !this.windowEl)
         return;
       if (this.windowEl.dataset.windowMaximizable === 'false')
         return;
       const winEl = this.windowEl;
-      const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches === true;
-      winEl.style.transition = reduceMotion
-        ? 'none'
-        : 'left 220ms cubic-bezier(0.25, 1, 0.5, 1), top 220ms cubic-bezier(0.25, 1, 0.5, 1), width 220ms cubic-bezier(0.25, 1, 0.5, 1), height 220ms cubic-bezier(0.25, 1, 0.5, 1), border-radius 180ms ease';
+      this.onPointerEnd();
+      // Sample the visible frame before cancelling either animation on reversal.
+      const first = typeof winEl.animate === 'function' && !window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
+        ? winEl.getBoundingClientRect() : null;
+      cancelWindowMorph(this.windowEl);
       if (this.isMaximized) {
-        this.width = this.preMaxWidth;
-        this.height = this.preMaxHeight;
-        this.x = this.preMaxX;
-        this.y = this.preMaxY;
-        this.isMaximized = false;
-        this.constrainWindowRectToViewport();
+        this.restoreWindowRect();
         this.applyTransform();
       }
       else {
@@ -643,52 +729,125 @@ export function registerWindowComponents(Alpine) {
       }
       this.applyResizeMode();
       this.syncState();
-      setTimeout(() => {
-        if (!this.isDragging)
-          winEl.style.transition = '';
-      }, reduceMotion ? 0 : 230);
-    }, onDragStart(e) {
-      if (!this.isDesktop || this.isMaximized)
-        return;
-      if (this.isResizing || e.target.closest('button, a, input, select, textarea, label, [role="button"], .traffic-lights, svg, .desktop-icon, .window-resize-handle'))
-        return;
-      this.isDragging = true;
+      if (first)
+        this.animateWindowRect(first);
+    }, beginPointer(e, limits) {
+      cancelWindowMorph(this.windowEl);
+      this._pointerId = e.pointerId;
       this.startX = e.clientX;
       this.startY = e.clientY;
+      const { userSelect, cursor } = document.body.style;
+      this._pointerStyles = { userSelect, cursor, transition: this.windowEl.style.transition };
+      // Keep high-frequency samples outside Alpine. A late callback owns only this gesture.
+      let pending, frame;
+      let lastX = e.clientX;
+      let lastY = e.clientY;
+      const paint = () => {
+        const sample = pending;
+        pending = null;
+        if (!sample || (lastX === sample.clientX && lastY === sample.clientY)) return;
+        lastX = sample.clientX;
+        lastY = sample.clientY;
+        this.applyPointerMove(sample, limits);
+      };
+      this._pointerMoves = {
+        queue(event) {
+          const queued = pending;
+          pending = event;
+          if (queued) return;
+          if (typeof window.requestAnimationFrame === 'function') frame = window.requestAnimationFrame(paint);
+          else paint();
+        },
+        finish(commit, event) {
+          if (pending) window.cancelAnimationFrame?.(frame);
+          if (!commit) pending = null;
+          else if (hasPointerPosition(event)) pending = event;
+          if (pending) paint();
+        }
+      };
+      document.body.style.userSelect = 'none';
+      this.windowEl.style.transition = 'none';
+    }, beginDrag(e) {
+      const viewport = { innerWidth: window.innerWidth, innerHeight: window.innerHeight };
+      this.beginPointer(e, viewport);
+      if (this._pendingRestore) {
+        const { ratio, offsetY } = this._pendingRestore;
+        this._pendingRestore = null;
+        this.restoreWindowRect();
+        this.x = e.clientX - this.width * ratio;
+        this.y = e.clientY - offsetY;
+        this.clampPositions(viewport);
+        this.applyTransform();
+        this.applyResizeMode();
+        this.syncNarrowState();
+      }
+      this.isDragging = true;
       this.initialX = this.x;
       this.initialY = this.y;
-      document.body.style.userSelect = 'none';
-      if (this.windowEl)
-        this.windowEl.style.transition = 'none';
+    }, onDragStart(e) {
+      if (!this.isDesktop || !this.windowEl || this.isDragging || this.isResizing || this._pendingRestore || e.button !== 0 || e.isPrimary === false)
+        return;
+      if (e.target.closest('button, a, input, select, textarea, label, [role="button"], .traffic-lights, svg, .desktop-icon, .window-resize-handle'))
+        return;
+      if (this.isMaximized) {
+        if (e.pointerType === 'touch' || this.windowEl.dataset.windowMaximizable === 'false' || !e.target.closest('[data-window-titlebar]'))
+          return;
+        const rect = this.windowEl.getBoundingClientRect();
+        if (!rect.width || !rect.height)
+          return;
+        this._pointerId = e.pointerId;
+        this._pendingRestore = {
+          x: e.clientX, y: e.clientY,
+          ratio: Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width)),
+          offsetY: (e.clientY - rect.top) * this.windowEl.offsetHeight / rect.height
+        };
+        return;
+      }
+      this.beginDrag(e);
     }, startResize(direction, e) {
-      if (!this.isDesktop || this.isMaximized || !this.windowEl)
+      if (!this.isDesktop || this.isMaximized || !this.windowEl || this.isDragging || this.isResizing || e.button !== 0 || e.isPrimary === false)
         return;
-      if (this.windowEl.dataset.windowResizable === 'false')
+      const resizableMode = this.windowEl.dataset.windowResizable;
+      if (resizableMode === 'false')
         return;
-      this.isResizing = true;
-      this.resizeDirection = direction;
-      this.startX = e.clientX;
-      this.startY = e.clientY;
+      const style = window.getComputedStyle(this.windowEl);
       this.resizeStartWidth = this.windowEl.offsetWidth;
       this.resizeStartHeight = this.windowEl.offsetHeight;
+      this.beginPointer(e, {
+        minWidth: this.getMinWidth(style), minHeight: this.getMinHeight(style),
+        bounds: this.desktopViewportBounds(), resizableMode
+      });
+      this.isResizing = true;
+      this.resizeDirection = direction;
       this.resizeStartWindowX = this.x;
       this.resizeStartWindowY = this.y;
-      document.body.style.userSelect = 'none';
       document.body.style.cursor = this.getResizeCursor(direction);
-      this.windowEl.style.transition = 'none';
     }, onPointerMove(e) {
+      if (this._pointerId !== e.pointerId)
+        return;
+      if (e.pointerType === 'mouse' && e.buttons === 0) {
+        this.onPointerEnd();
+        return;
+      }
+      if (!hasPointerPosition(e)) return;
+      if (this._pendingRestore) {
+        const { x, y } = this._pendingRestore;
+        if (Math.hypot(e.clientX - x, e.clientY - y) >= 6)
+          this.beginDrag(e);
+        return;
+      }
+      this._pointerMoves?.queue(e);
+    }, applyPointerMove(e, limits) {
+      const dx = e.clientX - this.startX;
+      const dy = e.clientY - this.startY;
       if (this.isResizing) {
-        const dx = e.clientX - this.startX;
-        const dy = e.clientY - this.startY;
         const direction = this.resizeDirection;
-        const minWidth = this.getMinWidth();
-        const minHeight = this.getMinHeight();
-        const resizableMode = this.windowEl.dataset.windowResizable || 'true';
+        const { minWidth, minHeight, bounds, resizableMode } = limits;
         let nextX = this.resizeStartWindowX;
         let nextY = this.resizeStartWindowY;
         let nextWidth = this.resizeStartWidth;
         let nextHeight = this.resizeStartHeight;
-        if (resizableMode !== 'y' && resizableMode !== 'false') {
+        if (resizableMode !== 'y') {
           if (direction.includes('e'))
             nextWidth = this.resizeStartWidth + dx;
           if (direction.includes('w')) {
@@ -696,7 +855,7 @@ export function registerWindowComponents(Alpine) {
             nextX = this.resizeStartWindowX + dx;
           }
         }
-        if (resizableMode !== 'x' && resizableMode !== 'false') {
+        if (resizableMode !== 'x') {
           if (direction.includes('s'))
             nextHeight = this.resizeStartHeight + dy;
           if (direction.includes('n')) {
@@ -714,7 +873,6 @@ export function registerWindowComponents(Alpine) {
             nextY += nextHeight - minHeight;
           nextHeight = minHeight;
         }
-        const bounds = this.desktopViewportBounds();
         const maxWidth = bounds.width;
         const maxHeight = bounds.height;
         if (nextWidth > maxWidth) {
@@ -743,28 +901,47 @@ export function registerWindowComponents(Alpine) {
           if (nextHeight < minHeight)
             nextHeight = minHeight;
         }
+        if (nextX === this.x && nextY === this.y && nextWidth === this.width && nextHeight === this.height)
+          return;
         this.setWindowRect({ x: nextX, y: nextY, width: nextWidth, height: nextHeight });
         return;
       }
       if (!this.isDragging)
         return;
-      const dx = e.clientX - this.startX;
-      const dy = e.clientY - this.startY;
+      const prevX = this.x;
+      const prevY = this.y;
       this.x = this.initialX + dx;
       this.y = this.initialY + dy;
-      this.clampPositions();
-      this.applyTransform();
-    }, onPointerEnd() {
-      if (!this.isDragging && !this.isResizing)
+      this.clampPositions(limits);
+      if (this.x === prevX && this.y === prevY)
         return;
+      this.applyWindowPosition();
+    }, releasePointer(commit = false, event = null) {
+      this._pointerMoves?.finish(commit, event);
+      this._pointerMoves = null;
+      this._pendingRestore = null;
+      this._pointerId = null;
       this.isDragging = false;
       this.isResizing = false;
       this.resizeDirection = '';
-      document.body.style.userSelect = '';
-      document.body.style.cursor = '';
-      this.$el.style.transition = '';
-      this.width = this.$el.offsetWidth;
-      this.height = this.$el.offsetHeight;
+      if (this._pointerStyles) {
+        const { userSelect, cursor, transition } = this._pointerStyles;
+        if (document.body) {
+          document.body.style.userSelect = userSelect;
+          document.body.style.cursor = cursor;
+        }
+        this.windowEl.style.transition = transition;
+        this._pointerStyles = null;
+      }
+    }, onPointerEnd(e) {
+      if (e && e.pointerId !== this._pointerId)
+        return;
+      const changed = this.isDragging || this.isResizing;
+      this.releasePointer(e && e.type !== 'pointercancel', e);
+      if (!changed)
+        return;
+      this.width = this.windowEl.offsetWidth;
+      this.height = this.windowEl.offsetHeight;
       this.syncState();
     }, cancelCloseHomeNavigation({ keepPreventAutoOpen = false } = {}) {
       this._closeHomeGeneration += 1;
@@ -787,6 +964,7 @@ export function registerWindowComponents(Alpine) {
       this.cancelCloseHomeNavigation();
       const shouldReturnHome = window.location.pathname !== '/';
       const manager = this.$store.windowManager;
+      const restoreFocus = this.windowEl?.contains?.(document.activeElement) ? document.activeElement : null;
       manager.hide();
       if (shouldReturnHome && isNavigationReady()) {
         const closedPath = window.location.pathname;
@@ -819,15 +997,19 @@ export function registerWindowComponents(Alpine) {
             return;
           }
           this._closeHomeTimer = 0;
-          Promise.resolve(navigate('/')).then((result) => {
-            if (result === false && this._closeHomePending && this._closeHomeGeneration === closeGeneration) {
-              this.cancelCloseHomeNavigation();
-            }
-          }).catch(() => {
-            if (this._closeHomePending && this._closeHomeGeneration === closeGeneration) {
-              this.cancelCloseHomeNavigation();
-            }
-          });
+          const restoreIfVetoed = () => {
+            if (!this._closeHomePending || this._closeHomeGeneration !== closeGeneration) return;
+            this.cancelCloseHomeNavigation();
+            if (manager.show || !this.windowEl?.isConnected || window.location.pathname !== closedPath) return;
+            manager.revealAfterNavigation(document.title);
+            queueMicrotask(() => window.requestAnimationFrame(() => {
+              if (restoreFocus?.isConnected && manager.show && document.activeElement === document.body)
+                restoreFocus.focus({ preventScroll: true });
+            }));
+          };
+          Promise.resolve(navigate('/')).then(result => {
+            if (result === false) restoreIfVetoed();
+          }, restoreIfVetoed);
         }, 180);
       }
     }

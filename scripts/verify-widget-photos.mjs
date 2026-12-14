@@ -59,4 +59,20 @@ assert.match(
   '相册选项计数必须优先使用 PhotoGroupVo.status.photoCount'
 );
 
+const cover = makePhoto('hero', 'group-a');
+cover.spec.thumbnail = '/upload/hero-s.jpg';
+const all = renderWidget(
+  { sources: { ...sources, photos: [cover], photoTotal: 46 }, escapeHtml, mode: 'live' },
+  { widget: 'plugin-photos.gallery', size: 'small' }
+);
+assert.ok(all.includes('46\u2009张照片'), 'a single sample represents the full album');
+assert.ok(all.includes('src="/upload/hero-s.jpg"'));
+assert.ok(all.includes('data-fallback-src="https://example.test/hero.jpg"'));
+assert.equal(all.match(/图库/g)?.length, 1, 'announce the gallery only once');
+const grouped = renderWidget(
+  { sources: { ...sources, photos: [cover], photoTotal: 46 }, escapeHtml, mode: 'live' },
+  { widget: 'plugin-photos.gallery', size: 'medium', meta: { groupName: 'group-a' } }
+);
+assert.ok(grouped.includes('1\u2009张照片'), 'a group cannot inherit the global photo count');
+
 console.log('photos widget contract passed');

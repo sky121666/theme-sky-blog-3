@@ -11,6 +11,16 @@
 
 export type GlassInk = 'light' | 'dark';
 
+interface StyleLike {
+  getPropertyValue?: (key: string) => string;
+  setProperty?: (key: string, value: string) => void;
+}
+
+/** Write only when the inline value actually changes, so repeated syncs are mutation-free. */
+function setStyleValue(style: StyleLike | undefined, key: string, value: string): void {
+  if (style?.getPropertyValue?.(key) !== value) style?.setProperty?.(key, value);
+}
+
 export interface WallpaperOpticsSample {
   luma: number;
   isDarkBackdrop: boolean;
@@ -39,8 +49,16 @@ const INK_THRESHOLD = 0.5;
 const INK_HYSTERESIS = 0.05;
 const INK_STORAGE_KEY = 'sky-glass-ink-v1';
 
-const lumaCache = new Map<string, WallpaperOpticsSample>();
-let activeWallpaperPixels: { width: number; height: number; data: Uint8ClampedArray } | null = null;
+interface WallpaperGrid {
+  luma: number;
+  aspect: number;
+  data: Uint8ClampedArray;
+}
+
+// Keep each reduced grid with its own luma, including on A → B → A changes.
+const lumaCache = new Map<string, WallpaperGrid>();
+let activeWallpaperPixels: WallpaperGrid | null = null;
+let sampleGeneration = 0;
 
 function clamp01(value: number): number {
   return Math.min(1, Math.max(0, Number.isFinite(value) ? value : 0));
@@ -51,9 +69,8 @@ function round3(value: number): number {
 }
 
 function readStoredInkMap(): Record<string, GlassInk> {
-  if (typeof localStorage === 'undefined') return {};
   try {
-    const raw = localStorage.getItem(INK_STORAGE_KEY);
+    const raw = globalThis.localStorage?.getItem(INK_STORAGE_KEY);
     if (!raw) return {};
     const parsed = JSON.parse(raw);
     return parsed && typeof parsed === 'object' ? parsed : {};
@@ -63,9 +80,8 @@ function readStoredInkMap(): Record<string, GlassInk> {
 }
 
 function writeStoredInkMap(map: Record<string, GlassInk>): void {
-  if (typeof localStorage === 'undefined') return;
   try {
-    localStorage.setItem(INK_STORAGE_KEY, JSON.stringify(map));
+    globalThis.localStorage?.setItem(INK_STORAGE_KEY, JSON.stringify(map));
   } catch {
     /* ignore storage quota / privacy errors */
   }
@@ -132,21 +148,24 @@ export function evaluateTrimmedBackdropGrid(
 }
 
 function sample5x3FromBuffer(
-  buffer: { width: number; height: number; data: Uint8ClampedArray },
+  buffer: WallpaperGrid,
   rect: { left: number; top: number; width: number; height: number },
   viewportW: number,
   viewportH: number
 ): RgbSample[] {
-  const vw = Math.max(1, viewportW);
-  const vh = Math.max(1, viewportH);
+  // The shell uses background-position: center and background-size: cover.
+  const width = Math.max(viewportW, viewportH * buffer.aspect);
+  const height = width / buffer.aspect;
+  const left = rect.left + (width - viewportW) / 2;
+  const top = rect.top + (height - viewportH) / 2;
   const out: RgbSample[] = [];
   for (let row = 0; row < 3; row += 1) {
-    const ry = rect.top + rect.height * ((row + 0.5) / 3);
-    const py = Math.min(buffer.height - 1, Math.max(0, Math.floor((ry / vh) * buffer.height)));
+    const ry = top + rect.height * ((row + 0.5) / 3);
+    const py = Math.min(SAMPLE_H - 1, Math.max(0, Math.floor((ry / height) * SAMPLE_H)));
     for (let col = 0; col < 5; col += 1) {
-      const rx = rect.left + rect.width * ((col + 0.5) / 5);
-      const px = Math.min(buffer.width - 1, Math.max(0, Math.floor((rx / vw) * buffer.width)));
-      const idx = (py * buffer.width + px) * 4;
+      const rx = left + rect.width * ((col + 0.5) / 5);
+      const px = Math.min(SAMPLE_W - 1, Math.max(0, Math.floor((rx / width) * SAMPLE_W)));
+      const idx = (py * SAMPLE_W + px) * 4;
       out.push({ r: buffer.data[idx], g: buffer.data[idx + 1], b: buffer.data[idx + 2] });
     }
   }
@@ -167,6 +186,19 @@ export function restoreCachedGlassInk(doc: Document | undefined = typeof documen
   });
 }
 
+function fallbackWallpaperLuma(doc: Document): number {
+  // Solid wallpaper is an inline color serialized by CSSOM. Do not sample the
+  // fallback paint behind a failed or unreadable image as the wallpaper itself.
+  const style = doc.body?.style;
+  const solid = !style?.backgroundImage && style?.backgroundColor?.match(/^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/);
+  if (solid) {
+    const luma = (0.299 * Number(solid[1]) + 0.587 * Number(solid[2]) + 0.114 * Number(solid[3])) / 255;
+    return applyWallpaperLumaToRoot(luma, doc).luma;
+  }
+  const value = Number.parseFloat(doc.documentElement?.style?.getPropertyValue('--sky-wallpaper-luma') || '');
+  return Number.isFinite(value) ? clamp01(value) : DEFAULT_LUMA;
+}
+
 export function syncAdaptiveGlassSurfaces(doc: Document | undefined = typeof document !== 'undefined' ? document : undefined): void {
   if (!doc?.querySelectorAll || typeof window === 'undefined') return;
   const surfaces = Array.from(doc.querySelectorAll<HTMLElement>('[data-glass-adaptive]'));
@@ -176,7 +208,9 @@ export function syncAdaptiveGlassSurfaces(doc: Document | undefined = typeof doc
   const vw = window.innerWidth || 1440;
   const vh = window.innerHeight || 900;
   const stored = readStoredInkMap();
-  const rowGroups = new Map<string, Array<{ el: HTMLElement; key: string; result: SurfaceOpticsResult }>>();
+  const fallbackLuma = activeWallpaperPixels ? DEFAULT_LUMA : fallbackWallpaperLuma(doc);
+  const rowGroups = new Map<string | HTMLElement, Array<{ el: HTMLElement; key: string; result: SurfaceOpticsResult; visible: boolean }>>();
+  let storedDirty = false;
 
   for (const el of surfaces) {
     const key = el.dataset.glassAdaptive || el.id || '';
@@ -185,14 +219,13 @@ export function syncAdaptiveGlassSurfaces(doc: Document | undefined = typeof doc
       : (key && (stored[key] === 'light' || stored[key] === 'dark') ? stored[key] : null);
 
     let result: SurfaceOpticsResult;
+    let visible = true;
     if (activeWallpaperPixels) {
       const rect = el.getBoundingClientRect();
-      const samples = rect.width > 0 && rect.height > 0
-        ? sample5x3FromBuffer(activeWallpaperPixels, rect, vw, vh)
-        : [];
+      visible = rect.width > 0 && rect.height > 0;
+      const samples = visible ? sample5x3FromBuffer(activeWallpaperPixels, rect, vw, vh) : [];
       result = evaluateTrimmedBackdropGrid(samples, prevInk, isDark);
     } else {
-      const fallbackLuma = Number.parseFloat(doc.documentElement?.style?.getPropertyValue('--sky-wallpaper-luma') || '') || DEFAULT_LUMA;
       result = {
         luma: fallbackLuma,
         texture: 0.15,
@@ -203,75 +236,87 @@ export function syncAdaptiveGlassSurfaces(doc: Document | undefined = typeof doc
       };
     }
 
-    const rowKey = el.dataset.glassRow || '';
-    if (rowKey) {
-      const list = rowGroups.get(rowKey) || [];
-      list.push({ el, key, result });
-      rowGroups.set(rowKey, list);
-    } else {
-      el.dataset.glassInk = result.ink;
-      el.style.setProperty('--sky-glass-density', String(result.density));
-      el.style.setProperty('--sky-glass-sat-keep', String(result.satKeep));
-      if (key && !isDark) stored[key] = result.ink;
-    }
+    // Finish all geometry reads before changing any glass styles.
+    const rowKey = el.dataset.glassRow || el;
+    const list = rowGroups.get(rowKey) || [];
+    list.push({ el, key, result, visible });
+    rowGroups.set(rowKey, list);
   }
 
-  for (const items of rowGroups.values()) {
-    const meanLuma = items.reduce((sum, item) => sum + item.result.luma, 0) / items.length;
-    const prevRowInk = items[0].el.dataset.glassInk === 'light' || items[0].el.dataset.glassInk === 'dark'
-      ? items[0].el.dataset.glassInk
-      : null;
-    const sharedInk: GlassInk = isDark
-      ? 'light'
-      : (prevRowInk && Math.abs(meanLuma - INK_THRESHOLD) <= INK_HYSTERESIS
-          ? prevRowInk
-          : (meanLuma < INK_THRESHOLD ? 'light' : 'dark'));
+  for (const [row, items] of rowGroups) {
+    // Hidden zero-size surfaces keep an ink but must not skew the shared row vote.
+    const voters = items.filter((item) => item.visible);
+    const lead = voters[0] || items[0];
+    let sharedInk = lead.result.ink;
+    if (typeof row === 'string' && !isDark && voters.length) {
+      const meanLuma = voters.reduce((sum, item) => sum + item.result.luma, 0) / voters.length;
+      const previous = lead.el.dataset.glassInk;
+      sharedInk = (previous === 'light' || previous === 'dark') && Math.abs(meanLuma - INK_THRESHOLD) <= INK_HYSTERESIS
+        ? previous
+        : (meanLuma < INK_THRESHOLD ? 'light' : 'dark');
+    }
     for (const { el, key, result } of items) {
-      el.dataset.glassInk = sharedInk;
-      el.style.setProperty('--sky-glass-density', String(result.density));
-      el.style.setProperty('--sky-glass-sat-keep', String(result.satKeep));
-      if (key && !isDark) stored[key] = sharedInk;
+      if (el.dataset.glassInk !== sharedInk) el.dataset.glassInk = sharedInk;
+      setStyleValue(el.style, '--sky-glass-luma', String(result.luma));
+      // Configured Dock opacity must still track live settings.
+      setStyleValue(el.style, '--sky-glass-density', key === 'dock'
+        ? `var(--dock-opacity, ${result.density})`
+        : String(result.density));
+      setStyleValue(el.style, '--sky-glass-sat-keep', String(result.satKeep));
+      if (key && !isDark && stored[key] !== sharedInk) {
+        stored[key] = sharedInk;
+        storedDirty = true;
+      }
     }
   }
 
-  if (!isDark) writeStoredInkMap(stored);
+  if (storedDirty) writeStoredInkMap(stored);
 }
 
 export function applyWallpaperLumaToRoot(
   luma: number,
   doc: {
     documentElement?: {
-      style?: { setProperty?: (k: string, v: string) => void };
+      style?: StyleLike;
       dataset?: Record<string, string | undefined>;
     };
   } | undefined = typeof document !== 'undefined' ? document : undefined
 ): WallpaperOpticsSample {
   const safeLuma = Number.isFinite(luma) ? clamp01(round3(luma)) : DEFAULT_LUMA;
   const isDarkBackdrop = safeLuma < 0.55;
-  doc?.documentElement?.style?.setProperty?.('--sky-wallpaper-luma', String(safeLuma));
-  if (doc?.documentElement?.dataset) {
-    doc.documentElement.dataset.wallpaperTone = isDarkBackdrop ? 'dark' : 'light';
-  }
+  const tone = isDarkBackdrop ? 'dark' : 'light';
+  const root = doc?.documentElement;
+  setStyleValue(root?.style, '--sky-wallpaper-luma', String(safeLuma));
+  if (root?.dataset && root.dataset.wallpaperTone !== tone) root.dataset.wallpaperTone = tone;
   return { luma: safeLuma, isDarkBackdrop };
+}
+
+function wallpaperFillLuma(): number {
+  const body = globalThis.document?.body;
+  if (!body) return DEFAULT_LUMA;
+  // CSSOM serializes solid theme colors as rgb(). Presets are CSS gradients,
+  // so use their Dock-area estimate without fetching the preview thumbnail.
+  const rgb = body.style.backgroundColor?.match(/^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/);
+  if (rgb) return (0.299 * +rgb[1] + 0.587 * +rgb[2] + 0.114 * +rgb[3]) / 255;
+  const preset = Number.parseFloat(globalThis.getComputedStyle?.(body).getPropertyValue('--sky-preset-luma'));
+  return Number.isFinite(preset) ? preset : DEFAULT_LUMA;
 }
 
 export async function sampleWallpaperOptics(imageUrl: string): Promise<WallpaperOpticsSample> {
   const trimmed = typeof imageUrl === 'string' ? imageUrl.trim() : '';
-  if (!trimmed) {
-    activeWallpaperPixels = null;
-    const fallback = applyWallpaperLumaToRoot(DEFAULT_LUMA);
-    syncAdaptiveGlassSurfaces();
-    return fallback;
-  }
-  const cached = lumaCache.get(trimmed);
-  if (cached && activeWallpaperPixels) {
-    const applied = applyWallpaperLumaToRoot(cached.luma);
+  const generation = ++sampleGeneration;
+  const apply = (grid: WallpaperGrid | null) => {
+    const luma = grid?.luma ?? (trimmed ? DEFAULT_LUMA : wallpaperFillLuma());
+    if (generation !== sampleGeneration) return { luma, isDarkBackdrop: luma < 0.55 };
+    activeWallpaperPixels = grid;
+    const applied = applyWallpaperLumaToRoot(luma);
     syncAdaptiveGlassSurfaces();
     return applied;
-  }
-  if (typeof Image === 'undefined') {
-    return applyWallpaperLumaToRoot(DEFAULT_LUMA);
-  }
+  };
+  if (!trimmed) return apply(null);
+  const cached = lumaCache.get(trimmed);
+  if (cached) return apply(cached);
+  if (typeof Image === 'undefined') return apply(null);
   try {
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {
       const el = new Image();
@@ -281,6 +326,8 @@ export async function sampleWallpaperOptics(imageUrl: string): Promise<Wallpaper
       el.onerror = () => reject(new Error('wallpaper-load-failed'));
       el.src = trimmed;
     });
+    // A fast A → B switch must not paint or read back a decode that already lost.
+    if (generation !== sampleGeneration) return apply(null);
     let ctx: OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D | null = null;
     if (typeof OffscreenCanvas !== 'undefined') {
       const offscreen = new OffscreenCanvas(SAMPLE_W, SAMPLE_H);
@@ -291,13 +338,9 @@ export async function sampleWallpaperOptics(imageUrl: string): Promise<Wallpaper
       canvas.height = SAMPLE_H;
       ctx = canvas.getContext('2d', { willReadFrequently: true });
     }
-    if (!ctx) {
-      activeWallpaperPixels = null;
-      return applyWallpaperLumaToRoot(DEFAULT_LUMA);
-    }
+    if (!ctx) return apply(null);
     ctx.drawImage(img, 0, 0, SAMPLE_W, SAMPLE_H);
     const { data } = ctx.getImageData(0, 0, SAMPLE_W, SAMPLE_H);
-    activeWallpaperPixels = { width: SAMPLE_W, height: SAMPLE_H, data };
 
     let sum = 0;
     let count = 0;
@@ -305,18 +348,19 @@ export async function sampleWallpaperOptics(imageUrl: string): Promise<Wallpaper
       sum += (0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]) / 255;
       count += 1;
     }
-    const sample = applyWallpaperLumaToRoot(count > 0 ? sum / count : DEFAULT_LUMA);
-    if (lumaCache.size >= 24) {
+    const aspect = img.naturalWidth / img.naturalHeight;
+    const grid = {
+      luma: count > 0 ? round3(sum / count) : DEFAULT_LUMA,
+      aspect: Number.isFinite(aspect) && aspect > 0 ? aspect : SAMPLE_W / SAMPLE_H,
+      data
+    };
+    if (lumaCache.size >= 8) {
       const oldest = lumaCache.keys().next().value;
       if (oldest !== undefined) lumaCache.delete(oldest);
     }
-    lumaCache.set(trimmed, sample);
-    syncAdaptiveGlassSurfaces();
-    return sample;
+    lumaCache.set(trimmed, grid);
+    return apply(grid);
   } catch {
-    activeWallpaperPixels = null;
-    const fallback = applyWallpaperLumaToRoot(DEFAULT_LUMA);
-    syncAdaptiveGlassSurfaces();
-    return fallback;
+    return apply(null);
   }
 }
