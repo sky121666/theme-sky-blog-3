@@ -1149,7 +1149,7 @@ export function registerDesktopSurface(Alpine) {
     },
 
     get previewStyle() {
-      if (!this.previewPlacement) return 'display:none;';
+      if (!this.previewPlacement || !this.dragState.active || !this.dragState.hasMoved) return '';
       return this.placementToAbsoluteStyle(this.previewPlacement);
     },
 
@@ -1197,7 +1197,7 @@ export function registerDesktopSurface(Alpine) {
     },
 
     get dragGhostStyle() {
-      if (!this.dragState.active || !this.dragState.hasMoved || this.dragState.kind === 'marquee') return 'display:none;';
+      if (!this.dragState.active || !this.dragState.hasMoved || this.dragState.kind === 'marquee') return '';
       const left = this.dragState.pointerX - this.dragState.offsetX;
       const top = this.dragState.pointerY - this.dragState.offsetY;
       return `left:${left}px;top:${top}px;width:${this.dragState.width}px;height:${this.dragState.height}px;`;
@@ -1334,7 +1334,11 @@ export function registerDesktopSurface(Alpine) {
     },
 
     handleDesktopSurfaceOutsideClick(event) {
-      if (!event.target.closest('.desktop-node-slot--icon, .desktop-widget-center, .desktop-widgets-toolbar, .desktop-context-menu')) {
+      if (this.suppressDesktopDragClick) {
+        this.suppressDesktopDragClick = false;
+        return;
+      }
+      if (!event.target.closest('.desktop-node-slot--icon, .desktop-node-slot--widget, .desktop-widget-center, .desktop-widgets-toolbar, .desktop-context-menu')) {
         this.resetDesktopIconSelection();
         this.selectedDesktopKey = null;
       }
@@ -1393,15 +1397,17 @@ export function registerDesktopSurface(Alpine) {
           this.reArrangeIcons();
         }
       }
-      /* Esc clears an icon gesture/selection before leaving the editor. */
+      /* Esc clears a gesture or selection before leaving the editor. */
       if (event.key === 'Escape' && this.isEditing) {
         if (this.showWidgetCenter) {
           this.setEditStage('decorate');
-        } else if (this.selectedIconKeys.size || (this.dragState.active && this.dragState.kind !== 'widget')) {
+        } else if (this.dragState.active) {
           event.preventDefault();
-          const wasDragging = this.dragState.active;
-          this.resetDesktopIconSelection();
-          this.suppressDesktopDragClick = wasDragging;
+          this.onDragCancel();
+          this.suppressDesktopDragClick = true;
+        } else if (this.selectedIconKeys.size || this.selectedDesktopKey) {
+          event.preventDefault();
+          this.setDesktopIconSelection(new Set());
         } else {
           this.exitEditMode();
         }
@@ -1409,6 +1415,7 @@ export function registerDesktopSurface(Alpine) {
     },
 
     handleDesktopSurfaceContextMenu(event) {
+      if (this.dragState.active) this.endDrag();
       if (!this.canOpenDesktopContextMenu) return;
       if (event.target.closest('.desktop-widget-center, .desktop-node-slot, .dock-container, .window-layer')) return;
       event.preventDefault();
@@ -1439,6 +1446,7 @@ export function registerDesktopSurface(Alpine) {
     },
 
     openDesktopNodeContextMenu(node, event) {
+      if (this.dragState.active) this.endDrag();
       if (!this.canOpenDesktopContextMenu || !node) return;
       event?.preventDefault?.();
       event?.stopPropagation?.();

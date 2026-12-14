@@ -8,6 +8,7 @@ import { iconSelectionMethods } from './icon-selection.js';
 const STRIP_ALPINE_RE = /\s(x-html|x-widget-content|x-text|x-show|x-if|x-for|x-bind|x-on|x-transition[^=]*|:class|:style|:data-[^=]*|@[a-z.]+)="[^"]*"/g;
 const NOTIFICATION_GRID_COLUMNS = 2;
 
+const hasDragSize = rect => Number.isFinite(rect.width) && rect.width > 0 && Number.isFinite(rect.height) && rect.height > 0;
 const isPointerPoint = event => Number.isFinite(event?.clientX) && Number.isFinite(event?.clientY);
 const isOwnedPointer = (drag, pointerId) => drag.pointerId === null
   || pointerId === undefined
@@ -100,6 +101,7 @@ export const dragMethods = {
 
   beginWidgetDrag(widget, event) {
     if (!this.isEditing || !this.isHome || this.dragState.active) return;
+    if (event.ctrlKey || event.isPrimary === false) return;
     if (event.button !== undefined && event.button !== 0) return;
     
     // Allow clicking the remove button, but for everything else in decorate mode, prioritize dragging
@@ -109,6 +111,7 @@ export const dragMethods = {
     this.selectedDesktopKey = null;
 
     const rect = event.currentTarget.getBoundingClientRect();
+    if (!hasDragSize(rect)) return;
     this.dragState = {
       active: true,
       kind: 'widget',
@@ -141,12 +144,7 @@ export const dragMethods = {
       detail: { active: true, key: widget.key }
     }));
 
-    this.previewPlacement = {
-      x: widget.x,
-      y: widget.y,
-      w: widget.w,
-      h: widget.h
-    };
+    this.previewPlacement = null;
     this.trackDesktopDrag(event);
   },
 
@@ -156,6 +154,7 @@ export const dragMethods = {
     this.resetDesktopIconSelection();
     this.selectedDesktopKey = null;
     const rect = detail.rect;
+    if (!hasDragSize(rect)) return;
 
     this.dragState = {
       active: true,
@@ -200,6 +199,7 @@ export const dragMethods = {
     const icon = this.findIconByKey(key);
     if (!icon) return;
     const rect = event.currentTarget.getBoundingClientRect();
+    if (!hasDragSize(rect)) return;
     const grid = this.$refs.grid.getBoundingClientRect();
     // Keep a pressed member in the group until click, when modifiers and a
     // plain click may change the selection. Touch keeps its single-icon drag.
@@ -492,8 +492,11 @@ export const dragMethods = {
       return;
     }
 
+    this.suppressDesktopDragClick = true;
     if (!this.dragState.hasMoved) {
-      window.dispatchEvent(new CustomEvent('theme-notification-widget-drop-state', { detail: { active: false } }));
+      if (this.dragState.kind === 'widget' && this.dragState.widget?.surface !== 'notification-center') {
+        this.selectedDesktopKey = this.dragState.key;
+      }
       this.endDrag();
       return;
     }
@@ -511,9 +514,8 @@ export const dragMethods = {
       && this.dragState.pointerY >= panelRect.top
       && this.dragState.pointerY <= panelRect.bottom;
 
-    window.dispatchEvent(new CustomEvent('theme-notification-widget-drop-state', { detail: { active: false } }));
-
     if (isOverPanel) {
+      this.selectedDesktopKey = null;
       if (this.applyNotificationWidgetOrder(this.dragState.key, this.dragState.notificationDropIndex)) {
         this.markDesktopLayoutDirty('组件已拖入通知中心，保存后生效');
         this.dispatchNotificationWidgetsChange();
@@ -523,6 +525,7 @@ export const dragMethods = {
     } else {
       const node = this.findDesktopNode(this.dragState.key);
       if (node && node.kind !== 'icon') {
+        this.selectedDesktopKey = node.key;
         const wasInNotification = node.surface === 'notification-center';
         node.surface = 'desktop';
         if (this.previewPlacement) {
@@ -555,13 +558,13 @@ export const dragMethods = {
       this.resetDesktopIconSelection();
       return;
     }
-    window.dispatchEvent(new CustomEvent('theme-notification-widget-drop-state', { detail: { active: false } }));
     this.endDrag();
   },
 
   endDrag() {
     this.dragState.release?.();
     if (this.dragState.kind === 'widget') {
+      window.dispatchEvent(new CustomEvent('theme-notification-widget-drop-state', { detail: { active: false } }));
       window.dispatchEvent(new CustomEvent('theme-notification-widget-drag-end'));
       window.dispatchEvent(new CustomEvent('theme-widget-drag-state', {
         detail: { active: false, key: this.dragState.key }

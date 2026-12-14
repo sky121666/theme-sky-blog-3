@@ -730,11 +730,11 @@
                  :style="guide.style"></div>
           </template>
           <div class="desktop-widget-drop-preview"
-               x-show="previewPlacement"
+               x-show="Boolean(previewPlacement) && dragState.active && dragState.hasMoved"
                :class="previewPlacementClass()"
                :style="previewStyle"
                style="display: none;"></div>
-          <template x-for="spot in dragState.iconDrop?.placements.slice(1) || []" :key="spot.key">
+          <template x-for="spot in (dragState.active && dragState.hasMoved ? dragState.iconDrop?.placements.slice(1) : []) || []" :key="spot.key">
             <div :class="previewPlacementClass()" :style="placementToAbsoluteStyle(spot)" aria-hidden="true"></div>
           </template>
           <template x-for="node in visibleDesktopNodes" :key="desktopNodeLoopKey(node)">
@@ -803,20 +803,20 @@
         </div>
       </div>
       <div class="desktop-widget-drag-ghost"
-           x-show="dragState.active"
+           x-show="dragState.active && dragState.hasMoved && dragState.kind !== 'marquee'"
            :style="dragGhostStyle"
            style="display: none;">
-        <template x-if="dragState.kind === 'widget' && dragState.widgetMarkup">
+        <template x-if="dragState.active && dragState.hasMoved && dragState.kind === 'widget' && dragState.widgetMarkup">
           <article class="desktop-widget-card is-drag-ghost"
                    :data-widget-appearance="dragState.widget?.appearance || 'follow'"
                    :class="dragState.widget ? widgetTypeClass(dragState.widget) : ''"
                    x-html="dragState.widgetMarkup">
           </article>
         </template>
-        <template x-if="dragState.kind === 'icon' && dragState.iconMarkup">
+        <template x-if="dragState.active && dragState.hasMoved && dragState.kind === 'icon' && dragState.iconMarkup">
           <div class="desktop-icon desktop-icon--ghost" x-html="dragState.iconMarkup"></div>
         </template>
-        <template x-if="dragState.kind === 'icon' && dragState.hasMoved && (dragState.iconKeys.size > 1 || !dragState.iconDrop)">
+        <template x-if="dragState.active && dragState.hasMoved && dragState.kind === 'icon' && (dragState.iconKeys.size > 1 || !dragState.iconDrop)">
           <span class="desktop-icon-drag-count" :class="{ 'is-blocked': !dragState.iconDrop }"
                 x-text="dragState.iconDrop ? dragState.iconKeys.size : '×'" aria-hidden="true"></span>
         </template>

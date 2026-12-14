@@ -2032,7 +2032,7 @@ export function registerWindowManager(Alpine) {
     }, beginNotificationWidgetDrag(widget, event) {
       if (event?.target?.closest?.('[data-bangumi-widget-retry]'))
         return;
-      if (!this.isNotificationWidgetEditingActive())
+      if (!this.isNotificationWidgetEditingActive() || event.ctrlKey || event.isPrimary === false)
         return;
       if (event.button !== undefined && event.button !== 0)
         return;

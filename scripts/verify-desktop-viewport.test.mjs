@@ -344,7 +344,7 @@ function widgetDragFixture() {
   const clock = surface.widgets.find(widget => widget.key === 'clock');
   const anchor = target({ left: 200, top: 100, width: 144, height: 144 });
   const down = event(180, 110, { currentTarget: anchor, target: anchor });
-  const start = () => surface.beginWidgetDrag(clock, down);
+  const start = extra => surface.beginWidgetDrag(clock, { ...down, ...extra });
   // Drive the notification center as a real target: its cards are empty and its
   // two-column list keeps the desktop's grid metrics out of the drop resolution.
   const panel = () => {
@@ -516,6 +516,8 @@ test('a notification-sourced widget drag batches frames without a currentTarget'
     rect: { left: 588, top: 108, width: 144, height: 144 }
   });
   assert.equal(getEventListeners(window, 'pointermove').length, 1);
+  assert.equal(surface.dragGhostStyle, '');
+  assert.equal(surface.previewPlacement, null);
   const gridReads = reads();
   move(200, 190);
   move(260, 110);
@@ -1353,4 +1355,64 @@ test('phone projection fills four tracks inside the canvas without storing a wid
     }
   }
   assert.equal(measureDesktopGrid({ width: 1100, height: 810 }).cellSize, 68);
+});
+
+test('widget press waits for movement and a click selects until a genuine outside click', () => {
+  const { surface, start, move, paint, release, assertReleased } = widgetDragFixture();
+  for (const extra of [{ ctrlKey: true }, { isPrimary: false }]) {
+    start(extra);
+    assert.equal(surface.dragState.active, false);
+  }
+  start();
+  move(185, 110);
+  paint();
+  assert.equal(surface.dragState.hasMoved, false);
+  assert.equal(surface.dragGhostStyle, '');
+  assert.equal(surface.previewPlacement, null);
+  assert.equal(surface.previewStyle, '');
+  release();
+  assertReleased();
+  const outside = { target: { closest: () => null } };
+  surface.handleDesktopSurfaceOutsideClick(outside);
+  assert.equal(surface.suppressDesktopDragClick, false);
+  surface.handleDesktopSurfaceOutsideClick({ target: { closest: selector => selector.includes('.desktop-node-slot--widget') } });
+  assert.equal(surface.selectedDesktopKey, 'clock');
+  surface.handleDesktopSurfaceOutsideClick(outside);
+  assert.equal(surface.selectedDesktopKey, null);
+});
+
+test('window click following a widget drop or marquee preserves selection exactly once', () => {
+  for (const marquee of [false, true]) {
+    const { surface, start, blank, move, paint, release, assertReleased } = widgetDragFixture();
+    if (marquee) blank(150, 150);
+    else start();
+    move(10, 10);
+    paint();
+    assert.equal(surface.dragGhostStyle, marquee ? '' : 'left:30px;top:0px;width:144px;height:144px;');
+    release();
+    assertReleased();
+    const outside = { target: { closest: () => null } };
+    surface.handleDesktopSurfaceOutsideClick(outside);
+    if (marquee) assert.ok(surface.selectedIconKeys.has('a'));
+    else assert.equal(surface.selectedDesktopKey, 'clock');
+    surface.handleDesktopSurfaceOutsideClick(outside);
+    assert.equal(surface.selectedDesktopKey, null);
+  }
+});
+
+test('Escape and both context menus release widget capture and pending movement', () => {
+  for (const reason of ['Escape', 'node', 'surface']) {
+    const { surface, start, move, paint, assertReleased } = widgetDragFixture();
+    start();
+    move(260, 110);
+    paint();
+    move(270, 110);
+    surface._openDesktopContextMenu = surface.openWidgetEditorContextMenu = () => assertReleased();
+    const event = { key: 'Escape', preventDefault() {}, target: { closest: () => null } };
+    if (reason === 'Escape') surface.handleDesktopKeydown(event);
+    else if (reason === 'node') surface.openDesktopNodeContextMenu(surface.widgets[0], event);
+    else surface.handleDesktopSurfaceContextMenu(event);
+    assertReleased();
+    assert.equal(surface.isEditing, true);
+  }
 });

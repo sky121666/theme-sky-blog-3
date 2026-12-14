@@ -46,6 +46,16 @@
   pointer-events: none;
 }
 
+.desktop-editing .desktop-widgets-grid {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.desktop-editing .desktop-node-slot--widget.is-selected > .desktop-widget-card {
+  outline: 2px solid color-mix(in srgb, var(--theme-accent) 88%, white);
+  outline-offset: 2px;
+}
+
 .desktop-widgets-grid.is-editing .desktop-widget-body {
   pointer-events: none;
 }
@@ -310,7 +320,7 @@
   left: 0;
   z-index: 9997;
   pointer-events: none;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .desktop-icon-drag-count {

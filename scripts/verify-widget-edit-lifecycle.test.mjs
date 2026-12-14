@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import { getEventListeners } from 'node:events';
@@ -685,4 +686,29 @@ test('notification day rollover refreshes random tags even without a calendar wi
   assert.equal(host.notificationWidgetHtmlCache.has('halo.random_tags:small:tags'), false);
   assert.equal(host.notificationWidgetHtmlCache.get('halo.categories:small:categories'), 'keep');
   assert.equal(host.notificationWidgetRenderTick, renderTick + 1);
+});
+
+test('desktop drag markup gates all ghost children and drop indicators on movement', () => {
+  const html = readFileSync(new URL('../templates/modules/shell/desktop-widgets.html', import.meta.url), 'utf8');
+  assert.ok(html.includes(`x-show="dragState.active && dragState.hasMoved && dragState.kind !== 'marquee'"`));
+  assert.ok(html.includes('x-show="Boolean(previewPlacement) && dragState.active && dragState.hasMoved"'));
+  assert.ok(html.includes('spot in (dragState.active && dragState.hasMoved ?'));
+  const ghost = html.split('class="desktop-widget-drag-ghost"')[1].split('class="desktop-edit-feedback"')[0];
+  assert.equal(ghost.match(/x-if="dragState.active && dragState.hasMoved &&/g)?.length, 3);
+});
+
+test('Escape dismisses the center, then widget selection, then editing', () => {
+  const surface = desktopFixture();
+  surface.selectedDesktopKey = 'clock';
+  surface.setEditStage = stage => { surface.editStage = stage; };
+  surface.exitEditMode = () => { surface.isEditing = false; };
+  const escape = () => surface.handleDesktopKeydown({ key: 'Escape', preventDefault() {} });
+  escape();
+  assert.equal(surface.editStage, 'decorate');
+  assert.equal(surface.selectedDesktopKey, 'clock');
+  escape();
+  assert.equal(surface.selectedDesktopKey, null);
+  assert.equal(surface.isEditing, true);
+  escape();
+  assert.equal(surface.isEditing, false);
 });
