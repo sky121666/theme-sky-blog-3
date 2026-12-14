@@ -44,7 +44,7 @@ export const pluginsGroup: ConfigGroupDefinition = {
           ]
         }]
       }, {
-        $formkit: 'group', name: 'publish', label: '前端发布', value: { enabled: true, image_upload: true, video_upload: true, audio_upload: true },
+        $formkit: 'group', name: 'publish', 'outer-class': 'sky-flat-group', value: { enabled: true, image_upload: true, video_upload: true, audio_upload: true },
         children: [{ $formkit: 'switch', id: 'plugins_moments_publish_enabled', name: 'enabled', label: '前端发布', value: true },
         { $formkit: 'switch', name: 'image_upload', label: '图片上传', if: '$get(plugins_moments_publish_enabled).value', value: true },
         { $formkit: 'switch', name: 'video_upload', label: '视频上传', if: '$get(plugins_moments_publish_enabled).value', value: true },
@@ -56,7 +56,7 @@ export const pluginsGroup: ConfigGroupDefinition = {
         $formkit: 'switch', id: 'plugins_photos_enable_coverflow', name: 'enable_coverflow',
         label: 'CoverFlow 展廊', value: true
       }, {
-        $formkit: 'select', id: 'plugins_photos_default_layout', name: 'default_layout', label: '默认布局', value: 'masonry', options: [
+        $formkit: 'select', id: 'plugins_photos_default_layout', 'outer-class': 'sky-host-plugins_photos_default_layout', name: 'default_layout', label: '默认布局', value: 'masonry', options: [
           { label: '瀑布流', value: 'masonry', icon: 'lucide:layout-dashboard' }, { label: '规整网格', value: 'grid', icon: 'lucide:grid-3x3' }
         ]
       }]

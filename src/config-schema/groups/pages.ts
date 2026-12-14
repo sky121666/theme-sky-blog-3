@@ -35,7 +35,7 @@ export const pagesGroup: ConfigGroupDefinition = {
           $formkit: 'switch', id: 'pages_archives_enable_time_machine', name: 'enable_time_machine', label: '时光机切换', help: '时光机栈默认展开', value: true
         }, {
           $formkit: 'select',
-          id: 'pages_archives_default_view', name: 'default_view', label: '默认视图', value: 'split', options: [{ label: '分栏列表', value: 'split', icon: 'lucide:columns-2' },
+          id: 'pages_archives_default_view', 'outer-class': 'sky-host-pages_archives_default_view', name: 'default_view', label: '默认视图', value: 'split', options: [{ label: '分栏列表', value: 'split', icon: 'lucide:columns-2' },
           { label: '时光机栈', value: 'time-machine', icon: 'lucide:history' }]
         }]
       }]
@@ -44,7 +44,7 @@ export const pagesGroup: ConfigGroupDefinition = {
       sectionLabel: '页面 · 登录', children: [{
         $formkit: 'group', id: 'pages_auth_group', name: 'auth', 'outer-class': 'sky-flat-group', value: { lockscreen_clock: true, lockscreen_glass_card: true }, children: [{
           $formkit: 'switch',
-          id: 'pages_auth_lockscreen_clock', name: 'lockscreen_clock', label: '大号时钟', value: true
+          id: 'pages_auth_lockscreen_clock', 'outer-class': 'sky-host-pages_auth_lockscreen_clock', name: 'lockscreen_clock', label: '大号时钟', value: true
         }, {
           $formkit: 'switch', id: 'pages_auth_lockscreen_glass_card', name: 'lockscreen_glass_card',
           label: '液态玻璃主卡', value: true

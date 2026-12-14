@@ -1,3 +1,4 @@
+import { createSettingsPreviews } from './settings-previews.ts';
 import { sanitizeHexColor, sanitizeWallpaperUrl } from '../config-schema/sanitize.ts';
 import { WALLPAPER_PRESET_OPTIONS } from '../config-schema/wallpaper-presets.ts';
 
@@ -111,6 +112,8 @@ export function mountVisualSettingsPolish(
 ): () => void {
   const doc = form.ownerDocument;
   const cleanups: Array<() => void> = [];
+  const previews = createSettingsPreviews(form, lookupNode);
+  cleanups.push(previews.dispose);
   let disposed = false;
   let queued = false;
 
@@ -126,12 +129,12 @@ export function mountVisualSettingsPolish(
     disposers.push(() => target.removeEventListener(type, handler));
   };
 
-  const watchNode = (nodeId: string, onUpdate: () => void) => {
+  const watchNode = (nodeId: string, onUpdate: () => void, disposers = cleanups) => {
     const node = lookupNode?.(nodeId);
     if (!node?.on)
       return;
     const receipts = ['input', 'commit'].map((ev) => node.on!(ev, onUpdate));
-    cleanups.push(() => {
+    disposers.push(() => {
       for (const receipt of receipts) {
         node.off?.(receipt);
       }
@@ -216,13 +219,32 @@ export function mountVisualSettingsPolish(
 
       wrap.append(trigger, popover);
       label.append(wrap);
+      cleanups.push(() => {
+        wrap.remove();
+        outer.removeAttribute('data-sky-help-enhanced');
+        help.removeAttribute('data-sky-help-collapsed');
+      });
     }
   }
 
+  const rangeCleanups = new Map<HTMLInputElement, Array<() => void>>();
+  cleanups.push(() => {
+    for (const disposers of rangeCleanups.values()) {
+      for (const dispose of disposers) dispose();
+    }
+    rangeCleanups.clear();
+  });
   function enhanceRangeInputs(): void {
+    for (const [input, disposers] of rangeCleanups) {
+      if (form.contains(input)) continue;
+      for (const dispose of disposers) dispose();
+      rangeCleanups.delete(input);
+    }
     for (const input of form.querySelectorAll<HTMLInputElement>('input[type="range"]')) {
-      if (input.hasAttribute('data-sky-range-enhanced'))
+      if (input.closest('[data-sky-rgba-helper]') || input.hasAttribute('data-sky-range-enhanced'))
         continue;
+      const disposers: Array<() => void> = [];
+      rangeCleanups.set(input, disposers);
       input.setAttribute('data-sky-range-enhanced', 'true');
 
       const id = input.id || input.getAttribute('id') || '';
@@ -230,6 +252,10 @@ export function mountVisualSettingsPolish(
       pill.className = 'sky-range-pill';
       pill.setAttribute('data-sky-range-pill', id);
       insertAfter(input, pill);
+      disposers.push(() => {
+        pill.remove();
+        input.removeAttribute('data-sky-range-enhanced');
+      });
 
       let previewWin: HTMLElement | null = null;
       if (id === GLASS_CLARITY_ID) {
@@ -238,7 +264,7 @@ export function mountVisualSettingsPolish(
           const preview = doc.createElement('div');
           preview.className = 'sky-glass-preview';
           preview.setAttribute('data-sky-glass-preview', '');
-          preview.setAttribute('aria-hidden', 'true');
+          disposers.push(() => preview.remove());
 
           const stage = doc.createElement('div');
           stage.className = 'sky-glass-preview-stage';
@@ -249,11 +275,6 @@ export function mountVisualSettingsPolish(
 
           const side = doc.createElement('div');
           side.className = 'sky-glass-preview-side';
-          const dots = doc.createElement('div');
-          dots.className = 'sky-glass-preview-dots';
-          dots.append(doc.createElement('i'), doc.createElement('i'), doc.createElement('i'));
-          side.append(dots);
-
           const main = doc.createElement('div');
           main.className = 'sky-glass-preview-main';
           const barTitle = doc.createElement('span');
@@ -275,16 +296,47 @@ export function mountVisualSettingsPolish(
           rightEnd.textContent = '浓郁';
           scale.append(leftEnd, rightEnd);
 
-          preview.append(stage, scale);
+          const win = previewWin;
+          const modes = doc.createElement('div');
+          modes.className = 'sky-glass-modes';
+          const selectMode = (mode: string) => {
+            preview.setAttribute('data-mode', mode);
+            for (const btn of modes.querySelectorAll('[data-preview-mode]'))
+              btn.setAttribute('aria-pressed', String(btn.getAttribute('data-preview-mode') === mode));
+          };
+          for (const mode of ['light', 'dark']) {
+            const btn = doc.createElement('button');
+            btn.type = 'button';
+            btn.textContent = mode === 'light' ? '浅色' : '深色';
+            btn.setAttribute('data-preview-mode', mode);
+            listen(btn, 'click', () => selectMode(mode), disposers);
+            modes.append(btn);
+          }
+          selectMode('light');
+          for (const field of ['tint_light', 'tint_dark', 'edge_refraction']) {
+            const key = 'visual_glass_' + field;
+            const el = form.querySelector<HTMLInputElement>('#' + key);
+            const edge = field === 'edge_refraction';
+            const render = (value: unknown) => {
+              if (edge) win.setAttribute('data-edge', String(value ?? true));
+              else setCssVar(win, '--sky-' + field.replace('_', '-'), String(Number(value ?? 1)));
+            };
+            const dom = () => edge ? el?.checked : el?.value;
+            listen(el, 'input', () => render(dom()), disposers);
+            listen(el, 'change', () => render(dom()), disposers);
+            watchNode(key, () => render(lookupNode?.(key)?.value), disposers);
+            render(lookupNode?.(key)?.value ?? dom());
+          }
+          preview.append(modes, stage, scale);
           const inner = findOwnChild(outer, '.formkit-inner') || input.parentElement;
           const anchor = inner && inner.parentElement === outer ? inner : null;
           insertBeforeSafe(outer, preview, anchor);
         }
       }
 
-      const syncRange = () => {
+      const syncRange = (fromNode = false) => {
         const nodeVal = id ? lookupNode?.(id)?.value : undefined;
-        const val = input.value !== '' && input.value !== undefined ? input.value : (nodeVal ?? '0');
+        const val = fromNode && nodeVal != null ? nodeVal : input.value !== '' && input.value !== undefined ? input.value : (nodeVal ?? '0');
         pill.textContent = formatRangeReadout(id, val);
         if (previewWin) {
           const ratio = (clampClarity(val) / 100).toFixed(2);
@@ -293,12 +345,12 @@ export function mountVisualSettingsPolish(
         }
       };
 
-      listen(input, 'input', syncRange);
-      listen(input, 'change', syncRange);
+      listen(input, 'input', () => syncRange(), disposers);
+      listen(input, 'change', () => syncRange(), disposers);
       if (id) {
-        watchNode(id, syncRange);
+        watchNode(id, () => syncRange(true), disposers);
       }
-      syncRange();
+      syncRange(true);
     }
   }
 
@@ -312,6 +364,7 @@ export function mountVisualSettingsPolish(
     outer.setAttribute('data-sky-foil-enhanced', 'true');
 
     const grid = doc.createElement('div');
+    cleanups.push(() => { grid.remove(); outer.removeAttribute('data-sky-foil-enhanced'); });
     grid.className = 'sky-foil-grid';
     grid.setAttribute('role', 'radiogroup');
     grid.setAttribute('aria-label', '3D 卡面材质');
@@ -430,6 +483,7 @@ export function mountVisualSettingsPolish(
 
     specimen.append(sample, badge);
     outer.append(specimen);
+    cleanups.push(() => { specimen.remove(); outer.removeAttribute('data-sky-cjk-enhanced'); });
 
     const readChecked = (): boolean => {
       const nodeVal = lookupNode?.(CJK_SWITCH_ID)?.value;
@@ -545,6 +599,7 @@ export function mountVisualSettingsPolish(
   function scan(): void {
     if (disposed)
       return;
+    previews.scan();
     enhanceHelpTooltips();
     enhanceRangeInputs();
     mountWallpaper();

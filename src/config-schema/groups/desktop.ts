@@ -23,7 +23,7 @@ export const desktopGroup: ConfigGroupDefinition = {
           }, {
             $formkit: 'switch', id: 'desktop_menubar_mobile_menu_enabled', name: 'mobile_menu_enabled', label: '手机端菜单',
             value: true
-          }, { $formkit: 'switch', id: 'desktop_menubar_time_enabled', name: 'time_enabled', label: '显示时间', value: true }, {
+          }, { $formkit: 'switch', id: 'desktop_menubar_time_enabled', 'outer-class': 'sky-host-desktop_menubar_time_enabled', name: 'time_enabled', label: '显示时间', value: true }, {
             $formkit: 'select', id: 'desktop_menubar_time_desktop_preset', name: 'time_desktop_preset',
             label: '桌面时间格式', value: 'month-day-weekday-time', preserve: true, if: '$get(desktop_menubar_time_enabled).value === true', options: [...TIME_FORMAT_OPTIONS]
           }, {
@@ -33,7 +33,7 @@ export const desktopGroup: ConfigGroupDefinition = {
             $formkit: 'toggle', id: 'desktop_menubar_time_hour_cycle',
             name: 'time_hour_cycle', label: '小时制', value: 12, preserve: true, if: '$get(desktop_menubar_time_enabled).value === true', options: [{ label: '12 小时', value: 12 }, { label: '24 小时', value: 24 }]
           }, settingDetails('菜单栏图标', [{
-            $formkit: 'group', id: 'desktop_menubar_icons_group', name: 'icons', label: '工具栏图标', value: { mobile_menu: '', search: '', auth: '', theme_light: '', theme_dark: '' }, children: [
+            $formkit: 'group', id: 'desktop_menubar_icons_group', name: 'icons', 'outer-class': 'sky-flat-group', value: { mobile_menu: '', search: '', auth: '', theme_light: '', theme_dark: '' }, children: [
               { $formkit: 'iconify', id: 'desktop_menubar_icon_mobile_menu', name: 'mobile_menu', label: '菜单按钮', format: 'svg', value: '' },
               { $formkit: 'iconify', id: 'desktop_menubar_icon_search', name: 'search', label: '搜索按钮', format: 'svg', value: '' },
               { $formkit: 'iconify', id: 'desktop_menubar_icon_auth', name: 'auth', label: '登录按钮', format: 'svg', value: '' },
@@ -55,7 +55,7 @@ export const desktopGroup: ConfigGroupDefinition = {
             settings_enabled: true, show_labels: true, magnification: true, icon_size: 48,
             icon_gap: 4, dock_padding: 6, magnification_scale: 1.4, glass_blur: 60, glass_opacity: 28
           }, children: [{
-            $formkit: 'switch', id: 'desktop_dock_settings_enabled', name: 'settings_enabled', label: '系统设置入口', value: true
+            $formkit: 'switch', id: 'desktop_dock_settings_enabled', 'outer-class': 'sky-host-desktop_dock_settings_enabled', name: 'settings_enabled', label: '系统设置入口', value: true
           }, {
             $formkit: 'range', id: 'desktop_dock_icon_size', name: 'icon_size', label: '图标大小', value: 48, min: 36, max: 64, step: 2
           }, {

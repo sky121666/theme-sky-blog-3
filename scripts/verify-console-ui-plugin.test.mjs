@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { pluginStatusHints } from '../src/console/plugin-status.ts';
+import { pluginStatusHints, renderPluginStatus } from '../src/console/plugin-status.ts';
 const helpersMod = await import('../src/console/settings-dom.ts').catch(() => null);
 const visualMod = await import('../src/console/settings-visual.ts').catch(() => null);
 
@@ -544,4 +544,204 @@ test('wallpaper group syncs flow, fallback, images and seven color shortcuts', a
   assert.equal(host.children.length, 0);
   assert.ok(!host.hasAttribute('data-sky-wallpaper-mounted'));
   assert.equal(outer.children.length, 1);
+});
+
+function previewForm(initial) {
+  const { doc } = createMiniDom();
+  const form = doc.createElement('form');
+  const nodes = new Map();
+  const controls = {};
+  const find = selector => form.querySelector(selector);
+  function field(id, value) {
+    const outer = doc.createElement('div');
+    outer.className = 'formkit-outer';
+    const el = doc.createElement('input');
+    el.setAttribute('id', id);
+    el.setAttribute('type', typeof value === 'boolean' ? 'checkbox' : typeof value === 'number' ? 'range' : 'text');
+    el.value = String(value);
+    el.checked = value === true;
+    controls[id] = el;
+    outer.append(el);
+    form.append(outer);
+    const listeners = new Map();
+    nodes.set(id, {
+      value, listeners,
+      on(type, fn) { const key = Symbol(type); listeners.set(key, fn); return key; },
+      off(key) { listeners.delete(key); },
+      input(next) {
+        this.value = next;
+        for (const fn of listeners.values()) fn({ payload: next });
+      },
+    });
+  }
+  for (const [key, value] of Object.entries(initial)) field(key, value);
+  const mount = () => visualMod.mountVisualSettingsPolish(form, id => nodes.get(id));
+  const dispose = mount();
+  function checkCleanup() {
+    const elements = form.querySelectorAll('input[type],button[type],[role],[data-preview-mode],[data-mode]');
+    dispose();
+    for (const node of nodes.values()) assert.equal(node.listeners.size, 0);
+    for (const el of elements) for (const set of el.listeners.values()) assert.equal(set.size, 0);
+    for (const el of Object.values(controls)) assert.deepEqual(el.parentElement.children, [el]);
+    mount()();
+    for (const node of nodes.values()) assert.equal(node.listeners.size, 0);
+  }
+  return { form, nodes, controls, field, find, checkCleanup, set: (id, value) => nodes.get(id).input(value) };
+}
+
+test('theme, startup, archive and photos cards follow FormKit and support keyboard selection', () => {
+  const cases = [
+    ['visual_color_scheme', 'system', 'dark'], ['general_startup_mode', 'direct', 'boot'],
+    ['pages_archives_default_view', 'split', 'time-machine'], ['plugins_photos_default_layout', 'masonry', 'grid'],
+  ];
+  const { find, controls, nodes, set, checkCleanup } = previewForm({
+    ...Object.fromEntries(cases), general_startup_logo_mode: 'apple',
+  });
+  for (const [id, first, last] of cases) {
+    const group = find('[data-sky-mode-cards="' + id + '"]');
+    assert.equal(group.getAttribute('role'), 'radiogroup');
+    const buttons = group.querySelectorAll('[role=radio]');
+    assert.equal(buttons.length, id === 'visual_color_scheme' ? 3 : 2);
+    assert.equal(buttons[0].getAttribute('aria-checked'), 'true');
+    buttons.at(-1).dispatchEvent({ type: 'click' });
+    assert.equal(nodes.get(id).value, last);
+    assert.equal(controls[id].value, last);
+    buttons.at(-1).dispatchEvent({ type: 'keydown', key: 'ArrowRight' });
+    assert.equal(nodes.get(id).value, first);
+    set(id, last);
+    assert.equal(buttons.at(-1).getAttribute('aria-checked'), 'true');
+    controls[id].value = first;
+    controls[id].dispatchEvent({ type: 'change' });
+    assert.equal(buttons[0].tabIndex, 0);
+  }
+  set('general_startup_logo_mode', 'custom');
+  assert.equal(find('[data-logo]').getAttribute('data-logo'), 'custom');
+  checkCleanup();
+});
+
+test('glass preview isolates its light/dark switch and watches both tints, clarity and edge', () => {
+  const { find, set, nodes, controls, checkCleanup } = previewForm({
+    visual_glass_clarity: 50, visual_glass_tint_light: 1, visual_glass_tint_dark: 1, visual_glass_edge_refraction: true,
+  });
+  const win = find('[data-sky-glass-preview-win]');
+  set('visual_glass_clarity', 35);
+  assert.equal(win.getAttribute('data-clarity'), '0.35');
+  set('visual_glass_tint_dark', .65);
+  controls.visual_glass_tint_light.value = '1.25';
+  controls.visual_glass_tint_light.dispatchEvent({ type: 'input' });
+  assert.equal(win.style['--sky-tint-light'], '1.25');
+  assert.equal(win.style['--sky-tint-dark'], '0.65');
+  set('visual_glass_edge_refraction', false);
+  assert.equal(win.getAttribute('data-edge'), 'false');
+  for (const mode of ['dark', 'light']) {
+    const btn = find('[data-preview-mode="' + mode + '"]');
+    btn.dispatchEvent({ type: 'click' });
+    assert.equal(btn.getAttribute('aria-pressed'), 'true');
+    assert.equal(find('[data-sky-glass-preview]').getAttribute('data-mode'), mode);
+  }
+  assert.deepEqual([...nodes.values()].map(n => n.value), [35, 1, .65, false]);
+  checkCleanup();
+});
+
+test('tabular digits and lockscreen show live switch state', () => {
+  const { find, set, checkCleanup } = previewForm({
+    visual_typography_tabular_nums: true, pages_auth_lockscreen_clock: true, pages_auth_lockscreen_glass_card: true,
+  });
+  const specimen = find('[data-sky-tabular-specimen]');
+  assert.equal(specimen.style.fontVariantNumeric, 'tabular-nums');
+  set('visual_typography_tabular_nums', false);
+  assert.equal(specimen.getAttribute('data-tabular'), 'false');
+  assert.equal(specimen.style.fontVariantNumeric, 'proportional-nums');
+  assert.equal(specimen.children[1].textContent, '比例数字');
+  const lock = find('[data-sky-lockscreen-preview]');
+  set('pages_auth_lockscreen_clock', false);
+  set('pages_auth_lockscreen_glass_card', false);
+  assert.equal(lock.children[0].hidden, true);
+  assert.equal(lock.getAttribute('data-glass'), 'false');
+  checkCleanup();
+});
+
+test('Dock respects conditional magnification remount, geometry, glass, labels and settings', async t => {
+  let rescan;
+  const original = globalThis.MutationObserver;
+  globalThis.MutationObserver = class {
+    constructor(fn) { rescan = fn; }
+    observe() {}
+    disconnect() {}
+  };
+  t.after(() => { globalThis.MutationObserver = original; });
+  const { form, field, find, set, checkCleanup } = previewForm({
+    desktop_dock_settings_enabled: true, desktop_dock_icon_size: 48, desktop_dock_icon_gap: 4,
+    desktop_dock_padding: 6, desktop_dock_magnification: false, desktop_dock_show_labels: true,
+    desktop_dock_glass_blur: 60, desktop_dock_glass_opacity: 28,
+  });
+  assert.equal(find('[data-sky-dock-preview]').getAttribute('data-scale'), '1');
+  set('desktop_dock_magnification', true);
+  field('desktop_dock_magnification_scale', 1.4);
+  await rescan();
+  await rescan();
+  assert.equal(form.querySelectorAll('[data-sky-dock-preview]').length, 1);
+  const dock = find('[data-sky-dock-preview]');
+  const tray = dock.children[0];
+  set('desktop_dock_magnification_scale', 1.8);
+  set('desktop_dock_settings_enabled', false);
+  set('desktop_dock_show_labels', false);
+  assert.equal(dock.getAttribute('data-scale'), '1.8');
+  assert.equal(dock.getAttribute('data-labels'), 'false');
+  assert.equal(tray.children[3].hidden, true);
+  for (const [key, value, prop] of [['padding', 10, 'padding'], ['icon_gap', 8, 'gap'], ['icon_size', 60, 'fontSize'],
+    ['glass_blur', 85, 'backdropFilter'], ['glass_opacity', 72, 'backgroundColor']]) {
+    const before = tray.style[prop];
+    set('desktop_dock_' + key, value);
+    assert.notEqual(tray.style[prop], before);
+  }
+  checkCleanup();
+});
+
+test('menubar shows both clock formats and keeps free CSS input alongside RGBA controls', () => {
+  const { find, set, controls, nodes, checkCleanup } = previewForm({
+    desktop_menubar_time_enabled: true, desktop_menubar_time_desktop_preset: 'month-day-weekday-time',
+    desktop_menubar_time_mobile_preset: 'time-only', desktop_menubar_time_hour_cycle: '12',
+    desktop_menubar_dropdown_light_bg: '#abc8', desktop_menubar_dropdown_dark_bg: 'rgba(70, 74, 82, 0.72)',
+  });
+  const time = find('[data-sky-menubar-time-preview]');
+  const labels = () => time.children.map(row => row.children[0].textContent);
+  assert.deepEqual(labels(), ['12月7日 周一 下午 2:30', '下午 2:30']);
+  set('desktop_menubar_time_hour_cycle', 24);
+  set('desktop_menubar_time_desktop_preset', 'weekday-date-time');
+  set('desktop_menubar_time_mobile_preset', 'time-seconds');
+  assert.deepEqual(labels(), ['周一 12月7日 14:30', '14:30:05']);
+  set('desktop_menubar_time_enabled', false);
+  assert.equal(time.hidden, true);
+  for (const mode of ['light', 'dark']) {
+    const id = 'desktop_menubar_dropdown_' + mode + '_bg';
+    const helper = find('[data-sky-rgba-helper="' + id + '"]');
+    const [dot, , , , , color, alpha] = helper.children[1].children;
+    assert.equal(color.value, mode === 'light' ? '#aabbcc' : '#464a52');
+    assert.equal(alpha.value, mode === 'light' ? '53' : '72');
+    dot.dispatchEvent({ type: 'click' });
+    assert.equal(color.value, '#585c64');
+    alpha.value = '45';
+    alpha.dispatchEvent({ type: 'input' });
+    assert.equal(nodes.get(id).value, 'rgba(88, 92, 100, 0.45)');
+    color.value = '#0011ff';
+    color.dispatchEvent({ type: 'input' });
+    assert.equal(controls[id].value, 'rgba(0, 17, 255, 0.45)');
+    controls[id].value = 'rebeccapurple';
+    controls[id].dispatchEvent({ type: 'input' });
+    assert.equal(helper.children[0].children[0].style.backgroundColor, 'rebeccapurple');
+    assert.equal(controls[id].value, 'rebeccapurple');
+  }
+  checkCleanup();
+});
+
+test('plugin status badge has semantic tones and stays silent for running apps', () => {
+  assert.equal(renderPluginStatus(), null);
+  for (const [hint, tone] of [['插件未安装', 'warning'], ['插件已停用', 'muted'], ['插件尚未启动', 'muted'],
+    ['无法确认插件状态', 'neutral'], ['请在「显示管理」中选择应用。', 'neutral']]) {
+    const badge = renderPluginStatus(hint);
+    assert.equal(badge.props['data-tone'], tone);
+    assert.equal(badge.props.role, 'status');
+    assert.equal(badge.children, hint);
+  }
 });

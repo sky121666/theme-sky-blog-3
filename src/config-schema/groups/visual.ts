@@ -17,7 +17,7 @@ export const visualGroup: ConfigGroupDefinition = {
     return [...buildGroupHeaderNodes({ segmentsId: SEGMENTS_ID, label: '外观分区', defaultValue: 'theme', segments: SEGMENTS }), wrapSegmentSection({
       segmentsId: SEGMENTS_ID,
       segmentValue: 'theme', sectionLabel: '外观 · 主题', children: [{
-        $formkit: 'toggle', id: 'visual_color_scheme', name: 'color_scheme', label: '外观模式', value: 'system', options: [{ label: '自动', value: 'system' },
+        $formkit: 'toggle', id: 'visual_color_scheme', 'outer-class': 'sky-host-visual_color_scheme', name: 'color_scheme', label: '外观模式', value: 'system', options: [{ label: '自动', value: 'system' },
         { label: '浅色', value: 'light' }, { label: '深色', value: 'dark' }]
       }, { $formkit: 'switch', id: 'visual_enable_frontend_setting', name: 'enable_frontend_setting', label: '访客切换外观', value: true }, {
         $formkit: 'group', id: 'visual_palette_group', name: 'palette', label: '配色', value: {
@@ -88,7 +88,7 @@ export const visualGroup: ConfigGroupDefinition = {
           $formkit: 'switch', id: 'visual_typography_cjk_autospace', name: 'cjk_autospace', label: '中西文间距', value: true
         }, {
           $formkit: 'switch',
-          id: 'visual_typography_tabular_nums', name: 'tabular_nums', label: '等宽数字', value: true
+          id: 'visual_typography_tabular_nums', 'outer-class': 'sky-host-visual_typography_tabular_nums', name: 'tabular_nums', label: '等宽数字', value: true
         }]
       }]
     })];

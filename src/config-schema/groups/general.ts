@@ -30,7 +30,7 @@ export const generalGroup: ConfigGroupDefinition = {
           {
             $formkit: 'group', id: 'general_startup_group', name: 'startup', 'outer-class': 'sky-flat-group', value: { mode: 'direct', frequency: 'tab_once', logo_mode: 'apple', logo_url: '' }, children: [{
               $formkit: 'toggle',
-              id: 'general_startup_mode', name: 'mode', label: '启动方式', value: 'direct', options: [{ label: '普通显示', value: 'direct' }, { label: '开机启动', value: 'boot' }]
+              id: 'general_startup_mode', 'outer-class': 'sky-host-general_startup_mode', name: 'mode', label: '启动方式', value: 'direct', options: [{ label: '普通显示', value: 'direct' }, { label: '开机启动', value: 'boot' }]
             }, {
               $formkit: 'select',
               id: 'general_startup_frequency', name: 'frequency', label: '播放频率', value: 'tab_once', if: "$get(general_startup_mode).value === 'boot'", options: [

@@ -34,6 +34,13 @@ export function pluginStatusHints(list: { items?: Plugin[]; last?: boolean } | n
   return hints;
 }
 
+export function renderPluginStatus(hint?: string) {
+  if (!hint) return null;
+  const tone = hint === '插件未安装' ? 'warning'
+    : hint === '插件已停用' || hint === '插件尚未启动' ? 'muted' : 'neutral';
+  return h('span', { class: 'sky-plugin-status', role: 'status', 'data-tone': tone }, hint);
+}
+
 export const SkyBlogPluginStatus = defineComponent({
   name: 'SkyBlogPluginStatus',
   props: { selected: String },
@@ -59,7 +66,7 @@ export const SkyBlogPluginStatus = defineComponent({
     onBeforeUnmount(() => controller.abort());
     return () => {
       const hint = props.selected ? hints.value[props.selected] : '请在「显示管理」中选择应用。';
-      return hint ? h('p', { class: 'sky-settings-note', role: 'status' }, hint) : null;
+      return renderPluginStatus(hint);
     };
   }
 });
