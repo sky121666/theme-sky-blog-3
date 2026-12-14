@@ -1,3 +1,4 @@
+import { resolveWallpaperPresetId } from './wallpaper-presets.ts';
 import type { ActiveWidgetSources, ConfigFieldDescriptor, OptionalIconValue, PluginTabId, ResolvedThemeConfig } from './types.ts';
 import { clampRange, computeActiveWidgetSources, EMPTY_ACTIVE_WIDGET_SOURCES, sanitizeCssColor, sanitizeHexColor, sanitizeSafeUrl } from './sanitize.ts';
 import { ALL_CONFIG_FIELDS, ALL_PLUGIN_TABS, DEFAULT_DROPDOWN_DARK_BG, DEFAULT_DROPDOWN_LIGHT_BG, DEFAULT_ENABLED_PLUGIN_TABS } from './fields.ts';
@@ -110,6 +111,7 @@ function sanitizeFieldValue(field: ConfigFieldDescriptor, rawValue: unknown): un
       return coerceBoolean(eff, Boolean(fallback));
     case 'number': return clampRange(eff, field.min ?? Number.MIN_SAFE_INTEGER, field.max ?? Number.MAX_SAFE_INTEGER, Number(fallback), field.step);
     case 'select': {
+      if (field.v1Path === 'visual.background.preset') return resolveWallpaperPresetId(eff);
       if (typeof eff !== 'string' && typeof eff !== 'number')
         return fallback;
       const options = field.options || [];

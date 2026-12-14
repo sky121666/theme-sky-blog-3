@@ -1,3 +1,4 @@
+import { resolveWallpaperPresetId } from '../../../../config-schema/wallpaper-presets.ts';
 import { SETTINGS_FIELDS, SETTINGS_PANES } from './settings-model/schema.js';
 import { normalizeCategoryAppearances, validateCategoryAppearances } from './settings-model/category-appearances.js';
 import { computeActiveWidgetSources } from '../../../../config-schema/sanitize.ts';
@@ -206,6 +207,7 @@ export function normalizeThemeSettingValue(path, value, fallback = undefined) {
     }
     case 'boolean': return normalizeBoolean(value, defaultValue);
     case 'select': {
+      if (field.v1Path === 'visual.background.preset') return resolveWallpaperPresetId(value);
       if (typeof value !== 'string' && typeof value !== 'number') return defaultValue;
       const selected = (field.options || []).find((option) => String(option.value) === String(value).trim());
       return selected ? selected.value : defaultValue;

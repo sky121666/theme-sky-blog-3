@@ -71,8 +71,8 @@ export const visualGroup: ConfigGroupDefinition = {
           $formkit: 'switch', id: 'visual_background_flow', name: 'flow', label: '动态光影', preserve: true, value: true,
           if: "$get(visual_background_mode).value === 'preset'"
         }, {
-          $formkit: 'toggle', id: 'visual_background_preset', preserve: true, name: 'preset', 'aria-label': '内置墙纸', 'render-type': 'image', size: 64, gap: 6, value: 'tahoe-dawn',
-          if: "$get(visual_background_mode).value === 'preset'", options: [...WALLPAPER_PRESET_OPTIONS]
+          $formkit: 'toggle', id: 'visual_background_preset', 'outer-class': 'sky-host-visual_background_preset', preserve: true, name: 'preset', 'aria-label': '内置墙纸', 'render-type': 'image', size: 64, gap: 6, value: 'tahoe-dawn',
+          if: "$get(visual_background_mode).value === 'preset'", options: WALLPAPER_PRESET_OPTIONS.map(({ value, label, render }) => ({ value, label, render }))
         }, {
           $formkit: 'attachment', id: 'visual_background_image_url', preserve: true, name: 'image_url', label: '图片', width: '12rem',
           aspectRatio: '16/9', value: '', if: "$get(visual_background_mode).value === 'image'", accepts: [...WALLPAPER_IMAGE_ACCEPTS]

@@ -1,6 +1,8 @@
+import { WALLPAPER_PRESET_OPTIONS, getWallpaperPreset } from '../config-schema/wallpaper-presets.ts';
 import type { LookupFormKitNode } from './settings-visual.ts';
 
 const cards = [
+  ['visual_background_preset', '内置墙纸', Object.fromEntries(WALLPAPER_PRESET_OPTIONS.map(item => [item.value, item.label]))],
   ['visual_color_scheme', '外观模式', { system: '自动', light: '浅色', dark: '深色' }],
   ['general_startup_mode', '启动方式', { direct: '普通显示', boot: '开机启动' }],
   ['pages_archives_default_view', '默认视图', { split: '分栏列表', 'time-machine': '时光机栈' }],
@@ -111,6 +113,7 @@ export function createSettingsPreviews(form: HTMLFormElement, lookup?: LookupFor
 
   function choices() {
     for (const [id, title, options] of cards) {
+      const wallpaper = id === 'visual_background_preset';
       const startup = id === 'general_startup_mode';
       bind(startup ? [id, 'general_startup_logo_mode'] : [id], 'mode-cards', ({ root, read, write, on }) => {
         root.setAttribute('role', 'radiogroup');
@@ -122,7 +125,11 @@ export function createSettingsPreviews(form: HTMLFormElement, lookup?: LookupFor
           btn.setAttribute('data-mode', value);
           const art = add(btn, 'span');
           art.setAttribute('aria-hidden', 'true');
-          for (let i = 0; i < 3; i++) add(art, 'i');
+          if (wallpaper) {
+            art.style.background = `url("${getWallpaperPreset(value).render}") center / cover no-repeat`;
+          } else {
+            for (let i = 0; i < 3; i++) add(art, 'i');
+          }
           add(btn, 'span', label);
           on(btn, 'click', () => write(value));
           on(btn, 'keydown', (event) => {
@@ -136,7 +143,7 @@ export function createSettingsPreviews(form: HTMLFormElement, lookup?: LookupFor
           return btn;
         });
         return () => {
-          const current = read(id);
+          const current = wallpaper ? getWallpaperPreset(read(id)).value : read(id);
           const selected = Math.max(0, entries.findIndex(([value]) => value === current));
           buttons.forEach((btn, i) => {
             btn.tabIndex = i === selected ? 0 : -1;

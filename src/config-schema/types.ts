@@ -1,3 +1,4 @@
+import { type WallpaperPresetId } from './wallpaper-presets.ts';
 export type TopLevelGroupKey = 'general' | 'visual' | 'desktop' | 'widgets' | 'pages' | 'plugins';
 export type PluginTabId = 'moments' | 'photos' | 'links' | 'docsme' | 'douban' | 'bangumis' | 'steam' | 'equipments' | 'shop';
 export interface ActiveWidgetSources {
@@ -84,7 +85,7 @@ export interface ResolvedThemeConfig {
     background: {
       mode: 'preset' | 'solid' | 'image';
       flow: boolean;
-      preset: 'tahoe-dawn' | 'tahoe-blue' | 'sequoia-mist' | 'graphite-night' | 'sonoma-sunset' | 'aurora-mint' | 'alpine-lilac' | 'coral-haze' | 'arctic-pearl' | 'midnight-indigo' | 'golden-amber' | 'deep-sea';
+      preset: WallpaperPresetId;
       image_url: string;
       solid_color: string;
     };

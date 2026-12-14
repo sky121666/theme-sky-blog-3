@@ -1,14 +1,38 @@
+const images = '/themes/theme-sky-blog-3/assets/images';
+function preset<T extends string>(value: T, label: string) {
+  return {
+    value, label,
+    render: `${images}/wallpaper-presets/${value}.webp`,
+    image: `${images}/wallpapers/${value}.webp`
+  };
+}
+
 export const WALLPAPER_PRESET_OPTIONS = Object.freeze([
-  { label: '晨雾', value: 'tahoe-dawn', render: '/themes/theme-sky-blog-3/assets/images/wallpaper-presets/tahoe-dawn.svg' },
-  { label: '湖蓝', value: 'tahoe-blue', render: '/themes/theme-sky-blog-3/assets/images/wallpaper-presets/tahoe-blue.svg' },
-  { label: '松雾', value: 'sequoia-mist', render: '/themes/theme-sky-blog-3/assets/images/wallpaper-presets/sequoia-mist.svg' },
-  { label: '石墨夜', value: 'graphite-night', render: '/themes/theme-sky-blog-3/assets/images/wallpaper-presets/graphite-night.svg' },
-  { label: '霞粉', value: 'sonoma-sunset', render: '/themes/theme-sky-blog-3/assets/images/wallpaper-presets/sonoma-sunset.svg' },
-  { label: '薄荷', value: 'aurora-mint', render: '/themes/theme-sky-blog-3/assets/images/wallpaper-presets/aurora-mint.svg' },
-  { label: '淡紫', value: 'alpine-lilac', render: '/themes/theme-sky-blog-3/assets/images/wallpaper-presets/alpine-lilac.svg' },
-  { label: '珊瑚', value: 'coral-haze', render: '/themes/theme-sky-blog-3/assets/images/wallpaper-presets/coral-haze.svg' },
-  { label: '银霜', value: 'arctic-pearl', render: '/themes/theme-sky-blog-3/assets/images/wallpaper-presets/arctic-pearl.svg' },
-  { label: '靛夜', value: 'midnight-indigo', render: '/themes/theme-sky-blog-3/assets/images/wallpaper-presets/midnight-indigo.svg' },
-  { label: '金砂', value: 'golden-amber', render: '/themes/theme-sky-blog-3/assets/images/wallpaper-presets/golden-amber.svg' },
-  { label: '深海', value: 'deep-sea', render: '/themes/theme-sky-blog-3/assets/images/wallpaper-presets/deep-sea.svg' }
+  preset('tahoe-dawn', '晨雾丝绸'),
+  preset('tahoe-blue', '液态湖光'),
+  preset('alpine-lilac', '棱镜虹彩'),
+  preset('golden-amber', '沙丘金影'),
+  preset('sequoia-mist', '红杉云海'),
+  preset('sonoma-sunset', '晚霞流光'),
+  preset('deep-sea', '极光冰川'),
+  preset('graphite-night', '黑曜星潮')
 ]);
+export type WallpaperPresetId = typeof WALLPAPER_PRESET_OPTIONS[number]['value'];
+
+export const WALLPAPER_PRESET_ALIASES = Object.freeze({
+  'aurora-mint': 'deep-sea',
+  'coral-haze': 'sonoma-sunset',
+  'arctic-pearl': 'tahoe-dawn',
+  'midnight-indigo': 'graphite-night'
+} satisfies Record<string, WallpaperPresetId>);
+
+export function getWallpaperPreset(raw: unknown) {
+  const key = typeof raw === 'string' ? raw.trim() : '';
+  const value = Object.hasOwn(WALLPAPER_PRESET_ALIASES, key)
+    ? WALLPAPER_PRESET_ALIASES[key as keyof typeof WALLPAPER_PRESET_ALIASES] : key;
+  return WALLPAPER_PRESET_OPTIONS.find(item => item.value === value) ?? WALLPAPER_PRESET_OPTIONS[0];
+}
+
+export function resolveWallpaperPresetId(raw: unknown): WallpaperPresetId {
+  return getWallpaperPreset(raw).value;
+}

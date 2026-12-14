@@ -628,3 +628,21 @@ test('fallback sync leaves unchanged wallpaper tone and glass styles untouched',
   syncAdaptiveGlassSurfaces();
   assert.equal(stats.tone, 1, 'a repeated sync must not rewrite the same tone');
 });
+
+test('built-in optics resolves one same-origin CSS background and keeps the measured fallback', async (t) => {
+  const { presetWallpaperUrl } = await import('../src/design-system/materials/wallpaper-optics.ts');
+  const origin = 'https://example.test';
+  const path = '/themes/theme-sky-blog-3/assets/images/wallpapers/tahoe-blue.webp';
+  const url = presetWallpaperUrl(`url("${path}")`, origin);
+  assert.equal(url, origin + path);
+  assert.equal(presetWallpaperUrl('url("https://other.test/image.webp")', origin), '');
+  assert.equal(presetWallpaperUrl('none', origin), '');
+  const previous = { document: globalThis.document, getComputedStyle: globalThis.getComputedStyle, Image: globalThis.Image };
+  t.after(() => Object.assign(globalThis, previous));
+  globalThis.document = { body: { style: {} } };
+  globalThis.getComputedStyle = () => ({ getPropertyValue: () => '0.427304' });
+  let requested;
+  globalThis.Image = class { set src(value) { requested = value; this.onerror(); } };
+  assert.equal((await sampleWallpaperOptics(url, true)).luma, 0.427);
+  assert.equal(requested, url);
+});

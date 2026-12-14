@@ -8,15 +8,15 @@
         <div class="theme-settings-appearance-choices" role="radiogroup" aria-label="外观">
           <button type="button" role="radio" class="is-light" :class="{ 'is-selected': $store.themeSettings.value('header.theme.default_mode') === 'light' }"
                   :aria-checked="($store.themeSettings.value('header.theme.default_mode') === 'light').toString()" @click="$store.themeSettings.setThemeMode('light')">
-            <span class="theme-settings-appearance-preview" aria-hidden="true"><img th:src="${#theme.assets('/images/wallpaper-presets/tahoe-blue.svg')}" alt="" /><span></span></span><span>浅色</span>
+            <span class="theme-settings-appearance-preview" aria-hidden="true"><img th:src="${#theme.assets('/images/wallpaper-presets/tahoe-blue.webp')}" alt="" /><span></span></span><span>浅色</span>
           </button>
           <button type="button" role="radio" class="is-dark" :class="{ 'is-selected': $store.themeSettings.value('header.theme.default_mode') === 'dark' }"
                   :aria-checked="($store.themeSettings.value('header.theme.default_mode') === 'dark').toString()" @click="$store.themeSettings.setThemeMode('dark')">
-            <span class="theme-settings-appearance-preview" aria-hidden="true"><img th:src="${#theme.assets('/images/wallpaper-presets/tahoe-blue.svg')}" alt="" /><span></span></span><span>深色</span>
+            <span class="theme-settings-appearance-preview" aria-hidden="true"><img th:src="${#theme.assets('/images/wallpaper-presets/graphite-night.webp')}" alt="" /><span></span></span><span>深色</span>
           </button>
           <button type="button" role="radio" class="is-system" :class="{ 'is-selected': $store.themeSettings.value('header.theme.default_mode') === 'system' }"
                   :aria-checked="($store.themeSettings.value('header.theme.default_mode') === 'system').toString()" @click="$store.themeSettings.setThemeMode('system')">
-            <span class="theme-settings-appearance-preview" aria-hidden="true"><img th:src="${#theme.assets('/images/wallpaper-presets/tahoe-blue.svg')}" alt="" /><span></span></span><span>自动</span>
+            <span class="theme-settings-appearance-preview" aria-hidden="true"><img th:src="${#theme.assets('/images/wallpaper-presets/tahoe-blue.webp')}" alt="" /><span></span></span><span>自动</span>
           </button>
         </div>
       </div>

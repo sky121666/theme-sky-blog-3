@@ -390,3 +390,16 @@ test('纯 v1 设置按搜索结果进入真实面板并聚焦、编辑对应控�
     assert.ok(await page.evaluate(key => settings.dirtyPaths.includes(key), field.path), field.path);
   }
 });
+
+test('旧站点墙纸在打开设置时与选中项同步', () => {
+  for (const [preset, current] of Object.entries({
+    'aurora-mint': 'deep-sea', 'coral-haze': 'sonoma-sunset',
+    'arctic-pearl': 'tahoe-dawn', 'midnight-indigo': 'graphite-night'
+  })) {
+    for (const key of ['visual', 'desktop']) {
+      const store = fixture({ [key]: { background: { preset } } });
+      assert.equal(store.previewWallpaperPreset(), current);
+      assert.equal(store.value('desktop.background.preset'), current);
+    }
+  }
+});

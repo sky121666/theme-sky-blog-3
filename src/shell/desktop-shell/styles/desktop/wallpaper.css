@@ -1,56 +1,23 @@
 @import './wallpaper-palette.css';
-/* The preset still paints first. The same two contours pick up its palette. */
-.desktop-wallpaper {
-  display: none;
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  overflow: hidden;
-  contain: strict;
-}
-.wallpaper-flow > .desktop-wallpaper {
-  display: block;
-  background: var(--flow-base);
-  opacity: .87;
-}
-.wallpaper-flow > .desktop-wallpaper::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, rgb(11 15 40 / 24%), transparent 21%);
-  z-index: 1;
-}
-.dark .wallpaper-flow > .desktop-wallpaper::before {
-  background-color: rgb(5 9 28 / 28%);
-}
-.wallpaper-flow .theme-settings-wallpaper-current.is-flowing::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: var(--flow-front), var(--flow-base);
-}
 
-/* One moving sheet. The color field underneath stays fixed. */
-.desktop-wallpaper::after {
-  content: "";
-  position: absolute;
-  inset: -10%;
-  background: var(--flow-front);
-}
+.desktop-wallpaper { display: none; }
 @media (prefers-reduced-motion: no-preference) {
-  .desktop-wallpaper::after {
-    animation: wallpaper-drift 24s -6s ease-in-out infinite alternate paused;
+  body.wallpaper-flow > .desktop-wallpaper {
+    display: block;
+    position: fixed;
+    inset: -4%;
+    z-index: 0;
+    pointer-events: none;
+    contain: strict;
+    background: var(--sky-wallpaper-image) center / cover no-repeat;
   }
-  body.auth-gateway-page > .desktop-wallpaper::after,
-  html:not([data-window-interacting="true"]) body[data-page-mode="browser-home"] > .desktop-wallpaper::after {
-    animation-play-state: running;
+  :is(.dark, [data-color-scheme='dark'], [data-theme='dark']) body.wallpaper-flow > .desktop-wallpaper::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--mac-wallpaper-dark-overlay);
   }
 }
 @media (update: slow), (prefers-reduced-data: reduce) {
-  .desktop-wallpaper::after { animation: none; }
-}
-@keyframes wallpaper-drift {
-  from { transform: translate(-5%, -3%); }
-  to { transform: translate(6%, 4%); }
+  body.wallpaper-flow > .desktop-wallpaper { display: none; }
 }

@@ -1,6 +1,6 @@
 import { createSettingsPreviews } from './settings-previews.ts';
 import { sanitizeHexColor, sanitizeWallpaperUrl } from '../config-schema/sanitize.ts';
-import { WALLPAPER_PRESET_OPTIONS } from '../config-schema/wallpaper-presets.ts';
+import { getWallpaperPreset } from '../config-schema/wallpaper-presets.ts';
 
 const WALLPAPER_COLORS = {
   '#0f172a': '深海蓝', '#1c1c1e': '石墨黑', '#596b5b': '松绿色', '#748a9b': '雾蓝色',
@@ -562,12 +562,11 @@ export function mountVisualSettingsPolish(
       const solid = mode === 'solid';
       const color = sanitizeHexColor(read('solid_color'), '#0f172a').toLowerCase();
       const url = mode === 'image' ? sanitizeWallpaperUrl(read('image_url')) : '';
-      const rawPreset = String(read('preset'));
-      const preset = WALLPAPER_PRESET_OPTIONS.find(item => item.value === rawPreset) || WALLPAPER_PRESET_OPTIONS[0];
+      const preset = getWallpaperPreset(read('preset'));
       const flow = !solid && !url && read('flow') !== false;
       stage.className = 'sky-wallpaper-stage' + (flow ? ' wallpaper-flow wallpaper-' + preset.value : '');
       stage.style.background = solid ? color : url ? `url("${url}") center / cover no-repeat`
-        : flow ? 'var(--flow-base)' : `url("${preset.render}") center / cover no-repeat`;
+        : `url("${preset.image}") center / cover no-repeat`;
       note.hidden = mode !== 'image' || !!url;
       note.textContent = note.hidden ? '' : '图片不可用，已显示内置墙纸';
       swatches.hidden = !solid;

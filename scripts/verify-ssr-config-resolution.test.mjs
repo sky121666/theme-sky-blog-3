@@ -90,7 +90,7 @@ test('gateway prefers v1 settings and shares the desktop image guard and preset 
     ['visual?.color_scheme','header?.theme?.default_mode'], ['general?.logo?.title','header?.logo?.title'], ['general?.logo?.icon','header?.logo?.icon']]) {
     assert.ok(gateway.split('\n').some(line => line.includes(current) && line.indexOf(current) < line.indexOf(legacy)));
   }
-  for (const key of ['rawBgImage','bgImageTrim','bgImageAllowed','bgImageUrl','bgMode','bgSolidColor','wallpaperClass']) {
+  for (const key of ['rawBgPreset','bgPreset','rawBgImage','bgImageTrim','bgImageAllowed','bgImageUrl','bgMode','bgSolidColor','wallpaperClass']) {
     const rule = desktop.split('\n').find(line => line.trimStart().startsWith(key + ' =')).trim();
     assert.ok(gateway.includes(rule), key);
   }

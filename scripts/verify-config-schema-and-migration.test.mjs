@@ -148,3 +148,30 @@ test('computes deterministic active_sources booleans and verifies generated sett
   assert.ok(generated.includes('$formkit: url'), 'Must use $formkit: url');
   assert.ok(generated.includes('SkyBlogSettingsFeedback'), 'Must mount SkyBlogSettingsFeedback in each group');
 });
+
+test('wallpapers resolve retired IDs in both configuration layouts and on save', async () => {
+  const { WALLPAPER_PRESET_OPTIONS, resolveWallpaperPresetId } = await import('../src/config-schema/wallpaper-presets.ts');
+  const aliases = { 'aurora-mint': 'deep-sea', 'coral-haze': 'sonoma-sunset', 'arctic-pearl': 'tahoe-dawn', 'midnight-indigo': 'graphite-night' };
+  for (const [preset, expected] of Object.entries(aliases)) {
+    for (const key of ['visual', 'desktop']) {
+      const config = { [key]: { background: { preset } } };
+      assert.equal(schemaModule.resolveThemeConfigWithLegacyFallback(config).visual.background.preset, expected);
+    }
+    assert.equal(schemaModule.mergeV1ConfigForSave({}, { visual: { background: { preset } } }).visual.background.preset, expected);
+    for (const file of ['templates/modules/config/resolve.html', 'templates/gateway_fragments/layout.html'])
+      assert.ok(fs.readFileSync(file, 'utf8').includes(`rawBgPreset == '${preset}' ? '${expected}'`));
+  }
+  assert.equal(resolveWallpaperPresetId('constructor'), 'tahoe-dawn');
+  assert.equal(new Set(WALLPAPER_PRESET_OPTIONS.map(item => item.value)).size, 8);
+  const pane = fs.readFileSync('templates/modules/shell/settings/wallpaper.html', 'utf8');
+  const surface = fs.readFileSync('src/shell/desktop-shell/styles/desktop/surface.css', 'utf8');
+  for (const { value, image, render, label } of WALLPAPER_PRESET_OPTIONS) {
+    assert.equal(resolveWallpaperPresetId(value), value);
+    assert.ok(surface.includes(image));
+    assert.ok(pane.includes(label) && pane.includes(render.slice(render.indexOf('/images/'))));
+    for (const url of [image, render]) {
+      const data = fs.readFileSync(url.replace('/themes/theme-sky-blog-3/', 'templates/'));
+      assert.equal(data.toString('ascii', 8, 12), 'WEBP');
+    }
+  }
+});

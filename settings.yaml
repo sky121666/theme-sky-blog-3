@@ -413,6 +413,7 @@ spec:
                   if: "$get(visual_background_mode).value === 'preset'"
                 - $formkit: toggle
                   id: visual_background_preset
+                  outer-class: "sky-host-visual_background_preset"
                   preserve: true
                   name: preset
                   aria-label: 内置墙纸
@@ -422,42 +423,30 @@ spec:
                   value: tahoe-dawn
                   if: "$get(visual_background_mode).value === 'preset'"
                   options:
-                    - label: 晨雾
-                      value: tahoe-dawn
-                      render: /themes/theme-sky-blog-3/assets/images/wallpaper-presets/tahoe-dawn.svg
-                    - label: 湖蓝
-                      value: tahoe-blue
-                      render: /themes/theme-sky-blog-3/assets/images/wallpaper-presets/tahoe-blue.svg
-                    - label: 松雾
-                      value: sequoia-mist
-                      render: /themes/theme-sky-blog-3/assets/images/wallpaper-presets/sequoia-mist.svg
-                    - label: 石墨夜
-                      value: graphite-night
-                      render: /themes/theme-sky-blog-3/assets/images/wallpaper-presets/graphite-night.svg
-                    - label: 霞粉
-                      value: sonoma-sunset
-                      render: /themes/theme-sky-blog-3/assets/images/wallpaper-presets/sonoma-sunset.svg
-                    - label: 薄荷
-                      value: aurora-mint
-                      render: /themes/theme-sky-blog-3/assets/images/wallpaper-presets/aurora-mint.svg
-                    - label: 淡紫
-                      value: alpine-lilac
-                      render: /themes/theme-sky-blog-3/assets/images/wallpaper-presets/alpine-lilac.svg
-                    - label: 珊瑚
-                      value: coral-haze
-                      render: /themes/theme-sky-blog-3/assets/images/wallpaper-presets/coral-haze.svg
-                    - label: 银霜
-                      value: arctic-pearl
-                      render: /themes/theme-sky-blog-3/assets/images/wallpaper-presets/arctic-pearl.svg
-                    - label: 靛夜
-                      value: midnight-indigo
-                      render: /themes/theme-sky-blog-3/assets/images/wallpaper-presets/midnight-indigo.svg
-                    - label: 金砂
-                      value: golden-amber
-                      render: /themes/theme-sky-blog-3/assets/images/wallpaper-presets/golden-amber.svg
-                    - label: 深海
-                      value: deep-sea
-                      render: /themes/theme-sky-blog-3/assets/images/wallpaper-presets/deep-sea.svg
+                    - value: tahoe-dawn
+                      label: 晨雾丝绸
+                      render: /themes/theme-sky-blog-3/assets/images/wallpaper-presets/tahoe-dawn.webp
+                    - value: tahoe-blue
+                      label: 液态湖光
+                      render: /themes/theme-sky-blog-3/assets/images/wallpaper-presets/tahoe-blue.webp
+                    - value: alpine-lilac
+                      label: 棱镜虹彩
+                      render: /themes/theme-sky-blog-3/assets/images/wallpaper-presets/alpine-lilac.webp
+                    - value: golden-amber
+                      label: 沙丘金影
+                      render: /themes/theme-sky-blog-3/assets/images/wallpaper-presets/golden-amber.webp
+                    - value: sequoia-mist
+                      label: 红杉云海
+                      render: /themes/theme-sky-blog-3/assets/images/wallpaper-presets/sequoia-mist.webp
+                    - value: sonoma-sunset
+                      label: 晚霞流光
+                      render: /themes/theme-sky-blog-3/assets/images/wallpaper-presets/sonoma-sunset.webp
+                    - value: deep-sea
+                      label: 极光冰川
+                      render: /themes/theme-sky-blog-3/assets/images/wallpaper-presets/deep-sea.webp
+                    - value: graphite-night
+                      label: 黑曜星潮
+                      render: /themes/theme-sky-blog-3/assets/images/wallpaper-presets/graphite-night.webp
                 - $formkit: attachment
                   id: visual_background_image_url
                   preserve: true

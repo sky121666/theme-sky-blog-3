@@ -476,7 +476,7 @@ test('wallpaper group syncs flow, fallback, images and seven color shortcuts', a
   const host = doc.createElement('div');
   host.setAttribute('data-sky-wallpaper-preview', '');
 
-  const bg = { mode: 'preset', preset: 'deep-sea', flow: true };
+  const bg = { mode: 'preset', preset: 'aurora-mint', flow: true };
   let group;
   const events = new Map();
   const sync = () => events.get('commit')();
@@ -500,10 +500,11 @@ test('wallpaper group syncs flow, fallback, images and seven color shortcuts', a
   assert.deepEqual([...events.keys()], ['input', 'commit', 'input.deep', 'commit.deep']);
   const [stage] = host.children;
   assert.match(stage.className, /wallpaper-flow wallpaper-deep-sea/);
+  assert.match(stage.style.background, /wallpapers\/deep-sea\.webp/);
   bg.flow = false;
   events.get('input.deep')();
   assert.doesNotMatch(stage.className, /wallpaper-flow/);
-  assert.match(stage.style.background, /deep-sea.svg/);
+  assert.match(stage.style.background, /wallpapers\/deep-sea\.webp/);
   bg.mode = 'image';
   form.dispatchEvent({ type: 'change' });
   assert.equal(stage.children[0].hidden, false);

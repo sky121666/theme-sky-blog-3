@@ -10,7 +10,7 @@ import { registerWindowManager } from './window-manager.js';
 import { registerWindowComponents } from './window.js';
 import { captureLaunchOrigin, moveLauncherFocus, presentWindowVisit } from './window-visit.js';
 import { initRefractionPool } from '../../../../design-system/materials/refraction-pool.ts';
-import { restoreCachedGlassInk, sampleWallpaperOptics, syncAdaptiveGlassSurfaces } from '../../../../design-system/materials/wallpaper-optics.ts';
+import { presetWallpaperUrl, restoreCachedGlassInk, sampleWallpaperOptics, syncAdaptiveGlassSurfaces } from '../../../../design-system/materials/wallpaper-optics.ts';
 import { globalOverlayStack } from '../../../../core/overlay/index.ts';
 const FLOATING_SCROLLBAR_SELECTOR = ['[data-window-scroll]', '#article-content pre', '.photos-sidebar', '.photos-albums-view', '.photos-grid-scroll', '.archive-sidebar-nav', '.archive-pane-scroll', '.tags-sidebar-nav',
   '.tags-preview-scroll', '.tag-posts-scroll', '.tag-preview-scroll', '.categories-sidebar-nav', '.categories-preview-scroll', '.category-posts-scroll', '.category-preview-scroll',
@@ -270,10 +270,15 @@ export function registerShellComponents(Alpine) {
     const root = document.documentElement;
     const { style, className } = document.body;
     const nextDark = root.classList.contains('dark') || root.dataset.theme === 'dark';
-    const next = style.backgroundImage || style.backgroundColor || className.match(/\bwallpaper-[\w-]+/)?.[0] || '';
+    const preset = className.match(/(?:^|\s)(wallpaper-(?!flow\b)[\w-]+)/)?.[1];
+    const next = style.backgroundImage || style.backgroundColor || preset || '';
     if (wallpaper !== next) {
       wallpaper = next;
-      void sampleWallpaperOptics(style.backgroundImage.match(/^url\(["']?(.+?)["']?\)$/i)?.[1] || '');
+      const builtIn = !!preset && !style.backgroundImage;
+      const url = builtIn
+        ? presetWallpaperUrl(getComputedStyle(document.body).backgroundImage, location.origin)
+        : style.backgroundImage.match(/^url\(["']?(.+?)["']?\)$/i)?.[1] || '';
+      void sampleWallpaperOptics(url, builtIn);
     } else if (dark !== nextDark) {
       syncAdaptiveGlassSurfaces(document);
     }

@@ -1,3 +1,4 @@
+import { WALLPAPER_PRESET_OPTIONS } from './wallpaper-presets.ts';
 import type { ConfigFieldDescriptor, PluginTabId } from './types.ts';
 export const STANDARD_IMAGE_ACCEPTS = Object.freeze(['image/png', 'image/jpeg', 'image/webp']);
 export const WALLPAPER_IMAGE_ACCEPTS = Object.freeze(['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/svg+xml']);
@@ -57,8 +58,7 @@ export const VISUAL_FIELDS = Object.freeze([
   f('visual.palette.folder_color2', 'desktop.appearance.folder_color2', 'appearance', '文件夹阴影层', 'color', '#64B5F6'), f('visual.palette.folder_color3', 'desktop.appearance.folder_color3', 'appearance', '文件夹亮部层', 'color', '#90CAF9'),
   f('visual.background.mode', 'desktop.background.mode', 'wallpaper', '背景模式', 'select', 'preset', { options: opts([['preset', '内置'], ['solid', '纯色'], ['image', '图片']]) }),
   f('visual.background.preset', 'desktop.background.preset', 'wallpaper', '内置背景', 'select', 'tahoe-dawn', {
-    options: opts([['tahoe-dawn', '晨雾'], ['tahoe-blue', '湖蓝'], ['sequoia-mist', '松雾'], ['graphite-night', '石墨夜'],
-    ['sonoma-sunset', '霞粉'], ['aurora-mint', '薄荷'], ['alpine-lilac', '淡紫'], ['coral-haze', '珊瑚'], ['arctic-pearl', '银霜'], ['midnight-indigo', '靛夜'], ['golden-amber', '金砂'], ['deep-sea', '深海']])
+    options: WALLPAPER_PRESET_OPTIONS.map(({ value, label }) => ({ value, label }))
   }),
   f('visual.background.flow', 'desktop.background.flow', 'wallpaper', '动态光影', 'boolean', true),
   f('visual.background.image_url', 'desktop.background.image_url', 'wallpaper', '桌面背景图', 'image', '', { accepts: WALLPAPER_IMAGE_ACCEPTS }),

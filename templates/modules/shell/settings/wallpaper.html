@@ -3,18 +3,14 @@
          x-show="$store.themeSettings.activePane === 'wallpaper'" aria-labelledby="theme-settings-title">
   <section class="theme-settings-wallpaper-summary" data-setting-path="desktop.background.mode" aria-label="当前墙纸">
     <div class="theme-settings-wallpaper-current" :class="{ 'is-flowing': $store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.flow') }" :style="{ backgroundColor: $store.themeSettings.value('desktop.background.mode') === 'solid' ? $store.themeSettings.value('desktop.background.solid_color') : '' }">
-      <img x-show="$store.themeSettings.previewWallpaperPreset() === 'tahoe-dawn'" th:src="${#theme.assets('/images/wallpaper-presets/tahoe-dawn.svg')}" alt="晨雾" />
-      <img x-show="$store.themeSettings.previewWallpaperPreset() === 'tahoe-blue'" th:src="${#theme.assets('/images/wallpaper-presets/tahoe-blue.svg')}" alt="湖蓝" />
-      <img x-show="$store.themeSettings.previewWallpaperPreset() === 'sequoia-mist'" th:src="${#theme.assets('/images/wallpaper-presets/sequoia-mist.svg')}" alt="松雾" />
-      <img x-show="$store.themeSettings.previewWallpaperPreset() === 'graphite-night'" th:src="${#theme.assets('/images/wallpaper-presets/graphite-night.svg')}" alt="石墨夜" />
-      <img x-show="$store.themeSettings.previewWallpaperPreset() === 'sonoma-sunset'" th:src="${#theme.assets('/images/wallpaper-presets/sonoma-sunset.svg')}" alt="霞粉" />
-      <img x-show="$store.themeSettings.previewWallpaperPreset() === 'aurora-mint'" th:src="${#theme.assets('/images/wallpaper-presets/aurora-mint.svg')}" alt="薄荷" />
-      <img x-show="$store.themeSettings.previewWallpaperPreset() === 'alpine-lilac'" th:src="${#theme.assets('/images/wallpaper-presets/alpine-lilac.svg')}" alt="淡紫" />
-      <img x-show="$store.themeSettings.previewWallpaperPreset() === 'coral-haze'" th:src="${#theme.assets('/images/wallpaper-presets/coral-haze.svg')}" alt="珊瑚" />
-      <img x-show="$store.themeSettings.previewWallpaperPreset() === 'arctic-pearl'" th:src="${#theme.assets('/images/wallpaper-presets/arctic-pearl.svg')}" alt="银霜" />
-      <img x-show="$store.themeSettings.previewWallpaperPreset() === 'midnight-indigo'" th:src="${#theme.assets('/images/wallpaper-presets/midnight-indigo.svg')}" alt="靛夜" />
-      <img x-show="$store.themeSettings.previewWallpaperPreset() === 'golden-amber'" th:src="${#theme.assets('/images/wallpaper-presets/golden-amber.svg')}" alt="金砂" />
-      <img x-show="$store.themeSettings.previewWallpaperPreset() === 'deep-sea'" th:src="${#theme.assets('/images/wallpaper-presets/deep-sea.svg')}" alt="深海" />
+      <img x-show="$store.themeSettings.previewWallpaperPreset() === 'tahoe-dawn'" th:src="${#theme.assets('/images/wallpaper-presets/tahoe-dawn.webp')}" alt="晨雾丝绸" />
+      <img x-show="$store.themeSettings.previewWallpaperPreset() === 'tahoe-blue'" th:src="${#theme.assets('/images/wallpaper-presets/tahoe-blue.webp')}" alt="液态湖光" />
+      <img x-show="$store.themeSettings.previewWallpaperPreset() === 'alpine-lilac'" th:src="${#theme.assets('/images/wallpaper-presets/alpine-lilac.webp')}" alt="棱镜虹彩" />
+      <img x-show="$store.themeSettings.previewWallpaperPreset() === 'golden-amber'" th:src="${#theme.assets('/images/wallpaper-presets/golden-amber.webp')}" alt="沙丘金影" />
+      <img x-show="$store.themeSettings.previewWallpaperPreset() === 'sequoia-mist'" th:src="${#theme.assets('/images/wallpaper-presets/sequoia-mist.webp')}" alt="红杉云海" />
+      <img x-show="$store.themeSettings.previewWallpaperPreset() === 'sonoma-sunset'" th:src="${#theme.assets('/images/wallpaper-presets/sonoma-sunset.webp')}" alt="晚霞流光" />
+      <img x-show="$store.themeSettings.previewWallpaperPreset() === 'deep-sea'" th:src="${#theme.assets('/images/wallpaper-presets/deep-sea.webp')}" alt="极光冰川" />
+      <img x-show="$store.themeSettings.previewWallpaperPreset() === 'graphite-night'" th:src="${#theme.assets('/images/wallpaper-presets/graphite-night.webp')}" alt="黑曜星潮" />
       <img x-show="$store.themeSettings.value('desktop.background.mode') === 'image' && $store.themeSettings.wallpaperImage()" :src="$store.themeSettings.wallpaperImage() || null" alt="当前图片墙纸" referrerpolicy="no-referrer" />
     </div>
     <div class="theme-settings-wallpaper-summary-copy">
@@ -36,55 +32,39 @@
     </div>
   </section>
   <section class="theme-settings-section theme-settings-wallpaper-library" data-setting-path="desktop.background.preset">
-    <div class="theme-settings-section-heading"><h3 class="theme-settings-section-title">内置墙纸</h3><button type="button" class="theme-settings-text-button theme-settings-gallery-toggle" aria-controls="theme-wallpaper-presets" :aria-expanded="wallpapersExpanded.toString()" @click="if (wallpapersExpanded &amp;&amp; $store.themeSettings.focusedSettingPath === 'desktop.background.preset') $store.themeSettings.focusedSettingPath = ''; wallpapersExpanded = !wallpapersExpanded; $nextTick(() => $store.themeSettings.syncRadioGroupTabStops())" x-text="wallpapersExpanded ? '收起' : '全部显示（12）'">全部显示（12）</button></div>
+    <div class="theme-settings-section-heading"><h3 class="theme-settings-section-title">内置墙纸</h3><button type="button" class="theme-settings-text-button theme-settings-gallery-toggle" aria-controls="theme-wallpaper-presets" :aria-expanded="wallpapersExpanded.toString()" @click="if (wallpapersExpanded &amp;&amp; $store.themeSettings.focusedSettingPath === 'desktop.background.preset') $store.themeSettings.focusedSettingPath = ''; wallpapersExpanded = !wallpapersExpanded; $nextTick(() => $store.themeSettings.syncRadioGroupTabStops())" x-text="wallpapersExpanded ? '收起' : '全部显示（8）'">全部显示（8）</button></div>
     <div id="theme-wallpaper-presets" class="theme-settings-wallpapers" :class="{ 'is-expanded': wallpapersExpanded }" role="radiogroup" aria-label="内置墙纸">
       <button type="button" role="radio" :class="{ 'is-selected': $store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'tahoe-dawn' }" :aria-checked="($store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'tahoe-dawn').toString()"
               @click="$store.themeSettings.selectWallpaperPreset('tahoe-dawn')">
-        <img th:src="${#theme.assets('/images/wallpaper-presets/tahoe-dawn.svg')}" alt="" loading="lazy" /><span>晨雾</span>
+        <img th:src="${#theme.assets('/images/wallpaper-presets/tahoe-dawn.webp')}" alt="" loading="lazy" /><span>晨雾丝绸</span>
       </button>
       <button type="button" role="radio" :class="{ 'is-selected': $store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'tahoe-blue' }" :aria-checked="($store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'tahoe-blue').toString()"
               @click="$store.themeSettings.selectWallpaperPreset('tahoe-blue')">
-        <img th:src="${#theme.assets('/images/wallpaper-presets/tahoe-blue.svg')}" alt="" loading="lazy" /><span>湖蓝</span>
+        <img th:src="${#theme.assets('/images/wallpaper-presets/tahoe-blue.webp')}" alt="" loading="lazy" /><span>液态湖光</span>
       </button>
-      <button type="button" role="radio" :class="{ 'is-selected': $store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'sequoia-mist' }" :aria-checked="($store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'sequoia-mist').toString()"
+      <button type="button" role="radio" :class="{ 'is-selected': $store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'alpine-lilac' }" :aria-checked="($store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'alpine-lilac').toString()"
+              @click="$store.themeSettings.selectWallpaperPreset('alpine-lilac')">
+        <img th:src="${#theme.assets('/images/wallpaper-presets/alpine-lilac.webp')}" alt="" loading="lazy" /><span>棱镜虹彩</span>
+      </button>
+      <button type="button" role="radio" :hidden="!wallpapersExpanded &amp;&amp; $store.themeSettings.isMobileViewport" :class="{ 'is-selected': $store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'golden-amber' }" :aria-checked="($store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'golden-amber').toString()"
+              @click="$store.themeSettings.selectWallpaperPreset('golden-amber')">
+        <img th:src="${#theme.assets('/images/wallpaper-presets/golden-amber.webp')}" alt="" loading="lazy" /><span>沙丘金影</span>
+      </button>
+      <button type="button" role="radio" :hidden="!wallpapersExpanded" :class="{ 'is-selected': $store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'sequoia-mist' }" :aria-checked="($store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'sequoia-mist').toString()"
               @click="$store.themeSettings.selectWallpaperPreset('sequoia-mist')">
-        <img th:src="${#theme.assets('/images/wallpaper-presets/sequoia-mist.svg')}" alt="" loading="lazy" /><span>松雾</span>
-      </button>
-      <button type="button" role="radio" :hidden="!wallpapersExpanded &amp;&amp; $store.themeSettings.isMobileViewport" :class="{ 'is-selected': $store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'graphite-night' }" :aria-checked="($store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'graphite-night').toString()"
-              @click="$store.themeSettings.selectWallpaperPreset('graphite-night')">
-        <img th:src="${#theme.assets('/images/wallpaper-presets/graphite-night.svg')}" alt="" loading="lazy" /><span>石墨夜</span>
+        <img th:src="${#theme.assets('/images/wallpaper-presets/sequoia-mist.webp')}" alt="" loading="lazy" /><span>红杉云海</span>
       </button>
       <button type="button" role="radio" :hidden="!wallpapersExpanded" :class="{ 'is-selected': $store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'sonoma-sunset' }" :aria-checked="($store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'sonoma-sunset').toString()"
               @click="$store.themeSettings.selectWallpaperPreset('sonoma-sunset')">
-        <img th:src="${#theme.assets('/images/wallpaper-presets/sonoma-sunset.svg')}" alt="" loading="lazy" /><span>霞粉</span>
-      </button>
-      <button type="button" role="radio" :hidden="!wallpapersExpanded" :class="{ 'is-selected': $store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'aurora-mint' }" :aria-checked="($store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'aurora-mint').toString()"
-              @click="$store.themeSettings.selectWallpaperPreset('aurora-mint')">
-        <img th:src="${#theme.assets('/images/wallpaper-presets/aurora-mint.svg')}" alt="" loading="lazy" /><span>薄荷</span>
-      </button>
-      <button type="button" role="radio" :hidden="!wallpapersExpanded" :class="{ 'is-selected': $store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'alpine-lilac' }" :aria-checked="($store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'alpine-lilac').toString()"
-              @click="$store.themeSettings.selectWallpaperPreset('alpine-lilac')">
-        <img th:src="${#theme.assets('/images/wallpaper-presets/alpine-lilac.svg')}" alt="" loading="lazy" /><span>淡紫</span>
-      </button>
-      <button type="button" role="radio" :hidden="!wallpapersExpanded" :class="{ 'is-selected': $store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'coral-haze' }" :aria-checked="($store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'coral-haze').toString()"
-              @click="$store.themeSettings.selectWallpaperPreset('coral-haze')">
-        <img th:src="${#theme.assets('/images/wallpaper-presets/coral-haze.svg')}" alt="" loading="lazy" /><span>珊瑚</span>
-      </button>
-      <button type="button" role="radio" :hidden="!wallpapersExpanded" :class="{ 'is-selected': $store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'arctic-pearl' }" :aria-checked="($store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'arctic-pearl').toString()"
-              @click="$store.themeSettings.selectWallpaperPreset('arctic-pearl')">
-        <img th:src="${#theme.assets('/images/wallpaper-presets/arctic-pearl.svg')}" alt="" loading="lazy" /><span>银霜</span>
-      </button>
-      <button type="button" role="radio" :hidden="!wallpapersExpanded" :class="{ 'is-selected': $store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'midnight-indigo' }" :aria-checked="($store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'midnight-indigo').toString()"
-              @click="$store.themeSettings.selectWallpaperPreset('midnight-indigo')">
-        <img th:src="${#theme.assets('/images/wallpaper-presets/midnight-indigo.svg')}" alt="" loading="lazy" /><span>靛夜</span>
-      </button>
-      <button type="button" role="radio" :hidden="!wallpapersExpanded" :class="{ 'is-selected': $store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'golden-amber' }" :aria-checked="($store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'golden-amber').toString()"
-              @click="$store.themeSettings.selectWallpaperPreset('golden-amber')">
-        <img th:src="${#theme.assets('/images/wallpaper-presets/golden-amber.svg')}" alt="" loading="lazy" /><span>金砂</span>
+        <img th:src="${#theme.assets('/images/wallpaper-presets/sonoma-sunset.webp')}" alt="" loading="lazy" /><span>晚霞流光</span>
       </button>
       <button type="button" role="radio" :hidden="!wallpapersExpanded" :class="{ 'is-selected': $store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'deep-sea' }" :aria-checked="($store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'deep-sea').toString()"
               @click="$store.themeSettings.selectWallpaperPreset('deep-sea')">
-        <img th:src="${#theme.assets('/images/wallpaper-presets/deep-sea.svg')}" alt="" loading="lazy" /><span>深海</span>
+        <img th:src="${#theme.assets('/images/wallpaper-presets/deep-sea.webp')}" alt="" loading="lazy" /><span>极光冰川</span>
+      </button>
+      <button type="button" role="radio" :hidden="!wallpapersExpanded" :class="{ 'is-selected': $store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'graphite-night' }" :aria-checked="($store.themeSettings.value('desktop.background.mode') === 'preset' && $store.themeSettings.value('desktop.background.preset') === 'graphite-night').toString()"
+              @click="$store.themeSettings.selectWallpaperPreset('graphite-night')">
+        <img th:src="${#theme.assets('/images/wallpaper-presets/graphite-night.webp')}" alt="" loading="lazy" /><span>黑曜星潮</span>
       </button>
     </div>
   </section>

@@ -291,22 +291,32 @@ export function applyWallpaperLumaToRoot(
   return { luma: safeLuma, isDarkBackdrop };
 }
 
+export function presetWallpaperUrl(background: string, origin: string): string {
+  const url = background.match(/^url\(["']?([^"')]+)["']?\)$/i)?.[1];
+  if (!url) return '';
+  try {
+    const image = new URL(url, origin);
+    return image.origin === origin ? image.href : '';
+  } catch {
+    return '';
+  }
+}
+
 function wallpaperFillLuma(): number {
   const body = globalThis.document?.body;
   if (!body) return DEFAULT_LUMA;
-  // CSSOM serializes solid theme colors as rgb(). Presets are CSS gradients,
-  // so use their Dock-area estimate without fetching the preview thumbnail.
+  // Use the measured Dock region while a built-in image decodes.
   const rgb = body.style.backgroundColor?.match(/^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/);
   if (rgb) return (0.299 * +rgb[1] + 0.587 * +rgb[2] + 0.114 * +rgb[3]) / 255;
   const preset = Number.parseFloat(globalThis.getComputedStyle?.(body).getPropertyValue('--sky-preset-luma'));
   return Number.isFinite(preset) ? preset : DEFAULT_LUMA;
 }
 
-export async function sampleWallpaperOptics(imageUrl: string): Promise<WallpaperOpticsSample> {
+export async function sampleWallpaperOptics(imageUrl: string, preset = false): Promise<WallpaperOpticsSample> {
   const trimmed = typeof imageUrl === 'string' ? imageUrl.trim() : '';
   const generation = ++sampleGeneration;
   const apply = (grid: WallpaperGrid | null) => {
-    const luma = grid?.luma ?? (trimmed ? DEFAULT_LUMA : wallpaperFillLuma());
+    const luma = grid?.luma ?? (trimmed && !preset ? DEFAULT_LUMA : wallpaperFillLuma());
     if (generation !== sampleGeneration) return { luma, isDarkBackdrop: luma < 0.55 };
     activeWallpaperPixels = grid;
     const applied = applyWallpaperLumaToRoot(luma);
@@ -317,6 +327,7 @@ export async function sampleWallpaperOptics(imageUrl: string): Promise<Wallpaper
   const cached = lumaCache.get(trimmed);
   if (cached) return apply(cached);
   if (typeof Image === 'undefined') return apply(null);
+  if (preset) apply(null);
   try {
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {
       const el = new Image();
