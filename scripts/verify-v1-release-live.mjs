@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import pkg from '../package.json' with { type: 'json' };
 import { chromium } from 'playwright';
 
 const BASE_URL = process.env.HALO_BASE_URL || 'http://localhost:8090';
@@ -91,7 +92,7 @@ try {
 
   assert.equal(coldStart.hasLegacyPjax, false, 'window.pjax must be completely absent');
   assert.equal(coldStart.hasInlineManifest, true, 'window.__THEME_ASSET_MANIFEST__ must be embedded inline');
-  assert.equal(coldStart.manifestVersion, '1.0.0', 'embedded manifest version must be 1.0.0');
+  assert.equal(coldStart.manifestVersion, pkg.version, 'embedded manifest version must match package.json');
   assert.equal(coldStart.hasSettingsHost, true, '#theme-settings-host must exist');
   assert.equal(coldStart.eagerSettingsLayerCount, 0, 'Settings modal SSR HTML must be deferred on visitor cold start');
   assert.equal(manifestFetches.length, 0, 'Cold start must perform 0 HTTP fetches for asset-manifest.json');

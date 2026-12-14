@@ -54,6 +54,8 @@ The repository CD workflow listens for a published GitHub Release and delegates 
 
 ## Guardrails
 
+- Before each new development build, integration, 8090 reload or test package iteration, run `pnpm run version:bump-dev` once, rebuild with `pnpm run check`, and match the SemVer prerelease in `package.json`, `theme.yaml`, and `templates/assets/asset-manifest.json` to the Console assets and ZIP. Switch to a stable version only with explicit user authorization for a formal release.
+
 - Do not update README for small polish or internal refactors with no public status change.
 - Do not write upstream latest plugin versions into the theme compatibility table without theme evidence.
 - Do not stage unrelated existing worktree changes.

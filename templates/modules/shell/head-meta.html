@@ -21,7 +21,7 @@
     shouldEmitCanonicalFallback = ${!seoPluginAvailable and !#strings.isEmpty(absoluteCanonical)},
     shouldEmitSocialIdentity = ${serverSocialIdentity == true and !#strings.isEmpty(absoluteCanonical)},
     shouldEmitSocialFallback = ${!seoPluginAvailable and seoFallbackMode == 'full'},
-    themeAssetVersion = ${theme.spec.version ?: '1.0.0'},
+    themeAssetVersion = ${theme.spec.version ?: 'dev'},
     themeAssetRevision = ${theme.metadata.version ?: themeAssetVersion},
     themeFallbackIcon = ${#theme.assets('/favicon.svg')}">
   <meta charset="UTF-8" />

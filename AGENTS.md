@@ -1,5 +1,11 @@
 # Theme Skill
 
+## Version Discipline
+
+- 开发、联调、本地 8090 重载和测试打包必须使用 SemVer 预发布号（如 `1.0.0-rc.1`、`1.0.0-rc.2`），禁止复用正式版号。
+- 每轮新构建、重载或测试包迭代开始前，先运行 `pnpm run version:bump-dev` 递增序号，再运行 `pnpm run check` 重建前台和 Console 资源。可用 `pnpm run version:bump-dev --dry-run` 预览。核对 `package.json`、`theme.yaml` 与 `templates/assets/asset-manifest.json` 的版本一致后，使用同一构建重载、打包并校验对应的 `dist/*.zip`，避免 Halo 缓存、Console 资源和安装包串版本。
+- 仅在用户明确授权正式发布切版时，才同步改为无后缀正式版号（如 `1.0.0`），重新构建、验证并按授权执行正式发布流程。
+
 ## Reload Verify
 
 - 当改动涉及 Halo 服务端会直接读取的主题文件时，默认执行重载验证。

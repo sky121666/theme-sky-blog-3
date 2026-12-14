@@ -1,6 +1,6 @@
 {
   "name": "sky-blog-3",
-  "version": "1.0.0",
+  "version": "1.0.0-rc.1",
   "private": true,
   "license": "MIT",
   "engines": {
@@ -9,6 +9,7 @@
   "packageManager": "pnpm@12.25.1",
   "type": "module",
   "scripts": {
+    "version:bump-dev": "node scripts/bump-dev-version.mjs",
     "preinstall": "node -e \"if (!/pnpm/.test(process.env.npm_config_user_agent || '')) { console.error('This project uses pnpm only. Do not use npm.'); process.exit(1); }\"",
     "dev": "vite build --watch",
     "lint": "node scripts/lint-architecture.mjs",
@@ -101,7 +102,7 @@
     "verify:commerce:alignment": "node scripts/verify-commerce-alignment-ssr.mjs",
     "verify:commerce:polish": "node scripts/verify-commerce-polish.mjs",
     "verify:current-build": "node scripts/verify-current-build.mjs",
-    "verify:build-identity": "node --test scripts/verify-build-identity.test.mjs",
+    "verify:build-identity": "node --test scripts/verify-build-identity.test.mjs scripts/verify-bump-dev-version.test.mjs",
     "verify:release-package:tests": "node --test scripts/verify-release-package.test.mjs",
     "verify:commerce:227": "node --test scripts/verify-commerce-subscriptions.test.mjs scripts/verify-commerce-227-transactions.test.mjs scripts/verify-checkout-address-selection.test.mjs && node scripts/verify-commerce-227-runtime.mjs",
     "verify:halo:227": "node --test scripts/verify-halo-comment-permalinks.test.mjs && pnpm run verify:commerce:227",
