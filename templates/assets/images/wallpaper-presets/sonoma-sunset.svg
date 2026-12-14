@@ -1,31 +1,18 @@
-<svg width="320" height="200" viewBox="0 0 320 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" width="320" height="200">
   <defs>
-    <linearGradient id="bg" x1="14" y1="8" x2="304" y2="196" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#693F63"/>
-      <stop offset="0.24" stop-color="#9A5380"/>
-      <stop offset="0.52" stop-color="#C86E96"/>
-      <stop offset="0.76" stop-color="#E2A1AF"/>
-      <stop offset="1" stop-color="#F1D0D5"/>
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#572854"/><stop offset=".48" stop-color="#ad517c"/><stop offset="1" stop-color="#ffada0"/>
     </linearGradient>
-    <radialGradient id="g1" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(78 42) rotate(24) scale(142 94)">
-      <stop stop-color="#FFE2D6" stop-opacity="0.88"/>
-      <stop offset="0.48" stop-color="#FFE2D6" stop-opacity="0.18"/>
-      <stop offset="1" stop-color="#FFE2D6" stop-opacity="0"/>
+    <radialGradient id="light" cx=".3" cy=".18" r=".83">
+      <stop stop-color="#ad517c" stop-opacity="0"/><stop offset=".69" stop-color="#ffada0"/>
+      <stop offset=".82" stop-color="#ffe2ba"/><stop offset=".85" stop-color="#ad517c"/><stop offset="1" stop-color="#572854"/>
     </radialGradient>
-    <radialGradient id="g2" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(258 46) rotate(145) scale(106 80)">
-      <stop stop-color="#F596CD" stop-opacity="0.62"/>
-      <stop offset="0.52" stop-color="#F596CD" stop-opacity="0.14"/>
-      <stop offset="1" stop-color="#F596CD" stop-opacity="0"/>
-    </radialGradient>
-    <radialGradient id="g3" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(208 162) rotate(180) scale(146 86)">
-      <stop stop-color="#FFEEF4" stop-opacity="0.24"/>
-      <stop offset="0.42" stop-color="#FFEEF4" stop-opacity="0.08"/>
-      <stop offset="1" stop-color="#FFEEF4" stop-opacity="0"/>
+    <radialGradient id="crest" cx=".75" cy=".94" r=".94">
+      <stop stop-color="#572854"/><stop offset=".6" stop-color="#ad517c"/>
+      <stop offset=".94" stop-color="#ffada0"/><stop offset="1" stop-color="#ffe2ba"/>
     </radialGradient>
   </defs>
-  <rect x="4" y="4" width="312" height="192" rx="26" fill="url(#bg)"/>
-  <rect x="4" y="4" width="312" height="192" rx="26" fill="url(#g1)"/>
-  <rect x="4" y="4" width="312" height="192" rx="26" fill="url(#g2)"/>
-  <rect x="4" y="4" width="312" height="192" rx="26" fill="url(#g3)"/>
-  <rect x="4" y="4" width="312" height="192" rx="26" stroke="#FFFFFF" stroke-opacity="0.24" stroke-width="8"/>
+  <path fill="url(#sky)" d="M0 0h320v200H0z"/>
+  <ellipse fill="url(#light)" cx="48" cy="8" rx="260" ry="194"/>
+  <path fill="url(#crest)" d="M57 200C201 193 192 68 320 79V200Z"/>
 </svg>

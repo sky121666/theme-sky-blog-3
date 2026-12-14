@@ -225,7 +225,7 @@ test('switches segment pill, opens ancestor <details>, and focuses invalid field
   doc.body.append(form);
   const segmentWrapper = doc.createElement('div');
   segmentWrapper.setAttribute('data-sky-settings-reveal', 'sky_desktop_section:menubar');
-  segmentWrapper.setAttribute('data-sky-settings-section', '桌面与壳层 · 顶部菜单栏');
+  segmentWrapper.setAttribute('data-sky-settings-section', '桌面 · 顶栏');
   form.append(segmentWrapper);
   const details = doc.createElement('details');
   details.open = false;
@@ -251,7 +251,7 @@ test('switches segment pill, opens ancestor <details>, and focuses invalid field
   };
   const fields = collectInvalidFields(form, mockRoot);
   assert.equal(fields.length, 1);
-  assert.equal(fields[0].section, '桌面与壳层 · 顶部菜单栏');
+  assert.equal(fields[0].section, '桌面 · 顶栏');
   assert.deepEqual(fields[0].steps, ['sky_desktop_section:menubar']);
   const lookupNode = (id) => (id === 'sky_desktop_section' ? segmentNode : null);
   const result = await locateInvalidField(fields[0], form, lookupNode);
@@ -409,4 +409,139 @@ test('mountVisualSettingsPolish enhances help tooltips, range pills, glass stage
   assert.equal(specimen.getAttribute('data-spaced'), 'false');
 
   dispose();
+});
+
+test('one application switcher filters options and reveals display management for hidden errors', async () => {
+  const { pluginsGroup } = await import('../src/config-schema/groups/plugins.ts');
+  const schema = pluginsGroup.buildFormSchema();
+  assert.equal(JSON.stringify(schema).match(/"\$formkit":"radio"/g).length, 1);
+  assert.equal(schema.at(-1).$el, 'details');
+  const { doc } = createMiniDom();
+  const form = doc.createElement('form');
+  doc.body.append(form);
+  const bar = doc.createElement('div');
+  bar.setAttribute('data-sky-plugin-switcher', '');
+  const wrapper = doc.createElement('label');
+  wrapper.className = 'formkit-option';
+  const radio = doc.createElement('input');
+  radio.type = 'radio';
+  radio.value = 'shop';
+  wrapper.append(radio);
+  bar.append(wrapper);
+  const details = doc.createElement('details');
+  const checkbox = doc.createElement('input');
+  checkbox.setAttribute('id', 'sky_enabled_plugin_tabs');
+  details.append(checkbox);
+  const branch = doc.createElement('div');
+  for (const [name, value] of Object.entries(schema.at(-2).attrs)) branch.setAttribute(name, value);
+  const invalid = doc.createElement('input');
+  invalid.setAttribute('id', 'plugins_shop_cat_appearance_id');
+  branch.append(invalid);
+  form.append(bar, branch, details);
+  const [field] = helpersMod.collectInvalidFields(form, {
+    walk: visit => visit({ props: { id: invalid.id }, store: { required: { type: 'validation', blocking: true, value: '必填' } }, context: { state: { valid: false } } })
+  });
+  const nodes = {
+    sky_enabled_plugin_tabs: { value: [] },
+    sky_plugin_section: { props: { options: pluginsGroup.segments }, input(value) { this.value = value; } }
+  };
+  const locate = () => helpersMod.locateInvalidField(field, form, id => nodes[id]);
+  helpersMod.filterPluginOptions(form, []);
+  assert.equal(wrapper.hidden, true);
+  assert.match((await locate()).notice, /显示管理/);
+  assert.equal(details.open, true);
+  assert.equal(doc.activeElement, checkbox);
+  nodes.sky_enabled_plugin_tabs.value = ['shop'];
+  helpersMod.filterPluginOptions(form, ['shop']);
+  assert.equal(wrapper.hidden, false);
+  assert.equal((await locate()).located, true);
+  assert.equal(nodes.sky_plugin_section.value, 'shop');
+  assert.equal(doc.activeElement, invalid);
+});
+
+test('wallpaper group syncs flow, fallback, images and seven color shortcuts', async (t) => {
+  const previous = globalThis.MutationObserver;
+  let rescan;
+  globalThis.MutationObserver = class {
+    constructor(callback) { rescan = callback; }
+    observe() {}
+    disconnect() {}
+  };
+  t.after(() => {
+    if (previous) globalThis.MutationObserver = previous;
+    else delete globalThis.MutationObserver;
+  });
+  const { doc } = createMiniDom();
+  const form = doc.createElement('form');
+  const host = doc.createElement('div');
+  host.setAttribute('data-sky-wallpaper-preview', '');
+
+  const bg = { mode: 'preset', preset: 'deep-sea', flow: true };
+  let group;
+  const events = new Map();
+  const sync = () => events.get('commit')();
+  const dispose = visualMod.mountVisualSettingsPolish(form, id => id === 'visual_background_group' ? group
+    : id === 'visual_background_solid_color' ? { input(color) { bg.solid_color = color; sync(); } } : null);
+  form.append(host);
+  await rescan();
+  assert.equal(host.children.length, 0);
+  group = {
+    value: bg,
+    on(event, listener) {
+      assert.ok(!events.has(event));
+      events.set(event, listener);
+      return event;
+    },
+    off(event) { events.delete(event); },
+  };
+  await rescan();
+  assert.equal(host.children.length, 1);
+  assert.ok(host.hasAttribute('data-sky-wallpaper-mounted'));
+  assert.deepEqual([...events.keys()], ['input', 'commit', 'input.deep', 'commit.deep']);
+  const [stage] = host.children;
+  assert.match(stage.className, /wallpaper-flow wallpaper-deep-sea/);
+  bg.flow = false;
+  events.get('input.deep')();
+  assert.doesNotMatch(stage.className, /wallpaper-flow/);
+  assert.match(stage.style.background, /deep-sea.svg/);
+  bg.mode = 'image';
+  form.dispatchEvent({ type: 'change' });
+  assert.equal(stage.children[0].hidden, false);
+  bg.image_url = '/wall.webp';
+  events.get('commit.deep')();
+  assert.match(stage.style.background, /wall.webp/);
+  assert.equal(stage.children[0].hidden, true);
+  bg.mode = 'solid';
+  form.dispatchEvent({ type: 'input' });
+  const outer = doc.createElement('div');
+  outer.className = 'formkit-outer';
+  const control = doc.createElement('input');
+  control.setAttribute('id', 'visual_background_solid_color');
+  outer.append(control);
+  form.append(outer);
+  await rescan();
+  await rescan();
+  assert.equal(host.children.length, 1);
+  assert.equal(outer.children.length, 2);
+  const colors = outer.children[1];
+  assert.equal(colors.className, 'sky-wallpaper-colors');
+  assert.equal(colors.hidden, false);
+  assert.deepEqual(colors.children.map(b => b.dataset.color), ['#0f172a','#1c1c1e','#596b5b','#748a9b','#a48b95','#c3b59d','#e6e5e0']);
+  colors.children[2].dispatchEvent({ type: 'click' });
+  assert.equal(bg.solid_color, '#596b5b');
+  bg.solid_color = '#C3B59D';
+  sync();
+  assert.equal(colors.children[5].getAttribute('aria-pressed'), 'true');
+  assert.equal(stage.style.background, '#c3b59d');
+  outer.remove();
+  await rescan();
+  assert.equal(outer.children.length, 1);
+  form.append(outer);
+  await rescan();
+  assert.equal(outer.children[1], colors);
+  dispose();
+  assert.equal(events.size, 0);
+  assert.equal(host.children.length, 0);
+  assert.ok(!host.hasAttribute('data-sky-wallpaper-mounted'));
+  assert.equal(outer.children.length, 1);
 });

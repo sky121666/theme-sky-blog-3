@@ -169,3 +169,8 @@ export function computeActiveWidgetSources(desktopLayoutJson: unknown): ActiveWi
     has_tags: hasPrefixOrExact('halo.random_tags') || hasPrefixOrExact('halo.tags')
   };
 }
+
+export function sanitizeWallpaperUrl(input: unknown): string {
+  const url = sanitizeSafeUrl(input);
+  return /[;()]/.test(url) ? '' : url;
+}

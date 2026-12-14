@@ -3,22 +3,22 @@ import { PAGES_FIELDS } from '../fields.ts';
 import { buildGroupHeaderNodes, wrapSegmentSection } from '../formkit-helpers.ts';
 export { PAGES_FIELDS };
 const SEGMENTS_ID = 'sky_pages_section';
-const SEGMENTS = Object.freeze([{ label: '文章阅读页', value: 'reader' }, { label: '归档与时光机', value: 'archives' }, { label: '锁屏登录页', value: 'auth' }]);
+const SEGMENTS = Object.freeze([{ label: '阅读', value: 'reader' }, { label: '归档', value: 'archives' }, { label: '登录', value: 'auth' }]);
 export const pagesGroup: ConfigGroupDefinition = {
-  key: 'pages', label: '阅读与内置页', segmentsId: SEGMENTS_ID, segments: SEGMENTS, fields: PAGES_FIELDS, buildFormSchema() {
+  key: 'pages', label: '页面', segmentsId: SEGMENTS_ID, segments: SEGMENTS, fields: PAGES_FIELDS, buildFormSchema() {
     return [...buildGroupHeaderNodes({
       segmentsId: SEGMENTS_ID,
-      label: '阅读与内置页分区', defaultValue: 'reader', segments: SEGMENTS
+      label: '页面分区', defaultValue: 'reader', segments: SEGMENTS
     }), wrapSegmentSection({
-      segmentsId: SEGMENTS_ID, segmentValue: 'reader', sectionLabel: '阅读与内置页 · 文章阅读页', children: [{
+      segmentsId: SEGMENTS_ID, segmentValue: 'reader', sectionLabel: '页面 · 阅读', children: [{
         $formkit: 'group', id: 'pages_reader_group',
-        name: 'reader', label: '文章阅读器', value: {
+        name: 'reader', 'outer-class': 'sky-flat-group', value: {
           show_toc: true, show_copyright: true, default_license: 'CC BY-NC-SA 4.0',
           default_license_url: 'https://creativecommons.org/licenses/by-nc-sa/4.0/',
           show_ai_disclosure: true
         }, children: [{ $formkit: 'switch', id: 'pages_reader_show_toc', name: 'show_toc', label: '章节目录', value: true }, {
           $formkit: 'switch', id: 'pages_reader_show_copyright',
-          name: 'show_copyright', label: '版权声明卡', help: '单篇文章可在注解中覆盖', value: true
+          name: 'show_copyright', label: '版权声明卡', help: '文章注解可覆盖', value: true
         }, {
           $formkit: 'text', id: 'pages_reader_default_license', name: 'default_license', label: '默认许可协议',
           if: '$get(pages_reader_show_copyright).value === true', value: 'CC BY-NC-SA 4.0'
@@ -30,9 +30,9 @@ export const pagesGroup: ConfigGroupDefinition = {
       }]
     }), wrapSegmentSection({
       segmentsId: SEGMENTS_ID, segmentValue: 'archives',
-      sectionLabel: '阅读与内置页 · 归档与时光机', children: [{
-        $formkit: 'group', id: 'pages_archives_group', name: 'archives', label: '归档视图', value: { default_view: 'split', enable_time_machine: true }, children: [{
-          $formkit: 'switch', id: 'pages_archives_enable_time_machine', name: 'enable_time_machine', label: '时光机切换', help: '开启后在归档页切换。默认视图选「时光机栈」时自动展开。', value: true
+      sectionLabel: '页面 · 归档', children: [{
+        $formkit: 'group', id: 'pages_archives_group', name: 'archives', 'outer-class': 'sky-flat-group', value: { default_view: 'split', enable_time_machine: true }, children: [{
+          $formkit: 'switch', id: 'pages_archives_enable_time_machine', name: 'enable_time_machine', label: '时光机切换', help: '时光机栈默认展开', value: true
         }, {
           $formkit: 'select',
           id: 'pages_archives_default_view', name: 'default_view', label: '默认视图', value: 'split', options: [{ label: '分栏列表', value: 'split', icon: 'lucide:columns-2' },
@@ -41,8 +41,8 @@ export const pagesGroup: ConfigGroupDefinition = {
       }]
     }), wrapSegmentSection({
       segmentsId: SEGMENTS_ID, segmentValue: 'auth',
-      sectionLabel: '阅读与内置页 · 锁屏登录页', children: [{
-        $formkit: 'group', id: 'pages_auth_group', name: 'auth', label: '锁屏登录页', value: { lockscreen_clock: true, lockscreen_glass_card: true }, children: [{
+      sectionLabel: '页面 · 登录', children: [{
+        $formkit: 'group', id: 'pages_auth_group', name: 'auth', 'outer-class': 'sky-flat-group', value: { lockscreen_clock: true, lockscreen_glass_card: true }, children: [{
           $formkit: 'switch',
           id: 'pages_auth_lockscreen_clock', name: 'lockscreen_clock', label: '大号时钟', value: true
         }, {

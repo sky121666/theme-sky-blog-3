@@ -1,3 +1,4 @@
+import { sanitizeWallpaperUrl } from '../../../../../config-schema/sanitize.ts';
 import { themeSettingsValueAt } from '../theme-settings-core.js';
 import { sanitizeIconSvg } from '../settings-assets/icon-svg.js';
 import { applyMenubarForegroundFromBody } from './color-controls.js';
@@ -220,7 +221,8 @@ export function applyBodyPreview(draft, { remoteImageReady = true } = {}) {
   body.style.backgroundPosition = '';
   body.style.backgroundSize = '';
   body.style.backgroundRepeat = '';
-  if (background.mode === 'preset') {
+  const imageUrl = sanitizeWallpaperUrl(background.image_url);
+  if (background.mode === 'preset' || (background.mode === 'image' && !imageUrl)) {
     body.style.backgroundColor = '';
     body.classList.add(`${WALLPAPER_CLASS_PREFIX}${background.preset}`);
     if (background.flow !== false)
@@ -231,9 +233,8 @@ export function applyBodyPreview(draft, { remoteImageReady = true } = {}) {
   }
   else if (background.mode === 'image') {
     body.style.backgroundColor = '#0f172a';
-    if (background.image_url && remoteImageReady) {
-      const escapedUrl = String(background.image_url).replaceAll('"', '%22');
-      body.style.background = `url("${escapedUrl}") center / cover no-repeat`;
+    if (imageUrl && remoteImageReady) {
+      body.style.background = `url("${imageUrl}") center / cover no-repeat`;
     }
   }
 }

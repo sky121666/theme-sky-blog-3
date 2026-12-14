@@ -4,7 +4,7 @@ import { ICON_ARRANGE_DIRECTION_FIELD, STANDARD_IMAGE_ACCEPTS, WIDGETS_FIELDS } 
 import { buildGroupHeaderNodes, settingDetails, wrapSegmentSection } from '../formkit-helpers.ts';
 export { WIDGETS_FIELDS };
 const SEGMENTS_ID = 'sky_widgets_section';
-const SEGMENTS = Object.freeze([{ label: '行为与天气', value: 'behavior' }, { label: '桌面图标', value: 'desktop_icons' }, { label: '默认布局', value: 'layout_sync' }
+const SEGMENTS = Object.freeze([{ label: '行为', value: 'behavior' }, { label: '图标', value: 'desktop_icons' }, { label: '布局', value: 'layout_sync' }
 ]);
 const ICON_ARRANGE_PREVIEW_CSS = `
 .sky-icon-arrange {
@@ -95,19 +95,19 @@ const ICON_ARRANGE_PREVIEW_CSS = `
 `.trim();
 
 export const widgetsGroup: ConfigGroupDefinition = {
-  key: 'widgets', label: '图标与小组件', segmentsId: SEGMENTS_ID, segments: SEGMENTS, fields: WIDGETS_FIELDS, buildFormSchema() {
+  key: 'widgets', label: '小组件', segmentsId: SEGMENTS_ID, segments: SEGMENTS, fields: WIDGETS_FIELDS, buildFormSchema() {
     return [...buildGroupHeaderNodes({
-      segmentsId: SEGMENTS_ID, label: '图标与小组件分区', defaultValue: 'behavior', segments: SEGMENTS
+      segmentsId: SEGMENTS_ID, label: '小组件分区', defaultValue: 'behavior', segments: SEGMENTS
     }), wrapSegmentSection({
-      segmentsId: SEGMENTS_ID, segmentValue: 'behavior', sectionLabel: '图标与小组件 · 小组件行为与天气', children: [{
-        $formkit: 'group', id: 'widgets_behavior_group', name: 'behavior', label: '显示与编辑', value: { enabled: true, hide_on_mobile: false, edit_enabled: true, fallback_cover: '' }, children: [{
+      segmentsId: SEGMENTS_ID, segmentValue: 'behavior', sectionLabel: '小组件 · 行为', children: [{
+        $formkit: 'group', id: 'widgets_behavior_group', name: 'behavior', 'outer-class': 'sky-flat-group', value: { enabled: true, hide_on_mobile: false, edit_enabled: true, fallback_cover: '' }, children: [{
           $formkit: 'switch',
           id: 'widgets_behavior_enabled', name: 'enabled', label: '启用桌面小组件', value: true
         }, {
-          $formkit: 'switch', id: 'widgets_behavior_hide_on_mobile', name: 'hide_on_mobile', label: '在手机上隐藏小组件',
+          $formkit: 'switch', id: 'widgets_behavior_hide_on_mobile', name: 'hide_on_mobile', label: '手机端隐藏',
           preserve: true, if: '$get(widgets_behavior_enabled).value === true',
           value: false
-        }, { $formkit: 'switch', id: 'widgets_behavior_edit_enabled', name: 'edit_enabled', label: '允许管理员编辑布局',
+        }, { $formkit: 'switch', id: 'widgets_behavior_edit_enabled', name: 'edit_enabled', label: '允许编辑布局',
           preserve: true, if: '$get(widgets_behavior_enabled).value === true', value: true }, {
           $formkit: 'attachment', id: 'widgets_behavior_fallback_cover', name: 'fallback_cover',
           label: '回退封面', width: '12rem', aspectRatio: '16/9', value: '', accepts: [...STANDARD_IMAGE_ACCEPTS]
@@ -116,31 +116,29 @@ export const widgetsGroup: ConfigGroupDefinition = {
         $formkit: 'group', id: 'widgets_weather_group', name: 'weather', label: '天气', value: {
           city_name: '北京',
           refresh_minutes: 30
-        }, children: [{ $formkit: 'text', id: 'widgets_weather_city_name', name: 'city_name', label: '默认城市', help: '如：北京、杭州', value: '北京' }, {
+        }, children: [{ $formkit: 'text', id: 'widgets_weather_city_name', name: 'city_name', label: '默认城市', value: '北京' }, {
           $formkit: 'range', id: 'widgets_weather_refresh_minutes',
           name: 'refresh_minutes', label: '刷新间隔', value: 30, min: 10, max: 180, step: 1
         }]
       }]
     }), wrapSegmentSection({
-      segmentsId: SEGMENTS_ID, segmentValue: 'desktop_icons', sectionLabel: '图标与小组件 · 桌面图标与挂载内容',
+      segmentsId: SEGMENTS_ID, segmentValue: 'desktop_icons', sectionLabel: '小组件 · 图标',
       children: [{ $el: 'style', attrs: { hidden: true }, children: ICON_ARRANGE_PREVIEW_CSS }, {
-        $formkit: 'group', id: 'widgets_icons_group', name: 'icons', label: '桌面挂载图标与集合', value: {
+        $formkit: 'group', id: 'widgets_icons_group', name: 'icons', 'outer-class': 'sky-flat-group', value: {
           arrange_direction: ICON_ARRANGE_DIRECTION_FIELD.default, custom_icons: [], categories: [], tags: [], posts: [], single_pages: []
         }, children: [{
           $formkit: 'radio', id: 'widgets_icons_arrange_direction', name: 'arrange_direction', label: ICON_ARRANGE_DIRECTION_FIELD.label,
-          'outer-class': 'sky-icon-arrange', help: '下次整理时生效。',
-          value: ICON_ARRANGE_DIRECTION_FIELD.default, options: ICON_ARRANGE_DIRECTION_FIELD.options
+          'outer-class': 'sky-icon-arrange', help: '下次整理时生效', value: ICON_ARRANGE_DIRECTION_FIELD.default, options: ICON_ARRANGE_DIRECTION_FIELD.options
         }, {
           $el: 'div',
           attrs: { 'data-sky-settings-array': 'widgets_icons_custom' }, children: [{
             $formkit: 'array', id: 'widgets_icons_custom', name: 'custom_icons', label: '自定义图标', addLabel: '添加图标',
-            help: '支持预设、Iconify 或图片', value: [], itemLabels: [{ type: 'text', label: '$value.name' }], children: [{
+            value: [], itemLabels: [{ type: 'text', label: '$value.name' }], children: [{
               $formkit: 'text', id: 'widgets_icons_custom_name', name: 'name', label: '显示名称',
               validation: 'required'
             }, {
               $formkit: 'text', id: 'widgets_icons_custom_href', name: 'href',
-              label: '跳转地址', help: '如 /about 或 https://',
-              validation: 'required'
+              label: '跳转地址', placeholder: '/about', validation: 'required'
             }, {
               $formkit: 'select', id: 'widgets_icons_custom_icon_mode', name: 'icon_mode', label: '图标来源', value: 'preset', options: [
                 { label: '原生预设', value: 'preset', icon: 'lucide:folder' }, { label: 'Iconify 图标', value: 'iconify', icon: 'lucide:sparkles' },
@@ -174,17 +172,19 @@ export const widgetsGroup: ConfigGroupDefinition = {
       }]
     }), wrapSegmentSection({
       segmentsId: SEGMENTS_ID, segmentValue: 'layout_sync',
-      sectionLabel: '图标与小组件 · 默认布局', children: [{
-        $el: 'p', attrs: { class: 'sky-settings-note' }, children: '在前台「系统设置 → 小组件」中编辑默认桌面布局。'
+      sectionLabel: '小组件 · 布局', children: [{
+        $el: 'p', attrs: { class: 'sky-settings-note' }, children: '默认布局请在前台桌面编辑器中调整。'
       }, settingDetails('布局数据', [{
         $formkit: 'code', id: 'widgets_layout_json', name: 'layout_json', label: '默认布局 JSON', language: 'json', height: '200px', value: ''
       }]), {
-        $formkit: 'group', id: 'widgets_active_sources_group', name: 'active_sources', label: '活跃源索引',
-        value: { ...EMPTY_ACTIVE_WIDGET_SOURCES }, children: Object.keys(EMPTY_ACTIVE_WIDGET_SOURCES).map((flagKey) => ({
-          $formkit: 'hidden',
-          id: `widgets_active_sources_${flagKey}`,
-          name: flagKey, value: false
-        }))
+        $el: 'div', attrs: { hidden: true }, children: [{
+          $formkit: 'group', id: 'widgets_active_sources_group', name: 'active_sources', 'outer-class': 'sky-flat-group',
+          value: { ...EMPTY_ACTIVE_WIDGET_SOURCES }, children: Object.keys(EMPTY_ACTIVE_WIDGET_SOURCES).map((flagKey) => ({
+            $formkit: 'hidden',
+            id: `widgets_active_sources_${flagKey}`,
+            name: flagKey, value: false
+          }))
+        }]
       }]
     })];
   }

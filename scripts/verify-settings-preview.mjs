@@ -1,3 +1,4 @@
+import { sanitizeWallpaperUrl } from '../src/config-schema/sanitize.ts';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -92,7 +93,7 @@ function createHarness(config = {}) {
     }
   };
   const registerThemeSettings = vm.runInNewContext(runtimeSource, {
-    ...core, loadSettingsSave: async () => ({ mergeSettingsChanges }),
+    ...core, sanitizeWallpaperUrl, loadSettingsSave: async () => ({ mergeSettingsChanges }),
     document, window, localStorage, Image: FixtureImage, HTMLElement: FixtureElement, CustomEvent: FixtureCustomEvent, loadThemeConfigClient: async () => ({
       mutateThemeConfig: async (endpoint, mutate) => {
         assert.equal(endpoint, '/fixture');
@@ -111,7 +112,7 @@ function createHarness(config = {}) {
   store.baseline = core.buildThemeSettingsDraft(config);
   store.draft = core.cloneThemeSettingsValue(store.baseline);
   return {
-    store, body, dock, gridShell, images, events, dockEvents, stored, timers, saved: () => latestConfig, async open() { await store.openWindow(); }, timer(delay) {
+    stores, store, body, dock, gridShell, images, events, dockEvents, stored, timers, saved: () => latestConfig, async open() { await store.openWindow(); }, timer(delay) {
       const entry = [...timers.values()].find((item) => item.delay === delay);
       assert.ok(entry, `Missing ${delay} ms timer`);
       return entry.callback;
@@ -372,4 +373,25 @@ test('19 个纯 v1 控件支持预览、撤销、冲突保护及增量保存回�
   assert.equal(saved.data.plugins.future, 7);
   assert.equal(saved.data.pages.reader.future, 'keep');
   assert.deepEqual(saved.data.desktop, original.data.desktop);
+});
+
+test('empty and unsafe image drafts retain the selected preset and open the picker on request', async () => {
+  const fixture = createHarness();
+  const { stores, store, body, images } = fixture;
+  await fixture.open();
+  let opened;
+  stores.set('themeAssets', { openImage: path => { opened = path; } });
+  store.selectWallpaperPreset('deep-sea');
+  assert.equal(store.setBackgroundMode('image'), false);
+  assert.equal(opened, 'desktop.background.image_url');
+  assert.equal(store.value('desktop.background.mode'), 'preset');
+  for (const image_url of ['', '  ', '//example.org/path', 'file:///tmp/a', '/bad(image).png']) {
+    Object.assign(store.draft.desktop.background, { mode: 'image', image_url, flow: true });
+    store.applyRuntimePreview();
+    assert.ok(body.classList.contains('wallpaper-deep-sea'));
+    assert.ok(body.classList.contains('wallpaper-flow'));
+    assert.equal(images.length, 0);
+  }
+  store.update('desktop.background.flow', false);
+  assert.equal(body.classList.contains('wallpaper-flow'), false);
 });

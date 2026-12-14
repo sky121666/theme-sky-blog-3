@@ -39,7 +39,6 @@ export function wrapSegmentSection(options: {
   sectionLabel: string;
   children: FormKitNode[];
   extraReveal?: string;
-  fallbackStep?: string;
   fallbackFocus?: string;
 }): FormKitNode {
   const reveal = [
@@ -50,9 +49,6 @@ export function wrapSegmentSection(options: {
     hidden: `$: $get(${options.segmentsId}).value !== '${options.segmentValue}'`,
     'data-sky-settings-reveal': reveal, 'data-sky-settings-section': options.sectionLabel
   };
-  if (options.fallbackStep) {
-    attrs['data-sky-settings-fallback'] = options.fallbackStep;
-  }
   if (options.fallbackFocus) {
     attrs['data-sky-settings-fallback-focus'] = options.fallbackFocus;
   }

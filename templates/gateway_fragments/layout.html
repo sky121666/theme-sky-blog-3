@@ -4,12 +4,11 @@
   lang="zh-CN"
   xmlns:th="https://www.thymeleaf.org"
   th:fragment="layout (title, head, body)"
-  th:data-default-theme="${theme.config.header?.theme?.default_mode ?: 'system'}"
+  th:data-default-theme="${theme.config.visual?.color_scheme ?: (theme.config.header?.theme?.default_mode ?: 'system')}"
   th:with="
-    bgConf = ${theme.config.desktop?.background},
-    bgMode = ${bgConf?.mode ?: 'preset'},
+    bgConf = ${theme.config.visual?.background ?: theme.config.desktop?.background},
     bgPreset = ${bgConf?.preset ?: 'tahoe-dawn'},
-    desktopAppearance = ${theme.config.desktop?.appearance},
+    desktopAppearance = ${theme.config.visual?.palette ?: theme.config.desktop?.appearance},
     legacyCustomScheme = ${(desktopAppearance?.mode == null) and (desktopAppearance?.accent_color != null or desktopAppearance?.selection_color != null or desktopAppearance?.folder_color1 != null or desktopAppearance?.folder_color2 != null or desktopAppearance?.folder_color3 != null or desktopAppearance?.glass_light_color != null or desktopAppearance?.glass_dark_color != null)},
     schemeMode = ${desktopAppearance?.mode ?: (legacyCustomScheme ? 'custom' : 'preset')},
     schemePreset = ${desktopAppearance?.preset ?: 'blue'},
@@ -20,11 +19,17 @@
     macFolder3 = ${desktopAppearance?.folder_color3 ?: '#90CAF9'},
     macShellLight = ${desktopAppearance?.glass_light_color ?: '#FFFFFF'},
     macShellDark = ${desktopAppearance?.glass_dark_color ?: '#141414'},
-    bgImageUrl = ${bgConf?.image_url ?: bgConf?.image},
-    wallpaperClass = ${bgMode == 'preset' ? 'wallpaper-' + bgPreset : ''},
+    rawBgImage = ${bgConf?.image_url ?: bgConf?.image},
+    bgImageTrim = ${rawBgImage != null ? #strings.trim(#strings.toString(rawBgImage)) : ''},
+    bgImageAllowed = ${!#strings.isEmpty(bgImageTrim) and bgImageTrim.length() <= 2048 and !bgImageTrim.matches('(?s).*[\s\p{Cntrl}].*') and !bgImageTrim.matches('.*[;()<>&quot;''\\\\].*') and ((bgImageTrim.startsWith('/') and !bgImageTrim.startsWith('//')) or bgImageTrim.matches('(?i)^https?://[^/@?#]+([/?#].*)?$'))},
+    bgImageUrl = ${bgImageAllowed ? bgImageTrim : null},
+    bgMode = ${bgConf?.mode == 'image' and bgImageUrl != null ? 'image' : (bgConf?.mode == 'solid' ? 'solid' : 'preset')},
+    rawSolidColor = ${bgConf?.solid_color ?: '#0f172a'},
+    bgSolidColor = ${#strings.toString(rawSolidColor).matches('^#[0-9a-fA-F]{3,8}$') ? rawSolidColor : '#0f172a'},
+    wallpaperClass = ${bgMode == 'preset' ? 'wallpaper-' + bgPreset + (bgConf?.flow == false ? '' : ' wallpaper-flow') : ''},
     schemeClass = ${schemeMode == 'preset' ? 'scheme-' + schemePreset : 'scheme-custom'},
-    headerLogoIcon = ${theme.config.header?.logo?.icon?.value ?: ''},
-    headerAppName = ${!#strings.isEmpty(theme.config.header?.logo?.title) ? theme.config.header?.logo?.title : (site.title ?: '')},
+    headerLogoIcon = ${theme.config.general?.logo?.icon?.value ?: (theme.config.header?.logo?.icon?.value ?: '')},
+    headerAppName = ${theme.config.general?.logo?.title ?: (theme.config.header?.logo?.title ?: (site.title ?: ''))},
     authBrandImage = ${site.logo != null ? site.logo.toString() : ''},
     isLoginGateway = ${fragmentTemplateName != null},
     themeAssetVersion = ${theme.spec.version ?: '0.9.0'},
@@ -75,8 +80,9 @@
     th:classappend="${(isLoginGateway ? 'auth-gateway-page--lockscreen ' : '') + (#strings.isEmpty(wallpaperClass) ? schemeClass : wallpaperClass + ' ' + schemeClass)}"
     th:data-auth-scene="${isLoginGateway ? 'login' : 'gateway'}"
     th:style="${(schemeMode == 'custom' ? '--mac-accent:' + macAccent + ';--mac-selection:' + macSelection + ';--mac-folder1:' + macFolder1 + ';--mac-folder2:' + macFolder2 + ';--mac-folder3:' + macFolder3 + ';--mac-shell-light:' + macShellLight + ';--mac-shell-dark:' + macShellDark + ';' : '')}"
-    th:styleappend="${bgMode == 'image' and bgImageUrl != null ? 'background:url(' + bgImageUrl + ') center/cover no-repeat; background-color:#0f172a;' : (bgMode == 'solid' ? 'background-image:none; background-color:' + (bgConf?.solid_color ?: '#0f172a') + ';' : '')}">
+    th:styleappend="${bgMode == 'image' and bgImageUrl != null ? 'background:url(' + bgImageUrl + ') center/cover no-repeat; background-color:#0f172a;' : (bgMode == 'solid' ? 'background-image:none; background-color:' + bgSolidColor + ';' : '')}">
     <th:block th:replace="~{assets/build-startup :: startup(${isLoginGateway ? 'login' : 'none'})}" />
+    <div class="desktop-wallpaper" aria-hidden="true"></div>
     <main class="auth-gateway-shell" data-app-root="auth">
       <script type="application/json" data-app-props="auth">{"version":1,"appId":"auth","data":{"scene":"gateway"}}</script>
 

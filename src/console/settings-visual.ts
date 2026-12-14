@@ -1,3 +1,11 @@
+import { sanitizeHexColor, sanitizeWallpaperUrl } from '../config-schema/sanitize.ts';
+import { WALLPAPER_PRESET_OPTIONS } from '../config-schema/wallpaper-presets.ts';
+
+const WALLPAPER_COLORS = {
+  '#0f172a': '深海蓝', '#1c1c1e': '石墨黑', '#596b5b': '松绿色', '#748a9b': '雾蓝色',
+  '#a48b95': '藕粉色', '#c3b59d': '浅沙色', '#e6e5e0': '暖灰色',
+};
+
 export interface VisualFormKitNode {
   value?: unknown;
   input?: (value: unknown, local?: boolean) => unknown;
@@ -110,11 +118,12 @@ export function mountVisualSettingsPolish(
     target: EventTarget | null | undefined,
     type: string,
     handler: (event: Event) => void,
+    disposers = cleanups,
   ) => {
     if (!target || typeof target.addEventListener !== 'function')
       return;
     target.addEventListener(type, handler);
-    cleanups.push(() => target.removeEventListener(type, handler));
+    disposers.push(() => target.removeEventListener(type, handler));
   };
 
   const watchNode = (nodeId: string, onUpdate: () => void) => {
@@ -443,11 +452,102 @@ export function mountVisualSettingsPolish(
     syncSpecimen();
   }
 
+  let wallpaper: {
+    host: HTMLElement;
+    group: VisualFormKitNode;
+    placeColors: () => void;
+    dispose: () => void;
+  } | undefined;
+  cleanups.push(() => wallpaper?.dispose());
+
+  function mountWallpaper(): void {
+    const host = form.querySelector<HTMLElement>('[data-sky-wallpaper-preview]');
+    const group = lookupNode?.('visual_background_group');
+    if (wallpaper && wallpaper.host === host && wallpaper.group === group) {
+      wallpaper.placeColors();
+      return;
+    }
+    wallpaper?.dispose();
+    wallpaper = undefined;
+    if (!host || !lookupNode || !group || host.hasAttribute('data-sky-wallpaper-mounted'))
+      return;
+    host.setAttribute('data-sky-wallpaper-mounted', 'true');
+    const disposers: Array<() => void> = [];
+    const stage = doc.createElement('div');
+    const note = doc.createElement('span');
+    note.setAttribute('role', 'status');
+    stage.append(note);
+    const swatches = doc.createElement('div');
+    swatches.className = 'sky-wallpaper-colors';
+    host.append(stage);
+    const placeColors = () => {
+      const outer = form.querySelector('#visual_background_solid_color')?.closest('.formkit-outer');
+      if (outer && swatches.parentElement !== outer)
+        outer.append(swatches);
+      else if (!outer && swatches.parentElement)
+        swatches.remove();
+    };
+    const buttons = new Map<string, HTMLButtonElement>();
+    for (const [color, label] of Object.entries(WALLPAPER_COLORS)) {
+      const button = doc.createElement('button');
+      button.type = 'button';
+      button.style.backgroundColor = color;
+      button.setAttribute('aria-label', label);
+      button.setAttribute('data-color', color);
+      listen(button, 'click', () => {
+        void lookupNode('visual_background_solid_color')?.input?.(color, false);
+      }, disposers);
+      buttons.set(color, button);
+      swatches.append(button);
+    }
+    // The group retains values when FormKit unmounts mode-specific controls.
+    const sync = () => {
+      const bg = group.value as Record<string, unknown> | undefined;
+      const read = (key: string) => lookupNode('visual_background_' + key)?.value ?? bg?.[key];
+      const mode = read('mode');
+      const solid = mode === 'solid';
+      const color = sanitizeHexColor(read('solid_color'), '#0f172a').toLowerCase();
+      const url = mode === 'image' ? sanitizeWallpaperUrl(read('image_url')) : '';
+      const rawPreset = String(read('preset'));
+      const preset = WALLPAPER_PRESET_OPTIONS.find(item => item.value === rawPreset) || WALLPAPER_PRESET_OPTIONS[0];
+      const flow = !solid && !url && read('flow') !== false;
+      stage.className = 'sky-wallpaper-stage' + (flow ? ' wallpaper-flow wallpaper-' + preset.value : '');
+      stage.style.background = solid ? color : url ? `url("${url}") center / cover no-repeat`
+        : flow ? 'var(--flow-base)' : `url("${preset.render}") center / cover no-repeat`;
+      note.hidden = mode !== 'image' || !!url;
+      note.textContent = note.hidden ? '' : '图片不可用，已显示内置墙纸';
+      swatches.hidden = !solid;
+      for (const [value, button] of buttons)
+        button.setAttribute('aria-pressed', String(solid && value === color));
+    };
+    if (group.on) {
+      for (const event of ['input', 'commit', 'input.deep', 'commit.deep']) {
+        const receipt = group.on(event, sync);
+        disposers.push(() => group.off?.(receipt));
+      }
+    }
+    listen(form, 'input', sync, disposers);
+    listen(form, 'change', sync, disposers);
+    wallpaper = {
+      host, group, placeColors,
+      dispose() {
+        for (const dispose of disposers)
+          dispose();
+        host.removeAttribute('data-sky-wallpaper-mounted');
+        stage.remove();
+        swatches.remove();
+      },
+    };
+    placeColors();
+    sync();
+  }
+
   function scan(): void {
     if (disposed)
       return;
     enhanceHelpTooltips();
     enhanceRangeInputs();
+    mountWallpaper();
     enhanceEquipmentFoilPicker();
     enhanceTypographySpecimen();
   }

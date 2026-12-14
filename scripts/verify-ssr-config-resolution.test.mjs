@@ -82,3 +82,19 @@ test('wallpaper preview uses the actual solid color or the preset without loadin
   body.style.backgroundColor = '';
   assert.equal((await sampleWallpaperOptics('')).luma, 0.21);
 });
+
+test('gateway prefers v1 settings and shares the desktop image guard and preset fallback', () => {
+  const desktop = fs.readFileSync('templates/modules/config/resolve.html', 'utf8');
+  const gateway = fs.readFileSync('templates/gateway_fragments/layout.html', 'utf8');
+  for (const [current, legacy] of [['visual?.background','desktop?.background'], ['visual?.palette','desktop?.appearance'],
+    ['visual?.color_scheme','header?.theme?.default_mode'], ['general?.logo?.title','header?.logo?.title'], ['general?.logo?.icon','header?.logo?.icon']]) {
+    assert.ok(gateway.split('\n').some(line => line.includes(current) && line.indexOf(current) < line.indexOf(legacy)));
+  }
+  for (const key of ['rawBgImage','bgImageTrim','bgImageAllowed','bgImageUrl','bgMode','bgSolidColor','wallpaperClass']) {
+    const rule = desktop.split('\n').find(line => line.trimStart().startsWith(key + ' =')).trim();
+    assert.ok(gateway.includes(rule), key);
+  }
+  assert.match(desktop, /bgMode = .*mode == 'image' and bgImageUrl != null .*: 'preset'/);
+  assert.match(gateway, /bgConf\?\.flow == false .* wallpaper-flow/);
+  assert.match(gateway, /class="desktop-wallpaper"/);
+});

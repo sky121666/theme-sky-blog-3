@@ -1,6 +1,6 @@
 import { getNode, stopWatch, watchRegistry } from '@formkit/core';
 import { defineComponent, h, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
-import { collectInvalidFields, locateInvalidField, type FormKitLikeNode, type InvalidFieldDescriptor } from './settings-dom.ts';
+import { filterPluginOptions, collectInvalidFields, locateInvalidField, type FormKitLikeNode, type InvalidFieldDescriptor } from './settings-dom.ts';
 import { mountSettingsArrays } from './settings-arrays.ts';
 import { mountVisualSettingsPolish, type VisualFormKitNode } from './settings-visual.ts';
 import { SkyBlogPluginStatus } from './plugin-status.ts';
@@ -29,12 +29,7 @@ function syncPluginSubtabVisibility(form: HTMLFormElement): (() => void) | undef
     const enabledList = Array.isArray(enabledNode.value) ? (enabledNode.value as string[]) : null;
     if (!enabledList)
       return;
-    const enabledSet = new Set(enabledList);
-    form.querySelectorAll<HTMLInputElement>('[data-sky-plugin-switcher] input[type="radio"]').forEach((radio) => {
-      const wrapper = radio.closest<HTMLElement>('.formkit-option, .formkit-wrapper, label');
-      if (wrapper)
-        wrapper.hidden = !enabledSet.has(radio.value);
-    });
+    const enabledSet = filterPluginOptions(form, enabledList);
     const selected = String(subtabNode.value || '');
     if (!enabledSet.has(selected) && (selected || enabledList.length)) {
       void subtabNode.input(enabledList[0] || '', false);

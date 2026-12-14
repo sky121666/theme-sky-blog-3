@@ -3,20 +3,20 @@ import { DEFAULT_DROPDOWN_DARK_BG, DEFAULT_DROPDOWN_LIGHT_BG, DESKTOP_FIELDS, TI
 import { buildGroupHeaderNodes, settingDetails, wrapSegmentSection } from '../formkit-helpers.ts';
 export { DEFAULT_DROPDOWN_DARK_BG, DEFAULT_DROPDOWN_LIGHT_BG, DESKTOP_FIELDS };
 const SEGMENTS_ID = 'sky_desktop_section';
-const SEGMENTS = Object.freeze([{ label: '菜单栏', value: 'menubar' }, { label: 'Dock', value: 'dock' },
-{ label: '通知中心', value: 'notification_center' }]);
+const SEGMENTS = Object.freeze([{ label: '顶栏', value: 'menubar' }, { label: 'Dock', value: 'dock' },
+{ label: '通知', value: 'notification_center' }]);
 export const desktopGroup: ConfigGroupDefinition = {
-  key: 'desktop', label: '桌面与 Dock', segmentsId: SEGMENTS_ID, segments: SEGMENTS, fields: DESKTOP_FIELDS, buildFormSchema() {
+  key: 'desktop', label: '桌面', segmentsId: SEGMENTS_ID, segments: SEGMENTS, fields: DESKTOP_FIELDS, buildFormSchema() {
     return [
-      ...buildGroupHeaderNodes({ segmentsId: SEGMENTS_ID, label: '桌面与 Dock分区', defaultValue: 'menubar', segments: SEGMENTS }), wrapSegmentSection({
-        segmentsId: SEGMENTS_ID, segmentValue: 'menubar', sectionLabel: '桌面与 Dock · 菜单栏', children: [{
-          $formkit: 'group', id: 'desktop_menubar_group', name: 'menubar', label: '菜单栏', value: {
+      ...buildGroupHeaderNodes({ segmentsId: SEGMENTS_ID, label: '桌面分区', defaultValue: 'menubar', segments: SEGMENTS }), wrapSegmentSection({
+        segmentsId: SEGMENTS_ID, segmentValue: 'menubar', sectionLabel: '桌面 · 顶栏', children: [{
+          $formkit: 'group', id: 'desktop_menubar_group', name: 'menubar', 'outer-class': 'sky-flat-group', value: {
             search_enabled: true, auth_enabled: true, mobile_menu_enabled: true, login_label: '登录', time_enabled: true,
             time_desktop_preset: 'month-day-weekday-time', time_mobile_preset: 'time-only', time_hour_cycle: 12, icons: { mobile_menu: '', search: '', auth: '', theme_light: '', theme_dark: '' },
             dropdown_light_bg: DEFAULT_DROPDOWN_LIGHT_BG, dropdown_dark_bg: DEFAULT_DROPDOWN_DARK_BG
           }, children: [{
             $formkit: 'switch', id: 'desktop_menubar_search_enabled', name: 'search_enabled',
-            label: '显示搜索', help: '快捷键 ⌘K / Ctrl+K', value: true
+            label: '显示搜索', help: '⌘K / Ctrl+K', value: true
           }, { $formkit: 'switch', id: 'desktop_menubar_auth_enabled', name: 'auth_enabled', label: '登录入口', value: true }, {
             $formkit: 'text', id: 'desktop_menubar_login_label',
             name: 'login_label', label: '登录文案', preserve: true, if: '$get(desktop_menubar_auth_enabled).value === true', value: '登录'
@@ -33,7 +33,7 @@ export const desktopGroup: ConfigGroupDefinition = {
             $formkit: 'toggle', id: 'desktop_menubar_time_hour_cycle',
             name: 'time_hour_cycle', label: '小时制', value: 12, preserve: true, if: '$get(desktop_menubar_time_enabled).value === true', options: [{ label: '12 小时', value: 12 }, { label: '24 小时', value: 24 }]
           }, settingDetails('菜单栏图标', [{
-            $formkit: 'group', id: 'desktop_menubar_icons_group', name: 'icons', label: '自定义工具栏图标', value: { mobile_menu: '', search: '', auth: '', theme_light: '', theme_dark: '' }, children: [
+            $formkit: 'group', id: 'desktop_menubar_icons_group', name: 'icons', label: '工具栏图标', value: { mobile_menu: '', search: '', auth: '', theme_light: '', theme_dark: '' }, children: [
               { $formkit: 'iconify', id: 'desktop_menubar_icon_mobile_menu', name: 'mobile_menu', label: '菜单按钮', format: 'svg', value: '' },
               { $formkit: 'iconify', id: 'desktop_menubar_icon_search', name: 'search', label: '搜索按钮', format: 'svg', value: '' },
               { $formkit: 'iconify', id: 'desktop_menubar_icon_auth', name: 'auth', label: '登录按钮', format: 'svg', value: '' },
@@ -42,20 +42,20 @@ export const desktopGroup: ConfigGroupDefinition = {
             ]
           }]), settingDetails('菜单背景', [{
             $formkit: 'text', id: 'desktop_menubar_dropdown_light_bg', name: 'dropdown_light_bg',
-            label: '浅色下拉底色', help: '支持 hex / rgb / rgba', value: DEFAULT_DROPDOWN_LIGHT_BG
+            label: '浅色下拉底色', value: DEFAULT_DROPDOWN_LIGHT_BG
           }, {
             $formkit: 'text', id: 'desktop_menubar_dropdown_dark_bg', name: 'dropdown_dark_bg', label: '深色下拉底色',
-            help: '支持 hex / rgb / rgba', value: DEFAULT_DROPDOWN_DARK_BG
+            value: DEFAULT_DROPDOWN_DARK_BG
           }])]
         }]
       }), wrapSegmentSection({
         segmentsId: SEGMENTS_ID, segmentValue: 'dock',
-        sectionLabel: '桌面与 Dock · Dock', children: [{
-          $formkit: 'group', id: 'desktop_dock_group', name: 'dock', label: 'Dock 外观', value: {
+        sectionLabel: '桌面 · Dock', children: [{
+          $formkit: 'group', id: 'desktop_dock_group', name: 'dock', 'outer-class': 'sky-flat-group', value: {
             settings_enabled: true, show_labels: true, magnification: true, icon_size: 48,
             icon_gap: 4, dock_padding: 6, magnification_scale: 1.4, glass_blur: 60, glass_opacity: 28
           }, children: [{
-            $formkit: 'switch', id: 'desktop_dock_settings_enabled', name: 'settings_enabled', label: '显示系统设置入口', value: true
+            $formkit: 'switch', id: 'desktop_dock_settings_enabled', name: 'settings_enabled', label: '系统设置入口', value: true
           }, {
             $formkit: 'range', id: 'desktop_dock_icon_size', name: 'icon_size', label: '图标大小', value: 48, min: 36, max: 64, step: 2
           }, {
@@ -76,14 +76,14 @@ export const desktopGroup: ConfigGroupDefinition = {
           }])]
         }]
       }), wrapSegmentSection({
-        segmentsId: SEGMENTS_ID, segmentValue: 'notification_center', sectionLabel: '桌面与 Dock · 通知中心', children: [{
+        segmentsId: SEGMENTS_ID, segmentValue: 'notification_center', sectionLabel: '桌面 · 通知', children: [{
           $formkit: 'group',
-          id: 'desktop_notification_center_group', name: 'notification_center', label: '通知中心', value: { title: '通知中心', guest_title: '小组件', default_open: false }, children: [{
+          id: 'desktop_notification_center_group', name: 'notification_center', 'outer-class': 'sky-flat-group', value: { title: '通知中心', guest_title: '小组件', default_open: false }, children: [{
             $formkit: 'text', id: 'desktop_notification_center_title',
             name: 'title', label: '登录后名称', value: '通知中心'
           }, { $formkit: 'text', id: 'desktop_notification_center_guest_title', name: 'guest_title', label: '访客名称', value: '小组件' }, {
             $formkit: 'switch',
-            id: 'desktop_notification_center_default_open', name: 'default_open', label: '首次进入桌面时展开', value: false
+            id: 'desktop_notification_center_default_open', name: 'default_open', label: '默认展开', value: false
           }]
         }]
       })

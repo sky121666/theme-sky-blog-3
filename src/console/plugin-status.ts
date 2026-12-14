@@ -36,12 +36,12 @@ export function pluginStatusHints(list: { items?: Plugin[]; last?: boolean } | n
 
 export const SkyBlogPluginStatus = defineComponent({
   name: 'SkyBlogPluginStatus',
-  props: { selected: String, active: Boolean },
+  props: { selected: String },
   setup(props) {
     const hints = ref<Record<string, string>>({});
     const controller = new AbortController();
     let started = false;
-    watch(() => props.active && names.has(props.selected || ''), async (active) => {
+    watch(() => names.has(props.selected || ''), async (active) => {
       if (!active || started) return;
       started = true;
       const timeout = setTimeout(() => controller.abort(), 5000);
@@ -58,8 +58,8 @@ export const SkyBlogPluginStatus = defineComponent({
     }, { immediate: true });
     onBeforeUnmount(() => controller.abort());
     return () => {
-      const hint = props.selected ? hints.value[props.selected] : '在「管理入口」中选择要显示的应用。';
-      return props.active && hint ? h('p', { class: 'sky-settings-note', role: 'status' }, hint) : null;
+      const hint = props.selected ? hints.value[props.selected] : '请在「显示管理」中选择应用。';
+      return hint ? h('p', { class: 'sky-settings-note', role: 'status' }, hint) : null;
     };
   }
 });

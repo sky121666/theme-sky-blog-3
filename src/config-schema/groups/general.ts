@@ -3,35 +3,34 @@ import { GENERAL_FIELDS, STANDARD_IMAGE_ACCEPTS } from '../fields.ts';
 import { buildGroupHeaderNodes, wrapSegmentSection } from '../formkit-helpers.ts';
 export { GENERAL_FIELDS };
 const SEGMENTS_ID = 'sky_general_section';
-const SEGMENTS = Object.freeze([{ label: '品牌标识', value: 'brand' }, { label: '菜单来源', value: 'menus' }, { label: '首屏加载', value: 'startup' },
+const SEGMENTS = Object.freeze([{ label: '品牌', value: 'brand' }, { label: '菜单', value: 'menus' }, { label: '启动', value: 'startup' },
 { label: '高级', value: 'developer' }]);
 export const generalGroup: ConfigGroupDefinition = {
-  key: 'general', label: '基础与导航', segmentsId: SEGMENTS_ID, segments: SEGMENTS, fields: GENERAL_FIELDS, buildFormSchema() {
+  key: 'general', label: '基础', segmentsId: SEGMENTS_ID, segments: SEGMENTS, fields: GENERAL_FIELDS, buildFormSchema() {
     return [
-      ...buildGroupHeaderNodes({ segmentsId: SEGMENTS_ID, label: '基础与导航分区', defaultValue: 'brand', segments: SEGMENTS }), wrapSegmentSection({
-        segmentsId: SEGMENTS_ID, segmentValue: 'brand', sectionLabel: '基础与导航 · 品牌标识', children: [{
-          $formkit: 'group', id: 'general_logo_group', name: 'logo', label: '品牌标识', value: { icon: '', title: '' }, children: [{
-            $formkit: 'iconify', id: 'general_logo_icon', name: 'icon', label: '应用图标', help: '留空使用默认图标',
-            format: 'svg', value: ''
-          }, { $formkit: 'text', id: 'general_logo_title', name: 'title', label: '应用名称', help: '留空使用站点标题', value: '' }]
+      ...buildGroupHeaderNodes({ segmentsId: SEGMENTS_ID, label: '基础分区', defaultValue: 'brand', segments: SEGMENTS }), wrapSegmentSection({
+        segmentsId: SEGMENTS_ID, segmentValue: 'brand', sectionLabel: '基础 · 品牌', children: [{
+          $formkit: 'group', id: 'general_logo_group', name: 'logo', 'outer-class': 'sky-flat-group', value: { icon: '', title: '' }, children: [{
+            $formkit: 'iconify', id: 'general_logo_icon', name: 'icon', label: '应用图标', placeholder: '默认图标', format: 'svg', value: ''
+          }, { $formkit: 'text', id: 'general_logo_title', name: 'title', label: '应用名称', placeholder: '站点标题', value: '' }]
         }]
       }), wrapSegmentSection({
         segmentsId: SEGMENTS_ID, segmentValue: 'menus',
-        sectionLabel: '基础与导航 · 菜单来源', children: [{
-          $formkit: 'group', id: 'general_navigation_group', name: 'navigation', label: '菜单来源', value: { header_menu_name: '', dock_menu_name: '' }, children: [{
+        sectionLabel: '基础 · 菜单', children: [{
+          $formkit: 'group', id: 'general_navigation_group', name: 'navigation', 'outer-class': 'sky-flat-group', value: { header_menu_name: '', dock_menu_name: '' }, children: [{
             $formkit: 'menuRadio',
-            id: 'general_navigation_header_menu_name', name: 'header_menu_name', label: '菜单栏菜单', help: '支持二级菜单，留空使用默认菜单', value: ''
+            id: 'general_navigation_header_menu_name', name: 'header_menu_name', label: '顶栏菜单', help: '支持二级菜单', value: ''
           }, {
             $formkit: 'menuRadio', id: 'general_navigation_dock_menu_name',
-            name: 'dock_menu_name', label: 'Dock 菜单', help: '读取一级项，留空使用默认菜单', value: ''
+            name: 'dock_menu_name', label: 'Dock 菜单', help: '仅读取一级菜单', value: ''
           }]
         }]
       }), wrapSegmentSection({
-        segmentsId: SEGMENTS_ID, segmentValue: 'startup', sectionLabel: '基础与导航 · 首屏加载', children: [
+        segmentsId: SEGMENTS_ID, segmentValue: 'startup', sectionLabel: '基础 · 启动', children: [
           {
-            $formkit: 'group', id: 'general_startup_group', name: 'startup', label: '首屏加载', value: { mode: 'direct', frequency: 'tab_once', logo_mode: 'apple', logo_url: '' }, children: [{
+            $formkit: 'group', id: 'general_startup_group', name: 'startup', 'outer-class': 'sky-flat-group', value: { mode: 'direct', frequency: 'tab_once', logo_mode: 'apple', logo_url: '' }, children: [{
               $formkit: 'toggle',
-              id: 'general_startup_mode', name: 'mode', label: '启动方式', value: 'direct', help: '开机启动在首次访问播放过渡', options: [{ label: '普通显示', value: 'direct' }, { label: '开机启动', value: 'boot' }]
+              id: 'general_startup_mode', name: 'mode', label: '启动方式', value: 'direct', options: [{ label: '普通显示', value: 'direct' }, { label: '开机启动', value: 'boot' }]
             }, {
               $formkit: 'select',
               id: 'general_startup_frequency', name: 'frequency', label: '播放频率', value: 'tab_once', if: "$get(general_startup_mode).value === 'boot'", options: [
@@ -50,10 +49,10 @@ export const generalGroup: ConfigGroupDefinition = {
         ]
       }), wrapSegmentSection({
         segmentsId: SEGMENTS_ID,
-        segmentValue: 'developer', sectionLabel: '基础与导航 · 高级', children: [{
-          $formkit: 'group', id: 'general_developer_group', name: 'developer', label: '开发者', value: { debug_mode: false }, children: [{
+        segmentValue: 'developer', sectionLabel: '基础 · 高级', children: [{
+          $formkit: 'group', id: 'general_developer_group', name: 'developer', 'outer-class': 'sky-flat-group', value: { debug_mode: false }, children: [{
             $formkit: 'switch',
-            id: 'general_developer_debug_mode', name: 'debug_mode', label: '调试模式', help: '输出日志，Alt+Shift+M 开调参', value: false
+            id: 'general_developer_debug_mode', name: 'debug_mode', label: '调试模式', help: 'Alt+Shift+M', value: false
           }]
         }]
       })

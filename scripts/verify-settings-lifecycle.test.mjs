@@ -1,3 +1,4 @@
+import { sanitizeWallpaperUrl } from '../src/config-schema/sanitize.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import fs from 'node:fs';
@@ -15,7 +16,7 @@ function fixture() {
   const focus = { isConnected: true, focus() { this.calls = (this.calls || 0) + 1; } };
   const source = fs.readFileSync(new URL('../src/shell/desktop-shell/runtime/desktop/theme-settings.js', import.meta.url), 'utf8');
   const context = vm.createContext({
-    ...core, createSettingsColorMethods, createStartupSettingsMethods, captureRuntimeSnapshot: () => ({}), registerThemeSettingsAssetPicker() { }, createSettingsPanelMethods: () => ({ paneScroll: {}, resources: {}, paneScrollKey() { return this.activePane; } }),
+    ...core, sanitizeWallpaperUrl, createSettingsColorMethods, createStartupSettingsMethods, captureRuntimeSnapshot: () => ({}), registerThemeSettingsAssetPicker() { }, createSettingsPanelMethods: () => ({ paneScroll: {}, resources: {}, paneScrollKey() { return this.activePane; } }),
     loadSettingsSave: async () => ({ mergeSettingsChanges }), loadThemeConfigClient: async () => ({ mutateThemeConfig: async (_endpoint, merge) => ({ config: merge({ header: { logo: { title: '远端' } } }) }) }),
     HTMLElement: class {
     }, document: { activeElement: null, querySelector: () => null, querySelectorAll: () => [], body: { classList: { add: (x) => classes.add(x), remove: (x) => classes.delete(x) } } },
@@ -100,7 +101,7 @@ const harnessSource = previewVerifier.slice(previewVerifier.indexOf('const root'
 const { default: path } = await import('node:path');
 const { pathToFileURL } = await import('node:url');
 const createRealPreviewHarness = vm.runInNewContext(harnessSource + '\ncreateHarness;', {
-  fs, path, pathToFileURL, core, assert, vm, process, queueMicrotask, mergeSettingsChanges
+  fs, path, pathToFileURL, core, sanitizeWallpaperUrl, assert, vm, process, queueMicrotask, mergeSettingsChanges
 });
 test('真实预览在关闭中重开后仍还原 Dock 和桌面滚动', async () => {
   const f = createRealPreviewHarness();

@@ -2,10 +2,7 @@ export interface InvalidFieldDescriptor {
   id: string;
   steps: string[];
   section: string;
-  fallback?: {
-    step: string;
-    focus: string;
-  };
+  fallbackFocus?: string;
   messages: string[];
 }
 export interface FormKitLikeNode {
@@ -86,10 +83,7 @@ export function collectInvalidFields(form: any, root: {
       return;
     const steps: string[] = [];
     let section = '';
-    let fallback: {
-      step: string;
-      focus: string;
-    } | undefined;
+    let fallbackFocus: string | undefined;
     for (let branch = input.closest?.(REVEAL_SELECTOR); branch && form.contains(branch); branch = branch.parentElement?.closest?.(REVEAL_SELECTOR)) {
       const revealAttr = branch.dataset?.skySettingsReveal || branch.getAttribute?.('data-sky-settings-reveal');
       if (revealAttr)
@@ -97,20 +91,14 @@ export function collectInvalidFields(form: any, root: {
       const sectionAttr = branch.dataset?.skySettingsSection || branch.getAttribute?.('data-sky-settings-section');
       if (!section && sectionAttr)
         section = sectionAttr;
-      const fallbackStep = branch.dataset?.skySettingsFallback || branch.getAttribute?.('data-sky-settings-fallback');
-      if (fallbackStep) {
-        fallback = {
-          step: fallbackStep,
-          focus: branch.dataset?.skySettingsFallbackFocus || branch.getAttribute?.('data-sky-settings-fallback-focus') || ''
-        };
-      }
+      fallbackFocus ||= branch.getAttribute?.('data-sky-settings-fallback-focus') || undefined;
     }
     if (!steps.length)
       return;
     const messages = Object.values(node.store || {}).filter((msg: any) => msg && msg.type === 'validation' && msg.blocking).map((msg: any) => String(msg.value || '').trim()).filter(Boolean);
     if (!messages.length)
       return;
-    fields.push({ id: input.id, steps: steps.join(' ').split(/\s+/).filter(Boolean), section, fallback, messages });
+    fields.push({ id: input.id, steps: steps.join(' ').split(/\s+/).filter(Boolean), section, fallbackFocus, messages });
   });
   return fields;
 }
@@ -135,13 +123,16 @@ export async function locateInvalidField(field: InvalidFieldDescriptor, form: an
   notice: string;
 }> {
   for (const step of field.steps) {
-    if (await activateStep(step, lookupNode, flushTick))
+    const [id, option] = step.split(':');
+    const enabled = id === 'sky_plugin_section' ? lookupNode('sky_enabled_plugin_tabs')?.value : null;
+    if ((!Array.isArray(enabled) || enabled.includes(option)) && await activateStep(step, lookupNode, flushTick))
       continue;
-    if (field.fallback && (await activateStep(field.fallback.step, lookupNode, flushTick))) {
-      if (field.fallback.focus) {
-        focusAndRevealInput(form.querySelector?.(field.fallback.focus));
-      }
-      return { located: false, notice: '请先在「设置入口管理」中启用对应的插件入口，再定位出错字段。' };
+    if (field.fallbackFocus) {
+      const control = form.querySelector(field.fallbackFocus);
+      const checkbox = control?.querySelector?.('input[type="checkbox"]')
+        || form.querySelector('.sky-plugin-visibility input[type="checkbox"]');
+      focusAndRevealInput(checkbox || control);
+      return { located: false, notice: '请先在「显示管理」中勾选该应用。' };
     }
     return { located: false, notice: '' };
   }
@@ -225,4 +216,14 @@ export function syncArrayCardDom(card: any, summary: ArraySummaryResult): void {
   else if (existingSwatch) {
     existingSwatch.remove?.();
   }
+}
+
+export function filterPluginOptions(form: HTMLFormElement, enabledList: string[]) {
+  const enabledSet = new Set(enabledList);
+  form.querySelector('[data-sky-plugin-switcher]')?.querySelectorAll<HTMLInputElement>('input[type="radio"]').forEach((radio) => {
+    const wrapper = radio.closest<HTMLElement>('.formkit-option') || radio.closest<HTMLElement>('.formkit-wrapper, label');
+    if (wrapper)
+      wrapper.hidden = !enabledSet.has(radio.value);
+  });
+  return enabledSet;
 }

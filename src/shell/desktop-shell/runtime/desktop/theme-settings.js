@@ -1,3 +1,4 @@
+import { sanitizeWallpaperUrl } from '../../../../config-schema/sanitize.ts';
 import {
   buildThemeSettingsDraft,
   cloneThemeSettingsValue,
@@ -593,8 +594,21 @@ export function registerThemeSettings(Alpine, runtimePreview = null) {
       this.update('desktop.appearance.mode', 'custom');
     },
 
+    wallpaperImage() {
+      return sanitizeWallpaperUrl(this.value('desktop.background.image_url'));
+    },
+
+    previewWallpaperPreset() {
+      const mode = this.value('desktop.background.mode');
+      return mode === 'preset' || (mode === 'image' && !this.wallpaperImage())
+        ? this.value('desktop.background.preset') : '';
+    },
+
     setBackgroundMode(mode) {
-      if (mode === 'image' && !this.value('desktop.background.image_url')) return false;
+      if (mode === 'image' && !this.wallpaperImage()) {
+        Alpine.store('themeAssets')?.openImage('desktop.background.image_url');
+        return false;
+      }
       this.update('desktop.background.mode', mode);
     },
 
@@ -629,7 +643,7 @@ export function registerThemeSettings(Alpine, runtimePreview = null) {
       this.cancelDesktopViewportRestore();
       if (!changedPath || changedPath.startsWith('desktop.') || changedPath.startsWith('visual.')) {
         const wallpaperUrl = this.draft.desktop.background.mode === 'image'
-          ? String(this.draft.desktop.background.image_url || '')
+          ? this.wallpaperImage()
           : '';
         if (wallpaperUrl && wallpaperUrl !== this.readyWallpaperUrl) {
           const generation = ++this.wallpaperPreviewGeneration;
@@ -638,14 +652,14 @@ export function registerThemeSettings(Alpine, runtimePreview = null) {
           image.onload = () => {
             if (!this.visible || generation !== this.wallpaperPreviewGeneration
               || this.draft.desktop.background.mode !== 'image'
-              || String(this.draft.desktop.background.image_url || '') !== wallpaperUrl) return;
+              || this.wallpaperImage() !== wallpaperUrl) return;
             this.readyWallpaperUrl = wallpaperUrl;
             runtimePreview.applyBodyPreview(this.draft);
           };
           image.onerror = () => {
             if (!this.visible || generation !== this.wallpaperPreviewGeneration
               || this.draft.desktop.background.mode !== 'image'
-              || String(this.draft.desktop.background.image_url || '') !== wallpaperUrl) return;
+              || this.wallpaperImage() !== wallpaperUrl) return;
             this.statusTone = 'error';
             this.statusMessage = '后台桌面图片无法加载，当前预览已保留纯色背景。';
           };

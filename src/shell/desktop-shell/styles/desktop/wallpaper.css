@@ -1,3 +1,4 @@
+@import './wallpaper-palette.css';
 /* The preset still paints first. The same two contours pick up its palette. */
 .desktop-wallpaper {
   display: none;
@@ -7,55 +8,6 @@
   pointer-events: none;
   overflow: hidden;
   contain: strict;
-}
-.wallpaper-tahoe-dawn {
-  --flow-ink: #37486e;
-  --flow-blue: #808eb4;
-  --flow-light: #ffdcc4;
-  --flow-pearl: #fff6e8;
-}
-.wallpaper-alpine-lilac {
-  --flow-ink: #2a215f; --flow-blue: #6854ba; --flow-light: #b5bfff; --flow-pearl: #ffdef8;
-}
-.wallpaper-tahoe-blue {
-  --flow-ink: #052867; --flow-blue: #1666d7; --flow-light: #7ad9ff; --flow-pearl: #e2f7ff;
-}
-.wallpaper-sequoia-mist {
-  --flow-ink: #183846; --flow-blue: #4c7883; --flow-light: #a3cecb; --flow-pearl: #e5ece1;
-}
-.wallpaper-graphite-night {
-  --flow-ink: #070912; --flow-blue: #192238; --flow-light: #44546b; --flow-pearl: #8495ab;
-}
-.wallpaper-sonoma-sunset {
-  --flow-ink: #572854; --flow-blue: #ad517c; --flow-light: #ffada0; --flow-pearl: #ffe2ba;
-}
-.wallpaper-aurora-mint {
-  --flow-ink: #073649; --flow-blue: #0b826f; --flow-light: #64dbba; --flow-pearl: #ddffd2;
-}
-.wallpaper-coral-haze {
-  --flow-ink: #773655; --flow-blue: #cc6359; --flow-light: #ffb27b; --flow-pearl: #fff1ce;
-}
-.wallpaper-arctic-pearl {
-  --flow-ink: #57637f; --flow-blue: #92a6c1; --flow-light: #dae7f3; --flow-pearl: #fffaf5;
-}
-.wallpaper-midnight-indigo {
-  --flow-ink: #090925; --flow-blue: #212269; --flow-light: #5d67ba; --flow-pearl: #a5a2f0;
-}
-.wallpaper-golden-amber {
-  --flow-ink: #733220; --flow-blue: #c67124; --flow-light: #ffcb64; --flow-pearl: #fff7c6;
-}
-.wallpaper-deep-sea {
-  --flow-ink: #071a36; --flow-blue: #134565; --flow-light: #248ca2; --flow-pearl: #93dadc;
-}
-
-.wallpaper-flow {
-  --flow-base:
-    radial-gradient(ellipse 52% 78% at 100% 0%, var(--flow-pearl), transparent 76%),
-    radial-gradient(ellipse 86% 112% at -10% -40%, transparent 36%, var(--flow-light) 84%, var(--flow-pearl) 98.5%, var(--flow-blue) 102.5%, transparent 125%),
-    linear-gradient(145deg, var(--flow-ink), var(--flow-blue) 54%, var(--flow-light));
-  --flow-front:
-    radial-gradient(ellipse 72% 74% at 106% 123%, var(--flow-ink) 21%, var(--flow-blue) 57%, var(--flow-light) 74%, var(--flow-pearl) 77%, transparent 81%),
-    radial-gradient(ellipse 72% 86% at 20% 8%, transparent 52%, var(--flow-blue) 86%, var(--flow-light) 95%, var(--flow-pearl) 98.5%, var(--flow-ink) 103.5%, var(--flow-blue) 114%, transparent 145%);
 }
 .wallpaper-flow > .desktop-wallpaper {
   display: block;
@@ -72,7 +24,7 @@
 .dark .wallpaper-flow > .desktop-wallpaper::before {
   background-color: rgb(5 9 28 / 28%);
 }
-.wallpaper-flow .theme-settings-wallpaper-current::after {
+.wallpaper-flow .theme-settings-wallpaper-current.is-flowing::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -90,6 +42,7 @@
   .desktop-wallpaper::after {
     animation: wallpaper-drift 24s -6s ease-in-out infinite alternate paused;
   }
+  body.auth-gateway-page > .desktop-wallpaper::after,
   html:not([data-window-interacting="true"]) body[data-page-mode="browser-home"] > .desktop-wallpaper::after {
     animation-play-state: running;
   }

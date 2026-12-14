@@ -25,7 +25,7 @@ const f = (v1Path: string, legacyPath: string | undefined, pane: string, label: 
 });
 export const GENERAL_FIELDS = Object.freeze([
   f('general.logo.icon', 'header.logo.icon', 'menu-control', '应用图标', 'icon', ''), f('general.logo.title', 'header.logo.title', 'menu-control', '应用名称', 'text', ''),
-  f('general.navigation.header_menu_name', 'navigation.header.menu_name', 'navigation', '菜单栏菜单', 'menu', '', { source: 'menus' }),
+  f('general.navigation.header_menu_name', 'navigation.header.menu_name', 'navigation', '顶栏菜单', 'menu', '', { source: 'menus' }),
   f('general.navigation.dock_menu_name', 'navigation.dock.menu_name', 'desktop-dock', 'Dock 菜单', 'menu', '', { source: 'menus' }), f('general.startup.mode', 'desktop.startup.mode', 'startup', '启动方式', 'select', 'direct', {
     options: [
       { value: 'direct', label: '普通显示', description: '零延迟直接呈现桌面与窗口' }, { value: 'boot', label: '开机启动', description: '在完整首次访问时播放短暂 macOS 启动过渡' }
@@ -55,7 +55,7 @@ export const VISUAL_FIELDS = Object.freeze([
   }), f('visual.palette.accent_color', 'desktop.appearance.accent_color', 'appearance', '全局强调色', 'color', '#2E5FBD'),
   f('visual.palette.selection_color', 'desktop.appearance.selection_color', 'appearance', '选中态颜色', 'color', '#244D9B'), f('visual.palette.folder_color1', 'desktop.appearance.folder_color1', 'appearance', '文件夹主色调', 'color', '#4A90E2'),
   f('visual.palette.folder_color2', 'desktop.appearance.folder_color2', 'appearance', '文件夹阴影层', 'color', '#64B5F6'), f('visual.palette.folder_color3', 'desktop.appearance.folder_color3', 'appearance', '文件夹亮部层', 'color', '#90CAF9'),
-  f('visual.background.mode', 'desktop.background.mode', 'wallpaper', '背景模式', 'select', 'preset', { options: opts([['preset', '内置'], ['solid', '纯色'], ['image', '上传']]) }),
+  f('visual.background.mode', 'desktop.background.mode', 'wallpaper', '背景模式', 'select', 'preset', { options: opts([['preset', '内置'], ['solid', '纯色'], ['image', '图片']]) }),
   f('visual.background.preset', 'desktop.background.preset', 'wallpaper', '内置背景', 'select', 'tahoe-dawn', {
     options: opts([['tahoe-dawn', '晨雾'], ['tahoe-blue', '湖蓝'], ['sequoia-mist', '松雾'], ['graphite-night', '石墨夜'],
     ['sonoma-sunset', '霞粉'], ['aurora-mint', '薄荷'], ['alpine-lilac', '淡紫'], ['coral-haze', '珊瑚'], ['arctic-pearl', '银霜'], ['midnight-indigo', '靛夜'], ['golden-amber', '金砂'], ['deep-sea', '深海']])
@@ -77,7 +77,7 @@ export const DESKTOP_FIELDS = Object.freeze([
   f('desktop.menubar.icons.theme_dark', 'header.icons.theme_dark', 'menu-control', '深色模式图标', 'icon', ''),
   f('desktop.menubar.dropdown_light_bg', 'header.dropdown.light_bg', 'menu-control', '二级菜单浅色背景', 'css-color', DEFAULT_DROPDOWN_LIGHT_BG),
   f('desktop.menubar.dropdown_dark_bg', 'header.dropdown.dark_bg', 'menu-control', '二级菜单深色背景', 'css-color', DEFAULT_DROPDOWN_DARK_BG),
-  f('desktop.dock.settings_enabled', 'dock.appearance.settings_enabled', 'desktop-dock', '显示系统设置入口', 'boolean', true), f('desktop.dock.show_labels', 'dock.appearance.show_labels', 'desktop-dock', '显示图标名称', 'boolean', true),
+  f('desktop.dock.settings_enabled', 'dock.appearance.settings_enabled', 'desktop-dock', '系统设置入口', 'boolean', true), f('desktop.dock.show_labels', 'dock.appearance.show_labels', 'desktop-dock', '显示图标名称', 'boolean', true),
   f('desktop.dock.magnification', 'dock.appearance.magnification', 'desktop-dock', '图标放大', 'boolean', true), f('desktop.dock.icon_size', 'dock.appearance.icon_size', 'desktop-dock', '图标大小', 'number', 48, { min: 36, max: 64, step: 2 }),
   f('desktop.dock.icon_gap', 'dock.appearance.icon_gap', 'desktop-dock', '图标间距', 'number', 4, { min: 2, max: 12, step: 1 }),
   f('desktop.dock.dock_padding', 'dock.appearance.dock_padding', 'desktop-dock', '面板内边距', 'number', 6, { min: 4, max: 16, step: 1 }),
@@ -86,14 +86,14 @@ export const DESKTOP_FIELDS = Object.freeze([
   f('desktop.dock.glass_opacity', 'dock.appearance.glass_opacity', 'desktop-dock', '背景不透明度', 'number', 28, { min: 10, max: 80, step: 2 }),
   f('desktop.notification_center.title', 'sidebar.notification_center.title', 'notifications', '登录后名称', 'text', '通知中心'),
   f('desktop.notification_center.guest_title', 'sidebar.notification_center.guest_title', 'notifications', '访客名称', 'text', '小组件'),
-  f('desktop.notification_center.default_open', 'sidebar.notification_center.default_open', 'notifications', '首次进入桌面时展开', 'boolean', false)
+  f('desktop.notification_center.default_open', 'sidebar.notification_center.default_open', 'notifications', '默认展开', 'boolean', false)
 ]);
 export const ICON_ARRANGE_DIRECTION_FIELD = f('widgets.icons.arrange_direction', undefined, 'widgets', '图标整理方向', 'select', 'right', {
   options: opts([['left', '靠左'], ['right', '靠右']])
 });
 export const WIDGETS_FIELDS = Object.freeze([
-  f('widgets.behavior.enabled', 'widgets.behavior.enabled', 'widgets', '启用桌面小组件', 'boolean', true), f('widgets.behavior.hide_on_mobile', 'widgets.behavior.hide_on_mobile', 'widgets', '在手机上隐藏小组件', 'boolean', false),
-  f('widgets.behavior.edit_enabled', 'widgets.behavior.edit_enabled', 'widgets', '允许管理员编辑布局', 'boolean', true),
+  f('widgets.behavior.enabled', 'widgets.behavior.enabled', 'widgets', '启用桌面小组件', 'boolean', true), f('widgets.behavior.hide_on_mobile', 'widgets.behavior.hide_on_mobile', 'widgets', '手机端隐藏', 'boolean', false),
+  f('widgets.behavior.edit_enabled', 'widgets.behavior.edit_enabled', 'widgets', '允许编辑布局', 'boolean', true),
   f('widgets.behavior.fallback_cover', 'widgets.behavior.fallback_cover', 'widgets', '组件回退封面', 'image', '', { accepts: STANDARD_IMAGE_ACCEPTS }),
   f('widgets.weather.city_name', 'widgets.modules.weather.city_name', 'widgets', '默认城市', 'text', '北京'),
   f('widgets.weather.refresh_minutes', 'widgets.modules.weather.refresh_minutes', 'widgets', '天气刷新间隔（分钟）', 'number', 30, { min: 10, max: 180, step: 1 }),
