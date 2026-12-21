@@ -5,7 +5,7 @@ macOS 桌面风格的 Halo Pro `2.28.1+` 博客主题。桌面小组件、Dock�
 [![Halo Pro](https://img.shields.io/badge/Halo_Pro-2.28.1%2B-007aff)](https://halo.run)
 [![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 
-[在线演示](https://www.5ee.net/?preview-theme=theme-sky-blog-3) · [Halo 应用市场](https://www.halo.run/store/apps/app-gqnoxtpt) · [Releases](https://github.com/sky121666/theme-sky-blog-3/releases) · [v1.1.0 更新说明](docs/发布说明.md#v110) · [文档总览](docs/文档索引.md)
+[在线演示](https://www.5ee.net/?preview-theme=theme-sky-blog-3) · [在线手册](https://www.5ee.net/docs/theme-sky-blog-3/jianjie) · [Halo 应用市场](https://www.halo.run/store/apps/app-gqnoxtpt) · [Releases](https://github.com/sky121666/theme-sky-blog-3/releases) · [v1.1.0 更新说明](docs/发布说明.md#v110) · [文档总览](docs/文档索引.md)
 
 [![Sky Blog 3 桌面上的小组件、应用图标与 Dock](screenshots/showcase/v0.9.47/desktop.jpg)](https://www.5ee.net/?preview-theme=theme-sky-blog-3)
 
