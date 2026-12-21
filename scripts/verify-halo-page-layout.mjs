@@ -15,6 +15,13 @@ assert.match(layout, /th:replace="\$\{head\}"/);
 assert.match(layout, /th:replace="\$\{content\}"/);
 assert.match(layout, /<halo:footer\s*\/>/);
 
+for (const [name, fallback] of Object.entries({
+  'max-width': '1100px', margin: 'clamp(1rem, 5vh, 4rem) auto',
+  radius: '16px', padding: 'clamp(1rem, 3vw, 2rem)'
+})) {
+  assert.ok(layout.includes(`var(--plugin-layout-${name}, ${fallback})`), name);
+}
+
 const shellStyle = layout.indexOf('/assets/css/shell-core/index.css');
 const scopedBase = layout.indexOf('@layer base');
 const pluginHead = layout.indexOf('th:replace="${head}"');
@@ -26,11 +33,14 @@ for (const selector of [':where(h1)', ':where(ul)', ':where(ol)', ':where(a)', '
 
 const body = layout.match(/<body\b[\s\S]*?>/)?.[0];
 assert.ok(body, 'page layout body exists');
-assert.match(body, /legacyCustomScheme=/);
+assert.match(layout, /theme\.config\.visual\?\.color_scheme/);
+assert.match(layout, /theme\.config\.general\?\.logo\?\.title/);
+assert.match(body, /theme\.config\.visual\?\.background/);
+assert.match(body, /theme\.config\.visual\?\.palette/);
 assert.match(body, /schemeMode == 'custom'/);
+assert.doesNotMatch(body, /legacyCustomScheme/);
 for (const property of [
-  '--mac-accent', '--mac-selection', '--mac-folder1', '--mac-folder2',
-  '--mac-folder3', '--mac-shell-light', '--mac-shell-dark'
+  '--mac-accent', '--mac-selection', '--mac-folder1', '--mac-folder2', '--mac-folder3'
 ]) {
   assert.ok(body.includes(`${property}:' +`), `custom appearance injects ${property}`);
   assert.ok(surfaceStyle.includes(`var(${property},`), `desktop surface consumes ${property}`);

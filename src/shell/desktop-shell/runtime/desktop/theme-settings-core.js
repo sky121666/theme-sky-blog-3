@@ -6,23 +6,7 @@ export { SETTINGS_FIELDS, SETTINGS_PANES };
 const FIELD_BY_PATH = new Map();
 for (const field of SETTINGS_FIELDS) {
   FIELD_BY_PATH.set(field.path, field);
-  if (field.v1Path && field.v1Path !== field.path) {
-    FIELD_BY_PATH.set(field.v1Path, field);
-  }
 }
-const EXTRA_FALLBACK_PATHS = Object.freeze({
-  'visual.color_scheme': ['appearance.color_scheme', 'header.theme.default_mode'],
-  'visual.enable_frontend_setting': ['appearance.enable_frontend_setting', 'header.theme.enable_frontend_setting'], 'general.startup.mode': ['desktop.startup.mode', 'startup.mode'],
-  'general.startup.frequency': ['desktop.startup.frequency', 'startup.frequency'], 'general.startup.logo_mode': ['desktop.startup.logo_mode', 'startup.logo_mode'],
-  'general.startup.logo_url': ['desktop.startup.logo_url', 'startup.logo_url'], 'desktop.notification_center.title': ['sidebar.notification_center.title', 'notification_center.title'],
-  'desktop.notification_center.guest_title': ['sidebar.notification_center.guest_title', 'notification_center.guest_title'],
-  'desktop.notification_center.default_open': ['sidebar.notification_center.default_open', 'notification_center.default_open'],
-  'widgets.icons.custom_icons': ['desktop.icons.custom_icons', 'desktop_content.custom_icons'], 'widgets.icons.categories': ['desktop.icons.categories', 'desktop_content.categories'],
-  'widgets.icons.tags': ['desktop.icons.tags', 'desktop_content.tags'], 'widgets.icons.posts': ['desktop.icons.posts', 'desktop_content.posts'],
-  'widgets.icons.single_pages': ['desktop.icons.single_pages', 'desktop_content.single_pages'], 'plugins.shop.home.hero_product': ['shop.home.hero_product', 'shop.hero.product'],
-  'plugins.shop.home.hero_image': ['shop.home.hero_image', 'shop.hero.image'], 'plugins.shop.home.hero_title': ['shop.home.hero_title', 'shop.hero.title'],
-  'plugins.shop.home.hero_description': ['shop.home.hero_description', 'shop.hero.description']
-});
 const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 const DEFAULT_DRAFT = {};
 SETTINGS_FIELDS.forEach((field) => setPathValue(DEFAULT_DRAFT, field.path, cloneThemeSettingsValue(field.default)));
@@ -34,8 +18,6 @@ for (const field of SETTINGS_FIELDS) {
   if (!field.writable || field.consoleOnly)
     continue;
   WRITABLE_PATHS.add(field.path);
-  if (field.v1Path)
-    WRITABLE_PATHS.add(field.v1Path);
 }
 export function cloneThemeSettingsValue(value) {
   if (typeof structuredClone === 'function') {
@@ -230,16 +212,10 @@ export function buildThemeSettingsDraft(config) {
   const container = resolveThemeConfigContainer(config);
   const draft = cloneThemeSettingsValue(DEFAULT_DRAFT);
   SETTINGS_FIELDS.forEach((field) => {
-    let sourceValue = getPathValue(container, field.v1Path);
-    if (sourceValue === undefined) {
-      const fallbacks = EXTRA_FALLBACK_PATHS[field.v1Path] || (field.path !== field.v1Path ? [field.path] : []);
-      for (const candidatePath of fallbacks) {
-        const candidate = getPathValue(container, candidatePath);
-        if (candidate !== undefined) {
-          sourceValue = candidate;
-          break;
-        }
-      }
+    let sourceValue = getPathValue(container, field.path);
+    // Keep one read-only fallback for v1.0.0 desktop layouts saved under default_layout.layout_json.
+    if (field.path === 'widgets.layout_json' && (sourceValue === undefined || sourceValue === '')) {
+      sourceValue = getPathValue(container, 'default_layout.layout_json');
     }
     if (sourceValue === undefined)
       return;
@@ -281,24 +257,7 @@ export function applyThemeSettingsDraftToConfig(config, draft, changedPaths = []
     const fallback = getPathValue(DEFAULT_DRAFT, field.path);
     const value = themeSettingsValueAt(draft, field.path, fallback);
     validateThemeSettingValue(field, value);
-    const normalized = normalizeThemeSettingValue(field.path, value, fallback);
-    if (!field.v1Path || field.v1Path === field.path) {
-      setPathValue(container, field.path, normalized);
-      return;
-    }
-    const v1Top = field.v1Path.split('.')[0];
-    const legacyTop = field.path.split('.')[0];
-    const hasV1Value = getPathValue(container, field.v1Path) !== undefined;
-    const hasLegacyValue = getPathValue(container, field.path) !== undefined;
-    const preferV1 = requestedPath === field.v1Path || hasV1Value || (!hasLegacyValue && container[legacyTop] === undefined && container[v1Top] !== undefined);
-    if (preferV1) {
-      setPathValue(container, field.v1Path, normalized);
-      if (hasLegacyValue)
-        setPathValue(container, field.path, normalized);
-    }
-    else {
-      setPathValue(container, field.path, normalized);
-    }
+    setPathValue(container, field.path, normalizeThemeSettingValue(field.path, value, fallback));
   });
   const layoutJson = getPathValue(container, 'widgets.layout_json') ?? getPathValue(container, 'default_layout.layout_json');
   if (typeof layoutJson === 'string' && isRecord(container.widgets) && isRecord(container.widgets.active_sources)) {
@@ -307,12 +266,5 @@ export function applyThemeSettingsDraftToConfig(config, draft, changedPaths = []
   return nextConfig;
 }
 export function themeSettingsValueAt(source, path, fallback = undefined) {
-  const direct = getPathValue(source, path);
-  if (direct !== undefined)
-    return direct;
-  const field = FIELD_BY_PATH.get(path);
-  if (field && field.path !== path) {
-    return getPathValue(source, field.path, fallback);
-  }
-  return fallback;
+  return getPathValue(source, path, fallback);
 }

@@ -133,7 +133,7 @@ http('/broken-api', 404);
 http('/private-api', 403);
 http('/broken-server', 500);
 http('/optional', 404, 'document');
-http('/apis/api.console.halo.run/v1alpha1/users/-', 401);
+http('/apis/uc.api.halo.run/v1alpha1/users/-', 401);
 const aborted = { method: () => 'GET', resourceType: () => 'image', url: () => 'https://example.test/image', failure: () => ({ errorText: 'net::ERR_ABORTED' }) };
 page.emit('request', aborted);
 page.emit('requestfailed', aborted);

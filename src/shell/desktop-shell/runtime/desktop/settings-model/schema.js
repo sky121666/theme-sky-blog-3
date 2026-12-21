@@ -11,4 +11,4 @@ export const SETTINGS_PANES = Object.freeze([
   { id: 'apps', label: '应用', detail: '设置阅读、归档、登录和插件应用', keywords: ['阅读', '归档', '时光机', '瞬间', '豆瓣', '书影音', '友链', 'Steam', '装备', '商城', '商店'], icon: 'icon-[lucide--app-window]', color: 'orange', group: 'system' },
   { id: 'advanced', label: '高级', detail: '管理调试选项', keywords: ['调试', '日志'], icon: 'icon-[lucide--settings-2]', color: 'gray', group: 'system' }
 ].map(Object.freeze));
-export const SETTINGS_FIELDS = Object.freeze(ALL_CONFIG_FIELDS.map((descriptor) => Object.freeze({ ...descriptor, path: descriptor.legacyPath || descriptor.v1Path, v1Path: descriptor.v1Path, legacyPath: descriptor.legacyPath })));
+export const SETTINGS_FIELDS = Object.freeze(ALL_CONFIG_FIELDS.map((descriptor) => Object.freeze({ ...descriptor, path: descriptor.v1Path })));

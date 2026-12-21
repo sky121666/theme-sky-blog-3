@@ -89,13 +89,19 @@ export function installStartupController(win, doc, config = {}, { preview = fals
   path.setAttribute('d', 'M17.05 12.54c.03 3.15 2.76 4.2 2.79 4.21-.02.07-.44 1.5-1.44 2.98-.87 1.28-1.77 2.56-3.19 2.59-1.39.03-1.84-.83-3.43-.83-1.58 0-2.08.8-3.39.86-1.37.05-2.41-1.38-3.29-2.65-1.79-2.61-3.15-7.38-1.31-10.6a5.1 5.1 0 0 1 4.34-2.62c1.35-.03 2.63.92 3.45.92.82 0 2.36-1.14 3.98-.98.68.03 2.59.27 3.82 2.07-.1.06-2.29 1.34-2.27 4.05M14.45 4.6c.73-.89 1.23-2.13 1.1-3.36-1.06.04-2.34.7-3.1 1.59-.68.79-1.27 2.05-1.11 3.26 1.18.09 2.38-.6 3.11-1.49');
   svg.append(path);
   logo.append(svg);
-  const rawImage = config.logoMode === 'custom' ? config.logoUrl : config.logoMode === 'site' ? config.siteLogo : '';
+  let rawImage = config.logoMode === 'custom' ? config.logoUrl : '';
+  if (config.logoMode === 'site') {
+    const { siteDarkLogo } = config;
+    rawImage = doc.documentElement?.classList?.contains('dark') && siteDarkLogo && siteDarkLogo !== config.siteLogo
+      ? siteDarkLogo : config.siteLogo;
+  }
   if (rawImage) {
     try {
       const url = new URL(String(rawImage), win.location.href);
       if (['http:', 'https:'].includes(url.protocol)) {
         const img = doc.createElement('img');
         img.alt = '';
+        img.loading = 'eager';
         img.decoding = 'async';
         img.addEventListener('load', () => { if (active) svg.style.visibility = 'hidden'; }, { once: true });
         img.addEventListener('error', () => img.remove(), { once: true });

@@ -16,7 +16,7 @@ export function normalizeDesktopWidgetSources(rawSources, siteUrl = '') {
   return {
     hydrated: sources.hydrated === true,
     loaded: Object.fromEntries(Object.entries(asRecord(sources.loaded)).filter(([type, value]) => (Object.hasOwn(FINDER_WIDGET_SOURCES, type) || type === 'halo.random_tags') && typeof value === 'boolean')), siteProfile: {
-      title: asString(siteProfile.title), subtitle: asString(siteProfile.subtitle), logo: asString(siteProfile.logo), url: asString(siteProfile.url, asString(siteUrl))
+      title: asString(siteProfile.title), subtitle: asString(siteProfile.subtitle), logo: asString(siteProfile.logo), darkLogo: asString(siteProfile.darkLogo), url: asString(siteProfile.url, asString(siteUrl))
     }, currentUser: {
       authenticated: currentUser.authenticated === true,
       name: asString(currentUser.name), displayName: asString(currentUser.displayName), avatar: asString(currentUser.avatar), bio: asString(currentUser.bio), permalink: asString(currentUser.permalink, '/uc') || '/uc'

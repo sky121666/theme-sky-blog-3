@@ -10,7 +10,7 @@ import {
 import {
   getNestedPath,
   mergeV1ConfigForSave,
-  resolveThemeConfigWithLegacyFallback,
+  resolveThemeConfig,
   setNestedPath
 } from '../src/config-schema/migration.ts';
 import {
@@ -122,8 +122,8 @@ test('PBT #4: dotted path helpers and config save/draft pipelines are immune to 
   }, { runs: 200, label: 'proto-pollution' });
 });
 
-test('PBT #5 & #6: legacy 14-group -> v1.0 6-group migration is lossless, strictly idempotent, and preserves unknown third-party groups on save', async () => {
-  const legacyArb = arb.record({
+test('PBT #5 & #6: v1.0 6-group config resolution is strictly idempotent and preserves unknown third-party groups on save', async () => {
+  const v1Arb = arb.record({
     scheme: arb.oneOf(['light', 'dark', 'system']),
     clarity: arb.int(0, 100),
     iconSize: arb.int(36, 64),
@@ -131,17 +131,19 @@ test('PBT #5 & #6: legacy 14-group -> v1.0 6-group migration is lossless, strict
     pluginKey: arb.ident(8),
     pluginVal: arb.ident(10)
   });
-  await forAll(legacyArb, ({ scheme, clarity, iconSize, debug, pluginKey, pluginVal }) => {
+  await forAll(v1Arb, ({ scheme, clarity, iconSize, debug, pluginKey, pluginVal }) => {
     const customGroup = `vendor_${pluginKey}`;
     const raw = {
-      appearance: { color_scheme: scheme },
-      background: { mode: 'wallpaper', wallpaper: 'tahoe-dawn' },
-      dock: { appearance: { icon_size: iconSize } },
-      developer: { debug_mode: debug },
+      visual: {
+        color_scheme: scheme,
+        background: { mode: 'wallpaper', wallpaper: 'tahoe-dawn' }
+      },
+      desktop: { dock: { icon_size: iconSize } },
+      general: { developer: { debug_mode: debug } },
       [customGroup]: { token: pluginVal }
     };
-    const once = resolveThemeConfigWithLegacyFallback(raw);
-    const twice = resolveThemeConfigWithLegacyFallback(once);
+    const once = resolveThemeConfig(raw);
+    const twice = resolveThemeConfig(once);
     assert.deepEqual(twice, once);
     assert.equal(once.visual.color_scheme, scheme);
     assert.equal(once.desktop.dock.icon_size, clampRange(iconSize, 36, 64, 48, 2));

@@ -32,6 +32,18 @@ function setBuildRules(fixture, replacement) {
   fixture.workspace = lines.join('\n');
 }
 
+function setMinimumReleaseAgeExclude(fixture, replacement) {
+  const lines = fixture.workspace.split('\n');
+  const start = lines.findIndex((line) => line.startsWith('minimumReleaseAgeExclude:'));
+  if (start !== -1) {
+    let end = start + 1;
+    while (end < lines.length && (!lines[end].trim() || /^\s/.test(lines[end]))) end += 1;
+    lines.splice(start, end - start);
+  }
+  lines.push(...replacement, '');
+  fixture.workspace = lines.join('\n');
+}
+
 function runFixture(t, mutate = () => {}) {
   // Only these three configuration files are needed; never install or copy node_modules.
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'theme3-pnpm-policy-test-'));
@@ -121,14 +133,14 @@ test('packageManager 不允许预发布版本', (t) => {
 
 test('拒绝没有配套审查记录的精确版本年龄例外', (t) => {
   expectRejected(t, (fixture) => {
-    fixture.workspace += '\nminimumReleaseAgeExclude:\n  - policy-fixture@1.0.0\n';
+    setMinimumReleaseAgeExclude(fixture, ['minimumReleaseAgeExclude:', '  - policy-fixture@1.0.0']);
     fixture.policy.minimumReleaseAgeExceptions = [];
   }, /缺少有期限审查记录/);
 });
 
 test('保留精确版本、有负责人和期限的年龄例外机制', (t) => {
   const result = runFixture(t, (fixture) => {
-    fixture.workspace += '\nminimumReleaseAgeExclude:\n  - policy-fixture@1.0.0\n';
+    setMinimumReleaseAgeExclude(fixture, ['minimumReleaseAgeExclude:', '  - policy-fixture@1.0.0']);
     fixture.policy.minimumReleaseAgeExceptions = [{
       packages: ['policy-fixture'],
       version: '1.0.0',

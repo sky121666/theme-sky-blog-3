@@ -11,100 +11,112 @@ function assert(condition, message) {
 }
 function read(relativePath) { return fs.readFileSync(path.join(root, relativePath), 'utf8'); }
 const sourceConfig = {
-  header: {
-    logo: { title: 'Sky Desktop' }, theme: { enable_frontend_setting: false, default_mode: 'dark' }, actions: { search_enabled: false, auth_enabled: true, mobile_menu_enabled: false }, time: {
-      enabled: true,
-      desktop_preset: 'date-time', mobile_preset: 'time-only', hour_cycle: 24
-    }, auth: { login_label: '账户' }, dropdown: { light_bg: 'rgba(80, 82, 88, 0.64)', dark_bg: '#222326' }
-  }, desktop: {
-    appearance: {
-      mode: 'preset', preset: 'green',
-      accent_color: '#123456'
-    }, background: {
+  general: {
+    logo: { title: 'Sky Desktop' },
+    developer: { debug_mode: true }
+  },
+  visual: {
+    color_scheme: 'dark',
+    enable_frontend_setting: false,
+    palette: { mode: 'preset', preset: 'green', accent_color: '#123456' },
+    background: {
       mode: 'preset', preset: 'deep-sea', solid_color: '#112233',
       image_url: 'https://example.com/wallpaper.webp'
-    }, icons: { posts: ['post-a'] }
-  }, dock: { appearance: { show_labels: 'true', magnification: true, icon_size: '46', icon_gap: '12', dock_padding: '10', magnification_scale: '1.4', glass_blur: '100', glass_opacity: '10' } }, widgets: {
+    }
+  },
+  desktop: {
+    menubar: {
+      search_enabled: false, auth_enabled: true, mobile_menu_enabled: false,
+      time_enabled: true, time_desktop_preset: 'date-time', time_mobile_preset: 'time-only', time_hour_cycle: 24,
+      login_label: '账户',
+      dropdown_light_bg: 'rgba(80, 82, 88, 0.64)', dropdown_dark_bg: '#222326'
+    },
+    dock: { show_labels: 'true', magnification: true, icon_size: '46', icon_gap: '12', dock_padding: '10', magnification_scale: '1.4', glass_blur: '100', glass_opacity: '10' },
+    notification_center: { title: '消息中心', guest_title: '桌面组件', default_open: true }
+  },
+  widgets: {
     behavior: {
       enabled: true, hide_on_mobile: false, edit_enabled: true,
       fallback_cover: 'https://example.com/fallback.webp',
       grid_columns: 16
-    }, modules: { weather: { city_name: '张家港', refresh_minutes: '30', mode: 'city' }, latest_posts: { limit: 5 } }
-  }, sidebar: { notification_center: { title: '消息中心', guest_title: '桌面组件', default_open: true } },
-  developer: { debug_mode: true }
+    },
+    icons: { posts: ['post-a'] },
+    weather: { city_name: '张家港', refresh_minutes: '30', mode: 'city' },
+    latest_posts: { limit: 5 }
+  }
 };
 const draft = core.buildThemeSettingsDraft(sourceConfig);
-assert(draft.header.logo.title === 'Sky Desktop', '应读取 header.logo.title');
-assert(draft.header.theme.default_mode === 'dark', '应读取 header.theme.default_mode');
-assert(draft.header.theme.enable_frontend_setting === false, '应读取访客切换开关');
-assert(draft.header.actions.search_enabled === false, '应读取搜索入口开关');
-assert(draft.header.actions.mobile_menu_enabled === false, '应读取手机菜单开关');
-assert(draft.header.time.desktop_preset === 'date-time', '应读取桌面时间格式');
-assert(draft.header.time.hour_cycle === 24, '应读取小时制');
-assert(draft.header.auth.login_label === '账户', '应读取登录文案');
-assert(draft.header.dropdown.dark_bg === '#222326', '应读取并规范化二级菜单颜色');
-assert(draft.desktop.appearance.preset === 'green', '应读取桌面配色预设');
-assert(draft.desktop.background.preset === 'deep-sea', '应读取桌面背景预设');
-assert(draft.desktop.background.image_url === 'https://example.com/wallpaper.webp', '应保留只读背景图片');
-assert(draft.dock.appearance.icon_size === 46, 'Dock 数字字符串应规范化为数字');
-assert(draft.widgets.modules.weather.refresh_minutes === 30, '天气刷新间隔应规范化为数字');
+assert(draft.general.logo.title === 'Sky Desktop', '应读取 general.logo.title');
+assert(draft.visual.color_scheme === 'dark', '应读取 visual.color_scheme');
+assert(draft.visual.enable_frontend_setting === false, '应读取访客切换开关');
+assert(draft.desktop.menubar.search_enabled === false, '应读取搜索入口开关');
+assert(draft.desktop.menubar.mobile_menu_enabled === false, '应读取手机菜单开关');
+assert(draft.desktop.menubar.time_desktop_preset === 'date-time', '应读取桌面时间格式');
+assert(draft.desktop.menubar.time_hour_cycle === 24, '应读取小时制');
+assert(draft.desktop.menubar.login_label === '账户', '应读取登录文案');
+assert(draft.desktop.menubar.dropdown_dark_bg === '#222326', '应读取并规范化二级菜单颜色');
+assert(draft.visual.palette.preset === 'green', '应读取桌面配色预设');
+assert(draft.visual.background.preset === 'deep-sea', '应读取桌面背景预设');
+assert(draft.visual.background.image_url === 'https://example.com/wallpaper.webp', '应保留只读背景图片');
+assert(draft.desktop.dock.icon_size === 46, 'Dock 数字字符串应规范化为数字');
+assert(draft.widgets.weather.refresh_minutes === 30, '天气刷新间隔应规范化为数字');
 assert(draft.widgets.behavior.fallback_cover === 'https://example.com/fallback.webp', '应保留只读回退封面');
-assert(draft.sidebar.notification_center.title === '消息中心', '应读取通知中心标题');
-assert(draft.sidebar.notification_center.default_open === true, '应读取通知中心默认展开状态');
-const clearedTitleDraft = core.updateThemeSettingsDraft(draft, 'header.logo.title', '');
-assert(clearedTitleDraft.header.logo.title === '', '应用名称必须允许清空并回退站点标题');
-let updatedDraft = core.updateThemeSettingsDraft(draft, 'dock.appearance.icon_size', 64);
-updatedDraft = core.updateThemeSettingsDraft(updatedDraft, 'widgets.modules.weather.city_name', ' 杭州 ');
-updatedDraft = core.updateThemeSettingsDraft(updatedDraft, 'desktop.background.solid_color', '#abcdef');
-updatedDraft = core.updateThemeSettingsDraft(updatedDraft, 'header.logo.title', ' 5ee 桌面 ');
-updatedDraft = core.updateThemeSettingsDraft(updatedDraft, 'header.time.hour_cycle', '12');
-updatedDraft = core.updateThemeSettingsDraft(updatedDraft, 'header.dropdown.light_bg', 'rgba(20,30,40,0.5)');
-updatedDraft = core.updateThemeSettingsDraft(updatedDraft, 'sidebar.notification_center.guest_title', '访客组件');
-assert(updatedDraft.dock.appearance.icon_size === 64, '应更新 Dock 图标大小');
-assert(updatedDraft.widgets.modules.weather.city_name === ' 杭州 ', '编辑期间应保留输入空格');
-assert(updatedDraft.desktop.background.solid_color === '#ABCDEF', '应规范化颜色值');
-assert(updatedDraft.header.logo.title === ' 5ee 桌面 ', '编辑期间应保留名称空格');
-assert(updatedDraft.header.time.hour_cycle === 12, '小时制应规范化为数字');
-assert(updatedDraft.header.dropdown.light_bg === 'rgba(20, 30, 40, 0.5)', '应规范化菜单背景颜色');
-assert(updatedDraft.sidebar.notification_center.guest_title === '访客组件', '应更新访客通知标题');
+assert(draft.desktop.notification_center.title === '消息中心', '应读取通知中心标题');
+assert(draft.desktop.notification_center.default_open === true, '应读取通知中心默认展开状态');
+const clearedTitleDraft = core.updateThemeSettingsDraft(draft, 'general.logo.title', '');
+assert(clearedTitleDraft.general.logo.title === '', '应用名称必须允许清空并回退站点标题');
+let updatedDraft = core.updateThemeSettingsDraft(draft, 'desktop.dock.icon_size', 64);
+updatedDraft = core.updateThemeSettingsDraft(updatedDraft, 'widgets.weather.city_name', ' 杭州 ');
+updatedDraft = core.updateThemeSettingsDraft(updatedDraft, 'visual.background.solid_color', '#abcdef');
+updatedDraft = core.updateThemeSettingsDraft(updatedDraft, 'general.logo.title', ' 5ee 桌面 ');
+updatedDraft = core.updateThemeSettingsDraft(updatedDraft, 'desktop.menubar.time_hour_cycle', '12');
+updatedDraft = core.updateThemeSettingsDraft(updatedDraft, 'desktop.menubar.dropdown_light_bg', 'rgba(20,30,40,0.5)');
+updatedDraft = core.updateThemeSettingsDraft(updatedDraft, 'desktop.notification_center.guest_title', '访客组件');
+assert(updatedDraft.desktop.dock.icon_size === 64, '应更新 Dock 图标大小');
+assert(updatedDraft.widgets.weather.city_name === ' 杭州 ', '编辑期间应保留输入空格');
+assert(updatedDraft.visual.background.solid_color === '#ABCDEF', '应规范化颜色值');
+assert(updatedDraft.general.logo.title === ' 5ee 桌面 ', '编辑期间应保留名称空格');
+assert(updatedDraft.desktop.menubar.time_hour_cycle === 12, '小时制应规范化为数字');
+assert(updatedDraft.desktop.menubar.dropdown_light_bg === 'rgba(20, 30, 40, 0.5)', '应规范化菜单背景颜色');
+assert(updatedDraft.desktop.notification_center.guest_title === '访客组件', '应更新访客通知标题');
 let rejected = false;
 try {
-  core.updateThemeSettingsDraft(updatedDraft, 'developer.unsupported_setting', false);
+  core.updateThemeSettingsDraft(updatedDraft, 'general.developer.unsupported_setting', false);
 }
 catch (_error) {
   rejected = true;
 }
 assert(rejected, '不得更新白名单之外的主题字段');
-const merged = core.applyThemeSettingsDraftToConfig(sourceConfig, updatedDraft, ['dock.appearance.icon_size', 'widgets.modules.weather.city_name', 'desktop.background.solid_color', 'header.logo.title',
-  'header.time.hour_cycle', 'header.dropdown.light_bg', 'sidebar.notification_center.guest_title', 'developer.debug_mode']);
-assert(merged.dock.appearance.icon_size === 64, '应合并 Dock 修改');
-assert(merged.widgets.modules.weather.city_name === ' 杭州 ', '应保留草稿中的天气城市修改');
-assert(merged.desktop.background.solid_color === '#ABCDEF', '应合并背景颜色修改');
-assert(merged.header.logo.title === ' 5ee 桌面 ', '应合并应用名称修改');
-assert(merged.header.time.hour_cycle === 12, '应合并小时制修改');
-assert(merged.header.dropdown.light_bg === 'rgba(20, 30, 40, 0.5)', '应合并菜单背景颜色修改');
-assert(merged.sidebar.notification_center.guest_title === '访客组件', '应合并通知访客标题修改');
-assert(merged.developer.debug_mode === true, '必须保留本次未修改的调试设置');
-assert(merged.header.actions.search_enabled === false, '不得覆盖未修改的同组字段');
-assert(merged.desktop.icons.posts[0] === 'post-a', '不得覆盖桌面内容选择');
+const merged = core.applyThemeSettingsDraftToConfig(sourceConfig, updatedDraft, ['desktop.dock.icon_size', 'widgets.weather.city_name', 'visual.background.solid_color', 'general.logo.title',
+  'desktop.menubar.time_hour_cycle', 'desktop.menubar.dropdown_light_bg', 'desktop.notification_center.guest_title', 'general.developer.debug_mode']);
+assert(merged.desktop.dock.icon_size === 64, '应合并 Dock 修改');
+assert(merged.widgets.weather.city_name === ' 杭州 ', '应保留草稿中的天气城市修改');
+assert(merged.visual.background.solid_color === '#ABCDEF', '应合并背景颜色修改');
+assert(merged.general.logo.title === ' 5ee 桌面 ', '应合并应用名称修改');
+assert(merged.desktop.menubar.time_hour_cycle === 12, '应合并小时制修改');
+assert(merged.desktop.menubar.dropdown_light_bg === 'rgba(20, 30, 40, 0.5)', '应合并菜单背景颜色修改');
+assert(merged.desktop.notification_center.guest_title === '访客组件', '应合并通知访客标题修改');
+assert(merged.general.developer.debug_mode === true, '必须保留本次未修改的调试设置');
+assert(merged.desktop.menubar.search_enabled === false, '不得覆盖未修改的同组字段');
+assert(merged.widgets.icons.posts[0] === 'post-a', '不得覆盖桌面内容选择');
 assert(merged.widgets.behavior.grid_columns === 16, '不得覆盖小组件高级字段');
-assert(merged.widgets.modules.latest_posts.limit === 5, '不得覆盖其他小组件模块');
-assert(sourceConfig.dock.appearance.icon_size === '46', '合并过程不得修改原配置对象');
+assert(merged.widgets.latest_posts.limit === 5, '不得覆盖其他小组件模块');
+assert(sourceConfig.desktop.dock.icon_size === '46', '合并过程不得修改原配置对象');
 const wrappedConfig = {
   spec: { value: sourceConfig }, metadata: { name: 'theme-sky-blog-3' }
 };
-const wrappedMerged = core.applyThemeSettingsDraftToConfig(wrappedConfig, updatedDraft, ['dock.appearance.icon_size']);
-assert(wrappedMerged.spec.value.dock.appearance.icon_size === 64, '应兼容 spec.value 配置外壳');
+const wrappedMerged = core.applyThemeSettingsDraftToConfig(wrappedConfig, updatedDraft, ['desktop.dock.icon_size']);
+assert(wrappedMerged.spec.value.desktop.dock.icon_size === 64, '应兼容 spec.value 配置外壳');
 assert(wrappedMerged.metadata.name === 'theme-sky-blog-3', '不得破坏配置外壳元数据');
 const savedBaseline = core.buildThemeSettingsDraft(merged);
-let editedDuringSave = core.updateThemeSettingsDraft(savedBaseline, 'dock.appearance.icon_size', 48);
-editedDuringSave = core.updateThemeSettingsDraft(editedDuringSave, 'header.logo.title', '保存期间的新标题');
-const rebasedAfterSave = core.rebaseThemeSettingsDraftAfterSave(savedBaseline, editedDuringSave, ['dock.appearance.icon_size', 'header.logo.title']);
+let editedDuringSave = core.updateThemeSettingsDraft(savedBaseline, 'desktop.dock.icon_size', 48);
+editedDuringSave = core.updateThemeSettingsDraft(editedDuringSave, 'general.logo.title', '保存期间的新标题');
+const rebasedAfterSave = core.rebaseThemeSettingsDraftAfterSave(savedBaseline, editedDuringSave, ['desktop.dock.icon_size', 'general.logo.title']);
 assert(JSON.stringify(rebasedAfterSave.dirtyPaths.sort())
-  === JSON.stringify(['dock.appearance.icon_size', 'header.logo.title'].sort()), '保存期间产生的新修改必须继续保持 dirty');
-assert(rebasedAfterSave.draft.dock.appearance.icon_size === 48, '同一路径保存后的再次修改不得丢失');
-assert(rebasedAfterSave.draft.header.logo.title === '保存期间的新标题', '保存期间新增路径必须保留');
-const cleanRebase = core.rebaseThemeSettingsDraftAfterSave(savedBaseline, savedBaseline, ['dock.appearance.icon_size']);
+  === JSON.stringify(['desktop.dock.icon_size', 'general.logo.title'].sort()), '保存期间产生的新修改必须继续保持 dirty');
+assert(rebasedAfterSave.draft.desktop.dock.icon_size === 48, '同一路径保存后的再次修改不得丢失');
+assert(rebasedAfterSave.draft.general.logo.title === '保存期间的新标题', '保存期间新增路径必须保留');
+const cleanRebase = core.rebaseThemeSettingsDraftAfterSave(savedBaseline, savedBaseline, ['desktop.dock.icon_size']);
 assert(cleanRebase.dirtyPaths.length === 0, '与新基线一致的值不得残留 dirty 状态');
 import { readModularShellSource } from './lib/shell-template-source.mjs';
 const layoutTemplate = readModularShellSource(root);
@@ -144,8 +156,8 @@ assert(settingsTemplate.includes(':inert="$store.themeSettings.mobileSidebarOpen
 assert(settingsTemplate.includes(':inert="$store.themeSettings.isMobileViewport && !$store.themeSettings.mobileSidebarOpen"'), '手机侧栏关闭时不得保留隐藏焦点');
 assert(settingsTemplate.includes("activePane === 'menu-control'"), '系统设置必须提供菜单栏与控制中心页面');
 assert(settingsTemplate.includes("activePane === 'notifications'"), '系统设置必须提供通知页面');
-assert(settingsTemplate.includes("header.actions.search_enabled"), '菜单栏页面必须接入后台搜索开关');
-assert(settingsTemplate.includes("sidebar.notification_center.default_open"), '通知页面必须接入默认展开设置');
+assert(settingsTemplate.includes("desktop.menubar.search_enabled"), '菜单栏页面必须接入后台搜索开关');
+assert(settingsTemplate.includes("desktop.notification_center.default_open"), '通知页面必须接入默认展开设置');
 core.THEME_SETTINGS_WRITABLE_PATHS.forEach((writablePath) => {
   const generatedIconField = core.THEME_SETTINGS_ICON_FIELDS.some((field) => field.path === writablePath)
     && settingsTemplate.includes('$store.themeSettings.iconFields')

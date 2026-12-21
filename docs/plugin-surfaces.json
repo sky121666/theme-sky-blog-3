@@ -3,396 +3,1019 @@
     {
       "plugin": "plugin-bilibili-bangumi",
       "surface": "list",
-      "interfaces": ["route", "template", "finder"],
-      "checks": ["20261213-markers", "20261213-bangumis"],
-      "checkedDigest": "7e1d934459e41100829c2cc5c8a7331cd0d316435c8386ffc945b29bf093d5c0"
+      "interfaces": [
+        "route",
+        "template",
+        "finder"
+      ],
+      "checks": [
+        "20261213-markers",
+        "20261213-bangumis",
+        "20261221-contracts-markers",
+        "20261221-dual-viewport-qa"
+      ],
+      "checkedDigest": "d7390ddff4ae78332d74b68d3b52db1e642704b34cea43b4e1f023dd1701ef6c"
     },
     {
       "plugin": "plugin-docsme",
       "surface": "projects-core",
-      "interfaces": ["route", "template", "finder"],
-      "checks": ["20261213-markers", "20261213-docs", "20261213-shared-stamps", "20261213-upgrade-hosts"],
-      "checkedDigest": "acf071a34a0fcd91f6925f0559d0b8a097ac808e4cf6d87ad4112bf2f219160d"
+      "interfaces": [
+        "route",
+        "template",
+        "finder"
+      ],
+      "checks": [
+        "20261213-markers",
+        "20261213-docs",
+        "20261213-shared-stamps",
+        "20261213-upgrade-hosts",
+        "20261221-contracts-markers",
+        "20261221-dual-viewport-qa"
+      ],
+      "checkedDigest": "2af3e0dd23fb5c13196f8efbc32603fde971c9f452ce41b0541a328520563306"
     },
     {
       "plugin": "plugin-docsme",
       "surface": "document-core",
-      "interfaces": ["route", "template", "fragment"],
-      "checks": ["20261213-markers", "20261213-docs-detail", "20261213-shared-stamps", "20261213-upgrade-hosts"],
-      "checkedDigest": "e458322f6919c2c16f36be813453f95d43f6d0a99414842bf07d90486ad6a5d8"
+      "interfaces": [
+        "route",
+        "template",
+        "fragment"
+      ],
+      "checks": [
+        "20261213-markers",
+        "20261213-docs-detail",
+        "20261213-shared-stamps",
+        "20261213-upgrade-hosts",
+        "20261221-contracts-markers",
+        "20261221-dual-viewport-qa"
+      ],
+      "checkedDigest": "6b07f096a15f231f206a57dea19966a8b07dcadee4d480f66d731e3007a06226"
     },
     {
       "plugin": "plugin-docsme",
       "surface": "catalog-core",
-      "interfaces": ["fragment", "finder"],
-      "checks": ["20261213-markers", "20261213-shared-stamps", "20261213-upgrade-hosts"],
-      "checkedDigest": "f8b42d714ddd730db38e786c469fe9932bd281611be9f4e47367919ad8e5d093"
+      "interfaces": [
+        "fragment",
+        "finder"
+      ],
+      "checks": [
+        "20261213-markers",
+        "20261213-shared-stamps",
+        "20261213-upgrade-hosts",
+        "20261221-contracts-markers"
+      ],
+      "checkedDigest": "6125aaaa0b67608b4779f0eb92986f0a78bedecc9d50ec1aaf6407c37bc0e72d"
     },
     {
       "plugin": "plugin-docsme",
       "surface": "permissions-language-version",
-      "interfaces": ["permission", "fragment"],
-      "checks": ["20261213-markers", "20261213-shared-stamps", "20261213-upgrade-hosts"],
-      "checkedDigest": "e8cff39ba8e940efba2a8d764f4647b9b497d92c22e39a619919d5584d9254d9"
+      "interfaces": [
+        "permission",
+        "fragment"
+      ],
+      "checks": [
+        "20261213-markers",
+        "20261213-shared-stamps",
+        "20261213-upgrade-hosts",
+        "20261221-contracts-markers"
+      ],
+      "checkedDigest": "d7df8654b5875dabd61f3c186f5b195f854cf1562c73631a76a4e4f25553fa87"
     },
     {
       "plugin": "PluginPhotos",
       "surface": "library",
-      "interfaces": ["route", "template", "finder", "rest-api"],
-      "checks": ["20261213-markers", "20261213-photos"],
+      "interfaces": [
+        "route",
+        "template",
+        "finder",
+        "rest-api"
+      ],
+      "checks": [
+        "20261213-markers",
+        "20261213-photos",
+        "20261221-contracts-markers",
+        "20261221-dual-viewport-qa"
+      ],
       "checkedDigest": "8ce74b69ceceef6e180a2b61adf2984c9ae4461dbfae0ec0a8facd81c02b4071"
     },
     {
       "plugin": "PluginPhotos",
       "surface": "detail",
-      "interfaces": ["route", "template", "finder"],
-      "checks": ["20261213-markers", "20261213-photos-detail", "20261213-upgrade-hosts"],
-      "checkedDigest": "7d72eaf3809aa59844aa01ff9980a3692cc7b71a0d44afea53a914d4b51517db"
+      "interfaces": [
+        "route",
+        "template",
+        "finder"
+      ],
+      "checks": [
+        "20261213-markers",
+        "20261213-photos-detail",
+        "20261213-upgrade-hosts",
+        "20261221-contracts-markers",
+        "20261221-dual-viewport-qa"
+      ],
+      "checkedDigest": "5456fb0c380f8f34eeb76d680e788c71cc37a22ed65c3564b070de835056a6af"
     },
     {
       "plugin": "PluginMoments",
       "surface": "list",
-      "interfaces": ["route", "template", "finder", "rest-api", "rss-feed"],
-      "checks": ["20261213-markers", "20261213-moments"],
-      "checkedDigest": "d9598146764e77671d3d28a441acaf8fca2a7d58ff09d2cc992f0e2f642179e1"
+      "interfaces": [
+        "route",
+        "template",
+        "finder",
+        "rest-api",
+        "rss-feed"
+      ],
+      "checks": [
+        "20261213-markers",
+        "20261213-moments",
+        "20261221-contracts-markers",
+        "20261221-dual-viewport-qa"
+      ],
+      "checkedDigest": "79be996e256b8aa80a3ba8f6d79e05b366e3d8e59b8795a8b6d1b06a589d45db"
     },
     {
       "plugin": "PluginMoments",
       "surface": "detail",
-      "interfaces": ["route", "template", "rest-api"],
-      "checks": ["20261213-markers", "20261213-moments-detail", "20261213-upgrade-hosts"],
-      "checkedDigest": "1ac42dd84b46014ee303f0deb0103efd8f07a24bcba03877628bce8b4bf9dbb4"
+      "interfaces": [
+        "route",
+        "template",
+        "rest-api"
+      ],
+      "checks": [
+        "20261213-markers",
+        "20261213-moments-detail",
+        "20261213-upgrade-hosts",
+        "20261221-contracts-markers",
+        "20261221-dual-viewport-qa"
+      ],
+      "checkedDigest": "01e68f7d9fbc80ee670c75841e163d3a656d1d5c327050c190a97684cf301579"
     },
     {
       "plugin": "PluginMoments",
       "surface": "author-moments",
-      "interfaces": ["finder", "template"],
-      "checks": ["20261213-markers"],
-      "checkedDigest": "128f2e2f868cc2690e8e61d3d0f14295a19a43ff46c5fcdadf605c087b209afc"
+      "interfaces": [
+        "finder",
+        "template"
+      ],
+      "checks": [
+        "20261213-markers",
+        "20261221-contracts-markers"
+      ],
+      "checkedDigest": "697f8f67431748316a05327925210b4d43626641e9a016f1f5ff9141a0772787"
     },
     {
       "plugin": "PluginLinks",
       "surface": "public-list",
-      "interfaces": ["route", "template", "finder"],
-      "checks": ["20261213-markers", "20261213-links", "20261213-upgrade-hosts"],
-      "checkedDigest": "86033f62c15319f3c176d0c434475c130b5dcb900e40c07b7327e0762f0252d7"
+      "interfaces": [
+        "route",
+        "template",
+        "finder"
+      ],
+      "checks": [
+        "20261213-markers",
+        "20261213-links",
+        "20261213-upgrade-hosts",
+        "20261221-contracts-markers",
+        "20261221-dual-viewport-qa"
+      ],
+      "checkedDigest": "d48fcdb2498b79092723568abceca2d00b542a6fcbc997ff180f1149655eca02"
     },
     {
       "plugin": "PluginLinks",
       "surface": "public-feed",
-      "interfaces": ["rss-finder", "rest-api"],
-      "checks": ["20261213-markers", "20261213-links-friends", "20261213-upgrade-hosts"],
-      "checkedDigest": "597d61ca43ef12d1738867fe41a810dc0edebd2065779d284d893c0dd624816b"
+      "interfaces": [
+        "rss-finder",
+        "rest-api"
+      ],
+      "checks": [
+        "20261213-markers",
+        "20261213-links-friends",
+        "20261213-upgrade-hosts",
+        "20261221-contracts-markers",
+        "20261221-dual-viewport-qa"
+      ],
+      "checkedDigest": "fb0c0f66024ed4eec63b3627811956727290d0b628b3477a5923d0bbcfe5609c"
     },
     {
       "plugin": "PluginLinks",
       "surface": "visitor-application",
-      "interfaces": ["application-form", "rest-api"],
-      "checks": ["20261213-markers", "20261213-upgrade-hosts"],
-      "checkedDigest": "e5002d43d63a58c1bf4883fb53459a2a9c3c496de51ef77c030e9b41a6e5a74e"
+      "interfaces": [
+        "application-form",
+        "rest-api"
+      ],
+      "checks": [
+        "20261213-markers",
+        "20261213-upgrade-hosts",
+        "20261221-contracts-markers"
+      ],
+      "checkedDigest": "a4bf2a0971c6c213e5b99ffa5611162edc6cfb4d4f0e92f1293fe2b35ab5b7d3"
     },
     {
       "plugin": "PluginLinks",
       "surface": "protected-feed-and-management",
-      "interfaces": ["rest-api"],
-      "checks": ["20261213-markers", "20261213-upgrade-hosts"],
-      "checkedDigest": "727bc20311009493c79bc7a6977de7ae445befe071e9ad33cc7beec5cd352148"
+      "interfaces": [
+        "rest-api"
+      ],
+      "checks": [
+        "20261213-markers",
+        "20261213-upgrade-hosts",
+        "20261221-contracts-markers"
+      ],
+      "checkedDigest": "519af374c71be95f72206ce965afbead52feb83c4335f3a8670c6e2d949f1332"
     },
     {
       "plugin": "steam",
       "surface": "library",
-      "interfaces": ["route", "template", "finder", "rest-api"],
-      "checks": ["20261213-markers", "20261213-steam"],
-      "checkedDigest": "3c5eec580dd47b082874d1d7789ca1bf8a9f7db462cf59ead5f6757c8209dde3"
+      "interfaces": [
+        "route",
+        "template",
+        "finder",
+        "rest-api"
+      ],
+      "checks": [
+        "20261213-markers",
+        "20261213-steam",
+        "20261221-contracts-markers",
+        "20261221-dual-viewport-qa"
+      ],
+      "checkedDigest": "ed375a2c9a3afb5bc42507db191adf3a4de5b2b91daa0ed07ba1fd5d88c4e73e"
     },
     {
       "plugin": "equipment",
       "surface": "library",
-      "interfaces": ["route", "template", "finder"],
-      "checks": ["20261213-markers", "20261213-equipments"],
-      "checkedDigest": "46070993291a4329086a2f3e804b7cd9d159f26dee0febf2fdfd36228468634b"
+      "interfaces": [
+        "route",
+        "template",
+        "finder"
+      ],
+      "checks": [
+        "20261213-markers",
+        "20261213-equipments",
+        "20261221-contracts-markers",
+        "20261221-dual-viewport-qa"
+      ],
+      "checkedDigest": "fbd245d58d7a2eb96822f04339bca3a7accc0673b46fcefe830b85298cb17c9b"
     },
     {
       "plugin": "PluginCommentWidget",
       "surface": "post-comments",
-      "interfaces": ["template-tag", "permalink", "css-vars", "color-scheme"],
-      "sources": {"src/shell/desktop-shell/styles/desktop/surface.css": "--halo-cw-", "src/shell/desktop-shell/runtime/shared/lazy-comment.js": "IntersectionObserver", "src/core/navigation/index.ts": "isCommentPageOnlyNavigation", "src/shell/desktop-shell/runtime/shared/page-app.js": "initLazyComments(root, extra)", "src/shared/comment-permalink.js": "followReplyLayout"},
-      "checks": ["20261213-markers", "20261213-comment-swap-fixture", "20261213-comment-swap-fixed", "20261213-shared-stamps", "20261213-navigation-comments", "20261213-upgrade-comments352", "20261213-review-comments"],
-      "checkedDigest": "8fc801ef5085f28fb996e33c86648b0bfecbb3b254905c5f62cce075fffcc335"
+      "interfaces": [
+        "template-tag",
+        "permalink",
+        "css-vars",
+        "color-scheme"
+      ],
+      "sources": {
+        "src/shell/desktop-shell/styles/desktop/surface.css": "--halo-cw-",
+        "src/shell/desktop-shell/runtime/shared/lazy-comment.js": "IntersectionObserver",
+        "src/core/navigation/index.ts": "isCommentPageOnlyNavigation",
+        "src/shell/desktop-shell/runtime/shared/page-app.js": "initLazyComments(root, extra)",
+        "src/shared/comment-permalink.js": "followReplyLayout"
+      },
+      "checks": [
+        "20261213-markers",
+        "20261213-comment-swap-fixture",
+        "20261213-comment-swap-fixed",
+        "20261213-shared-stamps",
+        "20261213-navigation-comments",
+        "20261213-upgrade-comments352",
+        "20261213-review-comments",
+        "20261221-contracts-markers",
+        "20261221-dual-viewport-qa",
+        "20261221-offline-fixtures"
+      ],
+      "checkedDigest": "8ff035ffb0b601b32fb513d50dde85c06db1122447d605ff4452ca3eed8fec40"
     },
     {
       "plugin": "PluginCommentWidget",
       "surface": "page-comments",
-      "interfaces": ["template-tag", "permalink", "css-vars", "color-scheme"],
-      "sources": {"src/shell/desktop-shell/styles/desktop/surface.css": "--halo-cw-", "src/shell/desktop-shell/runtime/shared/lazy-comment.js": "IntersectionObserver", "src/core/navigation/index.ts": "isCommentPageOnlyNavigation", "src/shell/desktop-shell/runtime/shared/page-app.js": "initLazyComments(root, extra)", "src/shared/comment-permalink.js": "followReplyLayout"},
-      "checks": ["20261213-markers", "20261213-comment-swap-fixture", "20261213-comment-swap-fixed", "20261213-navigation-comments", "20261213-upgrade-comments352", "20261213-review-comments"],
-      "checkedDigest": "c96ee008ddc8109b8e1ac83966ab17b7d7134b74dcb1316ad73c1400576c2aae"
+      "interfaces": [
+        "template-tag",
+        "permalink",
+        "css-vars",
+        "color-scheme"
+      ],
+      "sources": {
+        "src/shell/desktop-shell/styles/desktop/surface.css": "--halo-cw-",
+        "src/shell/desktop-shell/runtime/shared/lazy-comment.js": "IntersectionObserver",
+        "src/core/navigation/index.ts": "isCommentPageOnlyNavigation",
+        "src/shell/desktop-shell/runtime/shared/page-app.js": "initLazyComments(root, extra)",
+        "src/shared/comment-permalink.js": "followReplyLayout"
+      },
+      "checks": [
+        "20261213-markers",
+        "20261213-comment-swap-fixture",
+        "20261213-comment-swap-fixed",
+        "20261213-navigation-comments",
+        "20261213-upgrade-comments352",
+        "20261213-review-comments",
+        "20261221-contracts-markers",
+        "20261221-dual-viewport-qa",
+        "20261221-offline-fixtures"
+      ],
+      "checkedDigest": "9a3b22b37eecfd48f55131cdbd100766c6bfc5f0e3d8c5e2abe0d9b380f60f76"
     },
     {
       "plugin": "PluginCommentWidget",
       "surface": "moments-comments",
-      "interfaces": ["template-tag", "permalink", "css-vars", "color-scheme"],
-      "sources": {"src/shell/desktop-shell/styles/desktop/surface.css": "--halo-cw-", "src/shell/desktop-shell/runtime/shared/lazy-comment.js": "IntersectionObserver", "src/core/navigation/index.ts": "isCommentPageOnlyNavigation", "src/shell/desktop-shell/runtime/shared/page-app.js": "initLazyComments(root, extra)", "src/shared/comment-permalink.js": "followReplyLayout"},
-      "checks": ["20261213-markers", "20261213-comment-swap-fixture", "20261213-comment-swap-fixed", "20261213-navigation-comments", "20261213-upgrade-comments352", "20261213-review-comments"],
-      "checkedDigest": "da5a91f1d611002d4f66e5049f8092b7f452644ca30be7f760d905e9c14dcb0f"
+      "interfaces": [
+        "template-tag",
+        "permalink",
+        "css-vars",
+        "color-scheme"
+      ],
+      "sources": {
+        "src/shell/desktop-shell/styles/desktop/surface.css": "--halo-cw-",
+        "src/shell/desktop-shell/runtime/shared/lazy-comment.js": "IntersectionObserver",
+        "src/core/navigation/index.ts": "isCommentPageOnlyNavigation",
+        "src/shell/desktop-shell/runtime/shared/page-app.js": "initLazyComments(root, extra)",
+        "src/shared/comment-permalink.js": "followReplyLayout"
+      },
+      "checks": [
+        "20261213-markers",
+        "20261213-comment-swap-fixture",
+        "20261213-comment-swap-fixed",
+        "20261213-navigation-comments",
+        "20261213-upgrade-comments352",
+        "20261213-review-comments",
+        "20261221-contracts-markers",
+        "20261221-dual-viewport-qa",
+        "20261221-offline-fixtures"
+      ],
+      "checkedDigest": "8e274ff9a64e2fd5d18011b72b05c78f9d607f98ba483f7c4a9b58bda5ceafb4"
     },
     {
       "plugin": "PluginCommentWidget",
       "surface": "photos-comments",
-      "interfaces": ["template-tag", "permalink", "css-vars", "color-scheme"],
-      "sources": {"src/shell/desktop-shell/styles/desktop/surface.css": "--halo-cw-", "src/shell/desktop-shell/runtime/shared/lazy-comment.js": "IntersectionObserver", "src/core/navigation/index.ts": "isCommentPageOnlyNavigation", "src/shell/desktop-shell/runtime/shared/page-app.js": "initLazyComments(root, extra)", "src/shared/comment-permalink.js": "followReplyLayout"},
-      "checks": ["20261213-markers", "20261213-comment-swap-fixture", "20261213-comment-swap-fixed", "20261213-navigation-comments", "20261213-upgrade-comments352", "20261213-review-comments"],
-      "checkedDigest": "1e359147620b5218206d803349c71338f76554e7618a04c3e0fb9bcaa97246ea"
+      "interfaces": [
+        "template-tag",
+        "permalink",
+        "css-vars",
+        "color-scheme"
+      ],
+      "sources": {
+        "src/shell/desktop-shell/styles/desktop/surface.css": "--halo-cw-",
+        "src/shell/desktop-shell/runtime/shared/lazy-comment.js": "IntersectionObserver",
+        "src/core/navigation/index.ts": "isCommentPageOnlyNavigation",
+        "src/shell/desktop-shell/runtime/shared/page-app.js": "initLazyComments(root, extra)",
+        "src/shared/comment-permalink.js": "followReplyLayout"
+      },
+      "checks": [
+        "20261213-markers",
+        "20261213-comment-swap-fixture",
+        "20261213-comment-swap-fixed",
+        "20261213-navigation-comments",
+        "20261213-upgrade-comments352",
+        "20261213-review-comments",
+        "20261221-contracts-markers",
+        "20261221-dual-viewport-qa",
+        "20261221-offline-fixtures"
+      ],
+      "checkedDigest": "3c5221948ace72914f875d675bc25902735e8c5c75e3916b8c2639eb479333a5"
     },
     {
       "plugin": "PluginCommentWidget",
       "surface": "docsme-comments",
-      "interfaces": ["template-tag", "permalink", "css-vars", "color-scheme"],
-      "sources": {"src/shell/desktop-shell/styles/desktop/surface.css": "--halo-cw-", "src/shell/desktop-shell/runtime/shared/lazy-comment.js": "IntersectionObserver", "src/core/navigation/index.ts": "isCommentPageOnlyNavigation", "src/apps/docsme/hydrate.js": "watchCommentPermalink", "src/shell/desktop-shell/runtime/shared/page-app.js": "initLazyComments(root, extra)", "src/shared/comment-permalink.js": "followReplyLayout"},
-      "checks": ["20261213-markers", "20261213-comment-swap-fixture", "20261213-comment-swap-fixed", "20261213-shared-stamps", "20261213-navigation-comments", "20261213-upgrade-comments352", "20261213-review-comments"],
-      "checkedDigest": "f7df9be340e8a2b86fba519c5db6771886173ea11ab4c055b55b55a80c56f464"
+      "interfaces": [
+        "template-tag",
+        "permalink",
+        "css-vars",
+        "color-scheme"
+      ],
+      "sources": {
+        "src/shell/desktop-shell/styles/desktop/surface.css": "--halo-cw-",
+        "src/shell/desktop-shell/runtime/shared/lazy-comment.js": "IntersectionObserver",
+        "src/core/navigation/index.ts": "isCommentPageOnlyNavigation",
+        "src/apps/docsme/hydrate.js": "watchCommentPermalink",
+        "src/shell/desktop-shell/runtime/shared/page-app.js": "initLazyComments(root, extra)",
+        "src/shared/comment-permalink.js": "followReplyLayout"
+      },
+      "checks": [
+        "20261213-markers",
+        "20261213-comment-swap-fixture",
+        "20261213-comment-swap-fixed",
+        "20261213-shared-stamps",
+        "20261213-navigation-comments",
+        "20261213-upgrade-comments352",
+        "20261213-review-comments",
+        "20261221-contracts-markers",
+        "20261221-dual-viewport-qa",
+        "20261221-offline-fixtures"
+      ],
+      "checkedDigest": "995044e70683586441d781c1675d94399888b6c0e59daad7de6d947630b273d8"
     },
     {
       "plugin": "PluginCommentWidget",
       "surface": "links-comments",
-      "interfaces": ["template-tag", "permalink", "css-vars", "color-scheme"],
-      "sources": {"src/shell/desktop-shell/styles/desktop/surface.css": "--halo-cw-", "src/shell/desktop-shell/runtime/shared/lazy-comment.js": "IntersectionObserver", "src/core/navigation/index.ts": "isCommentPageOnlyNavigation", "src/shell/desktop-shell/runtime/shared/page-app.js": "initLazyComments(root, extra)", "src/shared/comment-permalink.js": "followReplyLayout"},
-      "checks": ["20261213-markers", "20261213-comment-swap-fixture", "20261213-comment-swap-fixed", "20261213-navigation-comments", "20261213-upgrade-comments352", "20261213-review-comments"],
-      "checkedDigest": "3af54bf378b80b9cc7bdf9f85a8c4dda4034c17eba21258ab163386ff30adb65"
+      "interfaces": [
+        "template-tag",
+        "permalink",
+        "css-vars",
+        "color-scheme"
+      ],
+      "sources": {
+        "src/shell/desktop-shell/styles/desktop/surface.css": "--halo-cw-",
+        "src/shell/desktop-shell/runtime/shared/lazy-comment.js": "IntersectionObserver",
+        "src/core/navigation/index.ts": "isCommentPageOnlyNavigation",
+        "src/shell/desktop-shell/runtime/shared/page-app.js": "initLazyComments(root, extra)",
+        "src/shared/comment-permalink.js": "followReplyLayout"
+      },
+      "checks": [
+        "20261213-markers",
+        "20261213-comment-swap-fixture",
+        "20261213-comment-swap-fixed",
+        "20261213-navigation-comments",
+        "20261213-upgrade-comments352",
+        "20261213-review-comments",
+        "20261221-contracts-markers",
+        "20261221-dual-viewport-qa",
+        "20261221-offline-fixtures"
+      ],
+      "checkedDigest": "4671a5eb089f6f9fd111e56cb3b11da0a7d9a6b006bf1979b9f26983370feb8b"
     },
     {
       "plugin": "PluginSearchWidget",
       "surface": "search-entry",
-      "interfaces": ["availability-guard", "js-api", "css-vars", "color-scheme"],
-      "sources": {"src/shared/search-widget.js": "openSearchWidget"},
-      "checks": ["20261213-markers", "20261213-search-entry-retest", "20261213-header-search", "20261213-upgrade-hosts", "20261213-review-search"],
-      "checkedDigest": "edf4ff1487297c7bcbf166c301819d40f4db08ac1e1b50664f99433b52ab0e20"
+      "interfaces": [
+        "availability-guard",
+        "js-api",
+        "css-vars",
+        "color-scheme"
+      ],
+      "sources": {
+        "src/shared/search-widget.js": "openSearchWidget"
+      },
+      "checks": [
+        "20261213-markers",
+        "20261213-search-entry-retest",
+        "20261213-header-search",
+        "20261213-upgrade-hosts",
+        "20261213-review-search",
+        "20261221-contracts-markers"
+      ],
+      "checkedDigest": "89f982e791680c743a274cac60ba2be2e7324c979eaae17663e57cd3b0995774"
     },
     {
       "plugin": "auth-passkey",
       "surface": "auth-fragment",
-      "interfaces": ["login-template", "auth-flow"],
-      "checks": ["20261213-markers"],
-      "checkedDigest": "920b6f9a8a4c3f8be09dd118f90e2c2318e5bc0c018948280f872b3ffcc91544"
+      "interfaces": [
+        "login-template",
+        "auth-flow"
+      ],
+      "checks": [
+        "20261213-markers",
+        "20261221-contracts-markers",
+        "20261221-dual-viewport-qa"
+      ],
+      "checkedDigest": "2edd4cc5082c0f2358b3845762b29fe62f73eb49afb0e230de62757c0ec22f8c"
     },
     {
       "plugin": "shiki",
       "surface": "post-rich-content",
-      "interfaces": ["code-dom", "script-injection", "color-scheme"],
-      "checks": ["20261213-markers", "20261213-lifecycle", "20261213-shiki", "20261213-shared-stamps", "20261213-upgrade-hosts"],
-      "checkedDigest": "6b696c78aa217ec06ad7b10abfdfdfe2be837c0d2aba07cb10fb8e992a75554f"
+      "interfaces": [
+        "code-dom",
+        "script-injection",
+        "color-scheme"
+      ],
+      "checks": [
+        "20261213-markers",
+        "20261213-lifecycle",
+        "20261213-shiki",
+        "20261213-shared-stamps",
+        "20261213-upgrade-hosts",
+        "20261221-contracts-markers"
+      ],
+      "checkedDigest": "72cabb2de565f7cfc52eb0b4d1e7bcc50115e70045bb890a652f705f42850e8c"
     },
     {
       "plugin": "shiki",
       "surface": "page-rich-content",
-      "interfaces": ["code-dom", "script-injection", "color-scheme"],
-      "checks": ["20261213-markers", "20261213-upgrade-hosts"],
-      "checkedDigest": "aebd8e15d058b1bec29ebc2b4dc645210fe8f44f0453c7167f836dce41b36ec0"
+      "interfaces": [
+        "code-dom",
+        "script-injection",
+        "color-scheme"
+      ],
+      "checks": [
+        "20261213-markers",
+        "20261213-upgrade-hosts",
+        "20261221-contracts-markers"
+      ],
+      "checkedDigest": "e51af58a40fb49c8c33ffd2739681601c7a1714f925766d66bd94a34201a4733"
     },
     {
       "plugin": "shiki",
       "surface": "docsme-rich-content",
-      "interfaces": ["code-dom", "script-injection", "color-scheme"],
-      "checks": ["20261213-markers", "20261213-shared-stamps", "20261213-upgrade-hosts"],
-      "checkedDigest": "a6a39c33d0c254fe2d1f9825dee0032f47cb203967b411b7c57f2e88c2db1032"
+      "interfaces": [
+        "code-dom",
+        "script-injection",
+        "color-scheme"
+      ],
+      "checks": [
+        "20261213-markers",
+        "20261213-shared-stamps",
+        "20261213-upgrade-hosts",
+        "20261221-contracts-markers"
+      ],
+      "checkedDigest": "6cb9138de6cfc374e4341b0c740b941dc821d48bd4737b86898b5e3accb1559f"
     },
     {
       "plugin": "shiki",
       "surface": "moments-rich-content",
-      "interfaces": ["code-dom", "script-injection", "color-scheme"],
-      "checks": ["20261213-markers", "20261213-upgrade-hosts"],
-      "checkedDigest": "9d3fdd79224aa5e4e31fb36245ed1cf95810a7292dbd001d8845d62ed51df1b7"
+      "interfaces": [
+        "code-dom",
+        "script-injection",
+        "color-scheme"
+      ],
+      "checks": [
+        "20261213-markers",
+        "20261213-upgrade-hosts",
+        "20261221-contracts-markers"
+      ],
+      "checkedDigest": "99c8c51a5096a6bddf38847c433436aaf7fb0f6627050dc60e9df7cb6cc61e1d"
     },
     {
       "plugin": "plugin-katex",
       "surface": "docsme-rich-content",
-      "interfaces": ["dom-selector", "script-injection"],
-      "sources": {"templates/modules/docsme-app/content.html": "katex.min.css", "src/apps/docsme/runtime.js": "DOCSME_KATEX_SELECTOR"},
-      "checks": ["20261213-markers", "20261213-shared-stamps", "20261213-docs-rich", "20261213-upgrade-hosts"],
-      "checkedDigest": "f8c0cd4cbc856a9186d399de6f33fb46e3d817bdd891e231fa75adaaf7714665"
+      "interfaces": [
+        "dom-selector",
+        "script-injection"
+      ],
+      "sources": {
+        "templates/modules/docsme-app/content.html": "katex.min.css",
+        "src/shared/rich-content-plugins.js": "DOCSME_KATEX_SELECTOR"
+      },
+      "checks": [
+        "20261213-markers",
+        "20261213-shared-stamps",
+        "20261213-docs-rich",
+        "20261213-upgrade-hosts",
+        "20261221-contracts-markers",
+        "20261221-offline-fixtures"
+      ],
+      "checkedDigest": "1e2bf8343dd1530f9cc5d36b9da587e60be3ed8d8b0a182d3c336368ec94a133"
     },
     {
       "plugin": "text-diagram",
       "surface": "docsme-rich-content",
-      "interfaces": ["dom-selector", "script-injection", "color-scheme"],
-      "sources": {"src/apps/docsme/runtime.js": "DOCSME_MERMAID_ASSET"},
-      "checks": ["20261213-markers", "20261213-shared-stamps", "20261213-docs-rich", "20261213-upgrade-hosts"],
-      "checkedDigest": "cb3ea6d6491592d69a3b2842c09715111bc44bcd060599ab01518a17f64b0fc7"
+      "interfaces": [
+        "dom-selector",
+        "script-injection",
+        "color-scheme"
+      ],
+      "sources": {
+        "src/shared/rich-content-plugins.js": "DOCSME_MERMAID_ASSET"
+      },
+      "checks": [
+        "20261213-markers",
+        "20261213-shared-stamps",
+        "20261213-docs-rich",
+        "20261213-upgrade-hosts",
+        "20261221-contracts-markers",
+        "20261221-offline-fixtures"
+      ],
+      "checkedDigest": "c285adee533a657c07178069e45ec33df55382aa01b53482cae455d0919558bc"
     },
     {
       "plugin": "seo-tools",
       "surface": "head-pjax",
-      "interfaces": ["custom:seo-head"],
-      "sources": {"templates/modules/shell/head-meta.html": "seoPluginAvailable", "src/core/navigation/index.ts": "normalizeSeoHead(incomingHead)", "src/core/navigation/plugin-lifecycle.ts": "readSignedWechatShareData", "src/core/navigation/seo-head.ts": "normalizeSeoHead"},
-      "checks": ["20261213-markers", "20261213-shared-stamps", "20261213-head-links", "20261213-upgrade-seo1111", "20261213-review-seo"],
-      "checkedDigest": "eb210e14cf5a7cf656c01e45321cfca4636462a998af955949472f74691d256a"
+      "interfaces": [
+        "custom:seo-head"
+      ],
+      "sources": {
+        "templates/modules/shell/head-meta.html": "seoPluginAvailable",
+        "src/core/navigation/index.ts": "normalizeSeoHead(incomingHead)",
+        "src/core/navigation/plugin-lifecycle.ts": "readSignedWechatShareData",
+        "src/core/navigation/seo-head.ts": "normalizeSeoHead"
+      },
+      "checks": [
+        "20261213-markers",
+        "20261213-shared-stamps",
+        "20261213-head-links",
+        "20261213-upgrade-seo1111",
+        "20261213-review-seo",
+        "20261221-contracts-markers"
+      ],
+      "checkedDigest": "3145184428cb5048da318d256731e75eeb08f5aa28ec99989d2043c394aadb56"
     },
     {
       "plugin": "PluginLightGallery",
       "surface": "reader-lightbox",
-      "interfaces": ["dom-selector", "script-injection"],
-      "checks": ["20261213-markers", "20261213-shared-stamps", "20261213-upgrade-hosts"],
-      "checkedDigest": "9636210f0dbdd8dafaf7ee05a374164c69b7ecf0332e9562aff316b1796ac6e9"
+      "interfaces": [
+        "dom-selector",
+        "script-injection"
+      ],
+      "checks": [
+        "20261213-markers",
+        "20261213-shared-stamps",
+        "20261213-upgrade-hosts",
+        "20261221-contracts-markers",
+        "20261221-dual-viewport-qa"
+      ],
+      "checkedDigest": "317902293a3dfbb0fb0d5a3a755ffe18b6a21e8ef552b2d4e8b731474c525ceb"
     },
     {
       "plugin": "online",
       "surface": "page-monitor",
-      "interfaces": ["script-injection", "websocket", "reading-progress"],
-      "checks": ["20261213-markers", "20261213-shared-stamps", "20261213-upgrade-hosts"],
-      "checkedDigest": "6d29d25733d33ec9e3f12e5ff88074382f2fccf19ee16d7c2dd9f89df9a2242f"
+      "interfaces": [
+        "script-injection",
+        "websocket",
+        "reading-progress"
+      ],
+      "checks": [
+        "20261213-markers",
+        "20261213-shared-stamps",
+        "20261213-upgrade-hosts",
+        "20261221-contracts-markers",
+        "20261221-dual-viewport-qa"
+      ],
+      "checkedDigest": "9617fc20a109433230bdd663da06a149872ff7c9156c995447141ac0e82da316"
     },
     {
       "plugin": "plugin-douban",
       "surface": "public-list",
-      "interfaces": ["route", "template", "finder", "rest-api"],
-      "checks": ["20261213-markers", "20261213-douban"],
-      "checkedDigest": "f939ed39656a23480eb517c3aa93286e04c00a1030005a11934c62602da5cda3"
+      "interfaces": [
+        "route",
+        "template",
+        "finder",
+        "rest-api"
+      ],
+      "checks": [
+        "20261213-markers",
+        "20261213-douban",
+        "20261221-contracts-markers",
+        "20261221-dual-viewport-qa"
+      ],
+      "checkedDigest": "497736e9a2885ca8916769c8addf71801d526ceaf2ca3f79ad1eaff2739ef7b6"
     },
     {
       "plugin": "PluginFeed",
       "surface": "rss-discovery",
-      "interfaces": ["route", "rss-feed"],
-      "sources": {"templates/modules/shell/head-meta.html": "PluginFeed"},
-      "checks": ["20261213-markers", "20261213-rss", "20261213-shared-stamps", "20261213-head-links", "20261213-upgrade-hosts"],
-      "checkedDigest": "d442c4fc33d4e6e0f4785ca5d3d4b5f3fba17e6b22ead75895b1cbe677c6fb62"
+      "interfaces": [
+        "route",
+        "rss-feed"
+      ],
+      "sources": {
+        "templates/modules/shell/head-meta.html": "PluginFeed"
+      },
+      "checks": [
+        "20261213-markers",
+        "20261213-rss",
+        "20261213-shared-stamps",
+        "20261213-head-links",
+        "20261213-upgrade-hosts",
+        "20261221-contracts-markers",
+        "20261221-dual-viewport-qa"
+      ],
+      "checkedDigest": "73153b957a47dcc8dfcd769c8721550d0c9d71c977a19c4111476f1b11464a19"
     },
     {
       "plugin": "PluginContactForm",
       "surface": "global-resources",
-      "interfaces": ["custom:script-injection"],
-      "sources": {"src/shell/desktop-shell/runtime/shared/plugin-compat.js": "stageContactFormsFromDocument", "src/shell/desktop-shell/runtime/desktop/shell.js": "contactFormHeads.get(incomingDoc)", "src/core/navigation/index.ts": "requiresPluginDocument(visit.to.document)", "src/core/navigation/plugin-bootstrap.ts": "autoContactFrom"},
-      "checks": ["20261213-markers", "20261213-shared-stamps", "20261213-contact-swup", "20261213-upgrade-contact211", "20261213-review-form"],
-      "checkedDigest": "dc41846f6b5ecdcf715e8882750162d053c4154c0e1418dd55df25b47bcd2824"
+      "interfaces": [
+        "custom:script-injection"
+      ],
+      "sources": {
+        "src/shell/desktop-shell/runtime/shared/plugin-compat.js": "stageContactFormsFromDocument",
+        "src/shell/desktop-shell/runtime/desktop/shell.js": "contactFormHeads.get(incomingDoc)",
+        "src/core/navigation/index.ts": "requiresPluginDocument(visit.to.document)",
+        "src/core/navigation/plugin-bootstrap.ts": "autoContactFrom"
+      },
+      "checks": [
+        "20261213-markers",
+        "20261213-shared-stamps",
+        "20261213-contact-swup",
+        "20261213-upgrade-contact211",
+        "20261213-review-form",
+        "20261221-contracts-markers",
+        "20261221-offline-fixtures"
+      ],
+      "checkedDigest": "47290d7de9f6ac5d580d7525393930cab8fe94e3f490480ea79e75c5dbe0437b"
     },
     {
       "plugin": "editor-hyperlink-card",
       "surface": "global-resources",
-      "interfaces": ["script-injection"],
-      "checks": ["20261213-markers", "20261213-hyperlink", "20261213-shared-stamps", "20261213-injected-scripts", "20261213-upgrade-hosts"],
-      "checkedDigest": "a7453142a3ad8cb6804c8f9a1b1b0739e832b7305956f783ea3dd6f92defe739"
+      "interfaces": [
+        "script-injection"
+      ],
+      "checks": [
+        "20261213-markers",
+        "20261213-hyperlink",
+        "20261213-shared-stamps",
+        "20261213-injected-scripts",
+        "20261213-upgrade-hosts",
+        "20261221-contracts-markers"
+      ],
+      "checkedDigest": "04709fb50799fea1962f7be361ea54715b82d234e9ccece1657ca6cf108968cf"
     },
     {
       "plugin": "lottery",
       "surface": "global-resources",
-      "interfaces": ["custom:script-injection"],
-      "checks": ["20261213-markers", "20261213-shared-stamps", "20261213-injected-scripts", "20261213-upgrade-hosts"],
-      "checkedDigest": "8dde3e05a7becf5fefa238eb92fbf5e10350084b2b56ae11f1cf123253ca0589"
+      "interfaces": [
+        "custom:script-injection"
+      ],
+      "checks": [
+        "20261213-markers",
+        "20261213-shared-stamps",
+        "20261213-injected-scripts",
+        "20261213-upgrade-hosts",
+        "20261221-contracts-markers"
+      ],
+      "checkedDigest": "535c53d9c7b81020eadb71bf14cd3a1be3183f2e14a2407ac51b0d56011e43f4"
     },
     {
       "plugin": "restricted-reading",
       "surface": "global-resources",
-      "interfaces": ["custom:script-injection"],
-      "sources": {"src/core/navigation/index.ts": "requiresPluginDocument(visit.to.document)", "src/core/navigation/plugin-bootstrap.ts": "content-restrict-widget"},
-      "checks": ["20261213-markers", "20261213-shared-stamps", "20261213-injected-scripts", "20261213-upgrade-conditional", "20261213-review-restricted"],
-      "checkedDigest": "3be6529185fd0feffc9fcac50769faded9a5970c44e852288081e2a73ae0fd63"
+      "interfaces": [
+        "custom:script-injection"
+      ],
+      "sources": {
+        "src/core/navigation/index.ts": "requiresPluginDocument(visit.to.document)",
+        "src/core/navigation/plugin-bootstrap.ts": "content-restrict-widget",
+        "src/core/navigation/plugin-lifecycle.ts": "cleanupTransientPluginHosts"
+      },
+      "checks": [
+        "20261213-markers",
+        "20261213-shared-stamps",
+        "20261213-injected-scripts",
+        "20261213-upgrade-conditional",
+        "20261213-review-restricted",
+        "20261221-contracts-markers",
+        "20261221-offline-fixtures"
+      ],
+      "checkedDigest": "72c0da0a7893fe69d264067748c801820d3ca0fa9a781e46234c0c8668b6eb29"
     },
     {
       "plugin": "vote",
       "surface": "global-resources",
-      "interfaces": ["custom:script-injection"],
-      "checks": ["20261213-markers", "20261213-vote", "20261213-shared-stamps", "20261213-injected-scripts", "20261213-upgrade-hosts"],
-      "checkedDigest": "0f51cab6ba71add207f890c6d30ec54944e890f3676bd3c18257484683f6f581"
+      "interfaces": [
+        "custom:script-injection"
+      ],
+      "checks": [
+        "20261213-markers",
+        "20261213-vote",
+        "20261213-shared-stamps",
+        "20261213-injected-scripts",
+        "20261213-upgrade-hosts",
+        "20261221-contracts-markers",
+        "20261221-offline-fixtures"
+      ],
+      "checkedDigest": "f7ac7a1cb6c11926db4829ff9e61d77cb23a032c57882b49da00347427d0816f",
+      "sources": {
+        "src/core/navigation/plugin-lifecycle.ts": "cleanupTransientPluginHosts"
+      }
     },
     {
       "plugin": "ai-assistant",
       "surface": "global-resources",
-      "interfaces": ["custom:script-injection"],
-      "sources": {"src/core/navigation/index.ts": "requiresPluginDocument(visit.to.document)", "src/core/navigation/plugin-bootstrap.ts": "ai-summary-widget"},
-      "checks": ["20261213-markers", "20261213-shared-stamps", "20261213-ai-assets", "20261213-upgrade-conditional", "20261213-review-ai"],
-      "checkedDigest": "602934d82a657ca7679e74782bc3355827ca2d44a8d824fcbbe6b1fff1e087b7"
+      "interfaces": [
+        "custom:script-injection"
+      ],
+      "sources": {
+        "src/core/navigation/index.ts": "requiresPluginDocument(visit.to.document)",
+        "src/core/navigation/plugin-bootstrap.ts": "ai-summary-widget"
+      },
+      "checks": [
+        "20261213-markers",
+        "20261213-shared-stamps",
+        "20261213-ai-assets",
+        "20261213-upgrade-conditional",
+        "20261213-review-ai",
+        "20261221-contracts-markers"
+      ],
+      "checkedDigest": "0e865ef154b0b41005d0fc5fe7b3c61e18da65272be80010de20741762630056"
     },
     {
       "plugin": "editor-hyperlink-card",
       "surface": "post-content-elements",
-      "interfaces": ["script-injection", "color-scheme"],
-      "checks": ["20261213-markers", "20261213-hyperlink", "20261213-shared-stamps", "20261213-post-elements", "20261213-upgrade-hosts"],
-      "checkedDigest": "7bf909d070ce2309c19a26c4a487ccf345caf40acaf5996538a13be34147e34c"
+      "interfaces": [
+        "script-injection",
+        "color-scheme"
+      ],
+      "checks": [
+        "20261213-markers",
+        "20261213-hyperlink",
+        "20261213-shared-stamps",
+        "20261213-post-elements",
+        "20261213-upgrade-hosts",
+        "20261221-contracts-markers"
+      ],
+      "checkedDigest": "2b5a2910b36ef00c24cc2a4ed72b44df97e72e1e43cd2d0f9a838febce3f0e99"
     },
     {
       "plugin": "lottery",
       "surface": "post-content-elements",
-      "interfaces": ["custom:dom-upgrade"],
-      "checks": ["20261213-markers", "20261213-shared-stamps", "20261213-post-elements", "20261213-upgrade-hosts"],
-      "checkedDigest": "2d3d3f123b03f204baed98477f1233b9edd88858e41c7a616ba9305e4a0c6eb7"
+      "interfaces": [
+        "custom:dom-upgrade"
+      ],
+      "checks": [
+        "20261213-markers",
+        "20261213-shared-stamps",
+        "20261213-post-elements",
+        "20261213-upgrade-hosts",
+        "20261221-contracts-markers"
+      ],
+      "checkedDigest": "b4e97697707ac05ca782c3b16466aa00e7e02b6360a53f75d58982d7acf704ff"
     },
     {
       "plugin": "vote",
       "surface": "post-content-elements",
-      "interfaces": ["custom:dom-upgrade"],
-      "checks": ["20261213-markers", "20261213-vote", "20261213-shared-stamps", "20261213-post-elements", "20261213-upgrade-hosts"],
-      "checkedDigest": "836a9d53c5aef1365bd68aee445d4e7c187b5fcd6e6f20cd4b60e5137e4aa250"
+      "interfaces": [
+        "custom:dom-upgrade"
+      ],
+      "checks": [
+        "20261213-markers",
+        "20261213-vote",
+        "20261213-shared-stamps",
+        "20261213-post-elements",
+        "20261213-upgrade-hosts",
+        "20261221-contracts-markers",
+        "20261221-offline-fixtures"
+      ],
+      "checkedDigest": "9a5cf5368bc9f91c0c78aa142230725e3d9e30cb9fd3d4a54ffbc9b5769f0010"
     },
     {
       "plugin": "plugin-bilibili-bangumi",
       "surface": "widget:plugin-bangumis.recent",
-      "interfaces": ["finder", "custom:desktop-widget"],
-      "sources": {"src/widgets/plugin/bangumis-recent/render.js": "renderWidget"},
-      "checks": ["20261213-markers", "20261213-shared-stamps", "20261213-upgrade-hosts"],
-      "checkedDigest": "58327ece6c88444a38cddc54d978907186e80921b6da98a75956b31b6ca8e355"
+      "interfaces": [
+        "finder",
+        "custom:desktop-widget"
+      ],
+      "sources": {
+        "src/widgets/plugin/bangumis-recent/render.js": "renderWidget"
+      },
+      "checks": [
+        "20261213-markers",
+        "20261213-shared-stamps",
+        "20261213-upgrade-hosts",
+        "20261221-contracts-markers"
+      ],
+      "checkedDigest": "9a2bd97305068253a481c4b08341b3529c04e34884ae17eac30c77366e3234f0"
     },
     {
       "plugin": "plugin-docsme",
       "surface": "widget:plugin-docsme.quick",
-      "interfaces": ["finder", "custom:desktop-widget"],
-      "sources": {"src/widgets/plugin/docsme-quick/render.js": "renderWidget"},
-      "checks": ["20261213-markers", "20261213-shared-stamps", "20261213-upgrade-hosts"],
-      "checkedDigest": "1200206e8974d104ab82a68069218e6ae7e0e51a279c6df6a0d449e7412952b1"
+      "interfaces": [
+        "finder",
+        "custom:desktop-widget"
+      ],
+      "sources": {
+        "src/widgets/plugin/docsme-quick/render.js": "renderWidget"
+      },
+      "checks": [
+        "20261213-markers",
+        "20261213-shared-stamps",
+        "20261213-upgrade-hosts",
+        "20261221-contracts-markers"
+      ],
+      "checkedDigest": "187e76905abd7917f378be05861b79a446648d1b3ccc74d5719a23b8ac5852b5"
     },
     {
       "plugin": "PluginPhotos",
       "surface": "widget:plugin-photos.gallery",
-      "interfaces": ["finder", "custom:desktop-widget"],
-      "sources": {"src/widgets/plugin/photos/render.js": "renderWidget"},
-      "checks": ["20261213-markers", "20261213-shared-stamps", "20261213-upgrade-hosts"],
-      "checkedDigest": "e6ac46e75e6f019fe96d7845cfb477b42b075e80e46ad9083fe48208bbda9668"
+      "interfaces": [
+        "finder",
+        "custom:desktop-widget"
+      ],
+      "sources": {
+        "src/widgets/plugin/photos/render.js": "renderWidget"
+      },
+      "checks": [
+        "20261213-markers",
+        "20261213-shared-stamps",
+        "20261213-upgrade-hosts",
+        "20261221-contracts-markers"
+      ],
+      "checkedDigest": "1e33a9d671a43b37fed4b1dd34ebe71ddced6f8cdd145cc2a54c8d3869c7d66b"
     },
     {
       "plugin": "PluginMoments",
       "surface": "widget:plugin-moments.recent",
-      "interfaces": ["finder", "rss-feed", "custom:desktop-widget"],
-      "sources": {"src/widgets/plugin/moments-recent/render.js": "renderWidget"},
-      "checks": ["20261213-markers", "20261213-shared-stamps", "20261213-upgrade-hosts"],
-      "checkedDigest": "50e0e9e943ca82b8474aec77292ef3861a8d056c929f83d9715a74e1296ff36f"
+      "interfaces": [
+        "finder",
+        "rss-feed",
+        "custom:desktop-widget"
+      ],
+      "sources": {
+        "src/widgets/plugin/moments-recent/render.js": "renderWidget"
+      },
+      "checks": [
+        "20261213-markers",
+        "20261213-shared-stamps",
+        "20261213-upgrade-hosts",
+        "20261221-contracts-markers"
+      ],
+      "checkedDigest": "be091a7e59ddc4d9db79c24dd86192cc91c3d15fcf23aba3337164d81dabba7b"
     },
     {
       "plugin": "PluginLinks",
       "surface": "widget:plugin-links.feed",
-      "interfaces": ["rss-finder", "custom:desktop-widget"],
-      "sources": {"src/widgets/plugin/links-feed/render.js": "renderWidget"},
-      "checks": ["20261213-markers", "20261213-links-feed-retest", "20261213-shared-stamps", "20261213-upgrade-hosts", "20261213-review-feed"],
-      "checkedDigest": "bf01b77e6717980ae6962d32c28b0402f6f2ba0f3b37d55e8294d9053270edad"
+      "interfaces": [
+        "rss-finder",
+        "custom:desktop-widget"
+      ],
+      "sources": {
+        "src/widgets/plugin/links-feed/render.js": "renderWidget"
+      },
+      "checks": [
+        "20261213-markers",
+        "20261213-links-feed-retest",
+        "20261213-shared-stamps",
+        "20261213-upgrade-hosts",
+        "20261213-review-feed",
+        "20261221-contracts-markers"
+      ],
+      "checkedDigest": "097d738e193fd2fb48a6aa102a3602aa157a9f0ec3d19a8ef355ebbbe374d76e"
     },
     {
       "plugin": "steam",
       "surface": "widget:plugin-steam.summary",
-      "interfaces": ["finder", "rest-api", "custom:desktop-widget"],
-      "sources": {"src/widgets/plugin/steam-summary/render.js": "renderWidget"},
-      "checks": ["20261213-markers", "20261213-shared-stamps", "20261213-upgrade-hosts"],
-      "checkedDigest": "f2d01be85a930300282adafb4c817de7e4cecce8fed7efffc599b9316a4e6a19"
+      "interfaces": [
+        "finder",
+        "rest-api",
+        "custom:desktop-widget"
+      ],
+      "sources": {
+        "src/widgets/plugin/steam-summary/render.js": "renderWidget"
+      },
+      "checks": [
+        "20261213-markers",
+        "20261213-shared-stamps",
+        "20261213-upgrade-hosts",
+        "20261221-contracts-markers"
+      ],
+      "checkedDigest": "59249194162f25798ce2691ba4887e86457ab123d21e400e9f70a4a00a26d0b2"
     },
     {
       "plugin": "plugin-douban",
       "surface": "widget:plugin-douban.showcase",
-      "interfaces": ["finder", "rest-api", "custom:desktop-widget"],
-      "sources": {"src/widgets/plugin/douban-showcase/render.js": "renderWidget"},
-      "checks": ["20261213-markers", "20261213-shared-stamps", "20261213-upgrade-hosts"],
-      "checkedDigest": "353a9e010b1c2c2af8301bdee71f040e42e9df1b545c6789a83e38ad325c22a7"
+      "interfaces": [
+        "finder",
+        "rest-api",
+        "custom:desktop-widget"
+      ],
+      "sources": {
+        "src/widgets/plugin/douban-showcase/render.js": "renderWidget"
+      },
+      "checks": [
+        "20261213-markers",
+        "20261213-shared-stamps",
+        "20261213-upgrade-hosts",
+        "20261221-contracts-markers"
+      ],
+      "checkedDigest": "5342e85d2ba568453aee59fdfbb7a6f3dabec6c6954408a81f22885bdc897c3d"
     },
     {
       "plugin": "plugin-ncm",
       "surface": "swup-bridge",
-      "interfaces": ["availability-guard", "js-api", "css-vars", "color-scheme"],
-      "sources": {"src/core/navigation/index.ts": "installNcmSwupBridge", "templates/modules/shell/header.html": "pluginFinder.available('plugin-ncm')", "src/shell/desktop-shell/runtime/desktop/ncm-menubar-player.js": "window.NcmThemePlayer", "src/shell/desktop-shell/styles/desktop/menubar.css": ".menubar-ncm-trigger", "src/shell/desktop-shell/styles/desktop/surface.css": "--ncm-player-accent"},
-      "checks": ["20261213-markers", "20261213-navigation-retest", "20261213-ncm-swup-continuity", "20261213-shared-stamps", "20261213-upgrade-ncm102", "20261213-review-bridge"],
-      "checkedDigest": "80f36883880650e813c0e53211fb9d88ef0115a75ef9df42cb166660af25d615"
+      "interfaces": [
+        "availability-guard",
+        "js-api",
+        "css-vars",
+        "color-scheme"
+      ],
+      "sources": {
+        "src/core/navigation/index.ts": "installNcmSwupBridge",
+        "templates/modules/shell/header.html": "pluginFinder.available('plugin-ncm')",
+        "src/shell/desktop-shell/runtime/desktop/ncm-menubar-player.js": "window.NcmThemePlayer",
+        "src/shell/desktop-shell/styles/desktop/menubar.css": ".menubar-ncm-trigger",
+        "src/shell/desktop-shell/styles/desktop/surface.css": "--ncm-player-accent"
+      },
+      "checks": [
+        "20261213-markers",
+        "20261213-navigation-retest",
+        "20261213-ncm-swup-continuity",
+        "20261213-shared-stamps",
+        "20261213-upgrade-ncm102",
+        "20261213-review-bridge",
+        "20261221-contracts-markers",
+        "20261221-offline-fixtures"
+      ],
+      "checkedDigest": "54126fce720d4816566a3355d81cf4fb7c36dfa89443e2e9ab37918245e1fe4a"
     },
     {
       "plugin": "plugin-ncm",
       "surface": "music-card",
-      "interfaces": ["script-injection", "css-vars", "color-scheme"],
-      "sources": {"src/core/navigation/plugin-lifecycle.ts": "readNcmCardAssets", "src/apps/reader/styles/post.css": "music-card", "src/shell/desktop-shell/styles/desktop/surface.css": "--ncm-card-cover"},
-      "checks": ["20261213-markers", "20261213-lifecycle", "20261213-music-resource", "20261213-shared-stamps", "20261213-upgrade-ncm102", "20261213-review-cards"],
-      "checkedDigest": "e70c44f36a979ac51adbd3304788343d909d61d2df627da50af9d63db89c7538"
+      "interfaces": [
+        "script-injection",
+        "css-vars",
+        "color-scheme"
+      ],
+      "sources": {
+        "src/core/navigation/plugin-lifecycle.ts": "readNcmCardAssets",
+        "src/apps/reader/styles/post.css": "music-card"
+      },
+      "checks": [
+        "20261213-markers",
+        "20261213-lifecycle",
+        "20261213-music-resource",
+        "20261213-shared-stamps",
+        "20261213-upgrade-ncm102",
+        "20261213-review-cards",
+        "20261221-contracts-markers",
+        "20261221-offline-fixtures"
+      ],
+      "checkedDigest": "1f86891b1a5e75b1769c14e943b8e65e9ab286bff911649ab37a9d545588a236"
     }
   ],
   "checks": {
@@ -829,6 +1452,30 @@
       "scope": "新旧音乐卡片的颜色、封面尺寸与连续导航",
       "evidence": "隔离构建 e770d09b7693。verify-ncm-and-plugin-parity.test.mjs 验证两代 DOM、样式继承和整页交接。1.0.2 发行前端隔离卡片用例保留目标锚点。 见 docs/插件适配契约.md#review-20261213。",
       "exclusions": "合成卡片与模拟接口，未增加真实文章或实播结论。"
+    },
+    "20261221-contracts-markers": {
+      "date": "2026-12-21",
+      "kind": "static",
+      "result": "passed",
+      "scope": "Halo Pro 2.28.1 与最新插件基线构建、契约脚本与 8090 预览重载",
+      "evidence": "1.1.0-rc.4 / e081995c1fd4。pnpm run check 全通过（65 组测试套件 + 81 契约脚本、323 模块架构 lint、57 分发依赖声明、0 漏洞）；verify:plugin-contract-markers 25 插件 / 53 切面 / 55 印章 0 错误；verify:reload 13/13 HTTP 200（RSS 200 application/xml）。见 docs/插件适配契约.md#halo-228-20261221。",
+      "exclusions": "静态契约与预览路由检查不代替停用插件或登录后业务写入验收；未推进历史 testedVersion。"
+    },
+    "20261221-dual-viewport-qa": {
+      "date": "2026-12-21",
+      "kind": "browser",
+      "result": "passed",
+      "scope": "Halo Pro 2.28.1 双视口（1440×900 / 390×844）只读预览 QA（?preview-theme=theme-sky-blog-3）",
+      "evidence": "rc.3 覆盖 46/46 页面访问 200（0 溢出 / 0 pageerror / 0 同源 4xx/5xx，/shop/checkout/success 匿名 302）；SSR 有封面文章 6/6 lazy/async、无封面 /about 首图 eager + 7 lazy；?comment-page=2 顶部 scrollY=0 单实例挂载且滚动不重复；Passkey 2.0 正常/降级拦截；40/40 暗色变量非空；Swup 往返与 Online privatePage 状态（false→true→false→true）；rc.4 双视口复测原生 Altcha 3.2.3 双资源 200 与 /signup 用例 A/B/C 通过。见 docs/插件适配契约.md#halo-228-20261221。",
+      "exclusions": "拦截统计与认证 POST；未验真实注册/登录/下单/评论发布、site.darkLogo（站点 null）、/shop/checkout/success 登录后视图及移动端菜单栏切换入口可达性。"
+    },
+    "20261221-offline-fixtures": {
+      "date": "2026-12-21",
+      "kind": "fixture",
+      "result": "passed",
+      "scope": "最新插件契约与清理的离线夹具/DOM 模拟复验",
+      "evidence": "1.1.0-rc.4 / e081995c1fd4。覆盖 CommentWidget 3.6.0（编辑保护 14/14、验证码恢复 7/7）、NCM 1.0.7 旧回退清理与双卡片 API、katex 3.0.0 / text-diagram 1.5.2 共享渲染与双节点观察、ContactForm 2.1.2 / restricted-reading 1.9.4 / vote 1.1.3 离页弹窗清理（取消保留草稿）与暗色变量、LightGallery 占位 SVG 隔离。见 docs/插件适配契约.md#halo-228-20261221。",
+      "exclusions": "合成宿主与离线响应，不含停用插件（PluginContactForm 2.1.2 / ai-assistant 3.1.0）真实启用运行态或实站 KaTeX/Mermaid 样本。"
     }
   }
 }

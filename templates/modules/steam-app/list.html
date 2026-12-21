@@ -27,7 +27,7 @@
             hasFinderFailure=${profile == null or stats == null or badges == null or recentGames == null or games == null},
             hasAnyData=${hasProfile or hasGames or hasRecent or hasBadges},
             hasPartialData=${hasFinderFailure and hasAnyData},
-            steamCoverImage=${(theme.config.plugins?.steam != null ? theme.config.plugins.steam : theme.config.steam)?.cover?.image_url},
+            steamCoverImage=${theme.config.plugins?.steam?.cover?.image_url},
             pageNumber=${games != null and games.page != null ? games.page : 1},
             pageCount=${games != null and games.totalPages != null ? games.totalPages : 1},
             pageTitleText=${!#strings.isEmpty(title) ? title : 'Steam 游戏库'}">

@@ -1,4 +1,4 @@
-/* @halo-contract plugin=PluginCommentWidget surface=permalink contract=3.5.2 */
+/* @halo-contract plugin=PluginCommentWidget surface=permalink contract=3.6.0 */
 import { readCommentPageUrl } from './comment-page-url.js';
 export function parseCommentPermalink(hash = '') {
   const fragment = String(hash).replace(/^#/, '');

@@ -1,6 +1,6 @@
 export type { ActiveWidgetSources, ConfigFieldDescriptor, ConfigGroupDefinition, CustomDesktopIconItem, FormKitNode, IconifyValue, OptionalIconValue, PluginTabId, ResolvedThemeConfig, ShopCategoryAppearanceItem, TopLevelGroupKey } from './types.ts';
 export { clampRange, computeActiveWidgetSources, EMPTY_ACTIVE_WIDGET_SOURCES, sanitizeCssColor, sanitizeCssLength, sanitizeCssTokenValue, sanitizeHexColor, sanitizeSafeUrl } from './sanitize.ts';
-export { ALL_CONFIG_FIELDS, DEFAULT_THEME_CONFIG, getNestedPath, mergeV1ConfigForSave, resolveThemeConfigWithLegacyFallback, setNestedPath, THEME_CONFIG_GROUPS, unwrapConfigMapContainer } from './migration.ts';
+export { ALL_CONFIG_FIELDS, DEFAULT_THEME_CONFIG, getNestedPath, mergeV1ConfigForSave, resolveThemeConfig, setNestedPath, THEME_CONFIG_GROUPS, unwrapConfigMapContainer } from './migration.ts';
 export { DEFAULT_DROPDOWN_DARK_BG, DEFAULT_DROPDOWN_LIGHT_BG } from './groups/desktop.ts';
 export { ALL_PLUGIN_TABS, DEFAULT_ENABLED_PLUGIN_TABS } from './groups/plugins.ts';
 import { THEME_CONFIG_GROUPS } from './migration.ts';

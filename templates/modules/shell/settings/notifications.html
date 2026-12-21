@@ -4,20 +4,20 @@
   <section class="theme-settings-section">
     <h3 class="theme-settings-section-title">通知中心</h3>
     <div class="theme-settings-group">
-      <label class="theme-settings-input-row" data-setting-path="sidebar.notification_center.title">
+      <label class="theme-settings-input-row" data-setting-path="desktop.notification_center.title">
         <span class="theme-settings-copy"><strong>登录后名称</strong></span>
-        <input type="text" :value="$store.themeSettings.value('sidebar.notification_center.title')"
-               @input="$store.themeSettings.update('sidebar.notification_center.title', $event.target.value)" />
+        <input type="text" :value="$store.themeSettings.value('desktop.notification_center.title')"
+               @input="$store.themeSettings.update('desktop.notification_center.title', $event.target.value)" />
       </label>
-      <label class="theme-settings-input-row" data-setting-path="sidebar.notification_center.guest_title">
+      <label class="theme-settings-input-row" data-setting-path="desktop.notification_center.guest_title">
         <span class="theme-settings-copy"><strong>访客名称</strong></span>
-        <input type="text" :value="$store.themeSettings.value('sidebar.notification_center.guest_title')"
-               @input="$store.themeSettings.update('sidebar.notification_center.guest_title', $event.target.value)" />
+        <input type="text" :value="$store.themeSettings.value('desktop.notification_center.guest_title')"
+               @input="$store.themeSettings.update('desktop.notification_center.guest_title', $event.target.value)" />
       </label>
-      <label class="theme-settings-group-row" data-setting-path="sidebar.notification_center.default_open">
+      <label class="theme-settings-group-row" data-setting-path="desktop.notification_center.default_open">
         <span class="theme-settings-copy"><strong>首次进入桌面时展开</strong></span>
-        <input type="checkbox" class="theme-settings-switch-input" :checked="$store.themeSettings.value('sidebar.notification_center.default_open')"
-               @change="$store.themeSettings.update('sidebar.notification_center.default_open', $event.target.checked)" />
+        <input type="checkbox" class="theme-settings-switch-input" :checked="$store.themeSettings.value('desktop.notification_center.default_open')"
+               @change="$store.themeSettings.update('desktop.notification_center.default_open', $event.target.checked)" />
         <span class="theme-settings-switch" aria-hidden="true"></span>
       </label>
     </div>

@@ -1,4 +1,4 @@
-<!-- Halo Commerce release/2.27, 2e03340ca650595b3f3d98a12c6b6be3cc764607: SSR order contract. -->
+<!-- Halo Commerce 2.28+ SSR order contract. -->
 <section th:fragment="detail" class="shop-entry shop-order">
   <!-- 访问令牌失效：通过邮箱重新获取访问链接 -->
   <div class="shop-card shop-order-locked" th:if="${locked}">
@@ -134,7 +134,7 @@
         <h2 class="shop-card__title">商品清单</h2>
         <div class="shop-order-items">
           <div class="shop-order-item" th:each="item : ${order.items}">
-            <img
+            <img loading="lazy" decoding="async"
               class="shop-order-item__image"
               th:if="${item.itemImageUrl != null}"
               th:src="${item.itemImageUrl}"
@@ -218,7 +218,8 @@
         </div>
 
         <div class="shop-order-fulfillment__labels" th:if="${!#lists.isEmpty(fulfillment.labels)}">
-          <div class="shop-order-fulfillment__label" th:each="label : ${fulfillment.labels}">
+          <div class="shop-order-fulfillment__label" th:each="label : ${fulfillment.labels}"
+               th:with="shipment=${#vars.shipmentsByLabelId != null ? #vars.shipmentsByLabelId.get(label.id) : null}">
             <span class="shop-order-fulfillment__carrier" th:text="${label.carrier}">承运商</span>
             <a
               class="shop-order-fulfillment__tracking"
@@ -233,6 +234,23 @@
               th:if="${label.trackingUrl == null}"
               th:text="${label.trackingNumber}"
             ></span>
+            <span class="shop-order-badge" th:if="${shipment != null and shipment.status != null}"
+                  th:switch="${shipment.status.name()}">
+              <span th:case="'PENDING'">待揽收</span>
+              <span th:case="'PICKED_UP'">已揽收</span>
+              <span th:case="'IN_TRANSIT'">运输中</span>
+              <span th:case="'DELIVERED'">已签收</span>
+              <span th:case="*">物流异常</span>
+            </span>
+            <details th:if="${shipment != null and !#lists.isEmpty(shipment.events)}">
+              <summary>查看物流</summary>
+              <ol>
+                <li th:each="event : ${shipment.events}">
+                  <time th:text="${#temporals.format(event.occurredAt, 'yyyy-MM-dd HH:mm')}"></time>
+                  <span th:text="${event.description}"></span>
+                </li>
+              </ol>
+            </details>
           </div>
         </div>
 
@@ -312,6 +330,12 @@
           <span>运费</span>
           <span th:text="|¥${#numbers.formatDecimal(order.shippingAmount, 1, 2)}|"></span>
         </div>
+        <th:block th:if="${order.shippingDetails != null}">
+          <div class="shop-order-summary__row" th:each="detail : ${order.shippingDetails}">
+            <span th:text="|${detail.shippingProfileName ?: ''}${detail.shippingProfileName != null and detail.shippingZoneName != null ? ' · ' : ''}${detail.shippingZoneName ?: ''}|"></span>
+            <span th:text="|¥${#numbers.formatDecimal(detail.shippingFee, 1, 2)}|"></span>
+          </div>
+        </th:block>
         <div
           class="shop-order-summary__row shop-order-summary__row--discount"
           th:if="${order.discountAmount != null && order.discountAmount > 0}"

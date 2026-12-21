@@ -1,5 +1,5 @@
-// Source-only rendering of 2.27 OpenAPI presentation subsets with real Thymeleaf.
-// The supplied runtime/application.jar is older than 2.27: its DTOs are NOT used.
+// Source-only rendering of 2.28 OpenAPI presentation subsets with real Thymeleaf.
+// The supplied runtime/application.jar is inspected separately: its DTOs are NOT used.
 // Compile together with ShopOrderTemplateFixture.java; never invoke Halo or write data.
 import java.math.BigDecimal;
 import java.nio.file.*;
@@ -37,8 +37,8 @@ public class ShopOrderStatesFixture extends ShopOrderTemplateFixture {
     return json(object);
   }
 
-  static void render(String name, Order227 order, boolean locked, boolean authenticated,
-      boolean canPay, boolean canCancel, List<Fulfillment227> fulfillments, List<String> sent) throws Exception {
+  static void render(String name, Order228 order, boolean locked, boolean authenticated,
+      boolean canPay, boolean canCancel, List<Fulfillment228> fulfillments, List<String> sent) throws Exception {
     var variables = model(order, locked, authenticated, canPay, canCancel, fulfillments, sent);
     var result = new LinkedHashMap<String,Object>();
     result.put("name", name); result.put("model", variables); results.add(result);
@@ -63,11 +63,11 @@ public class ShopOrderStatesFixture extends ShopOrderTemplateFixture {
     }
   }
 
-  static Fulfillment227 shipment(FulfillmentType type, FulfillmentStatus status, OrderItem227 item) {
-    return new Fulfillment227(type, status,
-      List.of(new Label227("顺丰测试承运商", "SF-MOCK-20261026000000000000000000000001", "https://tracking.example.test/mock-shipment"),
-        new Label227("人工配送", "NO-TRACKING-URL", null)),
-      List.of(new FulfillmentItem227(item, "模拟签收说明：请先核对外包装。\n工作日配送，联系信息仅用于测试。", null, null)));
+  static Fulfillment228 shipment(FulfillmentType type, FulfillmentStatus status, OrderItem228 item) {
+    return new Fulfillment228(type, status,
+      List.of(new Label228("顺丰测试承运商", "SF-MOCK-20261026000000000000000000000001", "https://tracking.example.test/mock-shipment"),
+        new Label228("人工配送", "NO-TRACKING-URL", null)),
+      List.of(new FulfillmentItem228(item, "模拟签收说明：请先核对外包装。\n工作日配送，联系信息仅用于测试。", null, null)));
   }
 
   public static void main(String[] args) {
@@ -83,24 +83,24 @@ public class ShopOrderStatesFixture extends ShopOrderTemplateFixture {
     officialTemplate = upstream.getFileName().toString().replaceFirst("\\.html$", "");
     TimeZone.setDefault(TimeZone.getTimeZone("Asia/Shanghai"));
 
-    render("pending-guest", new Order227(), false, false, true, true, List.of(), null);
-    render("pending-member", new Order227(), false, true, true, true, List.of(), null);
-    render("pending-capabilities-denied", new Order227(), false, true, false, false, List.of(), null);
+    render("pending-guest", new Order228(), false, false, true, true, List.of(), null);
+    render("pending-member", new Order228(), false, true, true, true, List.of(), null);
+    render("pending-capabilities-denied", new Order228(), false, true, false, false, List.of(), null);
     render("paid", paid(), false, true, false, false, List.of(), null);
     for (PaymentStatus status : List.of(PaymentStatus.AUTHORIZING, PaymentStatus.FAILED, PaymentStatus.EXPIRED, PaymentStatus.CANCELLED)) {
-      Order227 order = new Order227(); order.paymentStatus = status;
+      Order228 order = new Order228(); order.paymentStatus = status;
       if (status == PaymentStatus.CANCELLED) order.status = OrderStatus.CANCELLED;
       render(status.name().toLowerCase(Locale.ROOT), order, false, true, false, false, List.of(), null);
     }
-    Order227 partial = paid(); partial.refundStatus = RefundStatus.PARTIAL;
+    Order228 partial = paid(); partial.refundStatus = RefundStatus.PARTIAL;
     render("partial-refund", partial, false, true, false, false, List.of(), null);
-    Order227 full = paid(); full.refundStatus = RefundStatus.FULL; full.paymentStatus = PaymentStatus.REFUNDED;
+    Order228 full = paid(); full.refundStatus = RefundStatus.FULL; full.paymentStatus = PaymentStatus.REFUNDED;
     render("full-refund", full, false, true, false, false, List.of(), null);
-    Order227 archived = paid(); archived.status = OrderStatus.ARCHIVED;
+    Order228 archived = paid(); archived.status = OrderStatus.ARCHIVED;
     render("archived", archived, false, true, false, false, List.of(), null);
 
-    Order227 physical = paid();
-    physical.shippingAddress = new Address227("浙江省", "杭州市", "滨江区", "模拟街道 26 号测试园区 3 栋 1206 室", "张", "模拟", "00000000000");
+    Order228 physical = paid();
+    physical.shippingAddress = new Address228("浙江省", "杭州市", "滨江区", "模拟街道 26 号测试园区 3 栋 1206 室", "张", "模拟", "00000000000");
     for (FulfillmentStatus status : FulfillmentStatus.values()) {
       render("physical-" + status.name().toLowerCase(Locale.ROOT), physical, false, true, false, false,
         List.of(shipment(FulfillmentType.SHIPPING, status, physical.items.getFirst())), null);
@@ -109,38 +109,38 @@ public class ShopOrderStatesFixture extends ShopOrderTemplateFixture {
       List.of(shipment(FulfillmentType.PICKUP, FulfillmentStatus.READY, physical.items.getFirst()),
         shipment(FulfillmentType.LOCAL_DELIVERY, FulfillmentStatus.PROCESSING, physical.items.getFirst())), null);
 
-    Order227 digital = paid();
-    digital.items = List.of(new OrderItem227("模拟数字资源 <script>throw 'injection'</script>", null, null, null,
+    Order228 digital = paid();
+    digital.items = List.of(new OrderItem228("模拟数字资源 <script>throw 'injection'</script>", null, null, null,
       new BigDecimal("90.00"), 1, new BigDecimal("90.00")));
-    var delivery = new Fulfillment227(FulfillmentType.VIRTUAL, FulfillmentStatus.COMPLETED, List.of(),
-      List.of(new FulfillmentItem227(digital.items.getFirst(), "模拟数字交付说明 <b>必须按文本展示</b>",
-        List.of(new Resource227(ResourceType.ATTACHMENT, "resource-public-id", "模拟附件下载", null, "private-attachment-id"),
-          new Resource227(ResourceType.STATIC_URL, "external-resource-id", "模拟外部资源", "https://resource.example.test/mock-file?a=1&b=2", null)),
-        List.of(new Cdk227("MOCK-CDK-NOT-REAL", "MOCK-SECRET<&"), new Cdk227("MOCK-CODE-ONLY", null)))));
+    var delivery = new Fulfillment228(FulfillmentType.VIRTUAL, FulfillmentStatus.COMPLETED, List.of(),
+      List.of(new FulfillmentItem228(digital.items.getFirst(), "模拟数字交付说明 <b>必须按文本展示</b>",
+        List.of(new Resource228(ResourceType.ATTACHMENT, "resource-public-id", "模拟附件下载", null, "private-attachment-id"),
+          new Resource228(ResourceType.STATIC_URL, "external-resource-id", "模拟外部资源", "https://resource.example.test/mock-file?a=1&b=2", null)),
+        List.of(new Cdk228("MOCK-CDK-NOT-REAL", "MOCK-SECRET<&"), new Cdk228("MOCK-CODE-ONLY", null)))));
     render("digital-delivery", digital, false, true, false, false, List.of(delivery), null);
     render("locked-hides-digital", digital, true, true, true, true, List.of(delivery), null);
     render("locked-sent", null, true, false, false, false, null, List.of("true"));
 
-    Order227 subscription = paid();
-    subscription.items = List.of(new OrderItem227("模拟专业订阅年度计划", null, "/shop/product/mock-subscription",
+    Order228 subscription = paid();
+    subscription.items = List.of(new OrderItem228("模拟专业订阅年度计划", null, "/shop/product/mock-subscription",
       Map.of("planId", 5902, "planName", "专业年付", "billingMode", "SUBSCRIPTION", "billingPeriod", "YEARLY", "feeType", "FIXED_FEE", "type", "INITIAL"),
       new BigDecimal("90.00"), 1, new BigDecimal("90.00")));
     render("subscription-metadata", subscription, false, true, false, false, List.of(), null);
 
-    Order227 longOrder = paid();
+    Order228 longOrder = paid();
     String longTitle = "长标题测试：专业设计资源订阅与实体礼盒组合套装（年度完整版、家庭共享、含赠品）".repeat(4);
-    longOrder.items = List.of(new OrderItem227(longTitle, "/upload/fixture.webp", "/shop/product/fixture-alias", null,
+    longOrder.items = List.of(new OrderItem228(longTitle, "/upload/fixture.webp", "/shop/product/fixture-alias", null,
       new BigDecimal("1234567.89"), 2, new BigDecimal("2469135.78")));
     longOrder.subtotalAmount = new BigDecimal("2469135.78"); longOrder.shippingAmount = new BigDecimal("20.00");
     longOrder.discountAmount = new BigDecimal("10.00"); longOrder.couponDiscountAmount = new BigDecimal("5.00");
     longOrder.payableAmount = new BigDecimal("2469140.78"); longOrder.paidAmount = longOrder.payableAmount;
     longOrder.customerNotes = "长备注演示：请联系模拟收件人并核对全部物品。".repeat(5);
-    longOrder.shippingAddress = new Address227("浙江省", "杭州市", "滨江区", "测试大道".repeat(20) + " Building-" + "A".repeat(100), "测试", "收件人", "00000000000");
+    longOrder.shippingAddress = new Address228("浙江省", "杭州市", "滨江区", "测试大道".repeat(20) + " Building-" + "A".repeat(100), "测试", "收件人", "00000000000");
     render("long-content", longOrder, false, true, false, false,
       List.of(shipment(FulfillmentType.SHIPPING, FulfillmentStatus.SHIPPED, longOrder.items.getFirst())), null);
     Files.writeString(output.resolve("ssr-results.json"), json(results));
     long failures = results.stream().filter(r -> !Boolean.TRUE.equals(r.get("passed"))).count();
-    System.out.println("SSR " + (results.size() - failures) + "/" + results.size() + "; official fragment comparison; OpenAPI presentation subsets, not runtime 2.27 DTOs");
+    System.out.println("SSR " + (results.size() - failures) + "/" + results.size() + "; official fragment comparison; OpenAPI presentation subsets, not runtime 2.28 DTOs");
     if (failures > 0) System.exit(1);
   }
 }

@@ -1,3 +1,5 @@
+import { isPlaceholderImageSrc } from '../../../../shared/rich-text-media.js';
+
 const LIGHT_GALLERY_ROOT_SELECTOR = '#article-content';
 const LIGHT_GALLERY_UID_ATTRIBUTE = 'lg-uid';
 const LIGHT_GALLERY_ASSET_PATTERN = /\/plugins\/PluginLightGallery\/assets\/static\//i;
@@ -16,7 +18,7 @@ const CONTACT_FORM_AUTO_SELECTOR = 'body > halo-contact-form-auto-loader, body >
 const lightGalleryKeyboardBindings = new WeakMap();
 const LIGHT_GALLERY_INTERACTIVE_SELECTOR = 'a[href], button, input, select, textarea, summary, [contenteditable]:not([contenteditable="false"]), [role="button"], [role="link"], [role="checkbox"], [role="radio"], [role="switch"], [role="tab"], [role="menuitem"], [role="option"], [role="combobox"], [role="textbox"], [role="slider"], [role="spinbutton"], [role="treeitem"]';
 const contactFormAssets = new Map();
-let contactFormTarget = null;
+let activeVisitTarget = null;
 let stagedContactForms = null;
 let committedContactForms = null;
 let contactFormGeneration = 0;
@@ -44,7 +46,7 @@ function stageContactFormsFromDocument(targetDoc, head = []) {
     return;
   forms ??= [];
   committedContactForms ??= Array.isArray(window.autoContactFrom) ? window.autoContactFrom : [];
-  stagedContactForms = { forms, toUrl: contactFormTarget, document: targetDoc };
+  stagedContactForms = { forms, toUrl: activeVisitTarget, document: targetDoc };
   contactFormGeneration += 1;
   window.autoContactFrom = forms;
 }
@@ -273,6 +275,9 @@ export function disposeLightGallery(root = document) {
   });
   return disposed;
 }
+function isUsableGallerySource(url) {
+  return !isPlaceholderImageSrc(url);
+}
 export function mountLightGallery(root = document) {
   if (typeof window.lightGallery !== 'function')
     return 0;
@@ -286,9 +291,12 @@ export function mountLightGallery(root = document) {
     installLightGalleryKeyboard(gallery, images);
     const alreadyMounted = gallery.hasAttribute(LIGHT_GALLERY_UID_ATTRIBUTE);
     images.forEach((image) => {
-      const source = image.currentSrc || image.src || image.getAttribute('src') || '';
-      if (source && (!alreadyMounted || !image.dataset.src))
-        image.dataset.src = source;
+      // LightGallery and deferred images both use data-src. Keep author URLs intact.
+      if (isUsableGallerySource(image.dataset.src)) return;
+      const source = [image.dataset.lgSrc, image.currentSrc, image.src, image.getAttribute('src')].find(isUsableGallerySource);
+      if (!source) return;
+      image.dataset.src = source;
+      image.dataset.lgSrcManaged = 'true';
     });
     if (alreadyMounted)
       return;
@@ -451,7 +459,7 @@ function prepareLightGalleryAssets(assets) {
     return; assets.styles.forEach(ensureStylesheet); return assets.scripts.reduce((pending, src) => pending.then(() => ensureScript(src)), Promise.resolve());
 }
 function readOnlineMonitorPrivatePageFromResponse(responseText, parsed) {
-  if (!responseText || !responseText.includes('__ONLINE_MONITOR_META__'))
+  if (!parsed && !responseText?.includes('__ONLINE_MONITOR_META__'))
     return null;
   let source = '';
   if (parsed || typeof DOMParser === 'function') {
@@ -475,13 +483,19 @@ export function syncOnlineMonitorMetaFromResponse(responseText, parsed) {
   window.__ONLINE_MONITOR_META__ = Object.assign({}, window.__ONLINE_MONITOR_META__, { privatePage });
   return true;
 }
-export function stageOnlineMonitorHistoryState(responseText, targetUrl, parsed) {
-  const privatePage = readOnlineMonitorPrivatePageFromResponse(responseText, parsed);
+export function stageOnlineMonitorHistoryState(responseText, targetUrl, parsed, explicit) {
+  const privatePage = typeof explicit === 'boolean' ? explicit : readOnlineMonitorPrivatePageFromResponse(responseText, parsed);
+  const target = targetUrl && normalizeHistoryUrl(targetUrl);
+  if (!target || new URL(target).origin !== new URL(window.location.href).origin) return false;
+  // Redirects can change the URL between visit:start and the owned swap.
+  // A late response for any other destination must not replace a pending entry.
+  if (activeVisitTarget && target !== normalizeHistoryUrl(activeVisitTarget) &&
+      target !== normalizeHistoryUrl(window.location.href)) return false;
   if (typeof privatePage !== 'boolean') {
     stagedOnlineHistoryState = null;
     return false;
   }
-  stagedOnlineHistoryState = { privatePage, targetUrl: normalizeHistoryUrl(targetUrl || window.location.href) };
+  stagedOnlineHistoryState = { privatePage, targetUrl: target, document: parsed };
   return true;
 }
 export function discardStagedOnlineMonitorHistoryState() { stagedOnlineHistoryState = null; }
@@ -506,9 +520,7 @@ function isStagedOnlineHistoryTarget(url) {
   if (!stagedOnlineHistoryState)
     return false;
   const normalizedTarget = normalizeHistoryUrl(url || window.location.href);
-  return !stagedOnlineHistoryState.targetUrl
-    || !normalizedTarget
-    || normalizedTarget === stagedOnlineHistoryState.targetUrl;
+  return normalizedTarget === stagedOnlineHistoryState.targetUrl;
 }
 export function syncOnlineMonitorMetaFromHistoryState(state) {
   const privatePage = state?.[ONLINE_PRIVATE_STATE_KEY];
@@ -523,16 +535,17 @@ function installOnlineMonitorHistoryBridge() {
   window[ONLINE_HISTORY_GUARD] = true;
   const rawPushState = window.history.pushState.bind(window.history);
   const rawReplaceState = window.history.replaceState.bind(window.history);
-  window.history.pushState = function pushOnlineAwareState(state, title, url) {
+  function writeState(write, state, title, url) {
     const staged = isStagedOnlineHistoryTarget(url) ? stagedOnlineHistoryState : null;
-    const result = rawPushState(withOnlineMonitorHistoryState(state, staged?.privatePage), title, url);
+    const result = write(withOnlineMonitorHistoryState(state, staged?.privatePage), title, url);
     if (staged) {
       window.__ONLINE_MONITOR_META__ = Object.assign({}, window.__ONLINE_MONITOR_META__, { privatePage: staged.privatePage });
       stagedOnlineHistoryState = null;
     }
     return result;
-  };
-  window.history.replaceState = function replaceOnlineAwareState(state, title, url) { return rawReplaceState(withOnlineMonitorHistoryState(state), title, url); };
+  }
+  window.history.pushState = (state, title, url) => writeState(rawPushState, state, title, url);
+  window.history.replaceState = (state, title, url) => writeState(rawReplaceState, state, title, url);
   window.addEventListener('popstate', (event) => {
     syncOnlineMonitorMetaFromHistoryState(event.state);
   }, { capture: true });
@@ -543,10 +556,17 @@ export function preparePluginCompatibilityFromResponse(responseText, options = {
     ? new DOMParser().parseFromString(responseText, 'text/html') : null);
   stageContactFormsFromDocument(targetDoc, options.contactFormHead);
   if (options.stageOnlineHistory) {
-    stageOnlineMonitorHistoryState(responseText, options.targetUrl, targetDoc);
+    const staged = stageOnlineMonitorHistoryState(responseText, options.targetUrl, targetDoc, options.onlinePrivatePage);
+    // Swup writes history before content:replace. Patch only the target entry,
+    // retaining its index, scroll state and fragment.
+    if (staged && isStagedOnlineHistoryTarget(window.location.href) && window[ONLINE_HISTORY_GUARD])
+      window.history.replaceState(window.history.state, document.title, window.location.href);
   }
   else {
-    syncOnlineMonitorMetaFromResponse(responseText, targetDoc);
+    if (typeof options.onlinePrivatePage === 'boolean')
+      syncOnlineMonitorMetaFromHistoryState({ [ONLINE_PRIVATE_STATE_KEY]: options.onlinePrivatePage });
+    else
+      syncOnlineMonitorMetaFromResponse(responseText, targetDoc);
   }
   const assets = readLightGalleryAssets(targetDoc);
   lightGalleryAssetsReady = lightGalleryAssetsReady.catch(() => { }).then(() => prepareLightGalleryAssets(assets));
@@ -595,18 +615,28 @@ export function initPluginCompatibility() {
   const refreshAfterNavigation = (event) => {
     if (event?.detail?.scope === 'local' || event?.detail?.mode === 'local')
       return;
-    if (event.type === 'sky:visit:ready')
+    if (event.type === 'sky:visit:ready') {
+      if (stagedOnlineHistoryState && event.detail?.incomingDocument === stagedOnlineHistoryState.document)
+        discardStagedOnlineMonitorHistoryState();
       settleContactForms(event);
+    }
     scheduleLightGalleryRefresh(event?.detail?.root || document);
   };
   const recoverAfterSettledNavigation = (event) => {
+    if (event.detail?.incomingDocument
+      ? event.detail.incomingDocument === stagedOnlineHistoryState?.document
+      : !event.detail?.toUrl || isStagedOnlineHistoryTarget(event.detail.toUrl))
+      discardStagedOnlineMonitorHistoryState();
     if (event?.detail?.abortedToNative)
       return;
     settleContactForms(event, true);
     syncOnlineMonitorMetaFromHistoryState(window.history?.state);
     scheduleLightGalleryRefresh(document);
   };
-  document.addEventListener('sky:visit:start', (event) => { contactFormTarget = event?.detail?.toUrl ?? null; });
+  document.addEventListener('sky:visit:start', (event) => {
+    discardStagedOnlineMonitorHistoryState();
+    activeVisitTarget = event?.detail?.toUrl ?? null;
+  });
   document.addEventListener('sky:visit:abort', recoverAfterSettledNavigation);
   document.addEventListener('sky:visit:ready', refreshAfterNavigation);
   window.addEventListener('pageshow', refreshAfterNavigation);

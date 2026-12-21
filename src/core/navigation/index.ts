@@ -1,5 +1,5 @@
-/* @halo-contract plugin=plugin-ncm surface=js-api,custom:swup-bridge contract=1.0.2 */
-/* @halo-contract plugin=PluginCommentWidget surface=permalink contract=3.5.2 */
+/* @halo-contract plugin=plugin-ncm surface=js-api,custom:swup-bridge contract=1.0.7 */
+/* @halo-contract plugin=PluginCommentWidget surface=permalink contract=3.6.0 */
 import Swup, { Location as SwupLocation, type Visit } from 'swup';
 import SwupHeadPlugin from '@swup/head-plugin';
 import SwupA11yPlugin from '@swup/a11y-plugin';
@@ -12,7 +12,8 @@ import { allowsSpeculativePreload, installSwupPreloadExtension, isPrivateCacheCo
 import { prefersReducedMotion } from '../motion/springs.ts';
 import { bindNavigationEngine, SKY_VISIT_ABORT_EVENT, SKY_VISIT_END_EVENT, SKY_VISIT_READY_EVENT, SKY_VISIT_START_EVENT } from './client.js';
 import { applyPostSwapPhotosContinuity, cancelActivePhotosViewTransition, cleanupPhotosSharedTransition, preparePhotosSwapContext, runWithPhotosViewTransition, setDocumentNavigationBusyState, type PhotosSwapContext } from './transitions.ts';
-import { createPluginLifecycleManager, readNcmCardAssets, shouldForceNativeNcmCardReload, type NcmCardAssets } from './plugin-lifecycle.ts';
+import { prepareDocumentRichTextMedia } from '../../shared/rich-text-media.js';
+import { cleanupTransientPluginHosts, createPluginLifecycleManager, readNcmCardAssets, type NcmCardAssets } from './plugin-lifecycle.ts';
 import { isCommentPageOnlyNavigation } from '../../shared/comment-page-url.js';
 export type { VisitScope, VisitTrigger, NavigateOptions, LeaveGuard, StructuredLeaveGuard, SkyVisitDetail, SkyVisitStartDetail, NavigationAdapters };
 export { shouldIgnoreVisit, resolveCanonicalVisitUrl, isCoveredNativeBeforeUnload, markNativeBeforeUnloadCovered, SKY_VISIT_START_EVENT, SKY_VISIT_READY_EVENT, SKY_VISIT_END_EVENT, SKY_VISIT_ABORT_EVENT };
@@ -368,6 +369,7 @@ export async function submitFormVisit(form: HTMLFormElement, submitter?: HTMLEle
   // Swup otherwise still considers Back to the form a visit to the current page.
   if (activeSwup) activeSwup.location = SwupLocation.fromUrl(finalUrl);
   runtimeAdapters.deactivateCurrentPageApp?.();
+  cleanupTransientPluginHosts(document);
   runtimeAdapters.onBeforeSwap?.({ incomingDoc, scope, toUrl: finalUrl.href });
   for (const selector of containers) {
     const liveEl = document.querySelector(selector);
@@ -451,6 +453,7 @@ function capturePostTitle(source: Element | null, toUrl: URL) {
 }
 
 // Inert head data belongs to the parsed response, even on overlapping visits.
+export const onlinePrivatePages = new WeakMap<Document, boolean>();
 export const contactFormHeads = new WeakMap<Document, string[]>();
 async function loadPluginHead() {
   // The optional helpers must not hold a visit open on a failed or stalled load.
@@ -592,7 +595,7 @@ export function initNavigation(adapters: NavigationAdapters = {}): Swup {
           if (visit.done || activeVisit?.visit !== visit) return;
           const cardAssets = readNcmCardAssets(visit.to.document);
           activeVisit.ncmCardAssets = cardAssets;
-          if (shouldForceNativeNcmCardReload(visit.to.document, cardAssets) || plugin?.requiresPluginDocument(visit.to.document)) {
+          if (plugin?.requiresPluginDocument(visit.to.document)) {
             const nativeTarget = new URL(visit.to.url, window.location.origin);
             if (visit.to.hash)
               nativeTarget.hash = visit.to.hash;
@@ -609,6 +612,10 @@ export function initNavigation(adapters: NavigationAdapters = {}): Swup {
           incomingHead.querySelectorAll('#shell-core-style, [data-app-css], [data-app-script], [data-initial-app-script], [data-shell-core-preload], [data-docsme-layout-preference], link[rel="modulepreload"]').forEach((node) => node.remove());
           const forms: string[] = [];
           incomingHead.querySelectorAll('script').forEach((script) => {
+            if (!script.hasAttribute('src')) {
+              const match = script.textContent?.match(/^\s*window\.__ONLINE_MONITOR_META__\s*=\s*Object\.assign\([^;]*?\bprivatePage\s*:\s*(true|false)\b/);
+              if (match) onlinePrivatePages.set(visit.to.document, match[1] === 'true');
+            }
             if (!script.hasAttribute('src') && /^\s*var\s+autoContactFrom\s*=/.test(script.textContent || ''))
               forms.push(script.textContent || '');
             if (script.id !== 'theme-seo-fallback-config' && script.getAttribute('type') !== 'application/ld+json') {
@@ -792,6 +799,8 @@ export function initNavigation(adapters: NavigationAdapters = {}): Swup {
       setDocumentNavigationBusyState(false);
       browserLifecycle.abortCurrentSession();
       runtimeAdapters.deactivateCurrentPageApp?.();
+      prepareDocumentRichTextMedia(incomingDoc);
+      cleanupTransientPluginHosts(document);
       runtimeAdapters.onBeforeSwap?.({ incomingDoc, scope, toUrl: toUrl.href });
       if (alpine?.destroyTree) {
         for (const selector of containers) {

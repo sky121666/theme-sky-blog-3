@@ -6,6 +6,16 @@ import { chromium } from 'playwright';
 // Exercise served theme assets. Boot configuration is injected only into this
 // browser's HTML response; every real write is blocked before forwarding.
 const site = new URL(process.env.SMOKE_BASE_URL || 'http://localhost:8090/');
+const previewTheme = /^(?:1|true)$/i.test(String(process.env.HALO_THEME_PREVIEW || '').trim())
+  ? (String(process.env.HALO_THEME_NAME || '').trim() || 'theme-sky-blog-3')
+  : '';
+const withPreview = (target) => {
+  const next = new URL(target, site);
+  if (previewTheme && next.origin === site.origin && !next.searchParams.has('preview-theme')) {
+    next.searchParams.set('preview-theme', previewTheme);
+  }
+  return next;
+};
 const output = path.resolve(process.env.STARTUP_BROWSER_OUTPUT || 'output/startup-2026-09-30/browser');
 await fs.mkdir(output, { recursive: true });
 const manifest = JSON.parse(await fs.readFile('templates/assets/asset-manifest.json', 'utf8'));
@@ -28,12 +38,15 @@ async function fixture({ width = 1280, height = 900, mode = 'direct', frequency 
       report.blockedWrites.push({ method: req.method(), path: url.pathname });
       return route.abort('blockedbyclient');
     }
+    if (url.origin === site.origin && ['/startup-light.svg', '/startup-dark.svg'].includes(url.pathname)) {
+      return route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="royalblue"/></svg>' });
+    }
     if (url.origin === site.origin && url.pathname === '/halo-tracker.js') {
       return route.fulfill({ contentType: 'application/javascript', body: '/* isolated acceptance */' });
     }
     if (url.origin === site.origin && url.pathname === shellPath) await gate;
     if (url.origin === site.origin && req.isNavigationRequest() && req.resourceType() === 'document') {
-      const response = await route.fetch({ headers: { ...req.headers(), 'Cache-Control': 'no-cache' } });
+      const response = await route.fetch({ url: withPreview(url).href, headers: { ...req.headers(), 'Cache-Control': 'no-cache' } });
       assert.equal(response.status(), 200, `${url.pathname} must render successfully`);
       let html = await response.text();
       // Either mode can already be configured on the development site. Only
@@ -45,7 +58,7 @@ async function fixture({ width = 1280, height = 900, mode = 'direct', frequency 
       html = html.replace(rendered, '');
       if (mode === 'boot') {
         const scene = url.pathname === '/login' ? 'login' : url.pathname === '/' ? 'desktop' : 'app';
-        html = html.replace(/<body\b[^>]*>/, (tag) => `${tag}<script data-theme-startup data-mode="boot" data-scene="${scene}" data-frequency="${frequency}" data-logo-mode="apple">${startup}</script>`);
+        html = html.replace(/<body\b[^>]*>/, (tag) => `${tag}<script data-theme-startup data-mode="boot" data-scene="${scene}" data-frequency="${frequency}" data-logo-mode="site" data-site-logo="/startup-light.svg" data-site-dark-logo="/startup-dark.svg">${startup}</script>`);
       }
       return route.fulfill({ response, body: html });
     }
@@ -100,6 +113,11 @@ try {
     try {
       await f.page.goto(site.href, { waitUntil: 'domcontentloaded' });
       await f.page.locator('[data-theme-startup-layer]').waitFor({ state: 'visible' });
+      const logo = await f.page.locator('[data-theme-startup-layer] img').evaluate(img => ({
+        path: new URL(img.src).pathname, loading: img.loading, dark: document.documentElement.classList.contains('dark')
+      }));
+      assert.equal(logo.path, logo.dark ? '/startup-dark.svg' : '/startup-light.svg');
+      assert.equal(logo.loading, 'eager');
       await capture(f.page, `boot-${frequency}`);
       f.release();
       assert.equal(await f.page.evaluate(() => window.__THEME_STARTUP__.finished), 'interactive');

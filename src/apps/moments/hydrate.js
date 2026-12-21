@@ -98,7 +98,7 @@ function setupMomentsScrollChrome(root = document) {
 }
 const MOMENT_NOTIFICATION_PAGE_SIZE = 10;
 const MOMENT_NOTIFICATION_FETCH_SIZE = 50;
-const MOMENT_NOTIFICATION_USER_ENDPOINT = '/apis/api.console.halo.run/v1alpha1/users/-';
+const MOMENT_NOTIFICATION_USER_ENDPOINT = '/apis/uc.api.halo.run/v1alpha1/users/-';
 const MOMENT_NOTIFICATION_ENDPOINT = '/apis/api.notification.halo.run/v1alpha1/userspaces/{username}/notifications';
 const MOMENT_NOTIFICATION_MARK_READ_ENDPOINT = '/apis/api.notification.halo.run/v1alpha1/userspaces/{username}/notifications/{name}/mark-as-read';
 const HALO_ANONYMOUS_USERNAME = 'anonymousUser';
@@ -205,7 +205,7 @@ async function resolveCurrentUsername(endpoint, signal) {
     return { status: response.status === 404 ? 'unsupported' : 'error' };
   }
   const username = data?.user?.metadata?.name || data?.metadata?.name || '';
-  if (!username || username === HALO_ANONYMOUS_USERNAME || data?.user?.spec?.disabled === true) {
+  if (!username || username === HALO_ANONYMOUS_USERNAME || (data?.user ?? data)?.spec?.disabled === true) {
     return { status: 'unauthenticated' };
   }
   return { status: 'authenticated', username };

@@ -131,6 +131,40 @@ try {
   assert.equal(observers[1].observed.size, 0, 'dispose 必须顺带清理断连评论节点');
   assert.equal(observers[1].disconnectCalls, 1);
 
+  const previousWindow = globalThis.window;
+  try {
+    const visit = suffix => { globalThis.window = { location: new URL(suffix, 'https://example.test/post') }; };
+    for (const suffix of ['#halo-comment', '?comment-page=2', '?comment-page=2#halo-comment=abc&reply=r', '#halo-comment=abc']) {
+      visit(suffix);
+      const section = createSection(suffix);
+      const before = observers.length;
+      initLazyComments(createRoot([section]), { reason: 'initial-load' });
+      assert.equal(section.hidden.present, false);
+      assert.equal(section.hidden.style.display, '');
+      initLazyComments(createRoot([section]));
+      assert.equal(observers.length, before);
+    }
+    for (const suffix of ['?comment-page=0', '?comment-page=2&comment-page=3', '?comment-page=x', '#halo-comment=']) {
+      visit(suffix);
+      const section = createSection(suffix);
+      const owner = createRoot([section]);
+      initLazyComments(owner);
+      const observer = observers.at(-1);
+      assert.ok(observer.observed.has(section));
+      assert.equal(section.hidden.present, true);
+      visit('?comment-page=2');
+      initLazyComments(owner);
+      assert.equal(section.hidden.present, false);
+      assert.equal(observer.observed.size, 0);
+      section.hidden.present = true;
+      observer.trigger([{ isIntersecting: true, target: section }]);
+      assert.equal(section.hidden.present, true, '迟到的回调不得再挂载');
+    }
+  } finally {
+    if (previousWindow === undefined) delete globalThis.window;
+    else globalThis.window = previousWindow;
+  }
+
   setIntersectionObserver(undefined);
   const fallbackSection = createSection('fallback');
   initLazyComments(createRoot([fallbackSection]));

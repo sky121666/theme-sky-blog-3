@@ -337,7 +337,7 @@ try {
   surface.syncDesktopBodyState = () => { };
   settingsStore.visible = true;
   settingsStore.open = true;
-  settingsStore.dirtyPaths = ['desktop.appearance.mode'];
+  settingsStore.dirtyPaths = ['visual.color_scheme'];
   settingsStore.draftMutationVersion = 3;
   assert.equal(typeof surface.installNavigationGuard, 'function', 'desktop surface must register its real navigation guard');
   assert.equal(typeof settingsStore.installNavigationGuard, 'function', 'settings must register its real navigation guard');
@@ -353,7 +353,7 @@ try {
   assert.equal(vetoed, false, 'a later settings veto must reject the whole navigation');
   assert.equal(surface.widgets[0].key, 'draft', 'an earlier desktop approval must not discard its draft');
   assert.equal(surface.isEditing, true, 'an earlier desktop approval must not exit edit mode');
-  assert.deepEqual(settingsStore.dirtyPaths, ['desktop.appearance.mode']);
+  assert.deepEqual(settingsStore.dirtyPaths, ['visual.color_scheme']);
   answers = [true, true];
   const approved = await leaveRegistry.evaluate({
     fromUrl: new URL('https://example.com/'),

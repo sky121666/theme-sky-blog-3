@@ -34,9 +34,10 @@ test('syncs frontend theme-settings model with config-schema including live --sk
   });
   assert.equal(core.themeSettingsValueAt(v1Loaded, 'visual.glass_clarity'), 75);
   assert.equal(core.themeSettingsValueAt(v1Loaded, 'visual.glass_edge_refraction'), false);
-  assert.equal(core.themeSettingsValueAt(v1Loaded, 'header.theme.default_mode'), 'dark');
-  assert.equal(core.themeSettingsValueAt(v1Loaded, 'desktop.appearance.accent_color'), '#FF453A');
-  assert.equal(core.themeSettingsValueAt(v1Loaded, 'shop.display.dock_entry_enabled'), true);
+  assert.equal(core.themeSettingsValueAt(v1Loaded, 'visual.color_scheme'), 'dark');
+  assert.equal(core.themeSettingsValueAt(v1Loaded, 'visual.palette.accent_color'), '#FF453A');
+  assert.equal(core.themeSettingsValueAt(v1Loaded, 'plugins.shop.display.dock_entry_enabled'), true);
+  assert.equal(core.themeSettingsValueAt(v1Loaded, 'header.theme.default_mode'), undefined);
   const rootProps = new Map();
   const bodyProps = new Map();
   const prevDoc = globalThis.document;
@@ -83,12 +84,14 @@ test('wallpaper preview uses the actual solid color or the preset without loadin
   assert.equal((await sampleWallpaperOptics('')).luma, 0.21);
 });
 
-test('gateway prefers v1 settings and shares the desktop image guard and preset fallback', () => {
+test('gateway uses v1 settings exclusively and shares the desktop image guard and preset fallback', () => {
   const desktop = fs.readFileSync('templates/modules/config/resolve.html', 'utf8');
   const gateway = fs.readFileSync('templates/gateway_fragments/layout.html', 'utf8');
-  for (const [current, legacy] of [['visual?.background','desktop?.background'], ['visual?.palette','desktop?.appearance'],
-    ['visual?.color_scheme','header?.theme?.default_mode'], ['general?.logo?.title','header?.logo?.title'], ['general?.logo?.icon','header?.logo?.icon']]) {
-    assert.ok(gateway.split('\n').some(line => line.includes(current) && line.indexOf(current) < line.indexOf(legacy)));
+  for (const current of ['visual?.background', 'visual?.palette', 'visual?.color_scheme', 'general?.logo?.title', 'general?.logo?.icon']) {
+    assert.ok(gateway.includes(current), current);
+  }
+  for (const legacy of ['desktop?.background', 'desktop?.appearance', 'header?.theme?.default_mode', 'header?.logo?.title', 'header?.logo?.icon']) {
+    assert.ok(!gateway.includes(legacy), `gateway must not retain ${legacy}`);
   }
   for (const key of ['rawBgPreset','bgPreset','rawBgImage','bgImageTrim','bgImageAllowed','bgImageUrl','bgMode','bgSolidColor','wallpaperClass']) {
     const rule = desktop.split('\n').find(line => line.trimStart().startsWith(key + ' =')).trim();

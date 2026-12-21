@@ -42,7 +42,7 @@ test('应用字段搜索先进入详情再定位可聚焦行', () => {
   try {
     store.switchPane('appearance');
     store.query = 'Steam';
-    store.focusSetting('steam.cover.image_url');
+    store.focusSetting('plugins.steam.cover.image_url');
     assert.equal(store.activePane, 'apps');
     assert.equal(store.activeApp, 'steam');
     assert.equal(store.query, '');
@@ -73,11 +73,11 @@ test('商店入口与商城搜索都进入商店详情并定位对应设置', ()
     for (const query of ['商店', '商城']) {
       store.query = query;
       const results = store.searchResults();
-      assert.deepEqual(results.map((field) => field.path), ['shop.display.show_description', 'shop.display.dock_entry_enabled', 'shop.navigation.sidebar_categories', 'shop.navigation.category_appearances', 'shop.home.hero_product', 'shop.home.hero_image', 'shop.home.hero_title', 'shop.home.hero_description', 'shop.home.featured_products', 'shop.home.compact_products', 'shop.home.preview_products', 'plugins.shop.enable_coverflow']);
+      assert.deepEqual(results.map((field) => field.path), ['plugins.shop.display.show_description', 'plugins.shop.display.dock_entry_enabled', 'plugins.shop.navigation.sidebar_categories', 'plugins.shop.navigation.category_appearances', 'plugins.shop.home.hero_product', 'plugins.shop.home.hero_image', 'plugins.shop.home.hero_title', 'plugins.shop.home.hero_description', 'plugins.shop.home.featured_products', 'plugins.shop.home.compact_products', 'plugins.shop.home.preview_products', 'plugins.shop.enable_coverflow']);
       assert.ok(results.every((field) => field.app === 'shop' && field.paneLabel === '商店'));
     }
     store.switchPane('appearance');
-    store.focusSetting('shop.display.show_description');
+    store.focusSetting('plugins.shop.display.show_description');
     assert.equal(store.activeApp, 'shop');
     assert.equal(store.query, '');
     assert.equal(focused.count, 1);
@@ -105,34 +105,33 @@ test('应用搜索仅匹配本应用别名和字段，应用泛搜覆盖全部',
   const { store, cleanup } = setup();
   try {
     store.query = 'Steam';
-    assert.deepEqual(store.searchResults().map((field) => field.path), ['steam.cover.image_url']);
+    assert.deepEqual(store.searchResults().map((field) => field.path), ['plugins.steam.cover.image_url']);
     store.query = '书影音';
     assert.equal(store.searchResults().length, 5);
     assert.ok(store.searchResults().every((field) => field.app === 'douban'));
     store.query = '视频';
-    assert.deepEqual(store.searchResults().map((field) => field.path), ['moments.publish.video_upload']);
+    assert.deepEqual(store.searchResults().map((field) => field.path), ['plugins.moments.publish.video_upload']);
     store.query = '应用';
     assert.equal(store.searchResults().filter((field) => field.pane === 'apps').length, 43);
   } finally { cleanup(); }
 });
 
-test('设置搜索优先匹配具体控件，兼容前后台名称和旧路径', () => {
+test('设置搜索优先匹配具体控件，支持前后台名称和 v1 规范路径', () => {
   const { store, cleanup } = setup();
   const search = (query) => {
     store.query = query;
     return store.searchResults().map((field) => field.path);
   };
   try {
-    assert.deepEqual(search('放大'), ['dock.appearance.magnification', 'dock.appearance.magnification_scale']);
-    assert.deepEqual(search('程序坞 间距'), ['dock.appearance.icon_gap']);
-    assert.deepEqual(search('Dock 模糊'), ['dock.appearance.glass_blur']);
-    assert.deepEqual(search('透明度'), ['visual.glass_clarity', 'dock.appearance.glass_opacity']);
+    assert.deepEqual(search('放大'), ['desktop.dock.magnification', 'desktop.dock.magnification_scale']);
+    assert.deepEqual(search('程序坞 间距'), ['desktop.dock.icon_gap']);
+    assert.deepEqual(search('Dock 模糊'), ['desktop.dock.glass_blur']);
+    assert.deepEqual(search('透明度'), ['visual.glass_clarity', 'desktop.dock.glass_opacity']);
     assert.deepEqual(search('玻璃'), ['visual.glass_clarity', 'visual.glass_tint_light', 'visual.glass_tint_dark', 'visual.glass_edge_refraction', 'pages.auth.lockscreen_glass_card']);
-    assert.deepEqual(search('顶栏 时间格式'), ['header.time.desktop_preset', 'header.time.mobile_preset']);
-    assert.deepEqual(search('壁纸 动态'), ['desktop.background.flow']);
-    assert.deepEqual(search('desktop.dock.icon_size'), ['dock.appearance.icon_size']);
-    assert.deepEqual(search('dock.appearance.icon_size'), ['dock.appearance.icon_size']);
-    assert.deepEqual(search('程序坞 商店'), ['shop.display.dock_entry_enabled']);
+    assert.deepEqual(search('顶栏 时间格式'), ['desktop.menubar.time_desktop_preset', 'desktop.menubar.time_mobile_preset']);
+    assert.deepEqual(search('壁纸 动态'), ['visual.background.flow']);
+    assert.deepEqual(search('desktop.dock.icon_size'), ['desktop.dock.icon_size']);
+    assert.deepEqual(search('程序坞 商店'), ['plugins.shop.display.dock_entry_enabled']);
     assert.deepEqual(search('文章大纲目录'), ['pages.reader.show_toc']);
   } finally { cleanup(); }
 });
@@ -147,7 +146,7 @@ test('搜索能展开折叠项，未启用的子项定位到控制开关且不�
       querySelector: () => ({ focus() { focused = path; } })
     });
     const mag = row('toggle');
-    const scale = { ...row('scale'), style: { display: 'none' }, dataset: { settingParent: 'dock.appearance.magnification' } };
+    const scale = { ...row('scale'), style: { display: 'none' }, dataset: { settingParent: 'desktop.dock.magnification' } };
     const gap = row('gap');
     document.querySelector = (sel) => {
       if (sel.includes('magnification_scale')) return scale;
@@ -155,13 +154,13 @@ test('搜索能展开折叠项，未启用的子项定位到控制开关且不�
       if (sel.includes('icon_gap')) return gap;
       return null;
     };
-    store.focusSetting('dock.appearance.icon_gap');
+    store.focusSetting('desktop.dock.icon_gap');
     assert.equal(details.open, true);
     assert.equal(focused, 'gap');
-    store.focusSetting('dock.appearance.magnification_scale');
+    store.focusSetting('desktop.dock.magnification_scale');
     assert.equal(focused, 'toggle');
     scale.style.display = '';
-    store.focusSetting('dock.appearance.magnification_scale');
+    store.focusSetting('desktop.dock.magnification_scale');
     assert.equal(focused, 'scale');
     assert.deepEqual(store.dirtyPaths, []);
   } finally { cleanup(); }
@@ -187,7 +186,7 @@ test('仅进入商店详情时加载商城分类，已加载分类复用', () =>
 test('商店分类勾选写入 ID 数组，不可用旧项仍可取消', () => {
   const store = {
     ...createSettingsPanelMethods({}),
-    draft: buildThemeSettingsDraft({ shop: { navigation: { sidebar_categories: ['missing'] } } }),
+    draft: buildThemeSettingsDraft({ plugins: { shop: { navigation: { sidebar_categories: ['missing'] } } } }),
     value(path, fallback) { return themeSettingsValueAt(this.draft, path, fallback); },
     update(path, value) { this.draft = updateThemeSettingsDraft(this.draft, path, value); }
   };
@@ -197,13 +196,13 @@ test('商店分类勾选写入 ID 数组，不可用旧项仍可取消', () => {
     { name: '24', label: '已停用', disabled: true },
     { name: 'missing', label: 'missing（未加载或已不可用）', disabled: true }
   ]);
-  store.toggleResource('shop.navigation.sidebar_categories', '12');
-  store.toggleResource('shop.navigation.sidebar_categories', '24');
-  assert.deepEqual(store.value('shop.navigation.sidebar_categories'), ['missing', '12']);
-  assert.equal(store.resourceSelected('shop.navigation.sidebar_categories', '12'), true);
-  store.toggleResource('shop.navigation.sidebar_categories', 'missing');
-  store.toggleResource('shop.navigation.sidebar_categories', '12');
-  assert.deepEqual(store.value('shop.navigation.sidebar_categories'), []);
+  store.toggleResource('plugins.shop.navigation.sidebar_categories', '12');
+  store.toggleResource('plugins.shop.navigation.sidebar_categories', '24');
+  assert.deepEqual(store.value('plugins.shop.navigation.sidebar_categories'), ['missing', '12']);
+  assert.equal(store.resourceSelected('plugins.shop.navigation.sidebar_categories', '12'), true);
+  store.toggleResource('plugins.shop.navigation.sidebar_categories', 'missing');
+  store.toggleResource('plugins.shop.navigation.sidebar_categories', '12');
+  assert.deepEqual(store.value('plugins.shop.navigation.sidebar_categories'), []);
 });
 
 test('切换详情取消开窗延迟焦点，避免覆盖搜索字段焦点', () => {

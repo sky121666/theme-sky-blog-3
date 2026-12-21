@@ -11,12 +11,21 @@ export function assertDesktopLayoutBaseline(config, expectedLayoutJson, { settin
   if (settingsChanged) throw layoutConflict();
   const container = isRecord(config?.spec?.value) ? config.spec.value
     : isRecord(config?.data) ? config.data : config;
-  let group = container?.default_layout;
-  if (typeof group === 'string' && group) {
-    try { group = JSON.parse(group); } catch (_error) { throw layoutConflict(); }
+  let widgetsGroup = container?.widgets;
+  if (typeof widgetsGroup === 'string' && widgetsGroup) {
+    try { widgetsGroup = JSON.parse(widgetsGroup); } catch (_error) { throw layoutConflict(); }
   }
-  if (group != null && group !== '' && !isRecord(group)) throw layoutConflict();
-  const current = group?.layout_json ?? '';
+  if (widgetsGroup != null && widgetsGroup !== '' && !isRecord(widgetsGroup)) throw layoutConflict();
+  let current = widgetsGroup?.layout_json;
+  if (current === undefined || current === null || current === '') {
+    // Keep one read-only fallback for v1.0.0 desktop layouts saved under default_layout.layout_json.
+    let legacyGroup = container?.default_layout;
+    if (typeof legacyGroup === 'string' && legacyGroup) {
+      try { legacyGroup = JSON.parse(legacyGroup); } catch (_error) { throw layoutConflict(); }
+    }
+    if (legacyGroup != null && legacyGroup !== '' && !isRecord(legacyGroup)) throw layoutConflict();
+    current = legacyGroup?.layout_json ?? '';
+  }
   const expected = expectedLayoutJson ?? '';
   if (typeof current !== 'string' || typeof expected !== 'string' || current !== expected) throw layoutConflict();
 }

@@ -8,15 +8,20 @@
       th:action="@{/logout}"
       method="post"
       th:with="
-        userAvatar = ${user != null and user.spec.avatar != null ? user.spec.avatar : (site.logo != null ? site.logo.toString() : themeFallbackIcon)},
+        hasUserAvatar = ${user != null and !#strings.isEmpty(user.spec.avatar)},
+        userAvatar = ${hasUserAvatar ? user.spec.avatar : (site.logo != null ? site.logo : themeFallbackIcon)},
         userName = ${user != null ? (user.spec.displayName ?: user.metadata.name) : (!#strings.isEmpty(headerAppName) ? headerAppName : site.title)},
         userHandle = ${user != null ? user.metadata.name : ''}">
 
     <div class="auth-logout-hero">
         <div class="auth-logout-avatar-orb">
             <img th:if="${!#strings.isEmpty(userAvatar)}"
+                 loading="eager" decoding="async"
+                 th:classappend="${!hasUserAvatar and authBrandDarkImage != null ? 'sky-brand-logo-light' : null}"
                  th:src="${userAvatar}"
                  th:alt="${userName}" />
+            <img th:if="${!hasUserAvatar and authBrandDarkImage != null}" class="sky-brand-logo-dark"
+                 th:src="${authBrandDarkImage}" alt="" aria-hidden="true" loading="eager" decoding="async" />
             <span th:unless="${!#strings.isEmpty(userAvatar)}"
                   th:text="${#strings.substring((userName ?: 'U'), 0, 1)}">U</span>
         </div>

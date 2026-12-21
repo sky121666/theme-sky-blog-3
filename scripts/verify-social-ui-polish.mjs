@@ -54,7 +54,7 @@ const server = http.createServer(async (request, response) => {
       response.end(JSON.stringify({ message: '隔离失败响应' }));
       return;
     }
-    if (url.pathname === '/apis/api.console.halo.run/v1alpha1/users/-') {
+    if (url.pathname === '/apis/uc.api.halo.run/v1alpha1/users/-') {
       response.writeHead(200, { 'Content-Type': 'application/json' });
       response.end(JSON.stringify({ metadata: { name: 'fixture-user' }, spec: { displayName: '隔离账号' } }));
       return;

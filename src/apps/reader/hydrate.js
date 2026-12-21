@@ -1,3 +1,6 @@
+/* @halo-contract plugin=PluginCommentWidget surface=permalink contract=3.6.0 */
+import { readCommentPageUrl } from '../../shared/comment-page-url.js';
+import { bindRichContentPlugins } from '../../shared/rich-content-plugins.js';
 import { cleanupPostOutline, initPostOutline } from './runtime/post-outline.js';
 import { registerPostComponents } from './runtime/upvote.js';
 import { resolveReaderAppProtocol } from './protocol.js';
@@ -75,6 +78,7 @@ registerPageAppLifecycle('reader', {
   hydrate(root, context) {
     initPostOutline(root);
     const feedbackController = new AbortController();
+    bindRichContentPlugins(root?.querySelector?.('#article-content'), feedbackController.signal);
     const likeButton = root?.querySelector?.('.post-action-chip--like');
     if (likeButton) {
       bindInlineUpvoteFeedback(likeButton, feedbackController.signal);
@@ -93,7 +97,7 @@ registerPageAppLifecycle('reader', {
     }
     const cleanupCommentAnchor = initColdCommentAnchor(root, context);
     const cleanupPermalink = watchCommentPermalink(root, (target) => {
-      if (!target) return;
+      if (!target && window.location.hash !== '#halo-comment' && !readCommentPageUrl(window.location.href)?.hasCommentPage) return;
       const section = root?.querySelector?.('#post-comments');
       if (!section) return;
       const hidden = section.querySelector('[data-comment-hidden]');
@@ -101,7 +105,7 @@ registerPageAppLifecycle('reader', {
         hidden.removeAttribute('data-comment-hidden');
         hidden.style.display = '';
       }
-      return scrollCommentContainer(section, root);
+      if (target || window.location.hash === '#halo-comment') return scrollCommentContainer(section, root);
     });
     return () => {
       feedbackController.abort();

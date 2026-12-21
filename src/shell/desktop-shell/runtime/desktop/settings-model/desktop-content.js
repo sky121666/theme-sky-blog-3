@@ -106,14 +106,15 @@ function findPlacement(layout) {
  */
 export function syncDesktopSettingsToLayout(nextConfig, changedPaths, { previousConfig = nextConfig, resources = {} } = {}) {
   const groups = [...new Set(changedPaths || [])]
-    .filter((path) => path.startsWith('desktop.icons.'))
-    .map((path) => path.slice('desktop.icons.'.length))
+    .filter((path) => path.startsWith('widgets.icons.'))
+    .map((path) => path.slice('widgets.icons.'.length))
     .filter((group) => Object.hasOwn(COLLECTIONS, group));
   if (!groups.length) return nextConfig;
 
   const source = resolveThemeConfigContainer(nextConfig);
-  const desktopGroup = parseObject(source.default_layout);
-  const rawLayout = desktopGroup?.layout_json;
+  const widgetsGroup = parseObject(source.widgets) || {};
+  // Keep one read-only fallback for v1.0.0 desktop layouts saved under default_layout.layout_json.
+  const rawLayout = widgetsGroup.layout_json || parseObject(source.default_layout)?.layout_json;
   const layout = parseObject(rawLayout);
   // Array/node/position-only formats retain the legacy merge path. Do not
   // promote them to full definitions merely by visiting or saving settings.
@@ -124,8 +125,8 @@ export function syncDesktopSettingsToLayout(nextConfig, changedPaths, { previous
 
   for (const group of groups) {
     const definition = COLLECTIONS[group];
-    const before = collectionMap(previous.desktop?.icons?.[group]);
-    const after = collectionMap(source.desktop?.icons?.[group]);
+    const before = collectionMap(previous.widgets?.icons?.[group]);
+    const after = collectionMap(source.widgets?.icons?.[group]);
     for (const name of before.keys()) {
       if (after.has(name)) continue;
       const key = definition.prefix + name;
@@ -170,7 +171,7 @@ export function syncDesktopSettingsToLayout(nextConfig, changedPaths, { previous
   if (!changed) return nextConfig;
   const result = cloneThemeSettingsValue(nextConfig);
   const target = resolveThemeConfigContainer(result);
-  const updatedGroup = { ...desktopGroup, layout_json: JSON.stringify(workingLayout, null, 2) };
-  target.default_layout = typeof source.default_layout === 'string' ? JSON.stringify(updatedGroup) : updatedGroup;
+  const updatedGroup = { ...widgetsGroup, layout_json: JSON.stringify(workingLayout, null, 2) };
+  target.widgets = typeof source.widgets === 'string' ? JSON.stringify(updatedGroup) : updatedGroup;
   return result;
 }

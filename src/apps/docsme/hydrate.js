@@ -1,4 +1,5 @@
-/* @halo-contract plugin=PluginCommentWidget surface=permalink contract=3.5.2 */
+/* @halo-contract plugin=PluginCommentWidget surface=permalink contract=3.6.0 */
+import { readCommentPageUrl } from '../../shared/comment-page-url.js';
 import { invokeAlpineDestroyHooks } from '../../shared/alpine-destroy.js';
 import { scrollCommentContainer, watchCommentPermalink } from '../../shared/comment-permalink.js';
 import { queuePageAppRegistrar, registerPageAppLifecycle } from '../../shared/page-app-bridge.js';
@@ -30,12 +31,17 @@ registerPageAppLifecycle('docsme', {
       });
     }
     const cleanupPermalink = watchCommentPermalink(root, (target) => {
-      if (!target)
+      if (!target && window.location.hash !== '#halo-comment' && !readCommentPageUrl(window.location.href)?.hasCommentPage)
         return;
       const section = root?.querySelector?.('#comment');
       if (!section)
         return;
-      return scrollCommentContainer(section, root);
+      const hidden = section.querySelector('[data-comment-hidden]');
+      if (hidden) {
+        hidden.removeAttribute('data-comment-hidden');
+        hidden.style.display = '';
+      }
+      if (target || window.location.hash === '#halo-comment') return scrollCommentContainer(section, root);
     });
     commentPermalinkCleanups.set(root, cleanupPermalink);
     return () => {

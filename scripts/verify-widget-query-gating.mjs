@@ -89,11 +89,11 @@ assert.match(editMode, /async ensureWidgetConfigOptions\(widgetType\)[\s\S]*?fet
 assert.match(editMode, /requestId !== this\.widgetConfigOptionsRequestId \|\| controller\.signal\.aborted \|\| !this\.isHome/);
 assert.match(desktopTemplate, /type="application\/json"[\s\S]*?data-theme-desktop-widget-protocol/);
 assert.match(desktopTemplate, /"hydrated": \[\[\$\{isHome\}\]\]/, 'widget source protocol must distinguish loaded home data from deferred non-home data');
-assert.match(layout, /widgetsFriendsAvailable = \$\{\(!widgetsSourceRequest or widgetsNeedsLinksFeed\) and pluginFinder\.available\('PluginLinks', '>=2\.2\.1'\)\}/, 'PluginLinks availability remains correct on normal non-home loads and gated in source requests');
+assert.match(layout, /widgetsFriendsAvailable = \$\{\(!widgetsSourceRequest or widgetsNeedsLinksFeed\) and pluginFinder\.available\('PluginLinks'\)\}/, 'PluginLinks availability remains correct on normal non-home loads and gated in source requests');
 assert.match(desktopTemplate, /JSON\.parse\(payloadNode\.textContent \|\| '\{\}'\)/);
 assert.doesNotMatch(desktopTemplate, /\b(?:eval|Function)\s*\(/, 'desktop protocol bootstrap must stay non-executable');
 assert.doesNotMatch(widgetProtocolRuntime, /\b(?:eval|Function)\s*\(/, 'PJAX protocol parsing must use JSON.parse only');
-assert.match(shellRuntime, /onBeforeSwap:\s*\(\{\s*incomingDoc\s*\}\)\s*=>\s*\{[\s\S]*?syncHomeDesktopWidgetProtocolFromDocument\(incomingDoc/, 'home widget data must hydrate before Swup commits its DOM switch');
+assert.match(shellRuntime, /onBeforeSwap:\s*\(\{\s*incomingDoc(?:\s*,\s*toUrl)?\s*\}\)\s*=>\s*\{[\s\S]*?syncHomeDesktopWidgetProtocolFromDocument\(incomingDoc/, 'home widget data must hydrate before Swup commits its DOM switch');
 const routeSyncContract = desktopSurface.slice(desktopSurface.indexOf('this.routeSyncHandler = async (event) => {'), desktopSurface.indexOf('this.resizeHandler = () => {'));
 assert.doesNotMatch(routeSyncContract, /window\.location\.reload\(\)/, 'home route sync must not hard reload');
 assert.match(desktopSurface, /window\.addEventListener\(SKY_VISIT_READY_EVENT, this\.routeSyncHandler\);/);

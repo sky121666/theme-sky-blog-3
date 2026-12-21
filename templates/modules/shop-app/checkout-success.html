@@ -1,0 +1,21 @@
+<th:block th:fragment="content">
+  <div class="shop-app" data-app-root="shop" data-menu-open="false" data-shop-scene="checkout-success"
+       th:attr="data-shop-site-title=${site.title},data-shop-chrome-title='订单提交成功'">
+    <script type="application/json" data-app-props="shop">{"version":1,"appId":"shop","data":{"scene":"checkout-success"}}</script>
+    <div class="shop-app-shell">
+      <th:block th:replace="~{modules/shop-app/sidebar :: sidebar(categories=${categoryTree},scene='checkout-success',currentKeyword='',currentCategory='',currentSort='',currentView='')}"></th:block>
+      <th:block th:replace="~{modules/shop-app/sidebar :: menuBackdrop}"></th:block>
+      <th:block th:replace="~{modules/shop-app/chrome :: titlebar}"></th:block>
+      <main class="shop-main" aria-label="订单提交成功">
+        <section class="shop-entry">
+          <div class="shop-card">
+            <h1 class="shop-card__title">订单提交成功</h1>
+            <p>请通过订单通知邮件中的链接查看订单详情。</p>
+            <a href="/shop/products" class="shop-btn shop-btn-primary">继续购物</a>
+            <a th:if="${authenticated}" href="/uc/shop/orders" class="shop-btn shop-btn-secondary">查看订单</a>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+</th:block>

@@ -262,7 +262,6 @@ export interface ResolvedThemeConfig {
 export type FormKitNode = Record<string, unknown>;
 export interface ConfigFieldDescriptor {
   v1Path: string;
-  legacyPath?: string;
   pane: string;
   label: string;
   type: 'boolean' | 'number' | 'select' | 'text' | 'textarea' | 'color' | 'css-color' | 'image' | 'icon' | 'menu' | 'custom-icons' | 'content-list' | 'category-appearances' | 'external-editor' | 'url';

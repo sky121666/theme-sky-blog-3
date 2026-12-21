@@ -8,8 +8,8 @@ const DOCK_RUNTIME_SYNC_EVENT = 'theme:dock-settings-change';
 const MENUBAR_RUNTIME_SYNC_EVENT = 'theme:menubar-settings-change';
 const WIDGET_RUNTIME_SYNC_EVENT = 'theme:widget-settings-change';
 const HEADER_ICON_SELECTORS = Object.freeze({
-  'header.logo.icon': '.menubar-brand-icon', 'header.icons.mobile_menu': '.menubar-mobile-trigger',
-  'header.icons.search': '.menubar-search-btn', 'header.icons.auth': '.menubar-auth-btn--icon', 'header.icons.theme_light': '.menubar-theme-icon-slot:first-child', 'header.icons.theme_dark': '.menubar-theme-icon-slot:last-child'
+  'general.logo.icon': '.menubar-brand-icon', 'desktop.menubar.icons.mobile_menu': '.menubar-mobile-trigger',
+  'desktop.menubar.icons.search': '.menubar-search-btn', 'desktop.menubar.icons.auth': '.menubar-auth-btn--icon', 'desktop.menubar.icons.theme_light': '.menubar-theme-icon-slot:first-child', 'desktop.menubar.icons.theme_dark': '.menubar-theme-icon-slot:last-child'
 });
 function captureHeaderIcons() { return Object.fromEntries(Object.entries(HEADER_ICON_SELECTORS).map(([path, selector]) => [path, document.querySelector(selector)?.innerHTML])); }
 export function restoreHeaderIcons(snapshot) {
@@ -30,7 +30,7 @@ export function applyHeaderIconPreview(draft) {
     const svg = sanitizeIconSvg(value?.value || '');
     const fallback = document.getElementById('theme-header-icon-defaults')?.content?.querySelector(`[data-icon-path="${path}"]`)?.innerHTML;
     if (svg)
-      target.innerHTML = path === 'header.logo.icon' ? `<span class="menubar-brand-glyph">${svg}</span>` : svg;
+      target.innerHTML = path === 'general.logo.icon' ? `<span class="menubar-brand-glyph">${svg}</span>` : svg;
     else if (fallback !== undefined)
       target.innerHTML = fallback;
   }
@@ -198,8 +198,8 @@ export function applyBodyPreview(draft, { remoteImageReady = true } = {}) {
   body.style.setProperty?.('--sky-glass-clarity', clarityRatio);
   body.style.setProperty?.('--sky-glass-tint-light', tintLight);
   body.style.setProperty?.('--sky-glass-tint-dark', tintDark);
-  const appearance = draft.desktop.appearance;
-  const background = draft.desktop.background;
+  const appearance = draft.visual.palette;
+  const background = draft.visual.background;
   classNamesWithPrefix(body, SCHEME_CLASS_PREFIX).forEach((className) => body.classList.remove(className));
   if (appearance.mode === 'custom') {
     body.classList.add('scheme-custom');
@@ -242,7 +242,7 @@ export function applyDockPreview(draft) {
   const dock = document.querySelector('.dock-container');
   if (!dock)
     return;
-  const appearance = draft.dock.appearance;
+  const appearance = draft.desktop.dock;
   dock.dataset.settingsEnabled = String(appearance.settings_enabled);
   dock.dataset.showLabels = String(appearance.show_labels);
   dock.dataset.magnification = String(appearance.magnification);
@@ -257,45 +257,47 @@ export function applyDockPreview(draft) {
 export function applyMenubarPreview(draft) {
   const menubar = document.querySelector('.menubar');
   const body = document.body;
-  if (!menubar || !draft?.header || !draft?.sidebar?.notification_center)
+  if (!menubar || !draft?.desktop?.menubar || !draft?.desktop?.notification_center)
     return;
   const fallbackTitle = String(menubar.dataset.siteFallbackTitle
     || menubar.dataset.siteTitle
     || '').trim();
-  const configuredTitle = String(draft.header.logo?.title || '').trim();
-  const loginLabel = String(draft.header.auth?.login_label || '').trim() || '登录';
-  const notification = draft.sidebar.notification_center;
+  const configuredTitle = String(draft.general?.logo?.title || '').trim();
+  const loginLabel = String(draft.desktop.menubar.login_label || '').trim() || '登录';
+  const notification = draft.desktop.notification_center;
+  const menubarConf = draft.desktop.menubar;
+  const enableFrontendSetting = draft.visual?.enable_frontend_setting;
   const effectiveTitle = configuredTitle || fallbackTitle;
   menubar.dataset.siteTitle = effectiveTitle;
-  menubar.dataset.themeSettingEnabled = String(draft.header.theme.enable_frontend_setting);
-  menubar.dataset.searchEnabled = String(draft.header.actions.search_enabled);
-  menubar.dataset.authEnabled = String(draft.header.actions.auth_enabled);
-  menubar.dataset.mobileMenuEnabled = String(draft.header.actions.mobile_menu_enabled);
-  menubar.dataset.timeEnabled = String(draft.header.time.enabled);
-  menubar.dataset.timeDesktopPreset = String(draft.header.time.desktop_preset);
-  menubar.dataset.timeMobilePreset = String(draft.header.time.mobile_preset);
-  menubar.dataset.timeHourCycle = String(draft.header.time.hour_cycle);
+  menubar.dataset.themeSettingEnabled = String(enableFrontendSetting);
+  menubar.dataset.searchEnabled = String(menubarConf.search_enabled);
+  menubar.dataset.authEnabled = String(menubarConf.auth_enabled);
+  menubar.dataset.mobileMenuEnabled = String(menubarConf.mobile_menu_enabled);
+  menubar.dataset.timeEnabled = String(menubarConf.time_enabled);
+  menubar.dataset.timeDesktopPreset = String(menubarConf.time_desktop_preset);
+  menubar.dataset.timeMobilePreset = String(menubarConf.time_mobile_preset);
+  menubar.dataset.timeHourCycle = String(menubarConf.time_hour_cycle);
   menubar.dataset.loginLabel = loginLabel;
   menubar.dataset.notificationCenterTitle = String(notification.title);
   menubar.dataset.notificationCenterGuestTitle = String(notification.guest_title);
   menubar.dataset.notificationCenterDefaultOpen = String(notification.default_open);
   if (body) {
-    body.style.setProperty('--mac-header-dropdown-light-bg', draft.header.dropdown.light_bg);
-    body.style.setProperty('--mac-header-dropdown-dark-bg', draft.header.dropdown.dark_bg);
+    body.style.setProperty('--mac-header-dropdown-light-bg', menubarConf.dropdown_light_bg);
+    body.style.setProperty('--mac-header-dropdown-dark-bg', menubarConf.dropdown_dark_bg);
     applyMenubarForegroundFromBody(body);
   }
   window.dispatchEvent(new CustomEvent(MENUBAR_RUNTIME_SYNC_EVENT, {
     detail: {
-      appName: effectiveTitle, themeSettingEnabled: draft.header.theme.enable_frontend_setting, searchEnabled: draft.header.actions.search_enabled,
-      authEnabled: draft.header.actions.auth_enabled, mobileMenuEnabled: draft.header.actions.mobile_menu_enabled, timeEnabled: draft.header.time.enabled, timeDesktopPreset: draft.header.time.desktop_preset,
-      timeMobilePreset: draft.header.time.mobile_preset, timeHourCycle: draft.header.time.hour_cycle, loginLabel, notificationCenterTitle: notification.title, notificationCenterGuestTitle: notification.guest_title,
+      appName: effectiveTitle, themeSettingEnabled: enableFrontendSetting, searchEnabled: menubarConf.search_enabled,
+      authEnabled: menubarConf.auth_enabled, mobileMenuEnabled: menubarConf.mobile_menu_enabled, timeEnabled: menubarConf.time_enabled, timeDesktopPreset: menubarConf.time_desktop_preset,
+      timeMobilePreset: menubarConf.time_mobile_preset, timeHourCycle: menubarConf.time_hour_cycle, loginLabel, notificationCenterTitle: notification.title, notificationCenterGuestTitle: notification.guest_title,
       notificationCenterDefaultOpen: notification.default_open
     }
   }));
 }
 export function applyWidgetPreview(draft, changedPath = '') {
   const behavior = draft?.widgets?.behavior;
-  const weather = draft?.widgets?.modules?.weather;
+  const weather = draft?.widgets?.weather;
   if (!behavior || !weather)
     return;
   window.dispatchEvent(new CustomEvent(WIDGET_RUNTIME_SYNC_EVENT, {

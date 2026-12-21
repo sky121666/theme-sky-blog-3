@@ -9,6 +9,7 @@
  */
 
 import { bindOpticalMediaReveal } from '../../../../design-system/primitives/index.ts';
+import { isPlaceholderImageSrc, prepareDocumentRichTextMedia } from '../../../../shared/rich-text-media.js';
 
 const OBSERVER_OPTIONS = { rootMargin: '200px 0px' };
 const IMAGE_SELECTOR = 'img:not([data-no-lazy])';
@@ -118,24 +119,32 @@ function scanAlreadySettledImages(images) {
   }
 }
 
+function isGallerySource(img) {
+  return img.dataset?.lgSrcManaged === 'true'
+    || (img.dataset?.src && img.closest?.('#article-content')
+      && !img.hasAttribute('data-srcset') && !img.hasAttribute('data-sizes')
+      && !isPlaceholderImageSrc(img.getAttribute('src')));
+}
+
 function prepareLazyImage(el) {
   if (!el) return;
   // The detached Swup article chose its native image policy before insertion.
   // Keep supporting explicit deferred sources; do not retag its other images.
-  if (el.closest?.('[data-swup-post-native-media]') && !el.matches(LAZY_IMAGE_SELECTOR)) return;
+  if (el.closest?.('[data-swup-post-native-media]') && !el.matches?.(LAZY_IMAGE_SELECTOR)) return;
   if (!el.hasAttribute('loading')) {
     el.setAttribute('loading', 'lazy');
   }
   if (!el.hasAttribute('decoding')) {
     el.setAttribute('decoding', 'async');
   }
-  if ((el.dataset.src || el.dataset.srcset) && !el.hasAttribute('fetchpriority')) {
+  if ((el.dataset.src || el.dataset.srcset) && !isGallerySource(el)
+    && el.getAttribute('loading') !== 'eager' && !el.hasAttribute('fetchpriority')) {
     el.setAttribute('fetchpriority', 'low');
   }
 }
 
 function loadLazyImage(el) {
-  if (!el) return;
+  if (!el || isGallerySource(el)) return;
 
   // `sizes` must be present before `srcset`, otherwise the browser can select
   // a candidate against the default 100vw and start an unnecessary request.
@@ -197,7 +206,9 @@ function getObserver() {
 export function initLazyImages(root = document) {
   if (!root?.querySelectorAll) return;
 
-  installImageFallbackDelegation(root.nodeType === 9 ? root : (root.ownerDocument || (typeof document !== 'undefined' ? document : null)));
+  const doc = root.nodeType === 9 ? root : (root.ownerDocument || (typeof document !== 'undefined' ? document : null));
+  prepareDocumentRichTextMedia(doc);
+  installImageFallbackDelegation(doc);
 
   const allImages = Array.from(root.querySelectorAll(IMAGE_SELECTOR));
   if (root.matches?.(IMAGE_SELECTOR)) {
@@ -207,9 +218,9 @@ export function initLazyImages(root = document) {
   scanAlreadySettledImages(allImages);
   bindOpticalMediaReveal(root);
 
-  const lazyImages = allImages.filter((img) => img.matches?.(LAZY_IMAGE_SELECTOR)
+  const lazyImages = allImages.filter((img) => !isGallerySource(img) && (img.matches?.(LAZY_IMAGE_SELECTOR)
     || img.dataset.src
-    || img.dataset.srcset);
+    || img.dataset.srcset));
 
   if (typeof IntersectionObserver === 'undefined') {
     lazyImages.forEach(loadLazyImage);

@@ -144,10 +144,10 @@ export function formatArrayItemSummary(arrayId: string, item: Record<string, any
   categoryNames?: Map<string, string>;
 } = {}): ArraySummaryResult {
   const safe = item && typeof item === 'object' ? item : {};
-  if (arrayId === 'plugins_shop_category_appearances' || arrayId === 'shop_navigation_category_appearances') {
+  if (arrayId === 'plugins_shop_category_appearances') {
     const rawCatId = String(safe.category_id || '').trim();
     const resolvedCatName = rawCatId ? context.categoryNames?.get(rawCatId) || rawCatId : '';
-    const title = resolvedCatName && !resolvedCatName.startsWith('$value')
+    const title = resolvedCatName && !resolvedCatName.startsWith('$value.')
       ? resolvedCatName
       : `分类外观 #${index + 1}`;
     const mode = String(safe.icon_mode || 'preset');
@@ -161,9 +161,9 @@ export function formatArrayItemSummary(arrayId: string, item: Record<string, any
       : '';
     return { title, badges: [modeLabel], color };
   }
-  if (arrayId === 'widgets_icons_custom' || arrayId === 'desktop_icons_custom') {
+  if (arrayId === 'widgets_icons_custom') {
     const rawName = String(safe.name || '').trim();
-    const title = rawName && !rawName.startsWith('$value') ? rawName : `桌面图标 #${index + 1}`;
+    const title = rawName && !rawName.startsWith('$value.') ? rawName : `桌面图标 #${index + 1}`;
     const href = String(safe.href || '').trim();
     const mode = String(safe.icon_mode || 'preset');
     const styleBadge = mode === 'iconify'
@@ -179,7 +179,7 @@ export function formatArrayItemSummary(arrayId: string, item: Record<string, any
   }
   const fallbackTitle = String(safe.name || safe.title || '').trim() || `项目 #${index + 1}`;
   return {
-    title: fallbackTitle.startsWith('$value') ? `项目 #${index + 1}` : fallbackTitle,
+    title: fallbackTitle.startsWith('$value.') ? `项目 #${index + 1}` : fallbackTitle,
     badges: [], color: ''
   };
 }
@@ -188,10 +188,21 @@ export function syncArrayCardDom(card: any, summary: ArraySummaryResult): void {
     return;
   const doc = card.ownerDocument;
   const labels = [summary.title, ...summary.badges];
-  const existingSpans = [...(card.querySelectorAll?.(':scope > span') || [])].filter((span: any) => !span.hasAttribute?.('data-sky-color-swatch'));
+  let container = card.querySelector('[data-sky-array-summary]');
+  if (!container) {
+    container = doc.createElement('span');
+    container.setAttribute('data-sky-array-summary', '');
+    container.style.display = 'contents';
+    for (const child of card.querySelectorAll(':scope > span')) {
+      if (!child.children.length && child.textContent?.trim().startsWith('$value.'))
+        child.hidden = true;
+    }
+    card.append(container);
+  }
+  const existingSpans = [...(container.querySelectorAll?.(':scope > span') || [])].filter((span: any) => !span.hasAttribute?.('data-sky-color-swatch'));
   while (existingSpans.length < labels.length) {
     const span = doc.createElement('span');
-    card.append(span);
+    container.append(span);
     existingSpans.push(span);
   }
   existingSpans.forEach((span: any, idx: number) => {
@@ -202,7 +213,7 @@ export function syncArrayCardDom(card: any, summary: ArraySummaryResult): void {
       span.textContent = text;
     }
   });
-  const existingSwatch = card.querySelector?.('[data-sky-color-swatch]');
+  const existingSwatch = container.querySelector?.('[data-sky-color-swatch]');
   if (summary.color) {
     const swatch = existingSwatch || doc.createElement('span');
     swatch.setAttribute('data-sky-color-swatch', summary.color);
@@ -210,7 +221,7 @@ export function syncArrayCardDom(card: any, summary: ArraySummaryResult): void {
     if (swatch.style)
       swatch.style.backgroundColor = summary.color;
     if (!existingSwatch) {
-      card.append(swatch);
+      container.append(swatch);
     }
   }
   else if (existingSwatch) {

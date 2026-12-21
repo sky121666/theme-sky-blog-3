@@ -1,3 +1,4 @@
+import { prepareRichTextHtml } from './rich-text-media.js';
 import { escapeHtml, extractTextPreview, truncateText } from './utils.js';
 export function formatMomentTime(value, variant = 'full') {
   const date = value ? new Date(value) : null;
@@ -42,7 +43,7 @@ export function renderMomentMediaTile(medium) {
   const mediumType = medium?.type || '';
   const mediumUrl = escapeHtml(medium?.url || '');
   if (mediumType === 'PHOTO') {
-    return `<div class="author-moment-preview-tile is-photo"><img src="${mediumUrl}" alt=""></div>`;
+    return `<div class="author-moment-preview-tile is-photo"><img src="${mediumUrl}" alt="" loading="lazy" decoding="async"></div>`;
   }
   if (mediumType === 'VIDEO') {
     return `<div class="author-moment-preview-tile is-video"><video src="${mediumUrl}" preload="metadata" controls playsinline></video></div>`;
@@ -123,7 +124,7 @@ export function renderMomentPreview(moment, authorDisplayName) {
         ${tagsHtml}
       </dl>
 
-      ${moment.html ? `<div class="author-moment-preview-body">${moment.html}</div>` : ''}
+      ${moment.html ? `<div class="author-moment-preview-body">${prepareRichTextHtml(moment.html)}</div>` : ''}
 
       <a class="author-preview-action tag-preview-action" href="${escapeHtml(moment.permalink)}">打开瞬间</a>
     </article>

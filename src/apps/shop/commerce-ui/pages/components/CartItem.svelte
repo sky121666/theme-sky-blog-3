@@ -104,20 +104,23 @@ let canDecreaseQuantity = $derived.by(() => {
 function exitDuration() {
   return typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 0 : 140;
 }
+const permalink = $derived(productPermalink(item.product));
 </script>
 
 <div class="shop-cart-item" data-operation-state={operationState} aria-busy={isDeleting || quantityFeedback === 'pending'} out:fade={{ duration: exitDuration() }}>
   {#if imageUrl}
-    <img
+    <img loading="lazy" decoding="async"
       src={getThumbnailUrl(imageUrl, 'M')}
       alt={item.product?.title}
       class="shop-cart-item__image"
     />
   {/if}
   <div class="shop-cart-item__info">
-    <a href={productPermalink(item.product)} class="shop-cart-item__name">
-      {item.product?.title}
-    </a>
+    {#if permalink}
+      <a href={permalink} class="shop-cart-item__name">{item.product?.title}</a>
+    {:else}
+      <span class="shop-cart-item__name">{item.product?.title}</span>
+    {/if}
     <SubscriptionLineMeta
       productId={item.product?.id}
       variantId={item.productVariant?.id}

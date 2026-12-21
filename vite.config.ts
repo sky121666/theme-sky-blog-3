@@ -475,7 +475,10 @@ export default defineConfig({
                 }
                 if (
                   rel !== "src/shared/comment-page-url.js" &&
-                  /^src\/shared\/(?:search-widget-runtime|comment-)/.test(rel)
+                  (rel === "src/shared/rich-content-plugins.js" ||
+                    rel === "src/shared/bangumi-page-payload.js" ||
+                    rel === "src/shared/html-document.js" ||
+                    /^src\/shared\/(?:search-widget-runtime|comment-)/.test(rel))
                 ) {
                   return null;
                 }

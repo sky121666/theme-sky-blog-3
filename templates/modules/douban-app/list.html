@@ -4,9 +4,9 @@
           th:with="
             rawTitle=${!#strings.isEmpty(title) ? title : '豆瓣书影音记录'},
             resolvedTitle=${!#strings.isEmpty(site.title) ? #strings.replace(rawTitle, ' - ' + site.title, '') : rawTitle},
-            doubanConf=${theme.config.plugins?.douban != null ? theme.config.plugins.douban : theme.config.douban},
-            doubanStyle=${doubanConf?.style ?: theme.config.douban?.style},
-            doubanProfile=${doubanConf?.profile ?: theme.config.douban?.profile},
+            doubanConf=${theme.config.plugins?.douban},
+            doubanStyle=${doubanConf?.style},
+            doubanProfile=${doubanConf?.profile},
             configuredProfileTitle=${doubanProfile?.display_name},
             configuredProfileSubtitle=${doubanProfile?.subtitle},
             configuredProfileIcon=${doubanProfile?.icon},

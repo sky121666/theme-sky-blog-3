@@ -252,7 +252,15 @@ try {
     assert.equal(coldPjaxState.instances, 1, 'cold PJAX reader should keep one LightGallery instance');
   }
 
+  await page.evaluate(() => {
+    for (const tag of ['vote-user-modal', 'content-restrict-answer-modal', 'content-restrict-mp-modal', 'content-restrict-pay-modal']) {
+      const host = document.createElement(tag);
+      host.dataset.skyTransientProbe = 'true';
+      document.body.append(host);
+    }
+  });
   await navigateWithPjax(page, lotteryPath);
+  assert.equal(await page.locator('body > [data-sky-transient-probe]').count(), 0, 'PJAX should release transient plugin hosts');
   await page.waitForFunction(() => Boolean(customElements.get('lottery-card')), null, { timeout: 10_000 });
   const lotteryPluginState = await page.evaluate(() => ({
     cards: document.querySelectorAll('lottery-card').length,

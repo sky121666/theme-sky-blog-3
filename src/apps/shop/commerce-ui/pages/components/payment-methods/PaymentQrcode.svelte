@@ -7,7 +7,7 @@ let paymentQrcode = $derived(paymentResponse.payload?.payload?.paymentQrcode);
 {#if paymentQrcode}
   <div class="shop-qrcode-container">
     <div class="shop-qrcode-wrapper">
-      <img
+      <img loading="eager" decoding="async"
         src={paymentQrcode.qrcodeImageUrl}
         alt={$i18n.t('common.receivingQrCodeAlt')}
         class="shop-qrcode-image"

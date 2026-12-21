@@ -231,7 +231,7 @@ label.theme-settings-group-row:has(.theme-settings-switch-input:disabled),
   @supports (anchor-scope: --hour-cycle) and (left: anchor(left)) {
     /* Keep the pseudo-element mounted while the anchor changes. WebKit drops
        the transition if :has() depends on which button is selected. */
-    [data-setting-path="header.time.hour_cycle"] > .theme-settings-segmented:has(> button[aria-checked]):not(:has(> button:disabled)) {
+    [data-setting-path="desktop.menubar.time_hour_cycle"] > .theme-settings-segmented:has(> button[aria-checked]):not(:has(> button:disabled)) {
       position: relative;
       isolation: isolate;
       anchor-scope: --hour-cycle;

@@ -128,10 +128,10 @@ test('editing and restoring cancel an armed close callback', async () => {
   const fixture = createHarness();
   const { store } = fixture;
   await fixture.open();
-  store.update('dock.appearance.icon_size', 60);
+  store.update('desktop.dock.icon_size', 60);
   store.close();
   const staleAfterEdit = fixture.timer(3200);
-  store.update('dock.appearance.icon_size', 64);
+  store.update('desktop.dock.icon_size', 64);
   staleAfterEdit();
   assert.equal(store.statusMessage, '设置已修改，尚未应用。');
   store.close();
@@ -145,14 +145,14 @@ test('saving or closing cancels an armed close callback', async () => {
   const fixture = createHarness();
   const { store } = fixture;
   await fixture.open();
-  store.update('dock.appearance.icon_size', 60);
+  store.update('desktop.dock.icon_size', 60);
   store.close();
   const staleAfterSave = fixture.timer(3200);
   assert.equal(await store.save(), true);
   staleAfterSave();
   assert.equal(store.statusTone, 'success');
   assert.match(store.statusMessage, /主题设置已保存/);
-  store.update('dock.appearance.icon_size', 62);
+  store.update('desktop.dock.icon_size', 62);
   store.close();
   const staleAfterClose = fixture.timer(3200);
   store.close();
@@ -169,17 +169,17 @@ test('flow follows built-in wallpaper previews only and cancel restores the save
   body.classList.add('wallpaper-flow');
   await fixture.open();
   const flow = () => body.classList.contains('wallpaper-flow');
-  assert.equal(store.value('desktop.background.flow'), true);
-  store.update('desktop.background.flow', false);
+  assert.equal(store.value('visual.background.flow'), true);
+  store.update('visual.background.flow', false);
   assert.equal(flow(), false);
   assert.ok(body.classList.contains('wallpaper-alpine-lilac'));
   store.selectWallpaperPreset('deep-sea');
   assert.equal(flow(), false);
-  store.update('desktop.background.flow', true);
+  store.update('visual.background.flow', true);
   assert.equal(flow(), true);
   store.setBackgroundMode('solid');
   assert.equal(flow(), false);
-  store.setImage('desktop.background.image_url', '/sample.webp');
+  store.setImage('visual.background.image_url', '/sample.webp');
   assert.equal(flow(), false);
   fixture.images.at(-1).load();
   assert.equal(flow(), false);
@@ -193,33 +193,33 @@ test('explicitly disabled wallpaper flow survives saving and reopening settings'
   const fixture = createHarness({ visual: { background: { mode: 'preset', preset: 'graphite-night' } } });
   const { store, body } = fixture;
   await fixture.open();
-  store.update('desktop.background.flow', false);
+  store.update('visual.background.flow', false);
   assert.equal(await store.save(), true);
   store.close(true);
   fixture.fire(240);
   await fixture.open();
-  assert.equal(store.value('desktop.background.flow'), false);
-  store.update('desktop.background.flow', true);
+  assert.equal(store.value('visual.background.flow'), false);
+  store.update('visual.background.flow', true);
   store.restoreDraft();
   assert.equal(body.classList.contains('wallpaper-flow'), false);
   assert.ok(body.classList.contains('wallpaper-graphite-night'));
 });
 test('slow saved wallpaper has a stable restore snapshot and keeps a newer draft', async () => {
   const url = 'https://example.test/saved-wallpaper.webp';
-  const fixture = createHarness({ desktop: { background: { mode: 'preset', image_url: url } } });
+  const fixture = createHarness({ visual: { background: { mode: 'preset', image_url: url } } });
   const { store, body } = fixture;
   await fixture.open();
-  store.update('desktop.background.mode', 'image');
+  store.update('visual.background.mode', 'image');
   assert.equal(body.style.backgroundColor, '#0f172a', 'pending image needs a usable fallback');
   const release = fixture.holdMutation();
   const saving = store.save();
   await Promise.resolve();
-  store.update('dock.appearance.icon_size', 64);
+  store.update('desktop.dock.icon_size', 64);
   release();
   assert.equal(await saving, true);
   assert.match(store.runtimeSnapshot.body.background, /saved-wallpaper\.webp/);
-  assert.equal(store.draft.dock.appearance.icon_size, 64);
-  assert.ok(store.dirtyPaths.includes('dock.appearance.icon_size'));
+  assert.equal(store.draft.desktop.dock.icon_size, 64);
+  assert.ok(store.dirtyPaths.includes('desktop.dock.icon_size'));
   assert.equal(fixture.stored.get('theme'), 'dark', 'save should preserve user theme preference');
   store.close(true);
   fixture.fire(240);
@@ -233,15 +233,15 @@ test('stale wallpaper URL and failed loading cannot replace the current preview'
   const fixture = createHarness();
   const { store, body } = fixture;
   await fixture.open();
-  store.draft.desktop.background.mode = 'image';
-  store.draft.desktop.background.image_url = 'https://example.test/old.webp';
-  store.applyRuntimePreview('desktop.background.image_url');
+  store.draft.visual.background.mode = 'image';
+  store.draft.visual.background.image_url = 'https://example.test/old.webp';
+  store.applyRuntimePreview('visual.background.image_url');
   const oldImage = fixture.images.at(-1);
-  store.draft.desktop.background.image_url = 'https://example.test/new.webp';
+  store.draft.visual.background.image_url = 'https://example.test/new.webp';
   oldImage.load();
   assert.equal(store.readyWallpaperUrl, '');
   assert.doesNotMatch(body.style.background, /new\.webp/, 'new URL must wait for its own load');
-  store.applyRuntimePreview('desktop.background.image_url');
+  store.applyRuntimePreview('visual.background.image_url');
   fixture.images.at(-1).fail();
   assert.equal(body.style.backgroundColor, '#0f172a');
   assert.equal(store.statusTone, 'error');
@@ -271,11 +271,11 @@ test('Dock preview does not broadcast widget or menubar changes', async () => {
   const fixture = createHarness();
   const { store } = fixture;
   await fixture.open();
-  store.update('dock.appearance.icon_size', 60);
+  store.update('desktop.dock.icon_size', 60);
   assert.equal(fixture.dockEvents.length, 1);
   assert.equal(fixture.events.filter((event) => event.type === 'theme:widget-settings-change').length, 0);
   assert.equal(fixture.events.filter((event) => event.type === 'theme:menubar-settings-change').length, 0);
-  store.update('widgets.modules.weather.city_name', '上海');
+  store.update('widgets.weather.city_name', '上海');
   assert.equal(fixture.dockEvents.length, 1, 'weather edit must not resync Dock');
   assert.equal(fixture.events.filter((event) => event.type === 'theme:widget-settings-change').length, 1);
   store.applyRuntimePreview();
@@ -289,7 +289,7 @@ test('Dock preview does not broadcast widget or menubar changes', async () => {
 test('cancel restores the desktop scroll context captured before Dock preview', async () => {
   const { store, gridShell } = createHarness();
   await store.openWindow();
-  store.update('dock.appearance.icon_size', 64);
+  store.update('desktop.dock.icon_size', 64);
   gridShell.scrollTop = 20;
   gridShell.scrollLeft = 0;
   store.restoreDraft();
@@ -299,12 +299,12 @@ test('cancel restores the desktop scroll context captured before Dock preview', 
   assert.equal(store.hasDirtyChanges(), false);
 });
 test('菜单背景预览计算前景色，取消后同时恢复背景和前景变量', async () => {
-  const fixture = createHarness({ header: { dropdown: { light_bg: 'rgba(20, 30, 40, 0.8)' } } });
+  const fixture = createHarness({ desktop: { menubar: { dropdown_light_bg: 'rgba(20, 30, 40, 0.8)' } } });
   const { store, body } = fixture;
   body.style.setProperty('--mac-header-dropdown-light-bg', 'rgba(20, 30, 40, 0.8)');
   body.style.setProperty('--mac-header-dropdown-light-fg', '#FFFFFF');
   await fixture.open();
-  store.update('header.dropdown.light_bg', '#ffffff');
+  store.update('desktop.menubar.dropdown_light_bg', '#ffffff');
   assert.equal(body.style.getPropertyValue('--mac-header-dropdown-light-bg'), '#FFFFFF');
   assert.equal(body.style.getPropertyValue('--mac-header-dropdown-light-fg'), '#17212F');
   store.close(true);
@@ -315,7 +315,7 @@ test('菜单背景预览计算前景色，取消后同时恢复背景和前景�
 test('discarding on close restores the same connected desktop viewport', async () => {
   const { store, gridShell } = createHarness();
   await store.openWindow();
-  store.update('dock.appearance.icon_size', 64);
+  store.update('desktop.dock.icon_size', 64);
   gridShell.scrollTop = 20;
   store.close(true);
   await new Promise((resolve) => setImmediate(resolve));
@@ -324,9 +324,9 @@ test('discarding on close restores the same connected desktop viewport', async (
 test('a new preview cancels a queued scroll restoration', async () => {
   const { store, gridShell } = createHarness();
   await store.openWindow();
-  store.update('dock.appearance.icon_size', 64);
+  store.update('desktop.dock.icon_size', 64);
   store.restoreDraft();
-  store.update('dock.appearance.icon_size', 60);
+  store.update('desktop.dock.icon_size', 60);
   gridShell.scrollTop = 10;
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(gridShell.scrollTop, 10);
@@ -334,7 +334,7 @@ test('a new preview cancels a queued scroll restoration', async () => {
 test('scroll restoration never writes to a detached desktop', async () => {
   const { store, gridShell } = createHarness();
   await store.openWindow();
-  store.update('dock.appearance.icon_size', 64);
+  store.update('desktop.dock.icon_size', 64);
   gridShell.scrollTop = 20;
   gridShell.isConnected = false;
   store.restoreDraft();
@@ -342,13 +342,23 @@ test('scroll restoration never writes to a detached desktop', async () => {
   assert.equal(gridShell.scrollTop, 20);
 });
 
+const PURE_V1_FIELD_PATHS = new Set([
+  'visual.typography.cjk_autospace', 'visual.typography.tabular_nums', 'widgets.icons.arrange_direction',
+  'pages.reader.show_toc', 'pages.reader.show_copyright', 'pages.reader.default_license',
+  'pages.reader.default_license_url', 'pages.reader.show_ai_disclosure', 'pages.archives.default_view',
+  'pages.archives.enable_time_machine', 'pages.auth.lockscreen_clock', 'pages.auth.lockscreen_glass_card',
+  'plugins.photos.enable_coverflow', 'plugins.photos.default_layout', 'plugins.docsme.enable_3d_bookshelf',
+  'plugins.douban.enable_3d_books', 'plugins.bangumis.default_tab', 'plugins.equipments.default_card_finish',
+  'plugins.shop.enable_coverflow'
+]);
+
 test('19 个纯 v1 控件支持预览、撤销、冲突保护及增量保存回读', async () => {
-  const original = { data: { plugins: { future: 7 }, desktop: { icons: { future: true } }, pages: { reader: { future: 'keep' } } } };
+  const original = { data: { plugins: { future: 7 }, widgets: { icons: { future: true } }, pages: { reader: { future: 'keep' } } } };
   const fixture = createHarness(original);
   const { store, body } = fixture;
   Object.assign(body.dataset, { cjkAutospace: 'true', tabularNums: 'true' });
   await fixture.open();
-  const fields = core.SETTINGS_FIELDS.filter(f => !f.legacyPath && !f.path.startsWith('visual.glass_'));
+  const fields = core.SETTINGS_FIELDS.filter(f => PURE_V1_FIELD_PATHS.has(f.path));
   assert.equal(fields.length, 19);
   const edits = fields.map(f => [f.path, f.type === 'boolean' ? !f.default : f.options?.find(o => o.value !== f.default)?.value
     ?? (f.type === 'url' ? 'https://example.test/license' : 'CC BY')]);
@@ -372,7 +382,7 @@ test('19 个纯 v1 控件支持预览、撤销、冲突保护及增量保存回�
   }
   assert.equal(saved.data.plugins.future, 7);
   assert.equal(saved.data.pages.reader.future, 'keep');
-  assert.deepEqual(saved.data.desktop, original.data.desktop);
+  assert.deepEqual(saved.data.widgets, { icons: { future: true, arrange_direction: 'left' } });
 });
 
 test('empty and unsafe image drafts retain the selected preset and open the picker on request', async () => {
@@ -383,15 +393,15 @@ test('empty and unsafe image drafts retain the selected preset and open the pick
   stores.set('themeAssets', { openImage: path => { opened = path; } });
   store.selectWallpaperPreset('deep-sea');
   assert.equal(store.setBackgroundMode('image'), false);
-  assert.equal(opened, 'desktop.background.image_url');
-  assert.equal(store.value('desktop.background.mode'), 'preset');
+  assert.equal(opened, 'visual.background.image_url');
+  assert.equal(store.value('visual.background.mode'), 'preset');
   for (const image_url of ['', '  ', '//example.org/path', 'file:///tmp/a', '/bad(image).png']) {
-    Object.assign(store.draft.desktop.background, { mode: 'image', image_url, flow: true });
+    Object.assign(store.draft.visual.background, { mode: 'image', image_url, flow: true });
     store.applyRuntimePreview();
     assert.ok(body.classList.contains('wallpaper-deep-sea'));
     assert.ok(body.classList.contains('wallpaper-flow'));
     assert.equal(images.length, 0);
   }
-  store.update('desktop.background.flow', false);
+  store.update('visual.background.flow', false);
   assert.equal(body.classList.contains('wallpaper-flow'), false);
 });

@@ -7,7 +7,7 @@ const baseUrl = normalizeBaseUrl(process.env.NOTIFICATION_BASE_URL || process.en
 const username = (process.env.HALO_TEST_USERNAME || '').trim();
 const password = (process.env.HALO_TEST_PASSWORD || '').trim();
 const configEndpoint = `${baseUrl}/apis/api.console.halo.run/v1alpha1/themes/theme-sky-blog-3/json-config`;
-const userApiPattern = /\/apis\/api\.console\.halo\.run\/v1alpha1\/users\/-/;
+const userApiPattern = /\/apis\/uc\.api\.halo\.run\/v1alpha1\/users\/-(?:\?|$)/;
 const notificationsPattern = /\/apis\/api\.notification\.halo\.run\/v1alpha1\/userspaces\/[^/]+\/notifications/;
 function normalizeBaseUrl(value) {
   return String(value || 'http://localhost:8090').replace(/\/+$/, '');
@@ -119,7 +119,7 @@ async function verifyGuest(page, report) {
   });
 }
 async function login(page) {
-  const current = await page.request.get(`${baseUrl}/apis/api.console.halo.run/v1alpha1/users/-`, {
+  const current = await page.request.get(`${baseUrl}/apis/uc.api.halo.run/v1alpha1/users/-`, {
     headers: { Accept: 'application/json' }
   }).catch(() => null);
   if (current?.ok()) {
@@ -131,7 +131,7 @@ async function login(page) {
   await page.goto(`${baseUrl}/login`, { waitUntil: 'domcontentloaded' });
   const usernameInput = page.locator('input[name="username"], input[autocomplete="username"], input[type="text"], input[type="email"]').first();
   if ((await usernameInput.count()) === 0) {
-    const response = await page.request.get(`${baseUrl}/apis/api.console.halo.run/v1alpha1/users/-`, {
+    const response = await page.request.get(`${baseUrl}/apis/uc.api.halo.run/v1alpha1/users/-`, {
       headers: { Accept: 'application/json' }
     });
     assert(response.ok(), `登录页未显示输入框，且当前用户接口返回 ${response.status()}`);
@@ -141,7 +141,7 @@ async function login(page) {
   await page.locator('input[name="password"], input[type="password"]').first().fill(password);
   await Promise.all([page.waitForURL((url) => !url.pathname.includes('/login'), { timeout: 15000 }),
   page.locator('button[type="submit"], input[type="submit"]').first().click()]);
-  const response = await page.request.get(`${baseUrl}/apis/api.console.halo.run/v1alpha1/users/-`, {
+  const response = await page.request.get(`${baseUrl}/apis/uc.api.halo.run/v1alpha1/users/-`, {
     headers: { Accept: 'application/json' }
   });
   assert(response.ok(), `登录后当前用户接口返回 ${response.status()}`);
@@ -182,13 +182,13 @@ async function putConfig(page, config) {
     }
   }, { url: configEndpoint, config });
 }
-function withSidebarConfig(config, patch) { const next = structuredClone(config); next.sidebar = next.sidebar || {}; next.sidebar.notification_center = { ...(next.sidebar.notification_center || {}), ...patch }; return next; }
+function withSidebarConfig(config, patch) { const next = structuredClone(config); next.desktop = next.desktop || {}; next.desktop.notification_center = { ...(next.desktop.notification_center || {}), ...patch }; return next; }
 function withAuthorCardLayout(config) {
   const next = structuredClone(config);
-  next.default_layout = next.default_layout && typeof next.default_layout === 'object' && !Array.isArray(next.default_layout)
-    ? { ...next.default_layout }
+  next.widgets = next.widgets && typeof next.widgets === 'object' && !Array.isArray(next.widgets)
+    ? { ...next.widgets }
     : {};
-  next.default_layout.layout_json = JSON.stringify({
+  next.widgets.layout_json = JSON.stringify({
     version: 3, layoutVersion: 'v1', columns: 12, instances: [{
       key: 'verify-author-card-desktop', title: '作者卡片', widget: 'halo.author_card', size: 'small', appearance: 'follow',
       x: 1, y: 1, surface: 'desktop', order: 1, meta: {}

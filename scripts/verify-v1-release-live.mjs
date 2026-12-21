@@ -298,7 +298,7 @@ try {
   assert.deepEqual(loginErrors, [], `/login had page errors: ${loginErrors.join('; ')}`);
   await loginCtx.close();
 
-  // 3. Authenticated #theme-settings-host lazy mount + Halo 2.27 Console ui-plugin & json-config check
+  // 3. Authenticated #theme-settings-host lazy mount + Halo Pro 2.28.1 Console ui-plugin & json-config check
   const pat = readLocalPat();
   let consoleUiPluginCheck = { skipped: true };
   let settingsLazyMountCheck = { skipped: true };
@@ -350,7 +350,7 @@ try {
     assert.ok(exportedKeys.includes('SkyBlogSettingsFeedback'), 'ui-plugin must export SkyBlogSettingsFeedback component');
     await uiCtx.close();
 
-    // Check Halo 2.27 json-config API (read-only by default; optional non-destructive identical PUT round-trip)
+    // Check Halo Pro 2.28.1 json-config API (read-only by default; optional non-destructive identical PUT round-trip)
     const cfgUrl = `${BASE_ORIGIN}/apis/api.console.halo.run/v1alpha1/themes/${PREVIEW_THEME}/json-config`;
     const cfgResp = await fetch(cfgUrl, { headers: { ...authHeaders, Accept: 'application/json' } });
     assert.equal(cfgResp.status, 200, `json-config GET expected 200, got ${cfgResp.status}`);

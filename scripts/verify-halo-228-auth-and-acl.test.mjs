@@ -1,0 +1,221 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import vm from 'node:vm';
+
+const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
+const signup = read('templates/gateway_fragments/signup.html');
+const templates = readdirSync(new URL('../templates/', import.meta.url), { recursive: true })
+  .filter(path => !path.startsWith('assets/') && path.endsWith('.html'))
+  .map(path => [path, read('templates/' + path)]);
+
+test('agreement links allow only single-slash paths and HTTP(S)', () => {
+  const pattern = signup.match(/page\.permalink\.toString\(\) matches '([^']+)'/)?.[1];
+  assert.ok(pattern?.startsWith('(?i)'));
+  // SpEL matches the entire string. Java uses an inline case flag.
+  const allowed = new RegExp('^(?:' + pattern.slice(4) + ')$', 'iu');
+  for (const value of ['/', '/terms?a=1', 'HTtPs://example.org/协议', 'http://example.org']) {
+    assert.ok(allowed.test(value), value);
+  }
+  for (const value of ['', 'javascript:alert(1)', 'data:text/plain,b', '//example.org', '/\\evil',
+    '/a b', '/a\tb', '/a\nb', '/a\u0000b', '/a\u00a0b', 'https://', 'https:///x', 'https://x\\evil']) {
+    assert.ok(!allowed.test(value), value);
+  }
+  assert.ok(signup.includes('!#strings.isEmpty(page.permalink)'));
+  assert.ok(signup.includes('target="_blank" rel="noopener noreferrer"'));
+  assert.ok(signup.includes('<span th:text="${page.title}"></span>'));
+});
+
+test('registration requires consent and trims only account names', () => {
+  assert.ok(signup.includes('agreementPages != null and !agreementPages.isEmpty()'));
+  assert.match(signup, /id="agreedToTerms" name="agreedToTerms" value="true" required[\s\S]+aria-describedby=[\s\S]+halo:captcha/);
+  assert.ok(signup.includes("#fields.hasErrors('agreedToTerms')"));
+  assert.ok(signup.includes('th:errors="*{agreedToTerms}"'));
+  const agreement = new EventTarget();
+  const attributes = new Map();
+  agreement.setAttribute = (name, value) => attributes.set(name, value);
+  agreement.removeAttribute = name => attributes.delete(name);
+  const feedback = { hidden: true };
+  const form = new EventTarget();
+  const username = Object.assign(new EventTarget(), {
+    value: ' user ', minLength: 4, reports: 0,
+    setCustomValidity(message) { this.validationMessage = message; },
+    reportValidity() { this.reports++; }
+  });
+  const fields = { '#username': username, '#displayName': { value: ' name ' }, '#password': { value: ' pass ' },
+    '#agreedToTerms': agreement, '[data-agreement-error]': feedback };
+  form.querySelector = key => fields[key];
+  form.querySelectorAll = selector => selector.split(',').map(key => fields[key.trim()]);
+  const docListeners = [];
+  const otherForm = new EventTarget();
+  const documentMock = {
+    addEventListener(type, callback, options) {
+      docListeners.push({ type, callback, capture: options === true || Boolean(options?.capture) });
+    },
+    querySelector: key => key === '#signup-form' && form
+  };
+  const script = [...signup.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)]
+    .find(([, code]) => code.includes('setupPasswordConfirmation'))[1];
+  vm.runInNewContext(script, {
+    document: documentMock,
+    setupPasswordConfirmation() {}
+  });
+  const domReady = docListeners.find(entry => entry.type === 'DOMContentLoaded');
+  assert.ok(domReady);
+  domReady.callback();
+  const captureSubmit = docListeners.filter(entry => entry.type === 'submit' && entry.capture);
+  assert.equal(captureSubmit.length, 1);
+
+  agreement.dispatchEvent(new Event('invalid'));
+  assert.equal(attributes.get('aria-invalid'), 'true');
+  assert.equal(feedback.hidden, false);
+  assert.match(feedback.textContent, /勾选/);
+  agreement.checked = true;
+  agreement.dispatchEvent(new Event('change'));
+  assert.equal(attributes.has('aria-invalid'), false);
+  assert.equal(feedback.textContent, '');
+
+  let altchaCalls = 0;
+  const dispatchSubmit = target => {
+    let stopped = false;
+    const event = {
+      type: 'submit',
+      target,
+      defaultPrevented: false,
+      preventDefault() { this.defaultPrevented = true; },
+      stopImmediatePropagation() { stopped = true; },
+      stopPropagation() { stopped = true; }
+    };
+    for (const entry of captureSubmit) entry.callback(event);
+    if (!stopped && target === form) {
+      altchaCalls++;
+      event.preventDefault();
+      event.stopPropagation();
+    }
+    assert.equal(stopped, target === form);
+    return event;
+  };
+
+  dispatchSubmit(otherForm);
+  assert.equal(fields['#username'].value, ' user ');
+  assert.equal(fields['#displayName'].value, ' name ');
+
+  for (const value of [' ab ', '    ']) {
+    username.value = value;
+    const before = username.reports;
+    assert.equal(dispatchSubmit(form).defaultPrevented, true);
+    assert.equal(username.value, value.trim());
+    assert.equal(username.validationMessage, '用户名至少需要 4 个字符');
+    assert.equal(username.reports, before + 1);
+    assert.equal(altchaCalls, 0);
+    username.dispatchEvent(new Event('input'));
+    assert.equal(username.validationMessage, '');
+  }
+  username.value = ' user ';
+  const blockedSubmit = dispatchSubmit(form);
+  assert.equal(altchaCalls, 1);
+  assert.equal(blockedSubmit.defaultPrevented, true);
+  assert.equal(fields['#username'].value, 'user');
+  assert.equal(fields['#displayName'].value, 'name');
+  assert.equal(fields['#password'].value, ' pass ');
+});
+
+test('Halo Pro 2.28.1 templates read distinct dark logos directly', () => {
+  for (const [path, html] of templates) {
+    assert.doesNotMatch(html, /supportsDarkLogo|#halo\.matchVersion|site\.logo\.toString\(/, path);
+  }
+  for (const path of ['gateway_fragments/layout', 'modules/config/resolve', 'modules/links-app/list',
+    'modules/moments-app/list', 'modules/shell/theme-settings']) {
+    assert.ok(read('templates/' + path + '.html').includes('!#strings.isEmpty(site.darkLogo) and site.darkLogo != site.logo ? site.darkLogo : null'), path);
+  }
+});
+
+test('author card cache varies with both site logos', async () => {
+  const { widgetCacheKey } = await import('../src/shell/desktop-shell/runtime/widgets/render-runtime.js');
+  const key = (logo, darkLogo) => widgetCacheKey({ widget: 'halo.author_card' }, {}, { siteProfile: { logo, darkLogo } });
+  assert.notEqual(key('a', 'b'), key('a', 'c'));
+  assert.notEqual(key('a', 'b'), key('c', 'b'));
+});
+
+test('templates avoid static method access and reflection', () => {
+  assert.ok(templates.length > 0);
+  for (const [path, html] of templates) {
+    assert.doesNotMatch(html, /\bT\s*\(\s*java\.util\.Arrays\s*\)|\bT\s*\([^)]+\)\s*\.|\.\s*class\b|\bgetClass\s*\(|\bClass\s*\.\s*forName\b/, path);
+  }
+});
+
+test('built-in gateway fragments have scoped tokens and alerts', () => {
+  const css = read('src/entries/auth.css');
+  for (const key of ['color-text', 'color-border', 'color-link', 'color-primary', 'rounded-lg', 'text-sm', 'spacing-xs', 'spacing-lg']) {
+    assert.ok(css.includes('--' + key + ':'), key);
+  }
+  assert.match(css, /body\.auth-gateway-page \.alert-warning/);
+  assert.match(css, /body\.auth-gateway-page \.cancel-link/);
+  assert.doesNotMatch(css, /transition\s*:\s*all\b/i);
+});
+
+test('phone changes invalidate pending sends and stale profile tokens', async () => {
+  const common = read('templates/gateway_fragments/common.html');
+  const script = [...common.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)]
+    .find(([, code]) => code.includes('window.sendPhoneVerificationCode'))[1];
+  const window = {};
+  const phone = new EventTarget();
+  const button = Object.assign(new EventTarget(), { isConnected: true, textContent: '发送' });
+  const fields = { phoneToken: { value: 'old' }, phoneCode: { value: '123' } };
+  const document = {
+    addEventListener() {}, querySelectorAll: () => [phone], getElementById: id => fields[id],
+    querySelector: () => null
+  };
+  vm.runInNewContext(script, { document, window, clearInterval, setInterval: () => 1 });
+  const requests = [];
+  window.sendPhoneVerificationCode(button, async current => { requests.push(current); });
+  button.dispatchEvent(new Event('click'));
+  button.dispatchEvent(new Event('click'));
+  assert.equal(requests.length, 1);
+  phone.dispatchEvent(new Event('input'));
+  assert.equal(fields.phoneToken.value, '');
+  assert.equal(fields.phoneCode.value, '');
+  button.dispatchEvent(new Event('click'));
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(requests[0](), false);
+  assert.equal(requests[1](), true);
+  assert.equal(button.disabled, true);
+});
+
+test('only site fallback avatars use the dark logo', async () => {
+  const { normalizeDesktopWidgetSources } = await import('../src/shell/desktop-shell/runtime/widgets/protocol.js');
+  const { renderWidget } = await import('../src/widgets/halo/author-card/render.js');
+  const siteProfile = { logo: '/light.svg', darkLogo: '/dark.svg' };
+  const render = data => renderWidget({ sources: normalizeDesktopWidgetSources({ siteProfile, ...data }), escapeHtml: String });
+  assert.match(render({}), /dark:hidden![\s\S]+dark:block![\s\S]+dark\.svg/);
+  assert.doesNotMatch(render({ currentUser: { authenticated: true, avatar: '/user.svg' } }), /dark\.svg/);
+  assert.doesNotMatch(render({ latestPosts: [{ owner: { avatar: '/owner.svg' } }] }), /dark\.svg/);
+});
+
+test('unsupported Passkey actions block click and keyboard activation on both entry points', () => {
+  const adapter = read('src/apps/auth/passkey.js').replace(/^export /, '');
+  for (const direct of [false, true]) {
+    const trigger = new EventTarget();
+    trigger.setAttribute = (name, value) => { trigger[name] = value; };
+    const warning = { style: {}, setAttribute() {} };
+    const document = {
+      querySelectorAll(selector) {
+        assert.equal(selector, direct ? '#login-form button[type="submit"]' : 'a[href*="method=passkey"]');
+        return [trigger];
+      },
+      querySelector: () => warning
+    };
+    const href = 'https://example.org/login' + (direct ? '?method=passkey' : '');
+    vm.runInNewContext(adapter + '\ninitAuthPasskeyAdapter();', { document, window: { location: { href } }, URL });
+    assert.equal(trigger['aria-disabled'], 'true');
+    if (direct) {
+      assert.equal(trigger.disabled, true);
+      assert.equal(trigger.type, 'button');
+    }
+    assert.equal(warning.hidden, false);
+    for (const key of ['', 'Enter', ' ']) {
+      const event = Object.assign(new Event(key ? 'keydown' : 'click', { cancelable: true }), { key });
+      assert.equal(trigger.dispatchEvent(event), false);
+    }
+  }
+});

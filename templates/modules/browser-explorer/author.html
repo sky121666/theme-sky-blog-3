@@ -56,7 +56,7 @@
                 <img class="author-profile-avatar"
                      th:if="${!#strings.isEmpty(author.spec.avatar)}"
                      th:src="${author.spec.avatar}"
-                     loading="lazy"
+                     loading="eager"
                      decoding="async"
                      th:alt="${author.spec.displayName}">
                 <div class="author-profile-avatar author-profile-avatar--fallback" th:unless="${!#strings.isEmpty(author.spec.avatar)}">
@@ -380,8 +380,7 @@
                       </div>
                     </dl>
                     <div class="author-moment-preview-body"
-                         th:if="${content != null and !#strings.isEmpty(content.html)}"
-                         th:utext="${content.html}"></div>
+                         th:if="${content != null and !#strings.isEmpty(content.html)}"><th:block th:replace="~{modules/shared/rich-text-media :: render(html=${content.html}, preserveFirstImage=${false})}"></th:block></div>
                     <a class="author-preview-action tag-preview-action" th:href="@{'/moments/' + ${moment.metadata.name}}">打开瞬间</a>
                   </article>
                 </th:block>

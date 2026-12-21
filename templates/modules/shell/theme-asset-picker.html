@@ -87,7 +87,7 @@
 
       <footer class="theme-asset-footer">
         <div class="theme-asset-selection" x-show="$store.themeAssets.kind === 'image'">
-          <img x-show="$store.themeAssets.selectedUrl" :src="$store.themeAssets.selectedUrl || null" alt="已选图片预览" referrerpolicy="no-referrer" @error="$store.themeAssets.error = '图片暂时无法加载，请检查地址或附件访问权限。'" />
+          <img loading="lazy" decoding="async" x-show="$store.themeAssets.selectedUrl" :src="$store.themeAssets.selectedUrl || null" alt="已选图片预览" referrerpolicy="no-referrer" @error="$store.themeAssets.error = '图片暂时无法加载，请检查地址或附件访问权限。'" />
           <span x-text="$store.themeAssets.selectedUrl ? '已选择图片，应用设置后对全站生效。' : '请选择一张图片'"></span>
         </div>
         <div class="theme-asset-icon-options" x-show="$store.themeAssets.kind === 'icon'">

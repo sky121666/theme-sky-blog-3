@@ -837,7 +837,7 @@ async function main() {
       // Anonymous contexts intentionally probe the current-user endpoint; see
       // window-manager.js fetchCurrentUser and links/runtime.js current user.
       if (method === 'GET' && [401, 403].includes(status) && parsed.origin === new URL(baseUrl).origin
-        && parsed.pathname === '/apis/api.console.halo.run/v1alpha1/users/-' && !parsed.search) return 'anonymous-current-user-probe';
+        && parsed.pathname === '/apis/uc.api.halo.run/v1alpha1/users/-' && !parsed.search) return 'anonymous-current-user-probe';
       return '';
     };
     const handlePageError = (error) => {
@@ -1725,7 +1725,7 @@ async function main() {
       if (await submitButton.count() > 0) {
         const metadataPath = '/__link-metadata-smoke';
         const metadataUrl = toAbsoluteUrl(metadataPath);
-        await page.route('**/apis/api.console.halo.run/v1alpha1/users/-*', async (requestRoute) => {
+        await page.route('**/apis/uc.api.halo.run/v1alpha1/users/-', async (requestRoute) => {
           await requestRoute.fulfill({
             status: 200,
             contentType: 'application/json',
@@ -1790,7 +1790,7 @@ async function main() {
         }
         await page.locator('.links-detail-close').click();
         await page.waitForFunction(() => !new URL(window.location.href).searchParams.has('view'));
-        await page.unroute('**/apis/api.console.halo.run/v1alpha1/users/-*');
+        await page.unroute('**/apis/uc.api.halo.run/v1alpha1/users/-');
         await page.unroute('**/__link-metadata-smoke*');
         await page.waitForTimeout(150);
       }

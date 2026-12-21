@@ -49,12 +49,17 @@
                   th:if="${!#strings.isEmpty(headerLogoIcon)}"
                   th:utext="${headerLogoIcon}"></span>
             <img th:if="${#strings.isEmpty(headerLogoIcon) and !#strings.isEmpty(authBrandImage)}"
+                 th:classappend="${authBrandDarkImage != null ? 'sky-brand-logo-light' : null}"
                  th:src="${authBrandImage}"
                  loading="eager"
                  fetchpriority="high"
                  decoding="async"
                  th:alt="${headerAppName}" />
+            <img th:if="${#strings.isEmpty(headerLogoIcon) and authBrandDarkImage != null}"
+                 class="sky-brand-logo-dark" th:src="${authBrandDarkImage}" alt="" aria-hidden="true"
+                 loading="eager" decoding="async" />
             <img th:if="${#strings.isEmpty(headerLogoIcon) and #strings.isEmpty(authBrandImage)}"
+                 th:classappend="${authBrandDarkImage != null ? 'sky-brand-logo-light' : null}"
                  th:src="${themeFallbackIcon}"
                  loading="eager"
                  fetchpriority="high"

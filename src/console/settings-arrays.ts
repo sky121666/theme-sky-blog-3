@@ -2,7 +2,7 @@ import { getNode } from '@formkit/core';
 import { formatArrayItemSummary, keepControlVisible, syncArrayCardDom } from './settings-dom.ts';
 import { mountKeyboardOrder } from './settings-order.ts';
 const LIST_SELECTOR = '[data-sky-settings-array]';
-const CARD_SELECTOR = '.drag-handle + div';
+const CARD_SELECTOR = '.drag-handle + button[type="button"]';
 const EDITOR_SELECTOR = '[role="dialog"]:has(form[id^="array-item-form-"])';
 const EDIT_SELECTOR = '[data-sky-settings-array-edit]';
 const ADD_SELECTOR = '[data-sky-settings-array-add]';
@@ -49,29 +49,27 @@ export function mountSettingsArrays(form: HTMLFormElement): (() => void) | undef
       const addLabel = String((node?.props as {
         addLabel?: string;
       } | undefined)?.addLabel || '').trim();
-      if (addLabel) {
-        const addBtn = [...list.querySelectorAll<HTMLButtonElement>('button[type="button"]')].find((btn) => btn.textContent?.trim() === addLabel);
-        addBtn?.setAttribute('data-sky-settings-array-add', '');
-        addBtn?.setAttribute('aria-haspopup', 'dialog');
+      const addBtn = addLabel
+        ? [...list.querySelectorAll<HTMLButtonElement>('button[type="button"]')].findLast((btn) => !btn.matches(CARD_SELECTOR) && btn.textContent?.trim() === addLabel)
+        : undefined;
+      if (addBtn) {
+        addBtn.setAttribute('data-sky-settings-array-add', '');
+        addBtn.setAttribute('aria-haspopup', 'dialog');
       }
       list.querySelectorAll<HTMLElement>(CARD_SELECTOR).forEach((card, index) => {
         if (!card.matches(EDIT_SELECTOR)) {
           card.setAttribute('data-sky-settings-array-edit', '');
-          card.setAttribute('role', 'button');
           card.setAttribute('aria-haspopup', 'dialog');
-          card.tabIndex = 0;
         }
         const summary = formatArrayItemSummary(arrayId, items[index], index, { categoryNames });
         syncArrayCardDom(card, summary);
         const remove = card.nextElementSibling;
-        if (!remove?.matches('svg[disabled]'))
+        if (!(remove instanceof HTMLButtonElement) || remove === addBtn || !remove.matches('button[type="button"]'))
           return;
-        const disabled = remove.getAttribute('disabled') === 'true';
+        const disabled = remove.disabled || remove.matches(':disabled');
         remove.setAttribute('data-sky-settings-array-remove', '');
-        remove.setAttribute('role', 'button');
         remove.setAttribute('aria-label', `删除 ${summary.title}`);
         remove.setAttribute('aria-disabled', String(disabled));
-        remove.setAttribute('tabindex', disabled ? '-1' : '0');
       });
     }
   }
@@ -129,7 +127,7 @@ export function mountSettingsArrays(form: HTMLFormElement): (() => void) | undef
     if (!trigger || !list)
       return;
     if (trigger.matches(REMOVE_SELECTOR)) {
-      if (trigger.getAttribute('aria-disabled') !== 'true') {
+      if (!trigger.matches(':disabled')) {
         focusAfterRemoval(trigger, list);
       }
     }
@@ -137,23 +135,13 @@ export function mountSettingsArrays(form: HTMLFormElement): (() => void) | undef
       watchDialog(trigger, list);
     }
   }, { capture: true, signal });
-  form.addEventListener('keydown', (event) => {
-    if (!(event.target instanceof Element) || !['Enter', ' '].includes(event.key))
-      return;
-    if (!event.target.matches(`${EDIT_SELECTOR}, ${REMOVE_SELECTOR}[aria-disabled="false"]`))
-      return;
-    event.preventDefault();
-    if (!event.repeat) {
-      event.target.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
-    }
-  }, { signal });
   form.addEventListener('focusin', (event) => {
     if (!modalObserver && event.target instanceof Element && event.target.matches(ACTIONS_SELECTOR)) {
       keepControlVisible(event.target);
     }
   }, { signal });
   const cardsObserver = new MutationObserver(syncCards);
-  cardsObserver.observe(form, { childList: true, characterData: true, subtree: true });
+  cardsObserver.observe(form, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['disabled'] });
   syncCards();
   const disposeOrder = mountKeyboardOrder(form);
   return () => {

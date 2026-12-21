@@ -1,4 +1,4 @@
-const COLOR_PATHS = new Set(['header.dropdown.light_bg', 'header.dropdown.dark_bg']);
+const COLOR_PATHS = new Set(['desktop.menubar.dropdown_light_bg', 'desktop.menubar.dropdown_dark_bg']);
 
 function hexByte(value) {
   return Number.parseInt(value, 16);

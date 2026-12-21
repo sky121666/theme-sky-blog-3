@@ -13,7 +13,7 @@ assert.match(linksPage, /initialFeedPage=\$\{feedPublicSources and currentView =
 assert.match(linksPage, /linkFeedFinder\.list\(\{limit: 20/);
 assert.match(linksPage, /windowMetricsKey = 'links-wechat-v1'/);
 assert.match(linksPage, /windowMaximizable = false/);
-assert.match(linksTemplate, /plugin-contract: PluginLinks; surface: visitor-application; contract-version: 2\.5\.0/);
+assert.match(linksTemplate, /plugin-contract: PluginLinks; surface: visitor-application; contract-version: 2\.6\.0/);
 assert.match(linksTemplate, /data-link-application-enabled=\$\{linkApplicationEnabled == true\}/);
 assert.match(linksTemplate, /isApplicationMode\(\) \? submitApplication\(\)/);
 assert.match(linksTemplate, /x-bind:src="captchaImage \|\| null"/);
@@ -676,10 +676,10 @@ try {
   globalThis.fetch = async (url, options = {}) => {
     const requestUrl = String(url);
     managerRequests.push({ url: requestUrl, options });
-    if (requestUrl.includes(CURRENT_USER_API)) {
+    if (new URL(requestUrl, window.location.origin).pathname === CURRENT_USER_API) {
       return fakeResponse(200, { user: { metadata: { name: 'sky' }, spec: { displayName: 'Sky' } } });
     }
-    if (requestUrl.includes('/permissions')) {
+    if (new URL(requestUrl, window.location.origin).pathname === USER_PERMISSIONS_API) {
       return fakeResponse(200, { uiPermissions: ['plugin:links:view', 'plugin:links:manage'] });
     }
     if (requestUrl.includes(LINK_DETAIL_API)) {
@@ -702,7 +702,7 @@ try {
   assert.equal(managerModel.result.show, false, 'successful official recognition must stay silent');
   const protectedRequests = managerRequests.filter((request) => request.url.includes('/apis/console.api.link.halo.run/'));
   assert.equal(protectedRequests.length, 2, 'detail and RSS discovery should use official PluginLinks protected APIs');
-  assert(managerRequests.some((request) => request.url.includes(`${USER_PERMISSIONS_API}/sky/permissions`)));
+  assert(managerRequests.some((request) => new URL(request.url, window.location.origin).pathname === USER_PERMISSIONS_API));
   assert(protectedRequests.every((request) => request.options.credentials === 'same-origin'));
   const fallbackModel = createModel();
   fallbackModel.canManage = true;

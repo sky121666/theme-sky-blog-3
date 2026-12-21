@@ -19,8 +19,8 @@ test('旧 HEX 和百分比 RGBA 能反解颜色与不透明度', () => {
 });
 
 function colorStore(value) {
-  const path = 'header.dropdown.light_bg';
-  const baseline = buildThemeSettingsDraft({ header: { dropdown: { light_bg: value } } });
+  const path = 'desktop.menubar.dropdown_light_bg';
+  const baseline = buildThemeSettingsDraft({ desktop: { menubar: { dropdown_light_bg: value } } });
   return {
     baseline, draft: baseline, validationErrors: {},
     value(target) { return themeSettingsValueAt(this.draft, target); },
@@ -39,29 +39,29 @@ function colorStore(value) {
 
 test('色块更新只改变 RGB 并保留旧 alpha', () => {
   const store = colorStore('rgba(40, 50, 60, 0.35)');
-  assert.equal(store.updateColorHex('header.dropdown.light_bg', '#AABBCC'), true);
-  assert.equal(store.value('header.dropdown.light_bg'), 'rgba(170, 187, 204, 0.35)');
+  assert.equal(store.updateColorHex('desktop.menubar.dropdown_light_bg', '#AABBCC'), true);
+  assert.equal(store.value('desktop.menubar.dropdown_light_bg'), 'rgba(170, 187, 204, 0.35)');
 });
 
 test('不透明度更新保留 RGB 且 0% 是有效值', () => {
   const store = colorStore('#abc8');
-  assert.equal(store.updateColorOpacity('header.dropdown.light_bg', 0), true);
-  assert.equal(store.value('header.dropdown.light_bg'), 'rgba(170, 187, 204, 0)');
-  assert.equal(store.colorParts('header.dropdown.light_bg').opacity, 0);
+  assert.equal(store.updateColorOpacity('desktop.menubar.dropdown_light_bg', 0), true);
+  assert.equal(store.value('desktop.menubar.dropdown_light_bg'), 'rgba(170, 187, 204, 0)');
+  assert.equal(store.colorParts('desktop.menubar.dropdown_light_bg').opacity, 0);
 });
 
 test('清空百分比输入不会把不透明度误写为 0%', () => {
   const store = colorStore('rgba(10, 20, 30, 0.6)');
-  assert.equal(store.updateColorOpacity('header.dropdown.light_bg', ''), false);
-  assert.equal(store.value('header.dropdown.light_bg'), 'rgba(10, 20, 30, 0.6)');
+  assert.equal(store.updateColorOpacity('desktop.menubar.dropdown_light_bg', ''), false);
+  assert.equal(store.value('desktop.menubar.dropdown_light_bg'), 'rgba(10, 20, 30, 0.6)');
 });
 
 test('非法颜色输入保留草稿和报错，不执行后续颜色改写', () => {
   const store = colorStore('#123456');
-  assert.equal(store.updateCssColor('header.dropdown.light_bg', 'not-a-color'), false);
-  assert.equal(store.updateColorOpacity('header.dropdown.light_bg', 50), false);
-  assert.equal(store.value('header.dropdown.light_bg'), '#123456');
-  assert.ok(store.validationErrors['header.dropdown.light_bg']);
+  assert.equal(store.updateCssColor('desktop.menubar.dropdown_light_bg', 'not-a-color'), false);
+  assert.equal(store.updateColorOpacity('desktop.menubar.dropdown_light_bg', 50), false);
+  assert.equal(store.value('desktop.menubar.dropdown_light_bg'), '#123456');
+  assert.ok(store.validationErrors['desktop.menubar.dropdown_light_bg']);
 });
 
 test('浅背景选深色前景，深背景选浅色前景', () => {

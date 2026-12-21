@@ -92,9 +92,9 @@ test('frontend schema covers all v1.0 6-group backend paths with identical defau
         assert.equal(registered[bound], field[bound], `${field.v1Path} ${bound}`);
     }
   }
-  assert.equal(core.SETTINGS_FIELDS.find(({ path }) => path === 'default_layout.layout_json').type, 'external-editor');
-  assert.equal(core.SETTINGS_FIELDS.find(({ path }) => path === 'default_layout.layout_json').editor, 'desktop-layout');
-  assert.throws(() => core.updateThemeSettingsDraft(draft, 'default_layout.layout_json', '{}'));
+  assert.equal(core.SETTINGS_FIELDS.find(({ path }) => path === 'widgets.layout_json').type, 'external-editor');
+  assert.equal(core.SETTINGS_FIELDS.find(({ path }) => path === 'widgets.layout_json').editor, 'desktop-layout');
+  assert.throws(() => core.updateThemeSettingsDraft(draft, 'widgets.layout_json', '{}'));
 });
 test('Dock、时间与玻璃在后台与前台搜索中同名，条件性隐藏保留原配置', () => {
   const fields = backendFields();
@@ -113,9 +113,9 @@ test('Dock、时间与玻璃在后台与前台搜索中同名，条件性隐藏�
 });
 test('shop settings default to visible descriptions and a disabled Dock entry', () => {
   const draft = core.buildThemeSettingsDraft({});
-  assert.equal(core.themeSettingsValueAt(draft, 'shop.display.show_description'), true);
-  assert.equal(core.themeSettingsValueAt(draft, 'shop.display.dock_entry_enabled'), false);
-  assert.deepEqual(core.themeSettingsValueAt(draft, 'shop.navigation.sidebar_categories'), []);
+  assert.equal(core.themeSettingsValueAt(draft, 'plugins.shop.display.show_description'), true);
+  assert.equal(core.themeSettingsValueAt(draft, 'plugins.shop.display.dock_entry_enabled'), false);
+  assert.deepEqual(core.themeSettingsValueAt(draft, 'plugins.shop.navigation.sidebar_categories'), []);
 });
 test('商城侧栏使用 Halo 商城分类多选，默认留空并允许清空和排序', () => {
   const backend = backendFields().find(({ v1Path }) => v1Path === 'plugins.shop.navigation.sidebar_categories');
@@ -146,79 +146,79 @@ test('首页使用真实商城商品选择器，单选与排序多选保持值�
   }
 });
 test('shop settings round-trip through every config envelope while preserving future values', () => {
-  const updates = { 'shop.display.show_description': false, 'shop.display.dock_entry_enabled': true, 'shop.navigation.sidebar_categories': ['12', '18'] };
+  const updates = { 'plugins.shop.display.show_description': false, 'plugins.shop.display.dock_entry_enabled': true, 'plugins.shop.navigation.sidebar_categories': ['12', '18'] };
   for (const wrap of [(value) => value, (value) => ({ spec: { value }, metadata: { resourceVersion: '7' } }), (data) => ({ data })]) {
     const config = wrap({
-      shop: { display: { show_description: 'true', dock_entry_enabled: 'false', future_flag: 'kept' }, navigation: { sidebar_categories: ['24'], future_flag: 'keep' }, future_group: { value: 42 } }, custom: { untouched: 42 }
+      plugins: { shop: { display: { show_description: 'true', dock_entry_enabled: 'false', future_flag: 'kept' }, navigation: { sidebar_categories: ['24'], future_flag: 'keep' }, future_group: { value: 42 } } }, custom: { untouched: 42 }
     });
     let draft = core.buildThemeSettingsDraft(config);
-    assert.equal(core.themeSettingsValueAt(draft, 'shop.display.show_description'), true);
-    assert.equal(core.themeSettingsValueAt(draft, 'shop.display.dock_entry_enabled'), false);
+    assert.equal(core.themeSettingsValueAt(draft, 'plugins.shop.display.show_description'), true);
+    assert.equal(core.themeSettingsValueAt(draft, 'plugins.shop.display.dock_entry_enabled'), false);
     for (const [path, value] of Object.entries(updates))
       draft = core.updateThemeSettingsDraft(draft, path, value);
     const saved = core.applyThemeSettingsDraftToConfig(config, draft, Object.keys(updates));
     const reloaded = core.buildThemeSettingsDraft(saved);
     for (const [path, value] of Object.entries(updates))
       assert.deepEqual(core.themeSettingsValueAt(reloaded, path), value, path);
-    assert.equal(core.resolveThemeConfigContainer(saved).shop.display.future_flag, 'kept');
-    assert.deepEqual(core.resolveThemeConfigContainer(saved).shop.future_group, { value: 42 });
-    assert.equal(core.resolveThemeConfigContainer(saved).shop.navigation.future_flag, 'keep');
+    assert.equal(core.resolveThemeConfigContainer(saved).plugins.shop.display.future_flag, 'kept');
+    assert.deepEqual(core.resolveThemeConfigContainer(saved).plugins.shop.future_group, { value: 42 });
+    assert.equal(core.resolveThemeConfigContainer(saved).plugins.shop.navigation.future_flag, 'keep');
     assert.equal(core.resolveThemeConfigContainer(saved).custom.untouched, 42);
-    assert.equal(core.resolveThemeConfigContainer(config).shop.display.show_description, 'true');
-    assert.equal(core.resolveThemeConfigContainer(config).shop.display.dock_entry_enabled, 'false');
-    assert.deepEqual(core.resolveThemeConfigContainer(config).shop.navigation.sidebar_categories, ['24']);
+    assert.equal(core.resolveThemeConfigContainer(config).plugins.shop.display.show_description, 'true');
+    assert.equal(core.resolveThemeConfigContainer(config).plugins.shop.display.dock_entry_enabled, 'false');
+    assert.deepEqual(core.resolveThemeConfigContainer(config).plugins.shop.navigation.sidebar_categories, ['24']);
   }
 });
 test('商城侧栏分类只更新所选字段，清空后保留未来导航配置', () => {
-  const original = { shop: { navigation: { sidebar_categories: ['12'], future: { keep: true } } } };
+  const original = { plugins: { shop: { navigation: { sidebar_categories: ['12'], future: { keep: true } } } } };
   const draft = core.buildThemeSettingsDraft(original);
-  const cleared = core.updateThemeSettingsDraft(draft, 'shop.navigation.sidebar_categories', []);
-  assert.deepEqual(core.applyThemeSettingsDraftToConfig(original, cleared, ['shop.navigation.sidebar_categories']), {
-    shop: { navigation: { sidebar_categories: [], future: { keep: true } } }
+  const cleared = core.updateThemeSettingsDraft(draft, 'plugins.shop.navigation.sidebar_categories', []);
+  assert.deepEqual(core.applyThemeSettingsDraftToConfig(original, cleared, ['plugins.shop.navigation.sidebar_categories']), {
+    plugins: { shop: { navigation: { sidebar_categories: [], future: { keep: true } } } }
   });
-  assert.throws(() => core.updateThemeSettingsDraft(draft, 'shop.navigation.sidebar_categories', '12'));
-  assert.throws(() => core.updateThemeSettingsDraft(draft, 'shop.navigation.sidebar_categories', [12]));
+  assert.throws(() => core.updateThemeSettingsDraft(draft, 'plugins.shop.navigation.sidebar_categories', '12'));
+  assert.throws(() => core.updateThemeSettingsDraft(draft, 'plugins.shop.navigation.sidebar_categories', [12]));
 });
 test('startup settings default to direct and round-trip only the changed paths', () => {
-  const original = { desktop: { startup: { frequency: 'every_reload', future_flag: 'keep' } } };
+  const original = { general: { startup: { frequency: 'every_reload', future_flag: 'keep' } } };
   let draft = core.buildThemeSettingsDraft(original);
-  assert.equal(draft.desktop.startup.mode, 'direct');
-  assert.equal(draft.desktop.startup.frequency, 'every_reload');
-  assert.equal(draft.desktop.startup.logo_mode, 'apple');
-  assert.equal(draft.desktop.startup.logo_url, '');
-  draft = core.updateThemeSettingsDraft(draft, 'desktop.startup.mode', 'boot');
-  draft = core.updateThemeSettingsDraft(draft, 'desktop.startup.logo_mode', 'custom');
-  draft = core.updateThemeSettingsDraft(draft, 'desktop.startup.logo_url', '/upload/boot.webp');
-  const saved = core.applyThemeSettingsDraftToConfig(original, draft, ['desktop.startup.mode', 'desktop.startup.logo_mode', 'desktop.startup.logo_url']);
-  assert.equal(saved.desktop.startup.mode, 'boot');
-  assert.equal(saved.desktop.startup.frequency, 'every_reload');
-  assert.equal(saved.desktop.startup.logo_url, '/upload/boot.webp');
-  assert.equal(saved.desktop.startup.future_flag, 'keep');
-  assert.equal(original.desktop.startup.mode, undefined);
-  assert.throws(() => core.updateThemeSettingsDraft(draft, 'desktop.startup.logo_url', 'javascript:alert(1)'), /图片地址/);
+  assert.equal(draft.general.startup.mode, 'direct');
+  assert.equal(draft.general.startup.frequency, 'every_reload');
+  assert.equal(draft.general.startup.logo_mode, 'apple');
+  assert.equal(draft.general.startup.logo_url, '');
+  draft = core.updateThemeSettingsDraft(draft, 'general.startup.mode', 'boot');
+  draft = core.updateThemeSettingsDraft(draft, 'general.startup.logo_mode', 'custom');
+  draft = core.updateThemeSettingsDraft(draft, 'general.startup.logo_url', '/upload/boot.webp');
+  const saved = core.applyThemeSettingsDraftToConfig(original, draft, ['general.startup.mode', 'general.startup.logo_mode', 'general.startup.logo_url']);
+  assert.equal(saved.general.startup.mode, 'boot');
+  assert.equal(saved.general.startup.frequency, 'every_reload');
+  assert.equal(saved.general.startup.logo_url, '/upload/boot.webp');
+  assert.equal(saved.general.startup.future_flag, 'keep');
+  assert.equal(original.general.startup.mode, undefined);
+  assert.throws(() => core.updateThemeSettingsDraft(draft, 'general.startup.logo_url', 'javascript:alert(1)'), /图片地址/);
 });
-test('Dock settings entry defaults on and round-trips without altering menu or legacy appearance values', () => {
-  assert.equal(core.buildThemeSettingsDraft({}).dock.appearance.settings_enabled, true);
-  const original = { dock: { appearance: { settings_enabled: 'false', future_flag: 'keep' } }, navigation: { dock: { menu_name: 'existing-menu' } } };
+test('Dock settings entry defaults on and round-trips without altering menu or appearance values', () => {
+  assert.equal(core.buildThemeSettingsDraft({}).desktop.dock.settings_enabled, true);
+  const original = { desktop: { dock: { settings_enabled: 'false', future_flag: 'keep' } }, general: { navigation: { dock_menu_name: 'existing-menu' } } };
   const draft = core.buildThemeSettingsDraft(original);
-  assert.equal(draft.dock.appearance.settings_enabled, false);
-  const enabled = core.updateThemeSettingsDraft(draft, 'dock.appearance.settings_enabled', true);
-  const saved = core.applyThemeSettingsDraftToConfig(original, enabled, ['dock.appearance.settings_enabled']);
-  assert.equal(saved.dock.appearance.settings_enabled, true);
-  assert.equal(saved.dock.appearance.future_flag, 'keep');
-  assert.equal(saved.navigation.dock.menu_name, 'existing-menu');
-  assert.equal(original.dock.appearance.settings_enabled, 'false');
+  assert.equal(draft.desktop.dock.settings_enabled, false);
+  const enabled = core.updateThemeSettingsDraft(draft, 'desktop.dock.settings_enabled', true);
+  const saved = core.applyThemeSettingsDraftToConfig(original, enabled, ['desktop.dock.settings_enabled']);
+  assert.equal(saved.desktop.dock.settings_enabled, true);
+  assert.equal(saved.desktop.dock.future_flag, 'keep');
+  assert.equal(saved.general.navigation.dock_menu_name, 'existing-menu');
+  assert.equal(original.desktop.dock.settings_enabled, 'false');
 });
 test('previously missing application and navigation settings round-trip through every config envelope', () => {
   const updates = {
-    'navigation.header.menu_name': 'site-navigation', 'navigation.dock.menu_name': 'quick-launch',
-    'moments.cover.image_url': '/upload/moments.webp', 'moments.profile.display_name': '我的瞬间', 'moments.profile.subtitle': '生活片段', 'moments.style.color_mode': 'theme', 'moments.publish.enabled': false, 'moments.publish.image_upload': false,
-    'moments.publish.video_upload': false, 'moments.publish.audio_upload': false, 'douban.profile.display_name': '书影音', 'douban.profile.subtitle': '阅读记录', 'douban.style.color_mode': 'theme',
-    'links.profile.display_name': '朋友们', 'steam.cover.image_url': 'https://example.com/steam.webp',
-    'equipments.profile.display_name': '常用装备', 'equipments.profile.subtitle': '设备说明', 'developer.debug_mode': true
+    'general.navigation.header_menu_name': 'site-navigation', 'general.navigation.dock_menu_name': 'quick-launch',
+    'plugins.moments.cover.image_url': '/upload/moments.webp', 'plugins.moments.profile.display_name': '我的瞬间', 'plugins.moments.profile.subtitle': '生活片段', 'plugins.moments.style.color_mode': 'theme', 'plugins.moments.publish.enabled': false, 'plugins.moments.publish.image_upload': false,
+    'plugins.moments.publish.video_upload': false, 'plugins.moments.publish.audio_upload': false, 'plugins.douban.profile.display_name': '书影音', 'plugins.douban.profile.subtitle': '阅读记录', 'plugins.douban.style.color_mode': 'theme',
+    'plugins.links.profile.display_name': '朋友们', 'plugins.steam.cover.image_url': 'https://example.com/steam.webp',
+    'plugins.equipments.profile.display_name': '常用装备', 'plugins.equipments.profile.subtitle': '设备说明', 'general.developer.debug_mode': true
   };
   for (const wrap of [(value) => value, (value) => ({ spec: { value }, metadata: { resourceVersion: '7' } }), (data) => ({ data })]) {
-    const config = wrap({ moments: { publish: { enabled: true, future_flag: 'kept' } }, custom: { untouched: 42 } });
+    const config = wrap({ plugins: { moments: { publish: { enabled: true, future_flag: 'kept' } } }, custom: { untouched: 42 } });
     let draft = core.buildThemeSettingsDraft(config);
     for (const [path, value] of Object.entries(updates))
       draft = core.updateThemeSettingsDraft(draft, path, value);
@@ -226,32 +226,34 @@ test('previously missing application and navigation settings round-trip through 
     const reloaded = core.buildThemeSettingsDraft(saved);
     for (const [path, value] of Object.entries(updates))
       assert.deepEqual(core.themeSettingsValueAt(reloaded, path), value, path);
-    assert.equal(core.resolveThemeConfigContainer(saved).moments.publish.future_flag, 'kept');
+    assert.equal(core.resolveThemeConfigContainer(saved).plugins.moments.publish.future_flag, 'kept');
     assert.equal(core.resolveThemeConfigContainer(saved).custom.untouched, 42);
-    assert.equal(core.resolveThemeConfigContainer(config).moments.publish.enabled, true);
+    assert.equal(core.resolveThemeConfigContainer(config).plugins.moments.publish.enabled, true);
   }
 });
 test('long existing text, multiline application descriptions, and icon metadata remain intact', () => {
   const longText = `段落一\n${'完整内容'.repeat(500)}\n段落二`;
   const icon = { value: '<svg viewBox="0 0 24 24"><path d="M1 1h2"/></svg>', name: 'lucide:book', width: '24', color: '', custom: { source: 'console' } };
   const config = {
-    header: { logo: { title: longText }, auth: { login_label: longText } }, douban: { profile: { subtitle: longText, icon } }, equipments: { profile: { subtitle: longText } },
-    default_layout: { layout_json: '{"version":2,"icons":[],"custom":"kept"}' }
+    general: { logo: { title: longText } }, desktop: { menubar: { login_label: longText } },
+    plugins: { douban: { profile: { subtitle: longText, icon } }, equipments: { profile: { subtitle: longText } } },
+    widgets: { layout_json: '{"version":2,"icons":[],"custom":"kept"}' }
   };
   const draft = core.buildThemeSettingsDraft(config);
-  assert.equal(draft.header.logo.title, longText);
-  assert.equal(draft.header.auth.login_label, longText);
-  assert.equal(draft.douban.profile.subtitle, longText);
-  assert.deepEqual(draft.douban.profile.icon, icon);
-  assert.equal(draft.default_layout.layout_json, config.default_layout.layout_json);
-  const edited = core.updateThemeSettingsDraft(draft, 'equipments.profile.subtitle', `${longText}\n新增段落`);
-  const saved = core.applyThemeSettingsDraftToConfig(config, edited, ['equipments.profile.subtitle']);
-  assert.equal(saved.equipments.profile.subtitle, `${longText}\n新增段落`);
-  assert.deepEqual(saved.header, config.header);
-  assert.deepEqual(saved.douban, config.douban);
-  assert.deepEqual(saved.default_layout, config.default_layout);
-  const iconDraft = core.updateThemeSettingsDraft(draft, 'douban.profile.icon', { ...icon, name: 'lucide:film' });
-  assert.deepEqual(core.applyThemeSettingsDraftToConfig(config, iconDraft, ['douban.profile.icon']).douban.profile.icon, { ...icon, name: 'lucide:film' });
+  assert.equal(draft.general.logo.title, longText);
+  assert.equal(draft.desktop.menubar.login_label, longText);
+  assert.equal(draft.plugins.douban.profile.subtitle, longText);
+  assert.deepEqual(draft.plugins.douban.profile.icon, icon);
+  assert.equal(draft.widgets.layout_json, config.widgets.layout_json);
+  const edited = core.updateThemeSettingsDraft(draft, 'plugins.equipments.profile.subtitle', `${longText}\n新增段落`);
+  const saved = core.applyThemeSettingsDraftToConfig(config, edited, ['plugins.equipments.profile.subtitle']);
+  assert.equal(saved.plugins.equipments.profile.subtitle, `${longText}\n新增段落`);
+  assert.deepEqual(saved.general, config.general);
+  assert.deepEqual(saved.desktop, config.desktop);
+  assert.deepEqual(saved.plugins.douban, config.plugins.douban);
+  assert.deepEqual(saved.widgets, config.widgets);
+  const iconDraft = core.updateThemeSettingsDraft(draft, 'plugins.douban.profile.icon', { ...icon, name: 'lucide:film' });
+  assert.deepEqual(core.applyThemeSettingsDraftToConfig(config, iconDraft, ['plugins.douban.profile.icon']).plugins.douban.profile.icon, { ...icon, name: 'lucide:film' });
 });
 test('desktop collections preserve typed values and unknown item metadata without layout migration', () => {
   const icons = {
@@ -259,29 +261,29 @@ test('desktop collections preserve typed values and unknown item metadata withou
     categories: ['cat-1', { name: 'cat-2', label: '分类二', custom: { source: 'console' } }], tags: ['tag-1'], posts: ['post-1'], single_pages: ['page-1']
   };
   const layout = '{"version":2,"icons":[{"id":"keep"}]}';
-  const config = { desktop: { icons }, default_layout: { layout_json: layout } };
+  const config = { widgets: { icons, layout_json: layout } };
   const draft = core.buildThemeSettingsDraft(config);
-  assert.deepEqual(draft.desktop.icons, icons);
+  assert.deepEqual(draft.widgets.icons, { arrange_direction: 'right', ...icons });
   for (const [key, value] of Object.entries(icons)) {
-    const path = `desktop.icons.${key}`;
+    const path = `widgets.icons.${key}`;
     const edited = core.updateThemeSettingsDraft(draft, path, value);
     const saved = core.applyThemeSettingsDraftToConfig(config, edited, [path]);
-    assert.deepEqual(saved.desktop.icons, icons);
-    assert.equal(saved.default_layout.layout_json, layout);
+    assert.deepEqual(saved.widgets.icons, icons);
+    assert.equal(saved.widgets.layout_json, layout);
     assert.throws(() => core.updateThemeSettingsDraft(draft, path, 'not-an-array'));
     assert.throws(() => core.updateThemeSettingsDraft(draft, path, [null]));
   }
-  assert.throws(() => core.updateThemeSettingsDraft(draft, 'desktop.icons.custom_icons', [{ name: 'Bad', href: 12 }]));
-  assert.throws(() => core.updateThemeSettingsDraft(draft, 'desktop.icons.categories', [42]));
+  assert.throws(() => core.updateThemeSettingsDraft(draft, 'widgets.icons.custom_icons', [{ name: 'Bad', href: 12 }]));
+  assert.throws(() => core.updateThemeSettingsDraft(draft, 'widgets.icons.categories', [42]));
 });
 test('new image and icon fields validate user edits while unrelated saves preserve source values', () => {
   const draft = core.buildThemeSettingsDraft({});
-  for (const path of ['moments.cover.image_url', 'steam.cover.image_url']) {
+  for (const path of ['plugins.moments.cover.image_url', 'plugins.steam.cover.image_url']) {
     assert.throws(() => core.updateThemeSettingsDraft(draft, path, 'javascript:alert(1)'));
     assert.throws(() => core.updateThemeSettingsDraft(draft, path, '//example.com/image.png'));
     assert.equal(core.themeSettingsValueAt(core.updateThemeSettingsDraft(draft, path, ''), path), '');
   }
-  assert.throws(() => core.updateThemeSettingsDraft(draft, 'douban.profile.icon', { value: 'x'.repeat(100001) }));
-  assert.throws(() => core.updateThemeSettingsDraft(draft, 'douban.profile.icon', 'lucide:book'));
-  assert.equal(core.updateThemeSettingsDraft(draft, 'douban.profile.icon', '').douban.profile.icon, '');
+  assert.throws(() => core.updateThemeSettingsDraft(draft, 'plugins.douban.profile.icon', { value: 'x'.repeat(100001) }));
+  assert.throws(() => core.updateThemeSettingsDraft(draft, 'plugins.douban.profile.icon', 'lucide:book'));
+  assert.equal(core.updateThemeSettingsDraft(draft, 'plugins.douban.profile.icon', '').plugins.douban.profile.icon, '');
 });

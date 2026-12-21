@@ -285,7 +285,7 @@ try {
   desktop.icons = [];
   desktop.ensurePersistenceWriteRuntime = async () => persistenceWrite;
   const slowPut = deferred();
-  let serverConfig = { spec: { value: { default_layout: {} } } };
+  let serverConfig = { spec: { value: { widgets: {} } } };
   let requestCount = 0;
   globalThis.fetch = async (_url, options = {}) => {
     requestCount += 1;

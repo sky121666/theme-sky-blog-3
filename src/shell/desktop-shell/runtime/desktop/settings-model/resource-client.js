@@ -1,4 +1,4 @@
-// Halo 2.26.1 /v3/api-docs: core ListResult APIs and the Commerce category tree.
+// Halo 2.28 /v3/api-docs: core ListResult APIs and the Commerce category tree.
 const ENDPOINTS = Object.freeze({
   menus: '/api/v1alpha1/menus',
   categories: '/apis/content.halo.run/v1alpha1/categories',

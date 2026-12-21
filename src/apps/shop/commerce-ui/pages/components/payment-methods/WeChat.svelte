@@ -11,7 +11,7 @@ let wechatPay = $derived(paymentResponse.payload?.payload?.wechatPay);
     <div class="shop-qrcode-container">
       <div class="shop-qrcode-wrapper">
         {#await QRCode.toDataURL(wechatPay.nativePay?.codeUrl) then qrcodeUrl}
-          <img src={qrcodeUrl} alt={$i18n.t('common.qrCodeAlt')} class="shop-qrcode-image" />
+          <img loading="eager" decoding="async" src={qrcodeUrl} alt={$i18n.t('common.qrCodeAlt')} class="shop-qrcode-image" />
         {/await}
       </div>
       <div class="shop-qrcode-info">

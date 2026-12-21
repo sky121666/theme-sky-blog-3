@@ -95,11 +95,11 @@ async function runWorkers(length, signal, task) {
   }));
 }
 
-// Halo 2.26.1 PostQueryEndpoint -> PostPublicQuery/SortableRequest supports
+// Halo 2.28 PostQueryEndpoint -> PostPublicQuery/SortableRequest supports
 // labelSelector/fieldSelector and ListResult.total. There is no grouped archive
 // endpoint or field projection. Count dense archives with size=1 per month;
 // otherwise stream bounded pages without retaining ListedPostVo objects.
-// https://github.com/halo-dev/halo/blob/v2.26.1/application/src/main/java/run/halo/app/core/endpoint/theme/PostQueryEndpoint.java
+// https://github.com/halo-dev/halo/blob/v2.28.1/application/src/main/java/run/halo/app/core/endpoint/theme/PostQueryEndpoint.java
 async function collectCatalog(baseUrl, fetchImpl, signal) {
   async function request({ page = 1, size = 1, order = 'desc', year, month, total } = {}) {
     const url = new URL(baseUrl);

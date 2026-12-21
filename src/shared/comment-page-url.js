@@ -1,4 +1,4 @@
-// CommentWidget 3.5.1 owns this one query parameter. Invalid/ambiguous values
+// CommentWidget 3.6.0 owns this one query parameter. Invalid/ambiguous values
 // must not broaden the theme's same-document history or draft ownership.
 export function readCommentPageUrl(value, base) {
   try {

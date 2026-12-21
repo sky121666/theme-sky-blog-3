@@ -9,9 +9,9 @@ import { build } from 'esbuild';
 // Explicit standalone fixture. Supply the verified GitHub release artifact.
 // The page, lists, comment and reply are synthetic. No server or writes.
 const jar = process.env.COMMENT_WIDGET_PLUGIN_JAR;
-const skip = jar ? false : 'Set COMMENT_WIDGET_PLUGIN_JAR to the official 3.5.2 release JAR';
+const skip = jar ? false : 'Set COMMENT_WIDGET_PLUGIN_JAR to the official 3.6.0 release JAR';
 if (jar) assert.equal(createHash('sha256').update(readFileSync(jar)).digest('hex'),
-  'e4c0290c42eed1adbcab3254b744a7d86fef10bc3da7c649cb232a9a49c5ccfa');
+  '84d231f973080782689a8686bba7540e3715173fac65853378980c12485e54bf');
 const assets = new Map();
 function asset(file) {
   assert.match(file, /^[\w.-]+\.(?:js|css)$/);
@@ -52,7 +52,7 @@ const bundle = (await build({
     attach(document, { reason: 'initial-load' });
   ` }, bundle: true, write: false, format: 'iife'
 })).outputFiles[0].text;
-const tests = [...cases.map(subject => [subject, 'history']), ...['resize', 'wheel'].map(mode => [cases[0], mode])];
+const tests = [...cases.flatMap(subject => [[subject, 'history'], [subject, 'pagination']]), ...['resize', 'wheel'].map(mode => [cases[0], mode])];
 
 for (const [[domain, kind, markup], mode] of tests) test(kind + ' ' + mode, { skip }, async t => {
   const b = await chromium.launch({ headless: true });
@@ -60,12 +60,13 @@ for (const [[domain, kind, markup], mode] of tests) test(kind + ' ' + mode, { sk
   const p = await b.newPage({ serviceWorkers: 'block', viewport: { width: 840, height: 740 }, reducedMotion: 'reduce' });
   p.setDefaultTimeout(2700);
   const errors = [];
+  const pages = [];
   p.on('pageerror', e => errors.push(e.message));
   const id = 'comment-' + domain + '-halo-run-' + kind + '-fixture';
   const subject = { group: domain + '.halo.run', kind, name: 'fixture' };
   const comment = {
     metadata: { name: 'sample', creationTimestamp: '2026-12-01T00:00:00Z' },
-    spec: { content: mode === 'history' ? 'sample' : '<img src="/slow.svg">', approved: true, hidden: false,
+    spec: { content: mode === 'history' || mode === 'pagination' ? 'sample' : '<img src="/slow.svg">', approved: true, hidden: false,
       owner: { kind: 'User', name: 'example' }, subjectRef: subject },
     owner: { displayName: 'Example' }, stats: { upvote: 0 }, status: { visibleReplyCount: 1 }
   };
@@ -77,9 +78,9 @@ for (const [[domain, kind, markup], mode] of tests) test(kind + ' ' + mode, { sk
     if (req.method() !== 'GET' || u.origin !== origin) { errors.push('unexpected request'); return r.abort(); }
     if (path === '/host' || path === '/other') {
       const contents = path === '/other' ? '<div id="other">archive</div>' :
-        `<main><a id="anchor" href="${hash}">Target</a>${markup}<div id="${id}"></div>
+        `<main><a id="anchor" href="${hash}">Target</a>${mode === 'pagination' ? '<div style="height:2400px"></div>' : ''}${markup}<div id="${id}"></div>
         <script type="module" data-pjax>
-          import { init } from "${prefix}comment-widget.js?version=3.5.2";
+          import { init } from "${prefix}comment-widget.js?version=3.6.0";
           init("#${id}", { group: "${subject.group}", kind: "${kind}", name: "fixture" });
         </script></main>`;
       return r.fulfill({ contentType: 'text/html', body: `<!doctype html><html><head><title>Fixture</title></head>
@@ -96,12 +97,25 @@ for (const [[domain, kind, markup], mode] of tests) test(kind + ' ' + mode, { sk
     if (path.endsWith('/users/-')) return r.fulfill({ json: { user: { metadata: { name: 'anonymousUser' } } } });
     if (path === api + '/sample') return r.fulfill({ json: comment });
     if (path === api + '/sample/reply/response') return r.fulfill({ json: reply });
-    if (path === api) return r.fulfill({ json: { items: [comment], page: 1, size: 10, total: 1, totalPages: 1 } });
+    if (path === api) pages.push(u.searchParams.get('page'));
+    if (path === api) return r.fulfill({ json: { items: [comment], page: Number(u.searchParams.get('page') || 1), size: 10, total: 11, totalPages: 2 } });
     errors.push(path); return r.abort();
   });
-  await p.goto(origin + '/host?keep=1');
+  await p.goto(origin + (mode === 'pagination' ? '/host?comment-page=2' : '/host?keep=1'));
   await p.addScriptTag({ content: bundle });
   await p.locator('comment-list comment-item').waitFor({ state: 'visible' });
+  if (mode === 'pagination') {
+    assert.deepEqual(pages, ['2']);
+    const scroller = p.locator('.window-body');
+    assert.equal(await scroller.evaluate(el => el.scrollTop), 0);
+    assert.deepEqual(await p.locator('comment-widget').evaluate(el => [el.group, el.kind, el.name, el.version]),
+      [subject.group, kind, subject.name, 'v1alpha1']);
+    await scroller.evaluate(el => { el.scrollTop = el.scrollHeight; });
+    await p.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+    assert.equal(await p.locator('comment-widget').count(), 1);
+    assert.deepEqual(errors, []);
+    return;
+  }
   // A native fragment entry has no Swup state.
   await p.evaluate(h => { location.hash = h; }, hash);
   const target = p.locator('reply-item.target-reply');

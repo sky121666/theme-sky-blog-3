@@ -9,30 +9,30 @@ const root = process.cwd();
 // optional plugins remain optional unless --strict-theme is explicitly enabled.
 export const THEME_PLUGIN_MANIFEST = Object.freeze([
   { id: 'plugin-bilibili-bangumi', expectedVersion: '1.4.1', aliases: [] },
-  { id: 'plugin-docsme', expectedVersion: '1.10.3', aliases: [] },
+  { id: 'plugin-docsme', expectedVersion: '1.11.0', aliases: [] },
   { id: 'PluginPhotos', expectedVersion: '2.1.2', aliases: [] },
   { id: 'PluginMoments', expectedVersion: '1.19.0', aliases: [] },
-  { id: 'PluginLinks', expectedVersion: '2.5.0', aliases: ['plugin-links'] },
+  { id: 'PluginLinks', expectedVersion: '2.6.0', aliases: ['plugin-links'] },
   { id: 'halo-plugin-steam', expectedVersion: '1.0.0', aliases: ['steam', 'PluginSteam', 'plugin-steam'] },
   { id: 'plugin-equipment', expectedVersion: '1.1.1', aliases: ['equipment'] },
-  { id: 'PluginCommentWidget', expectedVersion: '3.5.2', aliases: ['plugin-comment-widget'] },
+  { id: 'PluginCommentWidget', expectedVersion: '3.6.0', aliases: ['plugin-comment-widget'] },
   { id: 'PluginSearchWidget', expectedVersion: '1.8.0', aliases: ['plugin-search-widget'] },
   { id: 'auth-passkey', expectedVersion: '2.0.0', aliases: [] },
   { id: 'plugin-shiki', expectedVersion: '1.5.2', aliases: ['shiki'] },
   { id: 'plugin-katex', expectedVersion: '3.0.0', aliases: [] },
   { id: 'text-diagram', expectedVersion: '1.5.2', aliases: [] },
-  { id: 'seo-tools', expectedVersion: '1.11.1', aliases: ['plugin-seo-tools'] },
+  { id: 'seo-tools', expectedVersion: '1.12.0', aliases: ['plugin-seo-tools'] },
   { id: 'PluginLightGallery', expectedVersion: '1.2.1', aliases: ['plugin-lightgallery'] },
   { id: 'plugin-online', expectedVersion: '1.0.5', aliases: ['online'] },
   { id: 'plugin-douban', expectedVersion: '1.2.7', aliases: [] },
   { id: 'PluginFeed', expectedVersion: '1.5.0', aliases: ['plugin-feed'] },
-  { id: 'PluginContactForm', expectedVersion: '2.1.1', aliases: ['plugin-contact-form'] },
+  { id: 'PluginContactForm', expectedVersion: '2.1.2', aliases: ['plugin-contact-form'] },
   { id: 'editor-hyperlink-card', expectedVersion: '1.9.2', aliases: ['plugin-editor-hyperlink-card'] },
-  { id: 'lottery', expectedVersion: '1.0.2', aliases: ['plugin-lottery'] },
+  { id: 'lottery', expectedVersion: '1.1.0', aliases: ['plugin-lottery'] },
   { id: 'restricted-reading', expectedVersion: '1.9.4', aliases: ['plugin-restricted-reading'] },
   { id: 'vote', expectedVersion: '1.1.3', aliases: ['plugin-vote'] },
   { id: 'ai-assistant', expectedVersion: '3.1.0', aliases: ['plugin-ai-assistant'] },
-  { id: 'plugin-ncm', expectedVersion: '1.0.5', aliases: ['halo-plugin-ncm'] }
+  { id: 'plugin-ncm', expectedVersion: '1.0.7', aliases: ['halo-plugin-ncm'] }
 ].map((entry) => Object.freeze({
   ...entry,
   aliases: Object.freeze([...entry.aliases])
@@ -44,7 +44,7 @@ export const THEME_PLUGIN_EXCLUDED_ADDITIONS = Object.freeze([
 ]);
 
 const COMPATIBILITY_PINS = new Map([
-  ['PluginLinks', '2.5.0']
+  ['PluginLinks', '2.6.0']
 ]);
 
 function nameKey(value) {

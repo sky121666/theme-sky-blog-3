@@ -130,7 +130,7 @@ export function sanitizeIconSvg(svg) {
   }
 }
 
-/** Halo 2.26 IconifyValue stores sizing as a string; empty means theme default. */
+/** Halo 2.28 IconifyValue stores sizing as a string; empty means theme default. */
 export function makeThemeIcon(icon, { color = '', width = 24 } = {}) {
   const value = sanitizeIconSvg(icon?.svg);
   if (!value) return '';

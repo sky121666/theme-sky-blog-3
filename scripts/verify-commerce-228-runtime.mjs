@@ -7,7 +7,7 @@ import { assertCurrentBuild } from './lib/build-identity.mjs';
 import * as fixture from './fixtures/commerce-data.mjs';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 assertCurrentBuild(root);
-const output = path.join(root, 'output/halo-2.27-compat');
+const output = path.join(root, 'output/halo-2.28-commerce');
 await mkdir(output, { recursive: true });
 const manifest = JSON.parse(await readFile(path.join(root, 'templates/assets/asset-manifest.json'), 'utf8'));
 const assetPrefix = '/themes/theme-sky-blog-3/assets/';
@@ -18,8 +18,8 @@ const plans = [
   { id: 5902, productId: 903, variantId: 1904, name: '标准年付', tier: '标准', tierId: 1, billingMode: 'SUBSCRIPTION', billingPeriod: 'YEARLY', periodCount: 1, price: 120, minQuantity: 1, maxQuantity: 3, variantStatus: 'PUBLISHED' },
 ];
 const report = {
-  source: 'shop-templates@2e03340ca650595b3f3d98a12c6b6be3cc764607 / Paid OpenAPI 2.27.0', build: manifest.__meta,
-  limitations: ['Synthetic API responses only; not live Halo 2.27 acceptance.', 'All write requests are intercepted; no order, payment, email or address is created.'], results: [],
+  source: 'Halo Commerce 2.28+ synthetic storefront fixtures', build: manifest.__meta,
+  limitations: ['Synthetic API responses only; not live Halo 2.28+ acceptance.', 'All write requests are intercepted; no order, payment, email or address is created.'], results: [],
 };
 const browser = await chromium.launch({ headless: true });
 const imageData = await readFile(path.join(root, 'scripts/fixtures/images/product-virtual.png'));
@@ -48,7 +48,7 @@ async function run({ name, options, check }, index) {
     };
   }, options.targetUrl || '');
   const tag = options.tag || 'shop-page-payments';
-  const attributes = `csrftoken="${fixture.csrf}" authenticated="${options.authenticated === true}" storefrontapi="${options.storefrontApi !== false}" contextid="${fixture.contextId}" ordercode="${fixture.orderCode}" id="${options.productId || 903}"`;
+  const attributes = `csrftoken="${fixture.csrf}" authenticated="${options.authenticated === true}" contextid="${fixture.contextId}" ordercode="${fixture.orderCode}" id="${options.productId || 903}"`;
   const html = `<!doctype html><html lang="zh-CN"><head><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/themes/theme-sky-blog-3/assets/css/shell-core/index.css">${manifest.shop.css.map(url => `<link rel="stylesheet" href="${url}">`).join('')}<style>body{margin:0;padding:20px;box-sizing:border-box;background:var(--shop-bg);color:var(--shop-text)}main{max-width:1120px;margin:auto}*{box-sizing:border-box}</style></head><body class="shop-window"><main class="shop-app" data-app-root="shop"><${tag} ${attributes}></${tag}></main><script type="module" src="${manifest.shop.js[0]}"></script></body></html>`;
   await context.route('**/*', async (route) => {
     const request = route.request(), url = new URL(request.url());
@@ -61,7 +61,7 @@ async function run({ name, options, check }, index) {
       blocked.push(entry);
       return route.abort();
     }
-    if (request.method() === 'GET' && url.pathname === '/fixture/227')
+    if (request.method() === 'GET' && url.pathname === '/fixture/228')
       return respond(html, 200, 'text/html');
     if (request.method() === 'GET' && url.pathname.startsWith(assetPrefix)) {
       const local = path.resolve(root, 'templates/assets', url.pathname.slice(assetPrefix.length));
@@ -72,7 +72,7 @@ async function run({ name, options, check }, index) {
       return respond(imageData, 200, 'image/png');
     if (options.route && await options.route({ request, requests, entry, url, route, respond }))
       return;
-    const api = fixture.api, orderPath = `${api}/orders/${fixture.orderCode}`, guestPath = `/shop/order/${fixture.orderCode}`;
+    const api = fixture.api, orderPath = `/shop/order/${fixture.orderCode}`;
     if (request.method() === 'GET') {
       if (url.pathname === `${api}/products/903`)
         return respond({ ...product, productVariants: [], specDefinition: [] });
@@ -85,17 +85,17 @@ async function run({ name, options, check }, index) {
           return respond({ plans: options.plans || plans, singleSubscription: options.singleSubscription ?? true, subscriptions: options.subscriptions || [] });
         return respond({ plans: [], subscriptions: [] });
       }
-      if (url.pathname === `${api}/checkout/${fixture.contextId}` || url.pathname === `/shop/checkout/${fixture.contextId}/context`)
+      if (url.pathname === `/shop/checkout/${fixture.contextId}/context`)
         return respond({ ...fixture.checkout, isShippingRequired: options.shipping === true });
       if (url.pathname === `${api}/user-addresses`)
         return respond(fixture.addresses);
       if (url.pathname === '/shop/coupons/mine')
         return respond([]);
-      if (url.pathname === orderPath || url.pathname === guestPath)
+      if (url.pathname === orderPath)
         return respond(options.locked ? { title: 'Unavailable' } : { ...fixture.order, ...options.order }, options.locked || 200);
-      if (url.pathname === `${orderPath}/payment-methods` || url.pathname === `${guestPath}/payment-methods`)
+      if (url.pathname === `${orderPath}/payment-methods`)
         return respond(options.methods || fixture.methods);
-      if (url.pathname.endsWith(`/payment-sessions/${fixture.sessionCode}/status`))
+      if (url.pathname === `${orderPath}/payment-sessions/${fixture.sessionCode}/status`)
         return respond(JSON.stringify(options.status || (options.success ? 'SUCCESS' : 'PENDING')));
       if (url.pathname === '/apis/api.ecommerce.halo.run/v1alpha1/provinces')
         return respond([{ code: '990000', name: '演示省' }]);
@@ -105,9 +105,11 @@ async function run({ name, options, check }, index) {
         return respond([{ code: '990101', name: '演示区' }]);
     }
     if (request.method() === 'POST') {
-      if (url.pathname === `${orderPath}/initiate-payment` || url.pathname === `${guestPath}/initiate-payment`)
+      if (url.pathname === `/shop/checkout/${fixture.contextId}/shipping`)
+        return respond({ ...fixture.checkout, selectedAddressId: entry.body.selectedAddressId ?? null });
+      if (url.pathname === `${orderPath}/initiate-payment`)
         return respond(options.payment || fixture.payment);
-      if (url.pathname === `${guestPath}/access-link`)
+      if (url.pathname === `${orderPath}/access-link`)
         return respond({});
       if (url.pathname === `${api}/cart-items` && options.addCart)
         return respond({}, 201);
@@ -121,7 +123,7 @@ async function run({ name, options, check }, index) {
   try {
     if (options.clock)
       await page.clock.install();
-    await page.goto(`${origin}/fixture/227`);
+    await page.goto(`${origin}/fixture/228`);
     await page.waitForFunction(tag => document.querySelector(tag)?.children.length > 0, tag);
     await page.evaluate(() => window.__THEME_PAGE_APP_REGISTRY__.appLifecycles.shop.hydrate(document.querySelector('[data-app-root="shop"]')));
     await check({ page, requests, tag });
@@ -257,7 +259,7 @@ try {
       assert.equal(submitted.email, 'fixture@example.test');
       assert.equal(submitted._csrf, fixture.csrf);
       assert.equal('saveAsNewAddress' in submitted, false);
-      assert.equal(new URL(page.url()).pathname, '/fixture/227');
+      assert.equal(new URL(page.url()).pathname, '/fixture/228');
     });
   }
   register('signed-in-checkout-address-switch', { tag: 'shop-page-checkout', shipping: true, authenticated: true, }, async ({ page, requests }) => {
@@ -269,39 +271,73 @@ try {
     assert.equal(await page.locator('[name="userAddress.streetAddress"]').count(), 0);
     assert.equal(requests.some(r => r.path.endsWith('/user-addresses')), true);
     assert.equal(requests.some(r => r.path === '/shop/coupons/mine'), true);
+    const cleared = page.waitForResponse(response => new URL(response.url()).pathname === shippingPath);
     await address.selectOption('');
+    await cleared;
     await page.locator('[name="userAddress.streetAddress"]').waitFor();
     assert.equal(await page.locator('[name="saveAsNewAddress"]').inputValue(), 'true');
     await address.selectOption('3901');
     await page.waitForFunction(() => !document.querySelector('[name="userAddress.streetAddress"]'));
+    await page.waitForFunction(() => !document.querySelector('.shop-checkout button[type="submit"]').disabled);
+    assert.deepEqual(requests.filter(r => r.path === shippingPath).map(r => r.body), [{}, { selectedAddressId: 3901 }]);
     assert.equal(await page.locator('[name="saveAsNewAddress"]').inputValue(), 'false');
   });
+  const delayedShipping = Promise.withResolvers();
+  const shippingPath = `/shop/checkout/${fixture.contextId}/shipping`;
+  register('shipping-228-address-province-retry', {
+    tag: 'shop-page-checkout', shipping: true, authenticated: true,
+    async route({ entry, requests, respond }) {
+      if (entry.path !== shippingPath || entry.method !== 'POST') return false;
+      const attempt = requests.filter(r => r.path === shippingPath).length;
+      if (attempt === 1) await delayedShipping.promise;
+      if (attempt === 2) {
+        await respond({ title: 'Unavailable' }, 503);
+        return true;
+      }
+      const shippingProfileName = attempt === 1 ? '旧方案' : entry.body.selectedAddressId ? '地址配送' : '省份配送';
+      await respond({ ...fixture.checkout, calculateResult: { ...fixture.checkout.calculateResult,
+        shippingDetails: [{ shippingProfileName, shippingZoneName: '演示区域', shippingFee: 8 }],
+      } });
+      return true;
+    },
+  }, async ({ page, requests }) => {
+    const address = page.locator('#address-selector');
+    const submit = page.locator('.shop-checkout button[type="submit"]');
+    await page.waitForFunction(() => document.querySelector('#address-selector')?.value === '3901');
+    const started = page.waitForRequest(request => new URL(request.url()).pathname === shippingPath);
+    await address.selectOption('');
+    await started;
+    await page.getByText('运费计算中…').waitFor();
+    assert.ok(await submit.isDisabled());
+    await page.locator('#province').selectOption('990000');
+    const retry = page.locator('[role="alert"]').filter({ hasText: '运费计算失败' }).locator('button');
+    await retry.waitFor();
+    assert.ok(await submit.isDisabled());
+    await retry.click();
+    await page.getByText('省份配送 · 演示区域').waitFor();
+    delayedShipping.resolve();
+    await address.selectOption('3901');
+    await page.getByText('地址配送 · 演示区域').waitFor();
+    assert.ok(await submit.isEnabled());
+    assert.equal(await page.getByText(/旧方案/).count(), 0);
+    const estimates = requests.filter(r => r.path === shippingPath);
+    assert.deepEqual(estimates.map(r => r.body), [{}, { provinceCode: '990000' }, { provinceCode: '990000' }, { selectedAddressId: 3901 }]);
+    assert.ok(estimates.every(r => r.headers.csrf === fixture.csrf));
+  });
   for (const locked of [401, 403, 404]) {
-    register(`legacy-order-access-${locked}`, { locked, authenticated: true, storefrontApi: false }, async ({ page, requests }) => {
-      await page.waitForFunction(() => document.querySelector('shop-page-payments .shop-order-locked, shop-page-payments .shop-empty'));
-      assert.equal(await page.locator('input[type="email"]').count(), 0, '2.26 must not offer the 2.27 email-access route');
-      await page.getByText('加载订单信息失败，请刷新重试', { exact: true }).waitFor();
-      const orderPath = `${fixture.api}/orders/${fixture.orderCode}`;
-      const beforeRetry = requests.filter(r => r.method === 'GET' && r.path === orderPath).length;
-      assert.equal(beforeRetry, 1, 'legacy errors originate from the UC order API');
-      const retryResponse = page.waitForResponse(response => new URL(response.url()).pathname === orderPath && response.status() === locked);
-      await page.getByRole('button', { name: '重试', exact: true }).click();
-      await retryResponse;
-      assert.equal(requests.filter(r => r.method === 'GET' && r.path === orderPath).length, beforeRetry + 1, 'retry re-reads the legacy UC order');
-      assert.equal(requests.some(r => r.method !== 'GET'), false, 'legacy recovery must not issue any transaction writes');
-      assert.equal(requests.some(r => r.path.startsWith('/shop/order/')), false, 'legacy recovery must not call storefront order routes');
-    });
-    register(`guest-order-access-${locked}`, { locked }, async ({ page, requests }) => {
-      const email = page.locator('input[type="email"]');
-      await email.waitFor();
-      await email.fill('fixture@example.test');
-      await page.getByRole('button', { name: /发送.*链接/ }).click();
-      await page.getByRole('status').filter({ hasText: /邮件|邮箱|链接/ }).waitFor();
-      const post = requests.find(r => r.path.endsWith('/access-link'));
-      assert.deepEqual(post?.body, { email: 'fixture@example.test' });
-      assert.equal(post?.headers.csrf, fixture.csrf);
-      assert.equal(requests.some(r => r.path.endsWith('/initiate-payment')), false);
-    });
+    for (const authenticated of [false, true]) {
+      register(`${authenticated ? 'signed-in' : 'guest'}-order-access-${locked}`, { locked, authenticated }, async ({ page, requests }) => {
+        const email = page.locator('input[type="email"]');
+        await email.waitFor();
+        await email.fill('fixture@example.test');
+        await page.getByRole('button', { name: /发送.*链接/ }).click();
+        await page.getByRole('status').filter({ hasText: /邮件|邮箱|链接/ }).waitFor();
+        const post = requests.find(r => r.path.endsWith('/access-link'));
+        assert.deepEqual(post?.body, { email: 'fixture@example.test' });
+        assert.equal(post?.headers.csrf, fixture.csrf);
+        assert.equal(requests.some(r => r.path.endsWith('/initiate-payment')), false);
+      });
+    }
   }
   const mobileUa = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1';
   const wechatMethod = [{ id: 4903, name: '微信支付', provider: 'WECHAT_PAY' }];
@@ -327,6 +363,8 @@ try {
     authenticated: true, targetUrl: `${origin}/shop/order/${fixture.orderCode}/payments`,
   }, async ({ page, requests }) => {
     await page.locator('.shop-qrcode-image').waitFor();
+    assert.equal(await page.locator('.shop-qrcode-image').first().getAttribute('loading'), 'eager');
+    assert.equal(await page.locator('span.shop-order-item__name').count(), fixture.order.items.length);
     assert.equal(requests.some(r => r.path.startsWith(`${fixture.api}/orders/`)), false);
     assert.equal(requests.some(r => r.path === `/shop/order/${fixture.orderCode}`), true);
     assert.equal(await page.locator(`a[href="/shop/order/${fixture.orderCode}"]`).count(), 1);
@@ -572,5 +610,5 @@ finally {
   await browser.close();
   await writeFile(path.join(output, 'commerce-runtime.json'), JSON.stringify(report, null, 2));
 }
-assert.equal(report.results.filter(result => !result.passed).length, 0, 'See output/halo-2.27-compat/commerce-runtime.json');
-console.log(`Halo 2.27 compiled commerce fixtures: ${report.results.length} passed (all network intercepted).`);
+assert.equal(report.results.filter(result => !result.passed).length, 0, 'See output/halo-2.28-commerce/commerce-runtime.json');
+console.log(`Halo 2.28+ compiled commerce fixtures: ${report.results.length} passed (all network intercepted).`);

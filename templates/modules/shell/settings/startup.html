@@ -36,9 +36,9 @@
             <span class="ts-help-tip" tabindex="0" role="note" data-tip="减少动态效果开启时直接显示">?</span>
           </span>
         </span>
-        <div class="theme-settings-appearance-choices theme-settings-startup-choices" role="radiogroup" aria-label="显示方式" data-setting-path="desktop.startup.mode">
-          <button type="button" role="radio" :aria-checked="($store.themeSettings.value('desktop.startup.mode') === 'direct').toString()"
-                  :class="{ 'is-selected': $store.themeSettings.value('desktop.startup.mode') === 'direct' }" @click="$store.themeSettings.update('desktop.startup.mode', 'direct')">
+        <div class="theme-settings-appearance-choices theme-settings-startup-choices" role="radiogroup" aria-label="显示方式" data-setting-path="general.startup.mode">
+          <button type="button" role="radio" :aria-checked="($store.themeSettings.value('general.startup.mode') === 'direct').toString()"
+                  :class="{ 'is-selected': $store.themeSettings.value('general.startup.mode') === 'direct' }" @click="$store.themeSettings.update('general.startup.mode', 'direct')">
             <span class="theme-settings-startup-preview theme-settings-startup-desktop" aria-hidden="true">
               <svg viewBox="0 0 108 68" fill="none">
                 <rect width="108" height="6" fill="white" fill-opacity=".6" />
@@ -62,8 +62,8 @@
             </span>
             <span>普通显示</span>
           </button>
-          <button type="button" role="radio" :aria-checked="($store.themeSettings.value('desktop.startup.mode') === 'boot').toString()"
-                  :class="{ 'is-selected': $store.themeSettings.value('desktop.startup.mode') === 'boot' }" @click="$store.themeSettings.update('desktop.startup.mode', 'boot')">
+          <button type="button" role="radio" :aria-checked="($store.themeSettings.value('general.startup.mode') === 'boot').toString()"
+                  :class="{ 'is-selected': $store.themeSettings.value('general.startup.mode') === 'boot' }" @click="$store.themeSettings.update('general.startup.mode', 'boot')">
             <span class="theme-settings-startup-preview theme-settings-startup-boot" aria-hidden="true">
               <svg viewBox="0 0 108 68" fill="none">
                 <svg x="43" y="17" width="22" height="22" viewBox="0 0 24 24" fill="#f5f5f7">
@@ -79,35 +79,35 @@
       </div>
     </div>
   </section>
-  <section class="theme-settings-section" x-show="$store.themeSettings.value('desktop.startup.mode') === 'boot'">
+  <section class="theme-settings-section" x-show="$store.themeSettings.value('general.startup.mode') === 'boot'">
     <h3 class="theme-settings-section-title">开机选项</h3>
     <div class="theme-settings-group">
-      <label class="theme-settings-input-row" data-setting-path="desktop.startup.frequency">
+      <label class="theme-settings-input-row" data-setting-path="general.startup.frequency">
         <span class="theme-settings-copy"><strong>播放频率</strong></span>
-        <select :value="$store.themeSettings.value('desktop.startup.frequency')" @change="$store.themeSettings.update('desktop.startup.frequency', $event.target.value)">
+        <select :value="$store.themeSettings.value('general.startup.frequency')" @change="$store.themeSettings.update('general.startup.frequency', $event.target.value)">
           <option value="tab_once">每个标签页首次</option>
           <option value="every_reload">首次及每次主动刷新</option>
         </select>
       </label>
-      <label class="theme-settings-input-row" data-setting-path="desktop.startup.logo_mode">
+      <label class="theme-settings-input-row" data-setting-path="general.startup.logo_mode">
         <span class="theme-settings-copy"><strong>启动标识</strong></span>
-        <select :value="$store.themeSettings.value('desktop.startup.logo_mode')" @change="$store.themeSettings.update('desktop.startup.logo_mode', $event.target.value)">
+        <select :value="$store.themeSettings.value('general.startup.logo_mode')" @change="$store.themeSettings.update('general.startup.logo_mode', $event.target.value)">
           <option value="apple">苹果标识</option>
           <option value="site">站点标识</option>
           <option value="custom">自定义图片</option>
         </select>
       </label>
-      <template x-if="$store.themeSettings.value('desktop.startup.mode') === 'boot' &amp;&amp; $store.themeSettings.value('desktop.startup.logo_mode') === 'custom'">
-        <div class="theme-settings-group-row theme-settings-image-row" data-setting-path="desktop.startup.logo_url">
+      <template x-if="$store.themeSettings.value('general.startup.mode') === 'boot' &amp;&amp; $store.themeSettings.value('general.startup.logo_mode') === 'custom'">
+        <div class="theme-settings-group-row theme-settings-image-row" data-setting-path="general.startup.logo_url">
           <span class="theme-settings-copy"><strong>自定义图片</strong><small>图片不可用时使用内置标识</small></span>
-          <button type="button" class="theme-settings-secondary-button" @click="$store.themeAssets.openImage('desktop.startup.logo_url')">选择图片…</button>
-          <button type="button" class="theme-settings-text-button" x-show="$store.themeSettings.value('desktop.startup.logo_url')" @click="$store.themeSettings.clearImage('desktop.startup.logo_url')">移除引用</button>
-          <p class="theme-settings-resource-error" role="alert" x-show="$store.themeSettings.validationError('desktop.startup.logo_url')" x-text="$store.themeSettings.validationError('desktop.startup.logo_url')"></p>
+          <button type="button" class="theme-settings-secondary-button" @click="$store.themeAssets.openImage('general.startup.logo_url')">选择图片…</button>
+          <button type="button" class="theme-settings-text-button" x-show="$store.themeSettings.value('general.startup.logo_url')" @click="$store.themeSettings.clearImage('general.startup.logo_url')">移除引用</button>
+          <p class="theme-settings-resource-error" role="alert" x-show="$store.themeSettings.validationError('general.startup.logo_url')" x-text="$store.themeSettings.validationError('general.startup.logo_url')"></p>
         </div>
       </template>
       <div class="theme-settings-startup-demo theme-settings-group-row theme-settings-image-row">
         <span class="theme-settings-copy"><strong>预览效果</strong><small>只预览当前选项，不会保存</small></span>
-        <button type="button" class="theme-settings-secondary-button" :disabled="$store.themeSettings.startupPreviewing || !!$store.themeSettings.validationError('desktop.startup.logo_url')" @click="$store.themeSettings.previewStartup()">
+        <button type="button" class="theme-settings-secondary-button" :disabled="$store.themeSettings.startupPreviewing || !!$store.themeSettings.validationError('general.startup.logo_url')" @click="$store.themeSettings.previewStartup()">
           <span x-text="$store.themeSettings.startupPreviewing ? '演示中…' : '演示一次'"></span>
         </button>
       </div>

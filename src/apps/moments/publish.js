@@ -117,7 +117,8 @@ async function resolveCurrentUser(endpoint, signal) {
   const data = await readJson(response);
   const name = data?.user?.metadata?.name || data?.metadata?.name || '';
   const displayName = data?.user?.spec?.displayName || data?.spec?.displayName || name;
-  if (!name || name === 'anonymousUser') {
+  const user = data?.user ?? data;
+  if (!name || name === 'anonymousUser' || user?.spec?.disabled === true) {
     throw new Error('请先登录后再发布');
   }
   return { name, displayName };
@@ -312,7 +313,7 @@ export function setupMomentPublish(root = document) {
       image: normalizeBool(dialog.dataset.imageEnabled, true), video: normalizeBool(dialog.dataset.videoEnabled, true), audio: normalizeBool(dialog.dataset.audioEnabled, true)
     };
     const endpoints = {
-      user: dialog.dataset.userEndpoint || '/apis/api.console.halo.run/v1alpha1/users/-', upload: dialog.dataset.uploadEndpoint || '/apis/uc.api.storage.halo.run/v1alpha1/attachments/-/upload',
+      user: dialog.dataset.userEndpoint || '/apis/uc.api.halo.run/v1alpha1/users/-', upload: dialog.dataset.uploadEndpoint || '/apis/uc.api.storage.halo.run/v1alpha1/attachments/-/upload',
       moment: dialog.dataset.momentEndpoint || '/apis/moment.halo.run/v1alpha1/moments'
     };
     let currentUser = null;

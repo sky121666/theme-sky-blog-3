@@ -215,6 +215,13 @@ try {
   cacheAuthor.authorName = 'sky';
   sessionEntries.set('author-moments-sky-page-1', JSON.stringify({
     timestamp: Date.now(),
+    data: [{ key: 'legacy-moment', title: 'legacy-moment' }],
+  }));
+  const rejectedLegacy = await cacheAuthor.fetchMomentPage(1);
+  assert.notEqual(rejectedLegacy?.[0]?.key, 'legacy-moment', 'author cache entries without pageSize must be rejected');
+  sessionEntries.set('author-moments-sky-page-1', JSON.stringify({
+    timestamp: Date.now(),
+    pageSize: 10,
     data: [{ key: 'cached-moment', title: 'cached-moment' }],
   }));
   const cachedMoments = await cacheAuthor.fetchMomentPage(1);

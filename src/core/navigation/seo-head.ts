@@ -1,4 +1,4 @@
-/* @halo-contract plugin=seo-tools surface=script-injection,custom:seo-head contract=1.11.1 */
+/* @halo-contract plugin=seo-tools surface=script-injection,custom:seo-head contract=1.12.0 */
 // Swup compares serialized tags. Remove only theme fallbacks shadowed by a
 // non-empty server value, never repeated plugin values or multi-image groups.
 export function normalizeSeoHead(head: HTMLHeadElement) {

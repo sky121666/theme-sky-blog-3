@@ -42,7 +42,7 @@ try {
   await page.evaluate(() => {
     const listeners = new Map();
     window.writes = [];
-    window.bg = { mode: 'preset', flow: true, preset: 'coral-haze' };
+    window.bg = { mode: 'preset', flow: true, preset: 'sonoma-sunset' };
     window.sync = () => listeners.forEach(fn => fn());
     const group = {
       value: bg,

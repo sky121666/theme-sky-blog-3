@@ -24,7 +24,7 @@ let safeRedirectUrl = $derived(safeHttpUrl(easyPay?.redirectUrl));
     <div class="shop-qrcode-container">
       <div class="shop-qrcode-wrapper">
         {#if easyPay.qrCode?.url}
-          <img
+          <img loading="eager" decoding="async"
             src={easyPay.qrCode?.url}
             alt={$i18n.t('common.qrCodeAlt')}
             class="shop-qrcode-image"

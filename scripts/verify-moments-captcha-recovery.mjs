@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
@@ -9,9 +8,8 @@ import { chromium } from 'playwright';
 // The real plugin owns validation and submission. Only HTTP is replaced, so
 // copying a draft into an empty placeholder cannot satisfy these checks.
 const root = fileURLToPath(new URL('../', import.meta.url));
-const targetJar = path.resolve(root, '../../plugins/PluginCommentWidget-3.5.2.jar');
-const jar = process.env.COMMENT_WIDGET_PLUGIN_JAR || (existsSync(targetJar)
-  ? targetJar : path.resolve(root, '../../plugins/PluginCommentWidget-3.5.1.jar'));
+const targetJar = path.resolve(root, '../../plugins/PluginCommentWidget-3.6.0.jar');
+const jar = process.env.COMMENT_WIDGET_PLUGIN_JAR || targetJar;
 const pluginManifest = execFileSync('unzip', ['-p', jar, 'plugin.yaml'], { encoding: 'utf8' });
 const testedVersion = pluginManifest.match(/^\s+version:\s*["']?([^\s"']+)/m)?.[1] || 'unknown';
 const asset = (name) => execFileSync('unzip', ['-p', jar, `static/${name}`], { maxBuffer: 3 * 1024 * 1024 });
@@ -41,7 +39,7 @@ async function fixture({ status = 403, captcha = true, pending = false, feed = f
   await page.route('**/*', async (route) => {
     const request = route.request();
     const url = new URL(request.url());
-    if (url.pathname.startsWith('/plugin/') || url.pathname.startsWith('/plugins/PluginCommentWidget/assets/static/')) {
+    if (url.pathname.startsWith('/plugins/PluginCommentWidget/assets/static/')) {
       if (path.basename(url.pathname) === 'comment-widget.js') {
         modules.push(url.pathname + url.search);
         if (moduleFailure && modules.length === 1) return route.abort('failed');
@@ -66,7 +64,7 @@ async function fixture({ status = 403, captcha = true, pending = false, feed = f
     if (request.isNavigationRequest()) return route.fulfill({ contentType: 'text/html', body: `<!doctype html><main data-app-root="moments"><section class="${feed ? 'moments-feed-list' : 'moment-comments--custom'}"><article data-moment-card data-moment-name="fixture-moment" ${feed ? '' : 'data-moment-detail-comments'} data-comment-count="1">
       <button data-moment-comments-toggle>评论</button><div data-moment-comments-panel><div data-moment-comments-status></div><div data-moment-comments-list></div><div data-moment-reply-bar><span data-moment-reply-label></span></div><form data-moment-comment-form><textarea data-moment-comment-input></textarea><button data-moment-comment-submit type="submit">发送</button></form></div>
       ${feed ? '' : `<div data-moment-official-comments hidden style="display:none">${delayedSsrMount ? '<div id="comment-moment-halo-run-Moment-fixture-moment"></div>' : '<comment-widget group="moment.halo.run" kind="Moment" version="v1alpha1" name="fixture-moment"></comment-widget>'}</div>`}
-    </article></section></main>${feed ? '' : delayedSsrMount ? `<script type="module">import { init } from '/plugin/comment-widget.js'; window.__completeSsrMount = () => init('#comment-moment-halo-run-Moment-fixture-moment', { group: 'moment.halo.run', kind: 'Moment', name: 'fixture-moment' });</script>` : '<script type="module" src="/plugin/comment-widget.js"></script>'}` });
+    </article></section></main>${feed ? '' : delayedSsrMount ? `<script type="module">import { init } from '/plugins/PluginCommentWidget/assets/static/comment-widget.js'; window.__completeSsrMount = () => init('#comment-moment-halo-run-Moment-fixture-moment', { group: 'moment.halo.run', kind: 'Moment', name: 'fixture-moment' });</script>` : '<script type="module" src="/plugins/PluginCommentWidget/assets/static/comment-widget.js"></script>'}` });
     throw new Error(`Unexpected fixture request: ${request.method()} ${url.pathname}`);
   });
   await page.goto(`http://moments.fixture/moments/fixture-moment${delayedSsrMount ? '#halo-comment' : ''}`);

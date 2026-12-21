@@ -23,7 +23,7 @@ function fixture(href = 'https://docs.test/docs/project/v1/chapter?preview-theme
     window, location, document: {}, URL, console, isNavigationReady: () => true,
     navigate: (href, options) => window.__SKY_NAVIGATE__(href, options), openSearchWidget: () => true
   });
-  vm.runInContext(source.replace(/^import .*;\n/gm, '').replace(/^export /gm, '') + '\nglobalThis.bind = bindSwitchers;', context);
+  vm.runInContext(source.replace(/^import\s+(?:[\s\S]*?\s+from\s+)?['"][^'"]+['"];\r?\n/gm, '').replace(/^export\s+\{[^}]*\};\r?\n/gm, '').replace(/^export /gm, '') + '\nglobalThis.bind = bindSwitchers;', context);
   context.bind(root);
   return { select, root, calls, navigation, change() { select.selectedIndex = 1; select.dispatchEvent(new Event('change')); } };
 }

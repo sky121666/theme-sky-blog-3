@@ -14,59 +14,59 @@
       <button type="button" class="theme-settings-link-row theme-settings-app-entry" data-settings-app-entry="links" :class="{ 'is-unavailable': !$store.themeSettings.appAvailable('links') }" @click="$store.themeSettings.openApp('links')"><span class="theme-settings-navigation-icon" data-icon-color="blue" aria-hidden="true"><span class="icon-[lucide--link]"></span></span><span class="theme-settings-copy"><strong>友链</strong></span><span class="theme-settings-app-status" :class="{ 'is-available': $store.themeSettings.appAvailable('links') }" x-text="$store.themeSettings.appAvailable('links') ? '已启用' : '未启用'"></span><span class="icon-[lucide--chevron-right]" aria-hidden="true"></span></button>
       <button type="button" class="theme-settings-link-row theme-settings-app-entry" data-settings-app-entry="steam" :class="{ 'is-unavailable': !$store.themeSettings.appAvailable('steam') }" @click="$store.themeSettings.openApp('steam')"><span class="theme-settings-navigation-icon" data-icon-color="orange" aria-hidden="true"><span class="icon-[lucide--gamepad-2]"></span></span><span class="theme-settings-copy"><strong>Steam</strong></span><span class="theme-settings-app-status" :class="{ 'is-available': $store.themeSettings.appAvailable('steam') }" x-text="$store.themeSettings.appAvailable('steam') ? '已启用' : '未启用'"></span><span class="icon-[lucide--chevron-right]" aria-hidden="true"></span></button>
       <button type="button" class="theme-settings-link-row theme-settings-app-entry" data-settings-app-entry="equipments" :class="{ 'is-unavailable': !$store.themeSettings.appAvailable('equipments') }" @click="$store.themeSettings.openApp('equipments')"><span class="theme-settings-navigation-icon" data-icon-color="gray" aria-hidden="true"><span class="icon-[lucide--headphones]"></span></span><span class="theme-settings-copy"><strong>装备</strong></span><span class="theme-settings-app-status" :class="{ 'is-available': $store.themeSettings.appAvailable('equipments') }" x-text="$store.themeSettings.appAvailable('equipments') ? '已启用' : '未启用'"></span><span class="icon-[lucide--chevron-right]" aria-hidden="true"></span></button>
-      <button type="button" class="theme-settings-link-row theme-settings-app-entry" data-settings-app-entry="shop" :class="{ 'is-unavailable': !$store.themeSettings.value('shop.display.dock_entry_enabled') }" @click="$store.themeSettings.openApp('shop')"><span class="theme-settings-navigation-icon" data-icon-color="blue" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 7h14l1 14H4L5 7Z"></path><path d="M9 8V6a3 3 0 0 1 6 0v2"></path></svg></span><span class="theme-settings-copy"><strong>商店</strong></span><span class="theme-settings-app-status" :class="{ 'is-available': $store.themeSettings.value('shop.display.dock_entry_enabled') }" x-text="$store.themeSettings.value('shop.display.dock_entry_enabled') ? '入口已开启' : '入口未开启'"></span><span class="icon-[lucide--chevron-right]" aria-hidden="true"></span></button>
+      <button type="button" class="theme-settings-link-row theme-settings-app-entry" data-settings-app-entry="shop" :class="{ 'is-unavailable': !$store.themeSettings.value('plugins.shop.display.dock_entry_enabled') }" @click="$store.themeSettings.openApp('shop')"><span class="theme-settings-navigation-icon" data-icon-color="blue" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 7h14l1 14H4L5 7Z"></path><path d="M9 8V6a3 3 0 0 1 6 0v2"></path></svg></span><span class="theme-settings-copy"><strong>商店</strong></span><span class="theme-settings-app-status" :class="{ 'is-available': $store.themeSettings.value('plugins.shop.display.dock_entry_enabled') }" x-text="$store.themeSettings.value('plugins.shop.display.dock_entry_enabled') ? '入口已开启' : '入口未开启'"></span><span class="icon-[lucide--chevron-right]" aria-hidden="true"></span></button>
     </div>
   </section>
   <section class="theme-settings-section theme-settings-app-section" data-settings-app="moments" x-show="$store.themeSettings.activeApp === 'moments'">
     <div class="theme-settings-section-heading"><h3 class="theme-settings-section-title"><span class="sky-sidebar-icon--purple icon-[lucide--message-circle]" aria-hidden="true"></span>瞬间</h3><span class="ts-title-with-tip"><span class="theme-settings-app-status" :class="{ 'is-available': $store.themeSettings.appAvailable('moments') }" x-text="$store.themeSettings.appAvailable('moments') ? '已启用' : '未启用'"></span><span class="ts-help-tip is-end" x-show="!$store.themeSettings.appAvailable('moments')" tabindex="0" role="note" data-tip="插件启用后自动生效，可预先配置">?</span></span></div>
     <div class="theme-settings-group" :class="{ 'is-preconfig': !$store.themeSettings.appAvailable('moments') }">
-      <div class="theme-settings-group-row theme-settings-image-row" data-setting-path="moments.cover.image_url">
-        <img class="theme-settings-image-thumbnail" x-show="$store.themeSettings.value('moments.cover.image_url')" :src="$store.themeSettings.value('moments.cover.image_url') || null" alt="封面图片" loading="lazy" referrerpolicy="no-referrer" />
+      <div class="theme-settings-group-row theme-settings-image-row" data-setting-path="plugins.moments.cover.image_url">
+        <img class="theme-settings-image-thumbnail" x-show="$store.themeSettings.value('plugins.moments.cover.image_url')" :src="$store.themeSettings.value('plugins.moments.cover.image_url') || null" alt="封面图片" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
         <span class="theme-settings-copy"><strong title="推荐横向图片；留空时不显示封面">封面图片</strong></span>
         <div class="theme-settings-inline-actions">
-          <button type="button" class="theme-settings-secondary-button" @click="$store.themeAssets.openImage('moments.cover.image_url')">选择图片…</button>
-          <button type="button" class="theme-settings-text-button" x-show="$store.themeSettings.value('moments.cover.image_url')" @click="$store.themeSettings.clearImage('moments.cover.image_url')">移除</button>
+          <button type="button" class="theme-settings-secondary-button" @click="$store.themeAssets.openImage('plugins.moments.cover.image_url')">选择图片…</button>
+          <button type="button" class="theme-settings-text-button" x-show="$store.themeSettings.value('plugins.moments.cover.image_url')" @click="$store.themeSettings.clearImage('plugins.moments.cover.image_url')">移除</button>
         </div>
       </div>
-      <label class="theme-settings-input-row" data-setting-path="moments.profile.display_name">
+      <label class="theme-settings-input-row" data-setting-path="plugins.moments.profile.display_name">
         <span class="theme-settings-copy"><strong>封面名称</strong></span>
-        <input type="text" placeholder="使用站点标题" :value="$store.themeSettings.value('moments.profile.display_name')"
-               @input="$store.themeSettings.update('moments.profile.display_name', $event.target.value)" />
+        <input type="text" placeholder="使用站点标题" :value="$store.themeSettings.value('plugins.moments.profile.display_name')"
+               @input="$store.themeSettings.update('plugins.moments.profile.display_name', $event.target.value)" />
       </label>
-      <label class="theme-settings-input-row" data-setting-path="moments.profile.subtitle">
+      <label class="theme-settings-input-row" data-setting-path="plugins.moments.profile.subtitle">
         <span class="theme-settings-copy"><strong>封面副标题</strong></span>
-        <input type="text" placeholder="使用站点副标题" :value="$store.themeSettings.value('moments.profile.subtitle')"
-               @input="$store.themeSettings.update('moments.profile.subtitle', $event.target.value)" />
+        <input type="text" placeholder="使用站点副标题" :value="$store.themeSettings.value('plugins.moments.profile.subtitle')"
+               @input="$store.themeSettings.update('plugins.moments.profile.subtitle', $event.target.value)" />
       </label>
-      <label class="theme-settings-input-row" data-setting-path="moments.style.color_mode">
+      <label class="theme-settings-input-row" data-setting-path="plugins.moments.style.color_mode">
         <span class="theme-settings-copy"><strong>配色模式</strong></span>
-        <select :value="$store.themeSettings.value('moments.style.color_mode')" @change="$store.themeSettings.update('moments.style.color_mode', $event.target.value)">
+        <select :value="$store.themeSettings.value('plugins.moments.style.color_mode')" @change="$store.themeSettings.update('plugins.moments.style.color_mode', $event.target.value)">
           <option value="wechat">微信风格</option>
           <option value="theme">跟随主题</option>
         </select>
       </label>
-      <label class="theme-settings-group-row" data-setting-path="moments.publish.enabled">
+      <label class="theme-settings-group-row" data-setting-path="plugins.moments.publish.enabled">
         <span class="theme-settings-copy"><strong>允许登录用户在前端发布</strong></span>
-        <input type="checkbox" class="theme-settings-switch-input" :checked="$store.themeSettings.value('moments.publish.enabled')"
-               @change="$store.themeSettings.update('moments.publish.enabled', $event.target.checked)" />
+        <input type="checkbox" class="theme-settings-switch-input" :checked="$store.themeSettings.value('plugins.moments.publish.enabled')"
+               @change="$store.themeSettings.update('plugins.moments.publish.enabled', $event.target.checked)" />
         <span class="theme-settings-switch" aria-hidden="true"></span>
       </label>
-      <label class="theme-settings-group-row" data-setting-path="moments.publish.image_upload" :class="{ 'is-disabled': !$store.themeSettings.value('moments.publish.enabled') }">
+      <label class="theme-settings-group-row" data-setting-path="plugins.moments.publish.image_upload" :class="{ 'is-disabled': !$store.themeSettings.value('plugins.moments.publish.enabled') }">
         <span class="theme-settings-copy"><strong>图片上传</strong></span>
-        <input type="checkbox" class="theme-settings-switch-input" :checked="$store.themeSettings.value('moments.publish.image_upload')" :disabled="!$store.themeSettings.value('moments.publish.enabled')"
-               @change="$store.themeSettings.update('moments.publish.image_upload', $event.target.checked)" />
+        <input type="checkbox" class="theme-settings-switch-input" :checked="$store.themeSettings.value('plugins.moments.publish.image_upload')" :disabled="!$store.themeSettings.value('plugins.moments.publish.enabled')"
+               @change="$store.themeSettings.update('plugins.moments.publish.image_upload', $event.target.checked)" />
         <span class="theme-settings-switch" aria-hidden="true"></span>
       </label>
-      <label class="theme-settings-group-row" data-setting-path="moments.publish.video_upload" :class="{ 'is-disabled': !$store.themeSettings.value('moments.publish.enabled') }">
+      <label class="theme-settings-group-row" data-setting-path="plugins.moments.publish.video_upload" :class="{ 'is-disabled': !$store.themeSettings.value('plugins.moments.publish.enabled') }">
         <span class="theme-settings-copy"><strong>视频上传</strong></span>
-        <input type="checkbox" class="theme-settings-switch-input" :checked="$store.themeSettings.value('moments.publish.video_upload')" :disabled="!$store.themeSettings.value('moments.publish.enabled')"
-               @change="$store.themeSettings.update('moments.publish.video_upload', $event.target.checked)" />
+        <input type="checkbox" class="theme-settings-switch-input" :checked="$store.themeSettings.value('plugins.moments.publish.video_upload')" :disabled="!$store.themeSettings.value('plugins.moments.publish.enabled')"
+               @change="$store.themeSettings.update('plugins.moments.publish.video_upload', $event.target.checked)" />
         <span class="theme-settings-switch" aria-hidden="true"></span>
       </label>
-      <label class="theme-settings-group-row" data-setting-path="moments.publish.audio_upload" :class="{ 'is-disabled': !$store.themeSettings.value('moments.publish.enabled') }">
+      <label class="theme-settings-group-row" data-setting-path="plugins.moments.publish.audio_upload" :class="{ 'is-disabled': !$store.themeSettings.value('plugins.moments.publish.enabled') }">
         <span class="theme-settings-copy"><strong>音频上传</strong></span>
-        <input type="checkbox" class="theme-settings-switch-input" :checked="$store.themeSettings.value('moments.publish.audio_upload')" :disabled="!$store.themeSettings.value('moments.publish.enabled')"
-               @change="$store.themeSettings.update('moments.publish.audio_upload', $event.target.checked)" />
+        <input type="checkbox" class="theme-settings-switch-input" :checked="$store.themeSettings.value('plugins.moments.publish.audio_upload')" :disabled="!$store.themeSettings.value('plugins.moments.publish.enabled')"
+               @change="$store.themeSettings.update('plugins.moments.publish.audio_upload', $event.target.checked)" />
         <span class="theme-settings-switch" aria-hidden="true"></span>
       </label>
     </div>
@@ -79,20 +79,20 @@
         <input type="checkbox" class="theme-settings-switch-input" :checked="$store.themeSettings.value('plugins.douban.enable_3d_books')" @change="$store.themeSettings.update('plugins.douban.enable_3d_books', $event.target.checked)" />
         <span class="theme-settings-switch" aria-hidden="true"></span>
       </label>
-      <div class="theme-settings-group-row" data-setting-path="douban.profile.icon"><span class="theme-settings-copy"><strong title="留空时使用默认书影音图标">页面图标</strong></span><button type="button" class="theme-settings-icon-trigger" aria-label="选择图标：书影音页面" title="更换图标" aria-haspopup="dialog" aria-controls="theme-asset-picker" @click="$store.themeAssets.openIcon('douban.profile.icon')"><span class="theme-settings-icon-sample" aria-hidden="true" x-html="$store.themeSettings.iconPreview('douban.profile.icon')"></span><span class="icon-[lucide--chevrons-up-down] theme-settings-icon-disclosure" aria-hidden="true"></span></button></div>
-      <label class="theme-settings-input-row" data-setting-path="douban.profile.display_name">
+      <div class="theme-settings-group-row" data-setting-path="plugins.douban.profile.icon"><span class="theme-settings-copy"><strong title="留空时使用默认书影音图标">页面图标</strong></span><button type="button" class="theme-settings-icon-trigger" aria-label="选择图标：书影音页面" title="更换图标" aria-haspopup="dialog" aria-controls="theme-asset-picker" @click="$store.themeAssets.openIcon('plugins.douban.profile.icon')"><span class="theme-settings-icon-sample" aria-hidden="true" x-html="$store.themeSettings.iconPreview('plugins.douban.profile.icon')"></span><span class="icon-[lucide--chevrons-up-down] theme-settings-icon-disclosure" aria-hidden="true"></span></button></div>
+      <label class="theme-settings-input-row" data-setting-path="plugins.douban.profile.display_name">
         <span class="theme-settings-copy"><strong>页面标题</strong></span>
-        <input type="text" placeholder="使用当前页面标题" :value="$store.themeSettings.value('douban.profile.display_name')"
-               @input="$store.themeSettings.update('douban.profile.display_name', $event.target.value)" />
+        <input type="text" placeholder="使用当前页面标题" :value="$store.themeSettings.value('plugins.douban.profile.display_name')"
+               @input="$store.themeSettings.update('plugins.douban.profile.display_name', $event.target.value)" />
       </label>
-      <label class="theme-settings-input-row is-textarea" data-setting-path="douban.profile.subtitle">
+      <label class="theme-settings-input-row is-textarea" data-setting-path="plugins.douban.profile.subtitle">
         <span class="theme-settings-copy"><strong>页面说明</strong></span>
-        <textarea rows="2" placeholder="使用默认书影音说明" :value="$store.themeSettings.value('douban.profile.subtitle')"
-                  @input="$store.themeSettings.update('douban.profile.subtitle', $event.target.value)"></textarea>
+        <textarea rows="2" placeholder="使用默认书影音说明" :value="$store.themeSettings.value('plugins.douban.profile.subtitle')"
+                  @input="$store.themeSettings.update('plugins.douban.profile.subtitle', $event.target.value)"></textarea>
       </label>
-      <label class="theme-settings-input-row" data-setting-path="douban.style.color_mode">
+      <label class="theme-settings-input-row" data-setting-path="plugins.douban.style.color_mode">
         <span class="theme-settings-copy"><strong>配色模式</strong></span>
-        <select :value="$store.themeSettings.value('douban.style.color_mode')" @change="$store.themeSettings.update('douban.style.color_mode', $event.target.value)">
+        <select :value="$store.themeSettings.value('plugins.douban.style.color_mode')" @change="$store.themeSettings.update('plugins.douban.style.color_mode', $event.target.value)">
           <option value="douban">豆瓣绿</option>
           <option value="theme">跟随主题</option>
         </select>
@@ -102,22 +102,22 @@
   <section class="theme-settings-section theme-settings-app-section" data-settings-app="links" x-show="$store.themeSettings.activeApp === 'links'">
     <div class="theme-settings-section-heading"><h3 class="theme-settings-section-title"><span class="sky-sidebar-icon--blue icon-[lucide--link]" aria-hidden="true"></span>友链</h3><span class="ts-title-with-tip"><span class="theme-settings-app-status" :class="{ 'is-available': $store.themeSettings.appAvailable('links') }" x-text="$store.themeSettings.appAvailable('links') ? '已启用' : '未启用'"></span><span class="ts-help-tip is-end" x-show="!$store.themeSettings.appAvailable('links')" tabindex="0" role="note" data-tip="插件启用后自动生效，可预先配置">?</span></span></div>
     <div class="theme-settings-group" :class="{ 'is-preconfig': !$store.themeSettings.appAvailable('links') }">
-      <label class="theme-settings-input-row" data-setting-path="links.profile.display_name">
+      <label class="theme-settings-input-row" data-setting-path="plugins.links.profile.display_name">
         <span class="theme-settings-copy"><strong>全部友链标题</strong></span>
-        <input type="text" placeholder="全部友链" :value="$store.themeSettings.value('links.profile.display_name')"
-               @input="$store.themeSettings.update('links.profile.display_name', $event.target.value)" />
+        <input type="text" placeholder="全部友链" :value="$store.themeSettings.value('plugins.links.profile.display_name')"
+               @input="$store.themeSettings.update('plugins.links.profile.display_name', $event.target.value)" />
       </label>
     </div>
   </section>
   <section class="theme-settings-section theme-settings-app-section" data-settings-app="steam" x-show="$store.themeSettings.activeApp === 'steam'">
     <div class="theme-settings-section-heading"><h3 class="theme-settings-section-title"><span class="sky-sidebar-icon--orange icon-[lucide--gamepad-2]" aria-hidden="true"></span>Steam</h3><span class="ts-title-with-tip"><span class="theme-settings-app-status" :class="{ 'is-available': $store.themeSettings.appAvailable('steam') }" x-text="$store.themeSettings.appAvailable('steam') ? '已启用' : '未启用'"></span><span class="ts-help-tip is-end" x-show="!$store.themeSettings.appAvailable('steam')" tabindex="0" role="note" data-tip="插件启用后自动生效，可预先配置">?</span></span></div>
     <div class="theme-settings-group" :class="{ 'is-preconfig': !$store.themeSettings.appAvailable('steam') }">
-      <div class="theme-settings-group-row theme-settings-image-row" data-setting-path="steam.cover.image_url">
-        <img class="theme-settings-image-thumbnail" x-show="$store.themeSettings.value('steam.cover.image_url')" :src="$store.themeSettings.value('steam.cover.image_url') || null" alt="背景图片" loading="lazy" referrerpolicy="no-referrer" />
+      <div class="theme-settings-group-row theme-settings-image-row" data-setting-path="plugins.steam.cover.image_url">
+        <img class="theme-settings-image-thumbnail" x-show="$store.themeSettings.value('plugins.steam.cover.image_url')" :src="$store.themeSettings.value('plugins.steam.cover.image_url') || null" alt="背景图片" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
         <span class="theme-settings-copy"><span class="ts-title-with-tip"><strong>背景图片</strong><span class="ts-help-tip" tabindex="0" role="note" data-tip="留空时使用内置游戏背景">?</span></span></span>
         <div class="theme-settings-inline-actions">
-          <button type="button" class="theme-settings-secondary-button" @click="$store.themeAssets.openImage('steam.cover.image_url')">选择图片…</button>
-          <button type="button" class="theme-settings-text-button" x-show="$store.themeSettings.value('steam.cover.image_url')" @click="$store.themeSettings.clearImage('steam.cover.image_url')">移除</button>
+          <button type="button" class="theme-settings-secondary-button" @click="$store.themeAssets.openImage('plugins.steam.cover.image_url')">选择图片…</button>
+          <button type="button" class="theme-settings-text-button" x-show="$store.themeSettings.value('plugins.steam.cover.image_url')" @click="$store.themeSettings.clearImage('plugins.steam.cover.image_url')">移除</button>
         </div>
       </div>
     </div>
@@ -137,49 +137,49 @@
           <option value="etched">精密蚀刻</option>
         </select>
       </label>
-      <label class="theme-settings-input-row" data-setting-path="equipments.profile.display_name">
+      <label class="theme-settings-input-row" data-setting-path="plugins.equipments.profile.display_name">
         <span class="theme-settings-copy"><strong>全部装备标题</strong></span>
-        <input type="text" placeholder="使用插件设置中的标题" :value="$store.themeSettings.value('equipments.profile.display_name')"
-               @input="$store.themeSettings.update('equipments.profile.display_name', $event.target.value)" />
+        <input type="text" placeholder="使用插件设置中的标题" :value="$store.themeSettings.value('plugins.equipments.profile.display_name')"
+               @input="$store.themeSettings.update('plugins.equipments.profile.display_name', $event.target.value)" />
       </label>
-      <label class="theme-settings-input-row is-textarea" data-setting-path="equipments.profile.subtitle">
+      <label class="theme-settings-input-row is-textarea" data-setting-path="plugins.equipments.profile.subtitle">
         <span class="theme-settings-copy"><strong>全部装备描述</strong></span>
-        <textarea rows="2" placeholder="使用默认装备描述" :value="$store.themeSettings.value('equipments.profile.subtitle')"
-                  @input="$store.themeSettings.update('equipments.profile.subtitle', $event.target.value)"></textarea>
+        <textarea rows="2" placeholder="使用默认装备描述" :value="$store.themeSettings.value('plugins.equipments.profile.subtitle')"
+                  @input="$store.themeSettings.update('plugins.equipments.profile.subtitle', $event.target.value)"></textarea>
       </label>
     </div>
   </section>
   <section class="theme-settings-section theme-settings-app-section" data-settings-app="shop" x-show="$store.themeSettings.activeApp === 'shop'">
-    <div class="theme-settings-section-heading"><h3 class="theme-settings-section-title"><svg class="sky-sidebar-icon--blue" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 7h14l1 14H4L5 7Z"></path><path d="M9 8V6a3 3 0 0 1 6 0v2"></path></svg>商店</h3><span class="ts-title-with-tip"><span class="theme-settings-app-status" :class="{ 'is-available': $store.themeSettings.value('shop.display.dock_entry_enabled') }" x-text="$store.themeSettings.value('shop.display.dock_entry_enabled') ? '入口已开启' : '入口未开启'"></span><span class="ts-help-tip is-end" x-show="!$store.themeSettings.value('shop.display.dock_entry_enabled')" tabindex="0" role="note" data-tip="关闭 Dock 入口仍可直接访问商店">?</span></span></div>
+    <div class="theme-settings-section-heading"><h3 class="theme-settings-section-title"><svg class="sky-sidebar-icon--blue" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 7h14l1 14H4L5 7Z"></path><path d="M9 8V6a3 3 0 0 1 6 0v2"></path></svg>商店</h3><span class="ts-title-with-tip"><span class="theme-settings-app-status" :class="{ 'is-available': $store.themeSettings.value('plugins.shop.display.dock_entry_enabled') }" x-text="$store.themeSettings.value('plugins.shop.display.dock_entry_enabled') ? '入口已开启' : '入口未开启'"></span><span class="ts-help-tip is-end" x-show="!$store.themeSettings.value('plugins.shop.display.dock_entry_enabled')" tabindex="0" role="note" data-tip="关闭 Dock 入口仍可直接访问商店">?</span></span></div>
     <div class="theme-settings-group">
       <label class="theme-settings-group-row" data-setting-path="plugins.shop.enable_coverflow">
         <span class="theme-settings-copy"><strong>精选专题 CoverFlow</strong></span>
         <input type="checkbox" class="theme-settings-switch-input" :checked="$store.themeSettings.value('plugins.shop.enable_coverflow')" @change="$store.themeSettings.update('plugins.shop.enable_coverflow', $event.target.checked)" />
         <span class="theme-settings-switch" aria-hidden="true"></span>
       </label>
-      <label class="theme-settings-group-row" data-setting-path="shop.display.show_description">
+      <label class="theme-settings-group-row" data-setting-path="plugins.shop.display.show_description">
         <span class="theme-settings-copy"><strong title="控制主推和商品列表的短简介，不影响价格和完整详情正文">显示商品简介</strong></span>
-        <input type="checkbox" class="theme-settings-switch-input" :checked="$store.themeSettings.value('shop.display.show_description')"
-               @change="$store.themeSettings.update('shop.display.show_description', $event.target.checked)" />
+        <input type="checkbox" class="theme-settings-switch-input" :checked="$store.themeSettings.value('plugins.shop.display.show_description')"
+               @change="$store.themeSettings.update('plugins.shop.display.show_description', $event.target.checked)" />
         <span class="theme-settings-switch" aria-hidden="true"></span>
       </label>
-      <label class="theme-settings-group-row" data-setting-path="shop.display.dock_entry_enabled">
+      <label class="theme-settings-group-row" data-setting-path="plugins.shop.display.dock_entry_enabled">
         <span class="theme-settings-copy"><strong title="关闭入口后仍可直接访问商店页面">在 Dock 中显示商店</strong></span>
-        <input type="checkbox" class="theme-settings-switch-input" :checked="$store.themeSettings.value('shop.display.dock_entry_enabled')"
-               @change="$store.themeSettings.update('shop.display.dock_entry_enabled', $event.target.checked)" />
+        <input type="checkbox" class="theme-settings-switch-input" :checked="$store.themeSettings.value('plugins.shop.display.dock_entry_enabled')"
+               @change="$store.themeSettings.update('plugins.shop.display.dock_entry_enabled', $event.target.checked)" />
         <span class="theme-settings-switch" aria-hidden="true"></span>
       </label>
     </div>
     <div class="theme-settings-group">
-      <details class="theme-settings-resource-picker" data-setting-path="shop.navigation.sidebar_categories" @toggle="if ($event.target.open) $store.themeSettings.loadResources('shopCategories')">
-        <summary><span class="theme-settings-copy"><strong title="留空时不显示精选分类">侧栏精选分类</strong></span><span class="theme-settings-resource-count" x-text="($store.themeSettings.value('shop.navigation.sidebar_categories') || []).length + ' 项'"></span><span class="icon-[lucide--chevron-right]" aria-hidden="true"></span></summary>
+      <details class="theme-settings-resource-picker" data-setting-path="plugins.shop.navigation.sidebar_categories" @toggle="if ($event.target.open) $store.themeSettings.loadResources('shopCategories')">
+        <summary><span class="theme-settings-copy"><strong title="留空时不显示精选分类">侧栏精选分类</strong></span><span class="theme-settings-resource-count" x-text="($store.themeSettings.value('plugins.shop.navigation.sidebar_categories') || []).length + ' 项'"></span><span class="icon-[lucide--chevron-right]" aria-hidden="true"></span></summary>
         <div class="theme-settings-resource-body">
           <label class="theme-settings-resource-search"><span class="icon-[lucide--search]" aria-hidden="true"></span><input type="search" placeholder="筛选商城分类" aria-label="筛选商城分类" :value="$store.themeSettings.resourceState('shopCategories').query || ''" @input.debounce.300ms="$store.themeSettings.searchResources('shopCategories', $event.target.value)" /></label>
           <p class="theme-settings-resource-message" x-show="$store.themeSettings.resourceState('shopCategories').busy" role="status">正在加载…</p>
           <div class="theme-settings-resource-error" x-show="$store.themeSettings.resourceState('shopCategories').error" role="alert"><span x-text="$store.themeSettings.resourceState('shopCategories').error"></span><button type="button" class="theme-settings-text-button" @click="$store.themeSettings.loadResources('shopCategories')">重试</button></div>
           <div class="theme-settings-resource-options">
             <template x-for="option in $store.themeSettings.resourceOptions('shopCategories')" :key="option.name">
-              <label class="theme-settings-resource-option"><input type="checkbox" :checked="$store.themeSettings.resourceSelected('shop.navigation.sidebar_categories', option.name)" :disabled="option.disabled &amp;&amp; !$store.themeSettings.resourceSelected('shop.navigation.sidebar_categories', option.name)" @change="$store.themeSettings.toggleResource('shop.navigation.sidebar_categories', option.name)" /><span x-text="option.label"></span></label>
+              <label class="theme-settings-resource-option"><input type="checkbox" :checked="$store.themeSettings.resourceSelected('plugins.shop.navigation.sidebar_categories', option.name)" :disabled="option.disabled &amp;&amp; !$store.themeSettings.resourceSelected('plugins.shop.navigation.sidebar_categories', option.name)" @change="$store.themeSettings.toggleResource('plugins.shop.navigation.sidebar_categories', option.name)" /><span x-text="option.label"></span></label>
             </template>
           </div>
           <p class="theme-settings-resource-message" x-show="$store.themeSettings.resourceState('shopCategories').loaded && !$store.themeSettings.resourceState('shopCategories').busy && !$store.themeSettings.resourceState('shopCategories').error && !$store.themeSettings.resourceOptions('shopCategories').length">暂无匹配分类</p>
@@ -188,61 +188,61 @@
     </div>
     <th:block th:replace="~{modules/shell/settings/shop-category-appearances :: editor}"></th:block>
     <div class="theme-settings-group">
-      <details class="theme-settings-resource-picker" data-setting-path="shop.home.hero_product" @toggle="if ($event.target.open &amp;&amp; !$store.themeSettings.resourceState('shopProducts').loaded) $store.themeSettings.loadResources('shopProducts')">
-        <summary><span class="theme-settings-copy"><strong title="留空栏目自动隐藏，全空展示最新目录">主推商品</strong></span><span class="theme-settings-resource-count" x-text="$store.themeSettings.value('shop.home.hero_product') ? '已选择' : '隐藏'"></span><span class="icon-[lucide--chevron-right]" aria-hidden="true"></span></summary>
+      <details class="theme-settings-resource-picker" data-setting-path="plugins.shop.home.hero_product" @toggle="if ($event.target.open &amp;&amp; !$store.themeSettings.resourceState('shopProducts').loaded) $store.themeSettings.loadResources('shopProducts')">
+        <summary><span class="theme-settings-copy"><strong title="留空栏目自动隐藏，全空展示最新目录">主推商品</strong></span><span class="theme-settings-resource-count" x-text="$store.themeSettings.value('plugins.shop.home.hero_product') ? '已选择' : '隐藏'"></span><span class="icon-[lucide--chevron-right]" aria-hidden="true"></span></summary>
         <div class="theme-settings-resource-body">
           <p class="theme-settings-resource-message" x-show="$store.themeSettings.resourceState('shopProducts').busy" role="status">正在加载…</p>
           <div class="theme-settings-resource-error" x-show="$store.themeSettings.resourceState('shopProducts').error" role="alert"><span x-text="$store.themeSettings.resourceState('shopProducts').error"></span><button type="button" class="theme-settings-text-button" @click="$store.themeSettings.loadResources('shopProducts')">重试</button></div>
-          <label class="theme-settings-input-row"><span class="theme-settings-copy"><strong>已发布商品</strong></span><select aria-label="选择首页主推商品" :value="$store.themeSettings.value('shop.home.hero_product')" @change="$store.themeSettings.selectResource('shop.home.hero_product', $event.target.value)"><option value="" :selected="!$store.themeSettings.value('shop.home.hero_product')">隐藏主推</option><template x-for="option in $store.themeSettings.resourceOptions('shopProducts', false)" :key="option.name"><option :value="option.name" :selected="$store.themeSettings.value('shop.home.hero_product') === option.name" :disabled="option.disabled" x-text="option.label"></option></template></select></label>
+          <label class="theme-settings-input-row"><span class="theme-settings-copy"><strong>已发布商品</strong></span><select aria-label="选择首页主推商品" :value="$store.themeSettings.value('plugins.shop.home.hero_product')" @change="$store.themeSettings.selectResource('plugins.shop.home.hero_product', $event.target.value)"><option value="" :selected="!$store.themeSettings.value('plugins.shop.home.hero_product')">隐藏主推</option><template x-for="option in $store.themeSettings.resourceOptions('shopProducts', false)" :key="option.name"><option :value="option.name" :selected="$store.themeSettings.value('plugins.shop.home.hero_product') === option.name" :disabled="option.disabled" x-text="option.label"></option></template></select></label>
           <button type="button" class="theme-settings-text-button" x-show="$store.themeSettings.resourceState('shopProducts').hasNext" :disabled="$store.themeSettings.resourceState('shopProducts').busy" @click="$store.themeSettings.loadResources('shopProducts', true)">加载更多商品</button>
         </div>
       </details>
-      <div class="theme-settings-group-row theme-settings-image-row" data-setting-path="shop.home.hero_image">
-        <img class="theme-settings-image-thumbnail" x-show="$store.themeSettings.value('shop.home.hero_image')" :src="$store.themeSettings.value('shop.home.hero_image') || null" alt="主推宣传图" loading="lazy" referrerpolicy="no-referrer" />
-        <span class="theme-settings-copy"><strong>宣传图</strong></span><div class="theme-settings-inline-actions"><button type="button" class="theme-settings-secondary-button" @click="$store.themeAssets.openImage('shop.home.hero_image')">选择图片…</button><button type="button" class="theme-settings-text-button" x-show="$store.themeSettings.value('shop.home.hero_image')" @click="$store.themeSettings.clearImage('shop.home.hero_image')">移除</button></div>
+      <div class="theme-settings-group-row theme-settings-image-row" data-setting-path="plugins.shop.home.hero_image">
+        <img class="theme-settings-image-thumbnail" x-show="$store.themeSettings.value('plugins.shop.home.hero_image')" :src="$store.themeSettings.value('plugins.shop.home.hero_image') || null" alt="主推宣传图" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
+        <span class="theme-settings-copy"><strong>宣传图</strong></span><div class="theme-settings-inline-actions"><button type="button" class="theme-settings-secondary-button" @click="$store.themeAssets.openImage('plugins.shop.home.hero_image')">选择图片…</button><button type="button" class="theme-settings-text-button" x-show="$store.themeSettings.value('plugins.shop.home.hero_image')" @click="$store.themeSettings.clearImage('plugins.shop.home.hero_image')">移除</button></div>
       </div>
-      <label class="theme-settings-input-row" data-setting-path="shop.home.hero_title"><span class="theme-settings-copy"><strong>标题</strong></span><input type="text" placeholder="使用商品名称" :value="$store.themeSettings.value('shop.home.hero_title')" @input="$store.themeSettings.update('shop.home.hero_title', $event.target.value)" /></label>
-      <label class="theme-settings-input-row is-textarea" data-setting-path="shop.home.hero_description"><span class="theme-settings-copy"><strong>简介</strong></span><textarea rows="2" placeholder="使用商品简介" :value="$store.themeSettings.value('shop.home.hero_description')" @input="$store.themeSettings.update('shop.home.hero_description', $event.target.value)"></textarea></label>
+      <label class="theme-settings-input-row" data-setting-path="plugins.shop.home.hero_title"><span class="theme-settings-copy"><strong>标题</strong></span><input type="text" placeholder="使用商品名称" :value="$store.themeSettings.value('plugins.shop.home.hero_title')" @input="$store.themeSettings.update('plugins.shop.home.hero_title', $event.target.value)" /></label>
+      <label class="theme-settings-input-row is-textarea" data-setting-path="plugins.shop.home.hero_description"><span class="theme-settings-copy"><strong>简介</strong></span><textarea rows="2" placeholder="使用商品简介" :value="$store.themeSettings.value('plugins.shop.home.hero_description')" @input="$store.themeSettings.update('plugins.shop.home.hero_description', $event.target.value)"></textarea></label>
     </div>
     <div class="theme-settings-group">
-      <details class="theme-settings-resource-picker" data-setting-path="shop.home.featured_products" @toggle="if ($event.target.open &amp;&amp; !$store.themeSettings.resourceState('shopProducts').loaded) $store.themeSettings.loadResources('shopProducts')">
-        <summary><span class="theme-settings-copy"><span class="ts-title-with-tip"><strong title="按所选顺序展示">双推荐</strong><span class="ts-micro-badge">≤2</span></span></span><span class="theme-settings-resource-count" x-text="($store.themeSettings.value('shop.home.featured_products') || []).length + ' 项'"></span><span class="icon-[lucide--chevron-right]" aria-hidden="true"></span></summary>
+      <details class="theme-settings-resource-picker" data-setting-path="plugins.shop.home.featured_products" @toggle="if ($event.target.open &amp;&amp; !$store.themeSettings.resourceState('shopProducts').loaded) $store.themeSettings.loadResources('shopProducts')">
+        <summary><span class="theme-settings-copy"><span class="ts-title-with-tip"><strong title="按所选顺序展示">双推荐</strong><span class="ts-micro-badge">≤2</span></span></span><span class="theme-settings-resource-count" x-text="($store.themeSettings.value('plugins.shop.home.featured_products') || []).length + ' 项'"></span><span class="icon-[lucide--chevron-right]" aria-hidden="true"></span></summary>
         <div class="theme-settings-resource-body">
           <div class="theme-settings-resource-options">
-            <template x-for="(name, index) in $store.themeSettings.value('shop.home.featured_products', [])" :key="name"><div class="theme-settings-resource-option"><span x-text="$store.themeSettings.resourceOptions('shopProducts', false).find(option => option.name === name)?.label || name"></span><div class="theme-settings-inline-actions"><button type="button" class="theme-settings-text-button" :disabled="index === 0" @click="$store.themeSettings.moveResource('shop.home.featured_products', name, -1)" :aria-label="'上移 ' + name">上移</button><button type="button" class="theme-settings-text-button" :disabled="index === $store.themeSettings.value('shop.home.featured_products', []).length - 1" @click="$store.themeSettings.moveResource('shop.home.featured_products', name, 1)" :aria-label="'下移 ' + name">下移</button><button type="button" class="theme-settings-text-button" @click="$store.themeSettings.toggleResource('shop.home.featured_products', name)" :aria-label="'移除 ' + name">移除</button></div></div></template>
+            <template x-for="(name, index) in $store.themeSettings.value('plugins.shop.home.featured_products', [])" :key="name"><div class="theme-settings-resource-option"><span x-text="$store.themeSettings.resourceOptions('shopProducts', false).find(option => option.name === name)?.label || name"></span><div class="theme-settings-inline-actions"><button type="button" class="theme-settings-text-button" :disabled="index === 0" @click="$store.themeSettings.moveResource('plugins.shop.home.featured_products', name, -1)" :aria-label="'上移 ' + name">上移</button><button type="button" class="theme-settings-text-button" :disabled="index === $store.themeSettings.value('plugins.shop.home.featured_products', []).length - 1" @click="$store.themeSettings.moveResource('plugins.shop.home.featured_products', name, 1)" :aria-label="'下移 ' + name">下移</button><button type="button" class="theme-settings-text-button" @click="$store.themeSettings.toggleResource('plugins.shop.home.featured_products', name)" :aria-label="'移除 ' + name">移除</button></div></div></template>
           </div>
           <label class="theme-settings-resource-search"><span class="icon-[lucide--search]" aria-hidden="true"></span><input type="search" placeholder="筛选已加载商品" aria-label="筛选双推荐商品" :value="$store.themeSettings.resourceState('shopProducts').query || ''" @input.debounce.300ms="$store.themeSettings.searchResources('shopProducts', $event.target.value)" /></label>
           <p class="theme-settings-resource-message" x-show="$store.themeSettings.resourceState('shopProducts').busy" role="status">正在加载…</p>
           <div class="theme-settings-resource-error" x-show="$store.themeSettings.resourceState('shopProducts').error" role="alert"><span x-text="$store.themeSettings.resourceState('shopProducts').error"></span><button type="button" class="theme-settings-text-button" @click="$store.themeSettings.loadResources('shopProducts')">重试</button></div>
-          <div class="theme-settings-resource-options"><template x-for="option in $store.themeSettings.resourceOptions('shopProducts')" :key="option.name"><label class="theme-settings-resource-option"><input type="checkbox" :checked="$store.themeSettings.resourceSelected('shop.home.featured_products', option.name)" :disabled="(option.disabled || $store.themeSettings.value('shop.home.featured_products', []).length >= 2) &amp;&amp; !$store.themeSettings.resourceSelected('shop.home.featured_products', option.name)" @change="$store.themeSettings.toggleResource('shop.home.featured_products', option.name)" /><span x-text="option.label"></span></label></template></div>
+          <div class="theme-settings-resource-options"><template x-for="option in $store.themeSettings.resourceOptions('shopProducts')" :key="option.name"><label class="theme-settings-resource-option"><input type="checkbox" :checked="$store.themeSettings.resourceSelected('plugins.shop.home.featured_products', option.name)" :disabled="(option.disabled || $store.themeSettings.value('plugins.shop.home.featured_products', []).length >= 2) &amp;&amp; !$store.themeSettings.resourceSelected('plugins.shop.home.featured_products', option.name)" @change="$store.themeSettings.toggleResource('plugins.shop.home.featured_products', option.name)" /><span x-text="option.label"></span></label></template></div>
           <p class="theme-settings-resource-message" x-show="$store.themeSettings.resourceState('shopProducts').loaded &amp;&amp; !$store.themeSettings.resourceState('shopProducts').busy &amp;&amp; !$store.themeSettings.resourceState('shopProducts').error &amp;&amp; !$store.themeSettings.resourceOptions('shopProducts').length">暂无匹配商品</p>
           <button type="button" class="theme-settings-text-button" x-show="$store.themeSettings.resourceState('shopProducts').hasNext" :disabled="$store.themeSettings.resourceState('shopProducts').busy" @click="$store.themeSettings.loadResources('shopProducts', true)">加载更多商品</button>
         </div>
       </details>
-      <details class="theme-settings-resource-picker" data-setting-path="shop.home.compact_products" @toggle="if ($event.target.open &amp;&amp; !$store.themeSettings.resourceState('shopProducts').loaded) $store.themeSettings.loadResources('shopProducts')">
-        <summary><span class="theme-settings-copy"><strong title="紧凑目录，按所选顺序展示">商品行</strong></span><span class="theme-settings-resource-count" x-text="($store.themeSettings.value('shop.home.compact_products') || []).length + ' 项'"></span><span class="icon-[lucide--chevron-right]" aria-hidden="true"></span></summary>
+      <details class="theme-settings-resource-picker" data-setting-path="plugins.shop.home.compact_products" @toggle="if ($event.target.open &amp;&amp; !$store.themeSettings.resourceState('shopProducts').loaded) $store.themeSettings.loadResources('shopProducts')">
+        <summary><span class="theme-settings-copy"><strong title="紧凑目录，按所选顺序展示">商品行</strong></span><span class="theme-settings-resource-count" x-text="($store.themeSettings.value('plugins.shop.home.compact_products') || []).length + ' 项'"></span><span class="icon-[lucide--chevron-right]" aria-hidden="true"></span></summary>
         <div class="theme-settings-resource-body">
           <div class="theme-settings-resource-options">
-            <template x-for="(name, index) in $store.themeSettings.value('shop.home.compact_products', [])" :key="name"><div class="theme-settings-resource-option"><span x-text="$store.themeSettings.resourceOptions('shopProducts', false).find(option => option.name === name)?.label || name"></span><div class="theme-settings-inline-actions"><button type="button" class="theme-settings-text-button" :disabled="index === 0" @click="$store.themeSettings.moveResource('shop.home.compact_products', name, -1)" :aria-label="'上移 ' + name">上移</button><button type="button" class="theme-settings-text-button" :disabled="index === $store.themeSettings.value('shop.home.compact_products', []).length - 1" @click="$store.themeSettings.moveResource('shop.home.compact_products', name, 1)" :aria-label="'下移 ' + name">下移</button><button type="button" class="theme-settings-text-button" @click="$store.themeSettings.toggleResource('shop.home.compact_products', name)" :aria-label="'移除 ' + name">移除</button></div></div></template>
+            <template x-for="(name, index) in $store.themeSettings.value('plugins.shop.home.compact_products', [])" :key="name"><div class="theme-settings-resource-option"><span x-text="$store.themeSettings.resourceOptions('shopProducts', false).find(option => option.name === name)?.label || name"></span><div class="theme-settings-inline-actions"><button type="button" class="theme-settings-text-button" :disabled="index === 0" @click="$store.themeSettings.moveResource('plugins.shop.home.compact_products', name, -1)" :aria-label="'上移 ' + name">上移</button><button type="button" class="theme-settings-text-button" :disabled="index === $store.themeSettings.value('plugins.shop.home.compact_products', []).length - 1" @click="$store.themeSettings.moveResource('plugins.shop.home.compact_products', name, 1)" :aria-label="'下移 ' + name">下移</button><button type="button" class="theme-settings-text-button" @click="$store.themeSettings.toggleResource('plugins.shop.home.compact_products', name)" :aria-label="'移除 ' + name">移除</button></div></div></template>
           </div>
           <label class="theme-settings-resource-search"><span class="icon-[lucide--search]" aria-hidden="true"></span><input type="search" placeholder="筛选已加载商品" aria-label="筛选商品行商品" :value="$store.themeSettings.resourceState('shopProducts').query || ''" @input.debounce.300ms="$store.themeSettings.searchResources('shopProducts', $event.target.value)" /></label>
           <p class="theme-settings-resource-message" x-show="$store.themeSettings.resourceState('shopProducts').busy" role="status">正在加载…</p>
           <div class="theme-settings-resource-error" x-show="$store.themeSettings.resourceState('shopProducts').error" role="alert"><span x-text="$store.themeSettings.resourceState('shopProducts').error"></span><button type="button" class="theme-settings-text-button" @click="$store.themeSettings.loadResources('shopProducts')">重试</button></div>
-          <div class="theme-settings-resource-options"><template x-for="option in $store.themeSettings.resourceOptions('shopProducts')" :key="option.name"><label class="theme-settings-resource-option"><input type="checkbox" :checked="$store.themeSettings.resourceSelected('shop.home.compact_products', option.name)" :disabled="option.disabled &amp;&amp; !$store.themeSettings.resourceSelected('shop.home.compact_products', option.name)" @change="$store.themeSettings.toggleResource('shop.home.compact_products', option.name)" /><span x-text="option.label"></span></label></template></div>
+          <div class="theme-settings-resource-options"><template x-for="option in $store.themeSettings.resourceOptions('shopProducts')" :key="option.name"><label class="theme-settings-resource-option"><input type="checkbox" :checked="$store.themeSettings.resourceSelected('plugins.shop.home.compact_products', option.name)" :disabled="option.disabled &amp;&amp; !$store.themeSettings.resourceSelected('plugins.shop.home.compact_products', option.name)" @change="$store.themeSettings.toggleResource('plugins.shop.home.compact_products', option.name)" /><span x-text="option.label"></span></label></template></div>
           <p class="theme-settings-resource-message" x-show="$store.themeSettings.resourceState('shopProducts').loaded &amp;&amp; !$store.themeSettings.resourceState('shopProducts').busy &amp;&amp; !$store.themeSettings.resourceState('shopProducts').error &amp;&amp; !$store.themeSettings.resourceOptions('shopProducts').length">暂无匹配商品</p>
           <button type="button" class="theme-settings-text-button" x-show="$store.themeSettings.resourceState('shopProducts').hasNext" :disabled="$store.themeSettings.resourceState('shopProducts').busy" @click="$store.themeSettings.loadResources('shopProducts', true)">加载更多商品</button>
         </div>
       </details>
-      <details class="theme-settings-resource-picker" data-setting-path="shop.home.preview_products" @toggle="if ($event.target.open &amp;&amp; !$store.themeSettings.resourceState('shopProducts').loaded) $store.themeSettings.loadResources('shopProducts')">
-        <summary><span class="theme-settings-copy"><strong title="商品预览图，按所选顺序展示">预览图集</strong></span><span class="theme-settings-resource-count" x-text="($store.themeSettings.value('shop.home.preview_products') || []).length + ' 项'"></span><span class="icon-[lucide--chevron-right]" aria-hidden="true"></span></summary>
+      <details class="theme-settings-resource-picker" data-setting-path="plugins.shop.home.preview_products" @toggle="if ($event.target.open &amp;&amp; !$store.themeSettings.resourceState('shopProducts').loaded) $store.themeSettings.loadResources('shopProducts')">
+        <summary><span class="theme-settings-copy"><strong title="商品预览图，按所选顺序展示">预览图集</strong></span><span class="theme-settings-resource-count" x-text="($store.themeSettings.value('plugins.shop.home.preview_products') || []).length + ' 项'"></span><span class="icon-[lucide--chevron-right]" aria-hidden="true"></span></summary>
         <div class="theme-settings-resource-body">
           <div class="theme-settings-resource-options">
-            <template x-for="(name, index) in $store.themeSettings.value('shop.home.preview_products', [])" :key="name"><div class="theme-settings-resource-option"><span x-text="$store.themeSettings.resourceOptions('shopProducts', false).find(option => option.name === name)?.label || name"></span><div class="theme-settings-inline-actions"><button type="button" class="theme-settings-text-button" :disabled="index === 0" @click="$store.themeSettings.moveResource('shop.home.preview_products', name, -1)" :aria-label="'上移 ' + name">上移</button><button type="button" class="theme-settings-text-button" :disabled="index === $store.themeSettings.value('shop.home.preview_products', []).length - 1" @click="$store.themeSettings.moveResource('shop.home.preview_products', name, 1)" :aria-label="'下移 ' + name">下移</button><button type="button" class="theme-settings-text-button" @click="$store.themeSettings.toggleResource('shop.home.preview_products', name)" :aria-label="'移除 ' + name">移除</button></div></div></template>
+            <template x-for="(name, index) in $store.themeSettings.value('plugins.shop.home.preview_products', [])" :key="name"><div class="theme-settings-resource-option"><span x-text="$store.themeSettings.resourceOptions('shopProducts', false).find(option => option.name === name)?.label || name"></span><div class="theme-settings-inline-actions"><button type="button" class="theme-settings-text-button" :disabled="index === 0" @click="$store.themeSettings.moveResource('plugins.shop.home.preview_products', name, -1)" :aria-label="'上移 ' + name">上移</button><button type="button" class="theme-settings-text-button" :disabled="index === $store.themeSettings.value('plugins.shop.home.preview_products', []).length - 1" @click="$store.themeSettings.moveResource('plugins.shop.home.preview_products', name, 1)" :aria-label="'下移 ' + name">下移</button><button type="button" class="theme-settings-text-button" @click="$store.themeSettings.toggleResource('plugins.shop.home.preview_products', name)" :aria-label="'移除 ' + name">移除</button></div></div></template>
           </div>
           <label class="theme-settings-resource-search"><span class="icon-[lucide--search]" aria-hidden="true"></span><input type="search" placeholder="筛选已加载商品" aria-label="筛选预览图集商品" :value="$store.themeSettings.resourceState('shopProducts').query || ''" @input.debounce.300ms="$store.themeSettings.searchResources('shopProducts', $event.target.value)" /></label>
           <p class="theme-settings-resource-message" x-show="$store.themeSettings.resourceState('shopProducts').busy" role="status">正在加载…</p>
           <div class="theme-settings-resource-error" x-show="$store.themeSettings.resourceState('shopProducts').error" role="alert"><span x-text="$store.themeSettings.resourceState('shopProducts').error"></span><button type="button" class="theme-settings-text-button" @click="$store.themeSettings.loadResources('shopProducts')">重试</button></div>
-          <div class="theme-settings-resource-options"><template x-for="option in $store.themeSettings.resourceOptions('shopProducts')" :key="option.name"><label class="theme-settings-resource-option"><input type="checkbox" :checked="$store.themeSettings.resourceSelected('shop.home.preview_products', option.name)" :disabled="option.disabled &amp;&amp; !$store.themeSettings.resourceSelected('shop.home.preview_products', option.name)" @change="$store.themeSettings.toggleResource('shop.home.preview_products', option.name)" /><span x-text="option.label"></span></label></template></div>
+          <div class="theme-settings-resource-options"><template x-for="option in $store.themeSettings.resourceOptions('shopProducts')" :key="option.name"><label class="theme-settings-resource-option"><input type="checkbox" :checked="$store.themeSettings.resourceSelected('plugins.shop.home.preview_products', option.name)" :disabled="option.disabled &amp;&amp; !$store.themeSettings.resourceSelected('plugins.shop.home.preview_products', option.name)" @change="$store.themeSettings.toggleResource('plugins.shop.home.preview_products', option.name)" /><span x-text="option.label"></span></label></template></div>
           <p class="theme-settings-resource-message" x-show="$store.themeSettings.resourceState('shopProducts').loaded &amp;&amp; !$store.themeSettings.resourceState('shopProducts').busy &amp;&amp; !$store.themeSettings.resourceState('shopProducts').error &amp;&amp; !$store.themeSettings.resourceOptions('shopProducts').length">暂无匹配商品</p>
           <button type="button" class="theme-settings-text-button" x-show="$store.themeSettings.resourceState('shopProducts').hasNext" :disabled="$store.themeSettings.resourceState('shopProducts').busy" @click="$store.themeSettings.loadResources('shopProducts', true)">加载更多商品</button>
         </div>

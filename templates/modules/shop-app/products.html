@@ -11,7 +11,7 @@
             isCatalog=${!isExplore and !isCategoryOverview},
             displayView=${isCategoryOverview ? 'categories' : (isExplore ? 'explore' : 'catalog')},
             chromeTitle=${isCategoryOverview ? '类别' : (isExplore ? '探索' : (!#strings.isEmpty(currentKeyword) ? '搜索结果' : '商品'))},
-            rawDescriptionFlag=${theme.config.plugins?.shop?.display?.show_description != null ? theme.config.plugins.shop.display.show_description : theme.config.shop?.display?.show_description},
+            rawDescriptionFlag=${theme.config.plugins?.shop?.display?.show_description},
             showDescription=${rawDescriptionFlag == null or #strings.toLowerCase(#strings.toString(rawDescriptionFlag)) != 'false'}">
   <div class="shop-app" data-app-root="shop" data-shop-scene="products" data-menu-open="false"
        data-shop-layout="cards" data-shop-size="medium"
@@ -58,7 +58,7 @@
     </div>
   </div>
 </th:block>
-<a th:fragment="catalogCard (item, showDescription)" class="shop-catalog-card" th:href="@{${#halo != null and !#strings.equals(site.version, '0.0.0') and #halo.matchVersion('>=2.27.0') and !#strings.isEmpty(item.permalink) ? item.permalink : '/shop/product/' + item.id}}">
+<a th:fragment="catalogCard (item, showDescription)" class="shop-catalog-card" th:href="${item.permalink != null and (item.permalink matches '(/(?!/)|(?i:https?://)[a-zA-Z0-9])[^\x00-\x20\x7f\\]*') ? item.permalink : null}">
   <!-- Halo supplies candidates only for supported attachments. Native auto sizes follows the grid/list slot. -->
   <img th:if="${!#strings.isEmpty(item.coverImageUrl)}" th:src="${item.coverImageUrl}" alt="" loading="lazy" decoding="async"
        sizes="auto, (max-width: 767px) calc((100vw - 54px) / 2), 280px" />

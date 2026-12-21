@@ -57,7 +57,9 @@ assert.equal(categoryPlaceholders, 0, 'image-only category must not render place
 results.push({ path: categoryPath, cards: categoryCards, placeholders: categoryPlaceholders });
 
 for (const [product, expectedPlaceholder] of [[imageProduct, 0], [noImageProduct, 1]]) {
-  const path = `/shop/product/${encodeURIComponent(product.id)}`;
+  assert.ok(product.permalink?.trim(), 'DEMO product requires a Commerce 2.28 permalink');
+  assert.equal(new URL(product.permalink, baseUrl).origin, baseUrl.origin);
+  const path = product.permalink;
   const html = await readPage(path, 'product');
   const placeholders = countClass(html, 'svg', 'shop-image-placeholder');
   const galleryImages = (html.match(/<img\b[^>]*\bdata-shop-gallery-main(?:\s|=|>)/gi) || []).length;

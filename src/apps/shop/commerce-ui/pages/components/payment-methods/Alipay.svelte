@@ -13,7 +13,7 @@ let alipay = $derived(paymentResponse.payload?.payload?.alipay);
     <div class="shop-qrcode-container">
       <div class="shop-qrcode-wrapper">
         {#await QRCode.toDataURL(alipay?.qrCode?.url) then qrcodeUrl}
-          <img src={qrcodeUrl} alt={$i18n.t('common.qrCodeAlt')} class="shop-qrcode-image" />
+          <img loading="eager" decoding="async" src={qrcodeUrl} alt={$i18n.t('common.qrCodeAlt')} class="shop-qrcode-image" />
         {/await}
       </div>
       <div class="shop-qrcode-info">

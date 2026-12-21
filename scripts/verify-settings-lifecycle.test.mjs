@@ -17,7 +17,7 @@ function fixture() {
   const source = fs.readFileSync(new URL('../src/shell/desktop-shell/runtime/desktop/theme-settings.js', import.meta.url), 'utf8');
   const context = vm.createContext({
     ...core, sanitizeWallpaperUrl, createSettingsColorMethods, createStartupSettingsMethods, captureRuntimeSnapshot: () => ({}), registerThemeSettingsAssetPicker() { }, createSettingsPanelMethods: () => ({ paneScroll: {}, resources: {}, paneScrollKey() { return this.activePane; } }),
-    loadSettingsSave: async () => ({ mergeSettingsChanges }), loadThemeConfigClient: async () => ({ mutateThemeConfig: async (_endpoint, merge) => ({ config: merge({ header: { logo: { title: '远端' } } }) }) }),
+    loadSettingsSave: async () => ({ mergeSettingsChanges }), loadThemeConfigClient: async () => ({ mutateThemeConfig: async (_endpoint, merge) => ({ config: merge({ general: { logo: { title: '远端' } } }) }) }),
     HTMLElement: class {
     }, document: { activeElement: null, querySelector: () => null, querySelectorAll: () => [], body: { classList: { add: (x) => classes.add(x), remove: (x) => classes.delete(x) } } },
     window: { setTimeout(fn, delay) { const id = ++timerId; timers.set(id, { fn, delay }); return id; }, clearTimeout: (id) => timers.delete(id), requestAnimationFrame: (fn) => fn(), removeEventListener() { } }
@@ -35,9 +35,9 @@ function fixture() {
     authenticated: true, accessStatus: 'allowed', canOpen: true, visible: true, open: true, restoreFocusElement: focus,
     restoreRuntimePreview() { restored++; }, cancelResourceRequests() { }, cancelDesktopViewportRestore() { scrollCanceled++; }, switchPane() { }
   });
-  s.baseline = core.buildThemeSettingsDraft({ header: { logo: { title: '原值' } } });
-  s.draft = core.updateThemeSettingsDraft(s.baseline, 'header.logo.title', '草稿');
-  s.dirtyPaths = ['header.logo.title'];
+  s.baseline = core.buildThemeSettingsDraft({ general: { logo: { title: '原值' } } });
+  s.draft = core.updateThemeSettingsDraft(s.baseline, 'general.logo.title', '草稿');
+  s.dirtyPaths = ['general.logo.title'];
   return {
     s, timers, classes, focus, restored: () => restored, scrollCanceled: () => scrollCanceled, flush() {
       for (const [id, timer] of [...timers]) {
@@ -61,7 +61,7 @@ test('确认关闭期间立即重开撤销旧关闭，放弃已确认草稿并�
   f.flush();
   assert.equal(f.s.visible, true);
   assert.equal(f.classes.has('theme-settings-open'), true);
-  assert.equal(f.s.draft.header.logo.title, '原值');
+  assert.equal(f.s.draft.general.logo.title, '原值');
   assert.equal(f.s.dirtyPaths.length, 0);
   assert.equal(f.focus.calls || 0, 0);
 });
@@ -71,7 +71,7 @@ test('destroy 清理关闭任务，旧回调不能再清空草稿或恢复焦点
   f.s.destroy();
   assert.equal([...f.timers.values()].filter((t) => t.delay === 240).length, 0);
   f.flush();
-  assert.equal(f.s.draft.header.logo.title, '草稿');
+  assert.equal(f.s.draft.general.logo.title, '草稿');
   assert.equal(f.focus.calls || 0, 0);
 });
 test('保存冲突保留当前草稿和基线，提示在当前窗口核对且说明关闭会放弃', async () => {
@@ -81,7 +81,7 @@ test('保存冲突保留当前草稿和基线，提示在当前窗口核对且�
   assert.equal(await f.s.save(), false);
   assert.equal(f.s.draft, draft);
   assert.equal(f.s.baseline, baseline);
-  assert.deepEqual(Array.from(f.s.dirtyPaths), ['header.logo.title']);
+  assert.deepEqual(Array.from(f.s.dirtyPaths), ['general.logo.title']);
   assert.equal(f.s.saving, false);
   assert.match(f.s.statusMessage, /当前窗口/);
   assert.match(f.s.statusMessage, /关闭.*放弃/);
@@ -90,7 +90,7 @@ test('保存冲突保留当前草稿和基线，提示在当前窗口核对且�
   f.s.close();
   f.flush();
   assert.equal(f.s.visible, false);
-  assert.equal(f.s.draft.header.logo.title, '原值');
+  assert.equal(f.s.draft.general.logo.title, '原值');
   assert.equal(f.s.dirtyPaths.length, 0);
 });
 const previewVerifier = fs.readFileSync(new URL('./verify-settings-preview.mjs', import.meta.url), 'utf8');
@@ -109,11 +109,11 @@ test('真实预览在关闭中重开后仍还原 Dock 和桌面滚动', async ()
   s.authenticated = true;
   await f.open();
   const originalDock = f.dock.dataset.dockIconSize;
-  s.update('dock.appearance.icon_size', 60);
+  s.update('desktop.dock.icon_size', 60);
   f.gridShell.scrollTop = 900;
   s.close(true);
   await s.requestOpen();
-  s.update('dock.appearance.icon_size', 64);
+  s.update('desktop.dock.icon_size', 64);
   f.gridShell.scrollTop = 800;
   s.close(true);
   await new Promise(queueMicrotask);

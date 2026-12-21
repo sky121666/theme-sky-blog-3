@@ -99,7 +99,7 @@ for (const [rel, patterns] of protocolChecks) {
     assert(content.includes(pattern), `${rel} 缺少协议字段: ${pattern}`);
   }
 }
-const seoProtocolChecks = [['templates/modules/shell/layout.html', ["seoPluginAvailable = ${pluginFinder.available('seo-tools') or pluginFinder.available('plugin-seo-tools')}",
+const seoProtocolChecks = [['templates/modules/shell/layout.html', ["seoPluginAvailable = ${pluginFinder.available('seo-tools')}",
   "shouldEmitMetaFallback = ${serverDescription == true or (!seoPluginAvailable and (seoFallbackMode == 'meta' or seoFallbackMode == 'full'))}",
   "shouldEmitCanonicalFallback = ${!seoPluginAvailable and !#strings.isEmpty(absoluteCanonical)}", "shouldEmitSocialFallback = ${!seoPluginAvailable and seoFallbackMode == 'full'}", '<meta name="robots"',
   'th:if="${error != null or !#strings.isEmpty(robotsDirective)}"', 'th:content="${error != null ? \'noindex,nofollow\' : robotsDirective}"', '<link rel="canonical"', 'th:if="${shouldEmitCanonicalFallback}"',
@@ -108,7 +108,7 @@ const seoProtocolChecks = [['templates/modules/shell/layout.html', ["seoPluginAv
   'plugin-contract: PluginFeed; surface: rss-discovery; contract-version: 1.5.0; status: confirmed; source: docs/插件适配契约.md#pc-feed', '<link rel="alternate"', 'type="application/rss+xml"',
   'th:if="${pluginFinder.available(\'PluginFeed\')}"', 'th:href="@{/rss.xml}"', 'window.__SKY_THEME_ROUTES__ = Object.freeze({', 'categoriesUri: [[${themeCategoriesUri}]]', 'tagsUri: [[${themeTagsUri}]]',
   'archivesUri: [[${themeArchivesUri}]]']], ['src/core/navigation/index.ts', ["import SwupHeadPlugin from '@swup/head-plugin';", 'new SwupHeadPlugin({', 'awaitAssets: true,', 'persistAssets: true,', 'persistTags: (tag) =>',
-    "tag.id === 'shell-core-style'", "tag.hasAttribute('data-app-css')", "tag.hasAttribute('data-theme-plugin-compat')"]], ['src/apps/docsme/runtime.js', ['/plugins/plugin-katex/assets/static/katex.min.js?version=3.0.0',
+    "tag.id === 'shell-core-style'", "tag.hasAttribute('data-app-css')", "tag.hasAttribute('data-theme-plugin-compat')"]], ['src/shared/rich-content-plugins.js', ['/plugins/plugin-katex/assets/static/katex.min.js?version=3.0.0',
       '/plugins/text-diagram/assets/static/mermaid.min.js?version=1.5.2']], ['src/shell-core/runtime/route-manifest.js', ['function getThemeRoutes()', "categoriesUri: '/categories'", "tagsUri: '/tags'", "archivesUri: '/archives'",
         'matchesArchiveRoute(pathname)', 'matchesDefaultReaderRoute(pathname)', '^\\/photos\\/(?:page\\/)?[^/]+\\/?$']], ['templates/modules/browser-explorer/categories.html', [
           "categoriesRootUri=${!#strings.isEmpty(site.routes?.categoriesUri) ? site.routes.categoriesUri : '/categories'}", "canonical = ${categoriesRootUri + (allPosts != null and allPosts.page > 1 ? '?p=' + allPosts.page : '')}"

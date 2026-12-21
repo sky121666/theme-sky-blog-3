@@ -1,4 +1,4 @@
-/* The 2.27 SSR order module uses the existing Shop tokens and transaction controls. */
+/* The 2.28+ SSR order module uses the existing Shop tokens and transaction controls. */
 .shop-app .shop-order__grid {
   display: grid;
   grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr);

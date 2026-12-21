@@ -414,7 +414,7 @@ function getPhotoViewer(root = document.body) {
   overlay.innerHTML = `
     <div class="moment-photo-viewer-backdrop" data-photo-close></div>
     <div class="moment-photo-viewer-stage" data-photo-stage>
-      <img class="moment-photo-viewer-image" data-photo-image alt="">
+      <img class="moment-photo-viewer-image" data-photo-image alt="" loading="eager" decoding="async">
       <video class="moment-photo-viewer-live" data-photo-live playsinline muted loop hidden></video>
       <div class="moment-photo-viewer-loading" data-photo-loading>
         <span class="moment-photo-viewer-spinner" aria-hidden="true"></span>

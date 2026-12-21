@@ -1,4 +1,4 @@
-// Halo v2.26.1: AttachmentEndpoint, SearchRequest, Attachment and Policy APIs.
+// Halo v2.28: AttachmentEndpoint, SearchRequest, Attachment and Policy APIs.
 const CONSOLE_ATTACHMENTS = '/apis/api.console.halo.run/v1alpha1/attachments';
 const STORAGE_API = '/apis/storage.halo.run/v1alpha1';
 const READ_TIMEOUT = 15_000;

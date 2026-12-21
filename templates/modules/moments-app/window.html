@@ -5,7 +5,7 @@
       resizable=${windowResizable != null ? windowResizable : 'y'},
       maximizable='false',
       widthAttr='560',
-      extraClasses=${'moments-window md:min-w-[560px] md:min-h-[400px] moments-color-' + (((theme.config.plugins?.moments?.style?.color_mode ?: theme.config.moments?.style?.color_mode) == 'theme') ? 'theme' : 'wechat')},
+      extraClasses=${'moments-window md:min-w-[560px] md:min-h-[400px] moments-color-' + ((theme.config.plugins?.moments?.style?.color_mode == 'theme') ? 'theme' : 'wechat')},
       inlineStyle='',
       bodyFragment=~{::frameBody(titleText=${titleText}, contentFragment=${contentFragment}, windowScene=${windowScene}, windowResizable=${windowResizable})}
     )}"></th:block>
@@ -46,11 +46,11 @@
             )}"></th:block>
 </th:block>
 <th:block th:fragment="titlebarTrailing"
-          th:with="momentsPublish=${theme.config.plugins?.moments?.publish != null ? theme.config.plugins.moments.publish : theme.config.moments?.publish}">
+          th:with="momentsPublish=${theme.config.plugins?.moments?.publish}">
             <div class="moments-notification"
                  data-moments-notification
-                 data-user-endpoint="/apis/api.console.halo.run/v1alpha1/users/-"
-                 data-endpoint="/apis/api.console.halo.run/v1alpha1/users/-"
+                 data-user-endpoint="/apis/uc.api.halo.run/v1alpha1/users/-"
+                 data-endpoint="/apis/uc.api.halo.run/v1alpha1/users/-"
                  data-notifications-endpoint="/apis/api.notification.halo.run/v1alpha1/userspaces/{username}/notifications"
                  data-console-url="/console/notifications"
                  data-reason-type="new-comment-on-moment">
@@ -99,7 +99,7 @@
                     th:data-image-enabled="${momentsPublish == null or momentsPublish.image_upload == null or momentsPublish.image_upload}"
                     th:data-video-enabled="${momentsPublish != null and momentsPublish.video_upload != null ? momentsPublish.video_upload : true}"
                     th:data-audio-enabled="${momentsPublish != null and momentsPublish.audio_upload != null ? momentsPublish.audio_upload : true}"
-                    data-user-endpoint="/apis/api.console.halo.run/v1alpha1/users/-"
+                    data-user-endpoint="/apis/uc.api.halo.run/v1alpha1/users/-"
                     data-upload-endpoint="/apis/uc.api.storage.halo.run/v1alpha1/attachments/-/upload"
                     data-moment-endpoint="/apis/moment.halo.run/v1alpha1/moments">
               <form class="moments-publish-form" data-moments-publish-form method="dialog">

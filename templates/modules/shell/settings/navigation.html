@@ -14,12 +14,12 @@
       </button>
     </div>
     <div class="theme-settings-group">
-      <label class="theme-settings-input-row" data-setting-path="navigation.header.menu_name">
+      <label class="theme-settings-input-row" data-setting-path="general.navigation.header_menu_name">
         <span class="theme-settings-copy"><strong>菜单栏菜单</strong></span>
-        <select :value="$store.themeSettings.value('navigation.header.menu_name')"  @change="$store.themeSettings.update('navigation.header.menu_name', $event.target.value)">
+        <select :value="$store.themeSettings.value('general.navigation.header_menu_name')"  @change="$store.themeSettings.update('general.navigation.header_menu_name', $event.target.value)">
           <option value="">沿用默认菜单</option>
-          <template x-if="$store.themeSettings.value('navigation.header.menu_name') && !$store.themeSettings.resourceOptions('menus').some(option => option.name === $store.themeSettings.value('navigation.header.menu_name'))"><option :value="$store.themeSettings.value('navigation.header.menu_name')" selected x-text="'已选菜单：' + $store.themeSettings.value('navigation.header.menu_name')"></option></template>
-          <template x-for="option in $store.themeSettings.resourceOptions('menus')" :key="option.name"><option :value="option.name" :disabled="option.disabled" :selected="$store.themeSettings.value('navigation.header.menu_name') === option.name" x-text="option.label"></option></template>
+          <template x-if="$store.themeSettings.value('general.navigation.header_menu_name') && !$store.themeSettings.resourceOptions('menus').some(option => option.name === $store.themeSettings.value('general.navigation.header_menu_name'))"><option :value="$store.themeSettings.value('general.navigation.header_menu_name')" selected x-text="'已选菜单：' + $store.themeSettings.value('general.navigation.header_menu_name')"></option></template>
+          <template x-for="option in $store.themeSettings.resourceOptions('menus')" :key="option.name"><option :value="option.name" :disabled="option.disabled" :selected="$store.themeSettings.value('general.navigation.header_menu_name') === option.name" x-text="option.label"></option></template>
         </select>
       </label>
     </div>

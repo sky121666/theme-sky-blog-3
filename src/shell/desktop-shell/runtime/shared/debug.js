@@ -1,6 +1,6 @@
 /**
  * 全局调试日志工具
- * 后台 developer.debug_mode 会通过 body[data-debug="true"] 接入前端。
+ * 后台 general.developer.debug_mode 会通过 body[data-debug="true"] 接入前端。
  * 日志只用于异常定位，不用于行为埋点。
  */
 

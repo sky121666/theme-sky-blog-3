@@ -15,9 +15,7 @@ function readMomentCache({ authorName, momentPageSize: pageSize }, page) {
     if (!Number.isSafeInteger(entry?.timestamp)) return null;
     const age = Date.now() - entry.timestamp;
     if (age < 0 || age >= 5 * 60 * 1000) return null;
-    // Only accept legacy rows with no size information at the original default.
-    const legacy = entry.pageSize === undefined && entry.total === undefined && entry.totalPages === undefined;
-    if ((legacy ? 10 : entry.pageSize) !== pageSize) return null;
+    if (entry.pageSize !== pageSize) return null;
     if (!Array.isArray(entry.data) || entry.data.length > pageSize) return null;
     for (const row of entry.data) {
       if (typeof row?.key !== 'string' || !row.key || typeof row.title !== 'string') return null;

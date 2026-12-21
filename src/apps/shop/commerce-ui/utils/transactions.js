@@ -1,19 +1,14 @@
 import ky from 'ky';
 
-const UC_API = '/apis/uc.api.ecommerce.halo.run/v1alpha1';
 export const PAYMENT_POLL_TIMEOUT_MS = 5 * 60 * 1000;
 
-// The server advertises the 2.27 storefront routes independently of login state.
-// An absent/unknown capability keeps the existing 2.26 UC API contract.
-export function createTransactionApi({ authenticated, storefrontApi, contextId, orderCode, csrfToken, currentPath = '', http = ky }) {
+export function createTransactionApi({ authenticated, contextId, orderCode, csrfToken, currentPath = '', http = ky }) {
   const signedIn = authenticated === 'true';
-  const useStorefrontApi = storefrontApi === 'true';
   const context = encodeURIComponent(contextId ?? '');
   const order = encodeURIComponent(orderCode ?? '');
   const storefrontOrder = `/shop/order/${order}`;
-  const orderBase = useStorefrontApi ? storefrontOrder : `${UC_API}/orders/${order}`;
   // A login does not turn an email-access guest order into an account-owned order.
-  const retainStorefrontAccess = useStorefrontApi && currentPath.startsWith('/shop/order/');
+  const retainStorefrontAccess = currentPath.startsWith('/shop/order/');
   const headers = { Accept: 'application/json' };
   const read = (url, signal) => http.get(url, { signal, headers }).json();
   const write = (url, json, signal) => http.post(url, {
@@ -21,16 +16,17 @@ export function createTransactionApi({ authenticated, storefrontApi, contextId, 
     headers: { ...headers, 'X-XSRF-TOKEN': csrfToken },
   });
   return {
+    recalculateShipping: (payload, signal) => {
+      return write(`/shop/checkout/${context}/shipping`, payload, signal).json();
+    },
     orderUrl: signedIn && !retainStorefrontAccess ? `/uc/shop/orders/${order}` : storefrontOrder,
-    context: (signal) => read(useStorefrontApi ? `/shop/checkout/${context}/context` : `${UC_API}/checkout/${context}`, signal),
-    order: (signal) => read(orderBase, signal),
-    paymentMethods: (signal) => read(`${orderBase}/payment-methods`, signal),
-    initiate: (payload, signal) => write(`${orderBase}/initiate-payment`, payload, signal).json(),
+    context: (signal) => read(`/shop/checkout/${context}/context`, signal),
+    order: (signal) => read(storefrontOrder, signal),
+    paymentMethods: (signal) => read(`${storefrontOrder}/payment-methods`, signal),
+    initiate: (payload, signal) => write(`${storefrontOrder}/initiate-payment`, payload, signal).json(),
     status: (sessionCode, signal) => read(
-      useStorefrontApi ? `${storefrontOrder}/payment-sessions/${encodeURIComponent(sessionCode)}/status`
-        : `${UC_API}/payment-sessions/${encodeURIComponent(sessionCode)}/status`, signal),
+      `${storefrontOrder}/payment-sessions/${encodeURIComponent(sessionCode)}/status`, signal),
     sendAccessLink: (email, signal) => {
-      if (!useStorefrontApi) return Promise.reject(new Error('Order access recovery is unavailable'));
       return write(`${storefrontOrder}/access-link`, { email }, signal);
     },
   };

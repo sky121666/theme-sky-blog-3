@@ -25,7 +25,7 @@ const searchIndex = SETTINGS_FIELDS.filter((field) => !field.consoleOnly).map((f
   const pane = SETTINGS_PANES.find((item) => item.id === field.pane);
   const context = field.app ? `应用 ${APP_ALIASES[field.app]}` : pane.label;
   const glass = field.v1Path.startsWith('visual.glass_') ? '液态玻璃' : '';
-  const text = searchText(`${context} ${field.label} ${field.path} ${field.v1Path} ${glass} ${SEARCH_ALIASES[field.v1Path] || ''}`);
+  const text = searchText(`${context} ${field.label} ${field.v1Path} ${glass} ${SEARCH_ALIASES[field.v1Path] || ''}`);
   const fallback = field.app ? text : `${text} ${searchText(pane.keywords.join(' '))}`;
   return { text, fallback, result: { ...field, paneLabel: field.app ? APP_LABELS[field.app] : pane.label } };
 });
@@ -160,10 +160,10 @@ export function createSettingsPanelMethods(Alpine) {
       const state = this.resourceState(kind);
       const items = [...state.items];
       const selected = kind === 'menus'
-        ? [this.value('navigation.header.menu_name'), this.value('navigation.dock.menu_name')]
-        : kind === 'shopCategories' ? [...this.value('shop.navigation.sidebar_categories', []), ...this.value('shop.navigation.category_appearances', []).map((item) => item.category_id)]
+        ? [this.value('general.navigation.header_menu_name'), this.value('general.navigation.dock_menu_name')]
+        : kind === 'shopCategories' ? [...this.value('plugins.shop.navigation.sidebar_categories', []), ...this.value('plugins.shop.navigation.category_appearances', []).map((item) => item.category_id)]
           : kind === 'shopProducts' ? SETTINGS_FIELDS.filter((field) => field.source === kind).flatMap((field) => this.value(field.path, field.default))
-            : this.value(`desktop.icons.${CONTENT_FIELDS[kind]}`, []);
+            : this.value(`widgets.icons.${CONTENT_FIELDS[kind]}`, []);
       for (const name of selected.map(selectionName)) {
         if (name && !items.some((item) => item.name === name))
           items.push({ name, label: `${name}（未加载或已不可用）`, disabled: true });
@@ -226,30 +226,30 @@ export function createSettingsPanelMethods(Alpine) {
       [current[index], current[next]] = [current[next], current[index]];
       this.update(path, current);
     }, customIconNameLocked(index) {
-      const name = this.value('desktop.icons.custom_icons', [])[index]?.name;
-      return (this.baseline.desktop.icons.custom_icons || []).some((item) => item.name === name);
+      const name = this.value('widgets.icons.custom_icons', [])[index]?.name;
+      return (this.baseline.widgets.icons.custom_icons || []).some((item) => item.name === name);
     }, addCustomIcon() {
-      const items = this.value('desktop.icons.custom_icons', []);
+      const items = this.value('widgets.icons.custom_icons', []);
       let number = 1;
       while (items.some((item) => item.name === `新图标 ${number}`))
         number++;
-      this.update('desktop.icons.custom_icons', [...items, { name: `新图标 ${number}`, href: '/', type: 'folder', external: false }]);
+      this.update('widgets.icons.custom_icons', [...items, { name: `新图标 ${number}`, href: '/', type: 'folder', external: false }]);
     }, updateCustomIcon(index, field, value) {
-      const items = this.value('desktop.icons.custom_icons', []);
+      const items = this.value('widgets.icons.custom_icons', []);
       if (!items[index] || !['name', 'href', 'type', 'external'].includes(field))
         return;
       if (field === 'name' && this.customIconNameLocked(index))
         return;
       if (field === 'name' && (!String(value).trim() || items.some((item, i) => i !== index && item.name === value))) {
-        this.validationErrors = { ...this.validationErrors, 'desktop.icons.custom_icons': '图标名称不能为空或重复，请使用独立名称。' };
+        this.validationErrors = { ...this.validationErrors, 'widgets.icons.custom_icons': '图标名称不能为空或重复，请使用独立名称。' };
         return;
       }
-      this.update('desktop.icons.custom_icons', items.map((item, i) => i === index ? { ...item, [field]: value } : item));
+      this.update('widgets.icons.custom_icons', items.map((item, i) => i === index ? { ...item, [field]: value } : item));
     },
-    removeCustomIcon(index) { this.update('desktop.icons.custom_icons', this.value('desktop.icons.custom_icons', []).filter((_item, i) => i !== index)); }, categoryIconOptions: CATEGORY_ICON_OPTIONS,
-    addCategoryAppearance() { const path = 'shop.navigation.category_appearances'; this.update(path, [...this.value(path, []), { category_id: '', icon: 'folder', color: '' }]); },
+    removeCustomIcon(index) { this.update('widgets.icons.custom_icons', this.value('widgets.icons.custom_icons', []).filter((_item, i) => i !== index)); }, categoryIconOptions: CATEGORY_ICON_OPTIONS,
+    addCategoryAppearance() { const path = 'plugins.shop.navigation.category_appearances'; this.update(path, [...this.value(path, []), { category_id: '', icon: 'folder', color: '' }]); },
     updateCategoryAppearance(index, field, value) {
-      const path = 'shop.navigation.category_appearances';
+      const path = 'plugins.shop.navigation.category_appearances';
       const items = this.value(path, []);
       if (!items[index] || !['category_id', 'icon', 'color'].includes(field))
         return;
@@ -260,7 +260,7 @@ export function createSettingsPanelMethods(Alpine) {
       }
       this.update(path, items.map((item, i) => i === index ? { ...item, [field]: value } : item));
     }, removeCategoryAppearance(index) {
-      const path = 'shop.navigation.category_appearances';
+      const path = 'plugins.shop.navigation.category_appearances';
       this.update(path, this.value(path, []).filter((_item, i) => i !== index));
     }, async openLayoutEditor() {
       if (this.layoutOpening)

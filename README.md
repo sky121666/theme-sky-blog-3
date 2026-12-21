@@ -1,64 +1,67 @@
 # Sky Blog 3
 
-一款 macOS 桌面风格的 Halo 博客主题。读者可以从 Dock 打开文章、相册和生活记录，也可以用手机直接阅读。
+macOS 桌面风格的 Halo Pro `2.28.1+` 博客主题。桌面小组件、Dock、Swup 4 局部切页、25 项插件契约与 Halo 商城版适配。
 
-**[在线预览 ↗](https://www.5ee.net/?preview-theme=theme-sky-blog-3)**　·　[下载正式版](https://github.com/sky121666/theme-sky-blog-3/releases/latest)　·　[Halo 应用市场](https://www.halo.run/store/apps/app-gqnoxtpt)
+[![Halo Pro](https://img.shields.io/badge/Halo_Pro-2.28.1%2B-007aff)](https://halo.run)
+[![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 
-**v1.0.0** · 升级前请先看[破坏性更新](docs/发布说明.md#破坏性更新与升级准备)。在线预览站可能晚于发布版本更新。
+[在线演示](https://www.5ee.net/?preview-theme=theme-sky-blog-3) · [Halo 应用市场](https://www.halo.run/store/apps/app-gqnoxtpt) · [Releases](https://github.com/sky121666/theme-sky-blog-3/releases) · [v1.1.0 更新说明](docs/发布说明.md#v110) · [文档总览](docs/文档索引.md)
 
 [![Sky Blog 3 桌面上的小组件、应用图标与 Dock](screenshots/showcase/v0.9.47/desktop.jpg)](https://www.5ee.net/?preview-theme=theme-sky-blog-3)
 
-*上图为 v0.9.47 历史截图，点击图片可在线体验。* [查看完整功能图集](docs/功能展示.md)
+*历史截图（v0.9.47），点击可在线预览。* [功能图集](docs/功能展示.md)
 
-## 1.0 有哪些变化
+## 安装
 
-- **桌面外观**　在「系统设置 → 墙纸」预览 8 款内置墙纸和动态光影，在「外观」调整液态玻璃强度、配色和文字间距。
-- **浏览与阅读**　在「页面 → 归档」开启时光机，按时间翻阅旧文。安装图库插件后，还可在「应用 → 图库」开启 CoverFlow 展廊。
-- **文章版权**　发布时可在[文章元数据](docs/功能/阅读页.md#发布时选填版权声明)中单独注明原创、转载来源或许可协议。全站声明卡默认关闭。
-- **设置搜索**　后台按基础、外观、桌面、小组件、页面和应用分组。前台打开「系统设置」，搜索「程序坞 间距」就能找到 Dock 图标间距。
+| 依赖 | 最低版本 | 说明 |
+| --- | --- | --- |
+| Halo Pro | `2.28.1+` | 唯一支持基线，不再兼容旧版 |
+| Halo 商城版 | `2.28.1+` | 仅商城页面需要，普通版不受影响 |
 
-[完整更新说明](docs/发布说明.md#v100) · [桌面与窗口](docs/功能/桌面壳层.md) · [文章浏览](docs/功能/浏览列表.md) · [手机布局](docs/功能/手机布局/截图.md) · [阅读指南](docs/功能/阅读页.md)
+1. 在 Halo Console「外观 → 主题」从应用市场安装，或上传 [Releases](https://github.com/sky121666/theme-sky-blog-3/releases) 中的 ZIP。
+2. 在「基础 → 菜单」选择顶栏和 Dock 菜单，在「小组件 → 图标」配置桌面入口。
+3. 前往首页打开顶栏或 Dock 中的「系统设置」调整外观、墙纸与小组件；布局编辑器独立保存布局。
 
-## 安装与升级
+> **升级提示**：`v1.1.0` 仅适配 Halo Pro `2.28.1+` 并统一使用 v1.0 六组配置（不再在运行态读取旧 14 组配置键或旧壁纸别名）。`v1.0.0` 站点升级至 Halo `2.28.1` 后直接安装即可；`default_layout.layout_json` 保留只读回退并在下次保存自动迁移至 `widgets.layout_json`。从 `0.9.x` 升级前请先备份站点、配置与布局并核对[升级对照表](docs/发布与回滚.md#升级到-100)；Halo `2.27` 站点请留用 [`v1.0.0`](https://github.com/sky121666/theme-sky-blog-3/releases/tag/v1.0.0)。
 
-> **从 0.9.x 升级，旧配置不会自动迁移。** 请备份站点、主题配置和默认桌面布局，保留原版 ZIP。部分旧值仍可显示，首次保存前请按[升级对照表](docs/发布与回滚.md#升级到-100)核对菜单、墙纸、图标和插件设置。依赖 `window.pjax` 或 `pjax:*` 事件的自定义脚本也需调整。
+## 核心特性
 
-1.0 要求 Halo **2.27.0 或更高版本**。安装其他版本前请查看对应的 [Release 说明](https://github.com/sky121666/theme-sky-blog-3/releases)。
-
-1. 从 [Halo 应用市场](https://www.halo.run/store/apps/app-gqnoxtpt) 安装主题，或下载正式发布页附件中的主题 ZIP，在 Halo 后台「外观 → 主题」上传。
-2. 启用 Sky Blog 3，按[后台配置指南](docs/设置/后台设置协助说明.md)在「基础 → 菜单」选择顶栏和 Dock 菜单，在「小组件 → 图标」选择桌面内容。
-3. 打开博客首页，从桌面图标和 Dock 打开文章及已启用的插件页面，检查内容和布局。
-
-## 布置自己的桌面
-
-用有主题配置权限的账号登录博客，从顶栏或 Dock 打开「系统设置」。保存后的站点设置会影响所有访客。
-
-- **换墙纸**　进入「墙纸」，选择纯色或自己的图片，也可以试试内置的「晨雾丝绸」，预览满意后点「应用」。[系统设置指南](docs/设置/前端系统设置.md) · [图片与图标](docs/设置/前端图片与图标设置.md)
-- **摆放小组件**　在「小组件」中启用桌面小组件并允许管理员编辑布局，点「应用」。从「桌面管理」打开布局编辑器，右键点击桌面空白处打开组件中心。添加并拖动组件后，在桌面编辑器中单独保存布局。[小组件指南](docs/桌面小组件.md)
+| 模块 | 核心能力 |
+| --- | --- |
+| Halo Pro `2.28.1` 与认证 | 注册协议安全白名单、`trim()` 与 `minLength` 校验、直载 ALTCHA `3.2.3`、Passkey `2.0.0` 不支持态降级禁用、直读 `site.darkLogo`、Console `2.28` 原生数组控件、UC API |
+| 桌面、墙纸与液态玻璃 | 8 套内置 WebP 墙纸与动态光影、可调玻璃强度/深浅色着色/边缘折射、开机启动画面与桌面小组件编排 |
+| 前后台统一六组设置 | `general` / `visual` / `desktop` / `widgets` / `pages` / `plugins` 单轨收口；支持搜索、草稿预览、冲突检测与独立布局保存 |
+| Swup 4 局部切页与懒加载 | 跨应用统一导航、预加载与预热、私有页面缓存隔离；文章/单页/文档/瞬间/作者/商品 7 处富文本 SSR + 客户端原生懒加载（首图立即加载） |
+| 阅读、归档与文章版权 | 大纲目录、归档时光机、按篇选填版权与 AI 声明（全站声明卡默认关闭）；依赖 `window.pjax` 的脚本需改为监听 `sky:visit:ready` |
 
 ## 插件与商城
 
-瞬间、图库、友链、豆瓣和 Docsme 等内容需要安装并配置对应插件。搜索、评论和代码高亮也由插件提供。启用相关入口前，可先查阅[插件适配状态](docs/插件适配状态.md)。
+| 模块 | 能力 | 文档 |
+| --- | --- | --- |
+| 商城（Halo 商城版 `2.28+`） | 探索首页、目录、分类外观、CoverFlow、配送费动态重算、订单成功页、物流轨迹与官方交易组件 | [商城指南](docs/商城/README.md) |
+| 内容插件 | 瞬间（`1.19.0`）、图库（`2.1.2` CoverFlow）、Docsme（`1.11.0` 书架与文档树） | [瞬间](docs/功能/瞬间.md) · [图库](docs/功能/图库.md) · [Docsme](docs/功能/Docsme.md) |
+| 友链与朋友圈 | `PluginLinks 2.6.0` 分组友链、RSS 动态与访客自助申请 | [链接页](docs/功能/链接页.md) |
+| 收藏展馆 | 豆瓣（`1.2.7` 3D 书脊）、装备（`1.1.1` 材质卡）、追番（`1.4.1`）、Steam（`1.0.0`） | [豆瓣](docs/功能/豆瓣.md) · [装备](docs/功能/装备.md) · [追番](docs/功能/追番.md) · [Steam](docs/功能/Steam.md) |
+| 音乐与在线 | 网抑云（`1.0.7` Swup 跨页续播与卡片）、在线统计（`1.0.5`） | [插件适配契约](docs/插件适配契约.md) |
+| 正文与组件 | 搜索 `1.8.0`、评论 `3.6.0`、Shiki `1.5.2`、KaTeX `3.0.0`、Mermaid `1.5.2`、超链接卡片 `1.9.2`、表单 `2.1.2`、投票 `1.1.3`、抽奖 `1.1.0`、限制阅读 `1.9.4`、AI 助手 `3.1.0`、Passkey `2.0.0`、SEO `1.12.0`、灯箱 `1.2.1` | [插件适配状态](docs/插件适配状态.md) |
 
-商店窗口需要 **Halo 商城版**。主题负责展示推荐、商品目录、分类和详情，商品规格、库存和购买流程由商城及其官方组件处理。[商城配置与截图](docs/商城/README.md)
+## 开发
 
-## 文档与开发
+环境：Node.js `>=24.23.0 <25`、pnpm `12.25.1`。技术栈：Thymeleaf · Alpine.js · Swup 4 · Tailwind CSS 4 · Vite 8。
 
-[文档索引](docs/文档索引.md) · [项目进度与已知限制](docs/项目进度.md) · [架构总览](docs/架构总览.md) · [插件适配契约](docs/插件适配契约.md)
+```bash
+pnpm install --frozen-lockfile
+pnpm dev          # 监听构建前台资源
+pnpm check        # 架构检查、settings.yaml 校验、前后台构建、契约与资源预算
+pnpm build        # 完整构建并打包校验 dist/*.zip
+```
 
-开发使用 Node.js `>=24.23.0 <25` 和 pnpm `12.25.1`。构建与测试请参阅[开发约束](docs/开发约束.md)和[验证矩阵](docs/验证与审计矩阵.md)。
+[开发约束](docs/开发约束.md) · [验证与审计矩阵](docs/验证与审计矩阵.md) · [项目进度](docs/项目进度.md) · [Issues](https://github.com/sky121666/theme-sky-blog-3/issues)
 
-## 反馈与交流
+## 交流
 
-欢迎在 [GitHub Issues](https://github.com/sky121666/theme-sky-blog-3/issues) 提交问题或建议。反馈问题时，请附上 Halo 和主题版本、复现步骤及相关截图。
-
-<details>
-<summary>加入社群</summary>
-
-[企业微信二维码](https://api.minio.yyds.pink/kunkunyu/files/2025/02/%E5%BE%AE%E4%BF%A1%E5%9B%BE%E7%89%87_20250212142105-pbceif.jpg)（请备注「进群」） · [QQ 群二维码](https://api.minio.yyds.pink/kunkunyu/files/2025/05/qq-708998089-iqowsh.webp)
-
-</details>
-
-## 许可
+| 企业微信（备注进群） | QQ 群 |
+| --- | --- |
+| <img alt="企业微信" width="180" src="https://api.minio.yyds.pink/kunkunyu/files/2025/02/%E5%BE%AE%E4%BF%A1%E5%9B%BE%E7%89%87_20250212142105-pbceif.jpg" /> | <img alt="QQ 群" width="180" src="https://api.minio.yyds.pink/kunkunyu/files/2025/05/qq-708998089-iqowsh.webp" /> |
 
 [MIT License](LICENSE)

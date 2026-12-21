@@ -14,7 +14,7 @@ test('shop routes share an independent App and support same-app Swup content vis
     assert.equal(route?.windowVariant, 'shop', pathname);
   }
   assert.equal(supportsSameVariantContentSwitch('shop'), true);
-  for (const mode of ['browser-shop-products', 'browser-shop-product', 'browser-shop-cart', 'browser-shop-checkout', 'browser-shop-payments', 'browser-shop-order']) {
+  for (const mode of ['browser-shop-products', 'browser-shop-product', 'browser-shop-cart', 'browser-shop-checkout', 'browser-shop-checkout-success', 'browser-shop-payments', 'browser-shop-order']) {
     assert.equal(isContentSwitchAllowed('shop', mode), true, mode);
   }
   assert.equal(isContentSwitchAllowed('shop', 'browser-shop-orders'), false);

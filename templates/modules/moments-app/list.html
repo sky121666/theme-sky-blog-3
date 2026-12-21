@@ -10,7 +10,7 @@
     <div class="moments-feed-shell">
       <!-- 封面区 -->
       <div class="moments-cover-wrapper"
-           th:with="momentsConf=${theme.config.plugins?.moments != null ? theme.config.plugins.moments : theme.config.moments},coverImage=${momentsConf?.cover?.image_url}"
+           th:with="momentsConf=${theme.config.plugins?.moments},coverImage=${momentsConf?.cover?.image_url}"
            th:classappend="${coverImage == null or #strings.isEmpty(coverImage)} ? 'moments-cover-wrapper--empty'">
         <div class="moments-cover">
           <img class="moments-cover-img"
@@ -34,9 +34,10 @@
                   th:if="${!#strings.isEmpty(momentsConf?.profile?.subtitle) or !#strings.isEmpty(site.subtitle)}"
                   th:text="${!#strings.isEmpty(momentsConf?.profile?.subtitle) ? momentsConf.profile.subtitle : site.subtitle}"></span>
           </div>
-          <th:block th:with="hasCoverLogo=${site.logo != null and !#strings.isEmpty(site.logo)},
+          <th:block th:with="siteDarkLogo=${!#strings.isEmpty(site.darkLogo) and site.darkLogo != site.logo ? site.darkLogo : null},
+                             hasCoverLogo=${site.logo != null and !#strings.isEmpty(site.logo)},
                              coverInitial=${!#strings.isEmpty(momentsConf?.profile?.display_name) ? #strings.substring(momentsConf.profile.display_name, 0, 1) : (!#strings.isEmpty(site.title) ? #strings.substring(site.title, 0, 1) : 'M')}">
-            <img class="moments-cover-avatar"
+            <img th:classappend="${siteDarkLogo != null ? 'dark:hidden!' : null}" class="moments-cover-avatar"
                  th:if="${hasCoverLogo}"
                  th:src="${thumbnail.gen(site.logo, 's')}"
                  data-fallback-sibling="true"
@@ -45,9 +46,22 @@
                  decoding="async"
                  fetchpriority="low"
                  alt="" />
-            <div class="moments-cover-avatar moments-cover-avatar--placeholder"
+            <div th:classappend="${siteDarkLogo != null ? 'dark:hidden!' : null}" class="moments-cover-avatar moments-cover-avatar--placeholder"
                  aria-hidden="true"
                  th:style="${hasCoverLogo ? 'display:none;' : null}"
+                 th:text="${coverInitial}"></div>
+            <img class="not-dark:hidden! moments-cover-avatar"
+                 th:if="${siteDarkLogo != null}"
+                 th:src="${thumbnail.gen(siteDarkLogo, 's')}"
+                 data-fallback-sibling="true"
+                 data-fallback-sibling-display="flex"
+                 loading="lazy"
+                 decoding="async"
+                 fetchpriority="low"
+                 alt="" />
+            <div th:if="${siteDarkLogo != null}" class="not-dark:hidden! moments-cover-avatar moments-cover-avatar--placeholder"
+                 aria-hidden="true"
+                 style="display:none;"
                  th:text="${coverInitial}"></div>
           </th:block>
         </div>
@@ -132,8 +146,7 @@
                   th:if="${#strings.isEmpty(ownerUrl)}"
                   th:text="${moment.owner != null and moment.owner.displayName != null ? moment.owner.displayName : '匿名'}"></span>
             <div class="moment-feed-body"
-                 th:if="${moment.spec != null and moment.spec.content != null and moment.spec.content.html != null and !#strings.isEmpty(moment.spec.content.html)}"
-                 th:utext="${moment.spec.content.html}"></div>
+                 th:if="${moment.spec != null and moment.spec.content != null and moment.spec.content.html != null and !#strings.isEmpty(moment.spec.content.html)}"><th:block th:replace="~{modules/shared/rich-text-media :: render(html=${moment.spec.content.html}, preserveFirstImage=${false})}"></th:block></div>
             <th:block th:if="${moment.spec != null and moment.spec.content != null and moment.spec.content.medium != null}">
               <div class="moment-feed-gallery"
                    th:if="${!#lists.isEmpty(moment.spec.content.medium)}"

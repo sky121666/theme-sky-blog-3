@@ -1,6 +1,6 @@
-// Isolated SSR regression using actual Halo runtime classes and typed 2.26 ProductResponse.
+// Isolated SSR regression for Halo Commerce 2.28+ permalink contracts.
 // java --class-path "$SHOP_TEMPLATE_JAVA_CLASSPATH" scripts/fixtures/ShopPermalinkTemplateFixture.java .
-// Supply the Halo application.jar plus its matching Thymeleaf/Spring/semver/jsoup jars.
+// Supply matching Thymeleaf/Spring/jsoup jars.
 // Reads repository templates only; does not start a server or modify a store.
 import java.util.*;
 import java.math.BigDecimal;
@@ -14,17 +14,10 @@ import org.thymeleaf.templateresolver.StringTemplateResolver;
 import org.thymeleaf.templateresource.ITemplateResource;
 import org.thymeleaf.templateresource.StringTemplateResource;
 import org.thymeleaf.linkbuilder.StandardLinkBuilder;
-import org.thymeleaf.dialect.AbstractDialect;
-import org.thymeleaf.dialect.IExpressionObjectDialect;
-import org.thymeleaf.expression.IExpressionObjectFactory;
-import com.github.zafarkhaja.semver.Version;
-import run.halo.app.theme.dialect.expression.HaloExpressionObject;
-import run.halo.app.ecommerce.model.ProductResponse;
-
 public class ShopPermalinkTemplateFixture {
-  public static class Product227 {
+  public static class Product228 {
     private final String permalink;
-    Product227(String permalink) { this.permalink = permalink; }
+    Product228(String permalink) { this.permalink = permalink; }
     public Long getId(){ return 42L; }
     public String getTitle(){ return "商品"; }
     public String getDescription(){ return "说明"; }
@@ -37,21 +30,10 @@ public class ShopPermalinkTemplateFixture {
     public BigDecimal getMinOriginalPrice(){ return null; }
     public String getPermalink(){ return permalink; }
   }
-  static class VersionDialect extends AbstractDialect implements IExpressionObjectDialect {
-    VersionDialect(){ super("Actual Halo version expression"); }
-    public IExpressionObjectFactory getExpressionObjectFactory(){ return new IExpressionObjectFactory(){
-      public Set<String> getAllExpressionObjectNames(){ return Set.of("halo"); }
-      public Object buildObject(IExpressionContext context,String name){
-        String version=(String)context.getVariable("fixtureVersion");
-        return new HaloExpressionObject(() -> Version.parse(version));
-      }
-      public boolean isCacheable(String name){ return true; }
-    }; }
-  }
   static void canonical(SpringTemplateEngine engine, String template, Map<String,Object> vars, String wanted) {
     String html=engine.process("shop/"+template,new Context(Locale.CHINA,vars));
     var links=Jsoup.parse(html).select("link[rel=canonical][href]");
-    if(links.size()!=1 || !links.getFirst().attr("href").equals(wanted)) {
+    if(wanted == null ? !links.isEmpty() : links.size()!=1 || !links.getFirst().attr("href").equals(wanted)) {
       throw new AssertionError(vars.get("fixtureVersion")+" "+template+" canonical got "+links+" expected "+wanted);
     }
     System.out.println("PASS "+vars.get("fixtureVersion")+" "+template+" canonical -> "+wanted);
@@ -78,14 +60,13 @@ public class ShopPermalinkTemplateFixture {
       }
     };
     shell.setResolvablePatterns(Set.of("modules/shell/layout"));shell.setOrder(1);shell.setCacheable(false);
-    SpringTemplateEngine engine=new SpringTemplateEngine();engine.setTemplateResolvers(Set.of(shell,resolver));engine.addDialect(new VersionDialect());
+    SpringTemplateEngine engine=new SpringTemplateEngine();engine.setTemplateResolvers(Set.of(shell,resolver));
     engine.setLinkBuilder(new StandardLinkBuilder(){protected String computeContextPath(IExpressionContext context,String base,Map<String,Object> params){return "";}});
-    ProductResponse old=ProductResponse.builder().id(42L).title("商品").description("说明").coverImageUrl("/upload/fixture.webp")
-      .productVariants(List.of()).images(List.of("/upload/fixture.webp")).minPrice(BigDecimal.TEN).maxPrice(BigDecimal.TEN).build();
     int passed=0;
-    for (String version : List.of("2.26.1","2.27.0","2.28.0","3.0.0","0.0.0")) {
-      Object item=(version.equals("2.26.1") || version.equals("0.0.0")) ? old : new Product227("/shop/product/studio-suite");
-      String wanted=item==old ? "/shop/product/42" : "/shop/product/studio-suite";
+    String version="2.28.1";
+    for(String permalink : Arrays.asList(null,"","  ","javascript:alert(1)","//invalid.test","/shop/products/studio-suite","https://shop.example/studio")) {
+      Product228 item=new Product228(permalink);
+      String wanted=permalink != null && (permalink.startsWith("/shop/") || permalink.startsWith("https://")) ? permalink : null;
       for(String fragment : List.of("catalogCard","compactCard","hero","featured","preview")) {
         String template=fragment.equals("catalogCard")?"products":"home";
         String selector=List.of("hero","featured","preview").contains(fragment)?"configuredCard":fragment;
@@ -94,28 +75,23 @@ public class ShopPermalinkTemplateFixture {
         vars.put("showDescription",true);vars.put("configured",false);vars.put("soldOut",false);
         vars.put("customTitle","");vars.put("customDescription","");vars.put("promotionImage","");
         String html=engine.process("modules/shop-app/"+template,Set.of(selector),new Context(Locale.CHINA,vars));
-        var links=Jsoup.parse(html).select("a[href]");
-        if(links.size()!=1 || !links.getFirst().attr("href").equals(wanted)) throw new AssertionError(version+" "+fragment+" got "+links+" expected "+wanted);
+        var document=Jsoup.parse(html);
+        if(!document.text().contains("商品")) throw new AssertionError(fragment+" missing title");
+        var links=document.select("a[href]");
+        if(wanted == null ? !links.isEmpty() : links.size()!=1 || !links.getFirst().attr("href").equals(wanted)) throw new AssertionError(version+" "+fragment+" got "+links+" expected "+wanted);
         passed++;System.out.println("PASS "+version+" "+fragment+" -> "+wanted);
       }
-    }
-    for (String version : List.of("2.26.1","2.27.0","2.28.0","3.0.0","0.0.0")) {
-      Object product=(version.equals("2.26.1") || version.equals("0.0.0")) ? old : new Product227("/shop/products/studio-suite");
-      Map<String,Object> vars=pageModel(version);vars.put("product",product);
-      canonical(engine,"product",vars,product==old ? "/shop/product/42" : "/shop/products/studio-suite");
+      Map<String,Object> productVars=pageModel(version);
+      productVars.put("product",item);
+      canonical(engine,"product",productVars,wanted);
       passed++;
     }
-    for(String permalink : Arrays.asList(null,"","/shop/subscription/studio-suite")) {
-      Map<String,Object> vars=pageModel("2.27.0");vars.put("product",new Product227(permalink));
-      canonical(engine,"product",vars,permalink==null || permalink.isEmpty() ? "/shop/product/42" : permalink);
-      passed++;
-    }
-    for(String version : List.of("2.26.1","2.27.0")) {
+    {
       Map<String,Object> vars=pageModel(version);vars.put("context",Map.of("id","fixture-context"));
       canonical(engine,"checkout",vars,"/shop/checkout/fixture-context");passed++;
       vars=pageModel(version);vars.put("orderCode","fixture-order");
       canonical(engine,"payments",vars,"/shop/order/fixture-order/payments");passed++;
     }
-    System.out.println("passed="+passed+"; 25 card links + 12 actual page canonical arguments; 2.26 uses actual ProductResponse without permalink and actual HaloExpressionObject; shell body is isolated");
+    System.out.println("passed="+passed+"; isolated Commerce 2.28+ cards and canonical arguments");
   }
 }

@@ -1,7 +1,7 @@
-// Offline rendering with real Thymeleaf/Spring jars, not a Halo server or a real 2.27 DTO test.
+// Offline rendering with real Thymeleaf/Spring jars, not a Halo server or a real 2.28 DTO test.
 // java --class-path "$SHOP_TEMPLATE_JAVA_CLASSPATH" scripts/fixtures/ShopOrderTemplateFixture.java . [official-order.html]
-// The jars used for the initial run came from Halo 2.26.1. These synthetic presentation
-// properties/enums follow the 2.27 Paid OpenAPI and release/2.27 order template:
+// The jars used for the initial run came from Halo 2.28.1. These synthetic presentation
+// properties/enums follow the 2.28 Paid OpenAPI and release/2.28 order template (initial baseline 2.27):
 // https://github.com/halo-dev/swagger-api-online/blob/89b2453a69ca5f5e5a8ee605fd687d7a14472c16/src/assets/api-docs-paid/2.27/aggregated.json
 // Official template commit: 2e03340ca650595b3f3d98a12c6b6be3cc764607.
 // This checks rendered markup, not server authorization, CSRF validation, or browser navigation.
@@ -18,7 +18,7 @@ import org.thymeleaf.spring6.SpringTemplateEngine;
 import org.thymeleaf.templateresolver.FileTemplateResolver;
 
 public class ShopOrderTemplateFixture {
-  static final String ORDER_CODE = "fixture-order-227";
+  static final String ORDER_CODE = "fixture-order-228";
   static final String CSRF = "fixture-csrf<&\"";
   static final String TEXT = "<script>fixtureOnly()</script> & \"订单\"";
   static int passed;
@@ -26,7 +26,7 @@ public class ShopOrderTemplateFixture {
   static SpringTemplateEngine officialEngine;
   static String officialTemplate;
 
-  // All enum values match the corresponding 2.27 OpenAPI properties. Enum instances
+  // All enum values match the corresponding 2.28 OpenAPI properties. Enum instances
   // deliberately exercise the official template's .name() calls instead of strings.
   public enum PaymentStatus { PENDING, AUTHORIZING, PAID, REFUNDED, FAILED, EXPIRED, CANCELLED }
   public enum OrderStatus { OPEN, ARCHIVED, CANCELLED }
@@ -39,7 +39,7 @@ public class ShopOrderTemplateFixture {
   // OrderShippingAddress, FulfillmentUcResponse, FulfillmentLabelResponse,
   // FulfillmentItemResponse, CustomerDigitalResourceUcResponse and CdkUcResponse.
   // These are synthetic public Java properties, not imported Halo DTO classes.
-  public static class Order227 {
+  public static class Order228 {
     public String orderCode = ORDER_CODE;
     public Instant createdAt = Instant.parse("2026-10-14T09:00:54Z");
     public PaymentStatus paymentStatus = PaymentStatus.PENDING;
@@ -47,8 +47,8 @@ public class ShopOrderTemplateFixture {
     public RefundStatus refundStatus = RefundStatus.NONE;
     public BigDecimal payableAmount = new BigDecimal("90.00");
     public String customerNotes;
-    public List<OrderItem227> items = List.of(item());
-    public Address227 shippingAddress;
+    public List<OrderItem228> items = List.of(item());
+    public Address228 shippingAddress;
     public BigDecimal subtotalAmount = new BigDecimal("100.00");
     public BigDecimal shippingAmount = new BigDecimal("5.00");
     public BigDecimal discountAmount = new BigDecimal("10.00");
@@ -56,26 +56,26 @@ public class ShopOrderTemplateFixture {
     public BigDecimal couponDiscountAmount = new BigDecimal("5.00");
     public BigDecimal paidAmount = BigDecimal.ZERO;
   }
-  public record OrderItem227(String itemTitle, String itemImageUrl, String permalink,
+  public record OrderItem228(String itemTitle, String itemImageUrl, String permalink,
       Map<String, Object> subscriptionMetadata, BigDecimal unitPrice, Integer quantity,
       BigDecimal subtotal) {}
-  public record Address227(String province, String city, String district, String streetAddress,
+  public record Address228(String province, String city, String district, String streetAddress,
       String lastName, String firstName, String contactPhone) {}
-  public record Fulfillment227(FulfillmentType type, FulfillmentStatus status,
-      List<Label227> labels, List<FulfillmentItem227> items) {}
-  public record Label227(String carrier, String trackingNumber, String trackingUrl) {}
-  public record FulfillmentItem227(OrderItem227 orderItem, String instructions,
-      List<Resource227> digitalResources, List<Cdk227> cdks) {}
-  public record Resource227(ResourceType resourceType, String publicId, String resourceName,
+  public record Fulfillment228(FulfillmentType type, FulfillmentStatus status,
+      List<Label228> labels, List<FulfillmentItem228> items) {}
+  public record Label228(String carrier, String trackingNumber, String trackingUrl) {}
+  public record FulfillmentItem228(OrderItem228 orderItem, String instructions,
+      List<Resource228> digitalResources, List<Cdk228> cdks) {}
+  public record Resource228(ResourceType resourceType, String publicId, String resourceName,
       String resourceUrl, String attachmentId) {}
-  public record Cdk227(String code, String secret) {}
+  public record Cdk228(String code, String secret) {}
 
-  static OrderItem227 item() {
-    return new OrderItem227("测试商品", "/upload/fixture.webp", "/shop/product/fixture-alias",
+  static OrderItem228 item() {
+    return new OrderItem228("测试商品", "/upload/fixture.webp", "/shop/product/fixture-alias",
         null, new BigDecimal("50.00"), 2, new BigDecimal("100.00"));
   }
-  static Order227 paid() {
-    Order227 order = new Order227();
+  static Order228 paid() {
+    Order228 order = new Order228();
     order.paymentStatus = PaymentStatus.PAID;
     order.paidAmount = order.payableAmount;
     return order;
@@ -100,8 +100,8 @@ public class ShopOrderTemplateFixture {
     result.setTemplateResolver(resolver);
     return result;
   }
-  static Map<String, Object> model(Order227 order, boolean locked, boolean authenticated,
-      boolean canPay, boolean canCancel, List<Fulfillment227> fulfillments, List<String> sent) {
+  static Map<String, Object> model(Order228 order, boolean locked, boolean authenticated,
+      boolean canPay, boolean canCancel, List<Fulfillment228> fulfillments, List<String> sent) {
     Map<String, Object> variables = new HashMap<>();
     variables.put("locked", locked);
     variables.put("authenticated", authenticated);
@@ -173,7 +173,7 @@ public class ShopOrderTemplateFixture {
         });
       }
 
-      run("pending-guest", model(new Order227(), false, false, true, true, List.of(), null), doc -> {
+      run("pending-guest", model(new Order228(), false, false, true, true, List.of(), null), doc -> {
         equal(one(doc, ".shop-order-header__date").text(), "下单时间：2026-10-14 17:00", "server timezone formatting");
         equal(one(doc, ".shop-order-header__actions a").attr("href"), "/shop/order/" + ORDER_CODE + "/payments", "guest pay route");
         Element cancel = one(doc, ".shop-order-header__actions form");
@@ -186,17 +186,17 @@ public class ShopOrderTemplateFixture {
         equal(doc.select("a[download]").size(), 0, "pending empty fulfillment has no downloads");
       });
 
-      run("pending-without-capabilities", model(new Order227(), false, true, false, false, List.of(), null), doc -> {
+      run("pending-without-capabilities", model(new Order228(), false, true, false, false, List.of(), null), doc -> {
         noActions(doc);
         equal(one(doc, ".shop-order-header__actions a").attr("href"), "/uc/shop/orders/" + ORDER_CODE, "signed-in account link");
       });
 
-      Order227 physical = paid();
-      physical.shippingAddress = new Address227("浙江", "杭州", null, "测试街道", "测", "试", "00000000000");
-      var shipping = new Fulfillment227(FulfillmentType.SHIPPING, FulfillmentStatus.SHIPPED,
-          List.of(new Label227("承运商", "TRACK-1", "https://tracking.example.test/1"),
-              new Label227("线下配送", "TRACK-2", null)),
-          List.of(new FulfillmentItem227(item(), "签收前请检查", null, null)));
+      Order228 physical = paid();
+      physical.shippingAddress = new Address228("浙江", "杭州", null, "测试街道", "测", "试", "00000000000");
+      var shipping = new Fulfillment228(FulfillmentType.SHIPPING, FulfillmentStatus.SHIPPED,
+          List.of(new Label228("承运商", "TRACK-1", "https://tracking.example.test/1"),
+              new Label228("线下配送", "TRACK-2", null)),
+          List.of(new FulfillmentItem228(item(), "签收前请检查", null, null)));
       run("paid-physical", model(physical, false, true, false, false, List.of(shipping), null), doc -> {
         noActions(doc);
         equal(doc.select(".shop-order-header__badges").text(), "已支付", "paid badge");
@@ -210,16 +210,16 @@ public class ShopOrderTemplateFixture {
         equal(doc.select(".shop-order-fulfillment__instructions").text(), "签收前请检查", "instructions");
       });
 
-      Order227 digital = paid();
+      Order228 digital = paid();
       digital.customerNotes = TEXT;
-      digital.items = List.of(new OrderItem227(TEXT, null, null,
+      digital.items = List.of(new OrderItem228(TEXT, null, null,
           Map.of("planName", "测试计划", "billingPeriod", "MONTHLY"),
           new BigDecimal("100.00"), 1, new BigDecimal("100.00")));
-      var digitalFulfillment = new Fulfillment227(FulfillmentType.VIRTUAL, FulfillmentStatus.COMPLETED, List.of(),
-          List.of(new FulfillmentItem227(digital.items.getFirst(), TEXT,
-              List.of(new Resource227(ResourceType.ATTACHMENT, "resource-public-id", "下载 & 文件", null, "private-attachment-id"),
-                  new Resource227(ResourceType.STATIC_URL, "url-public-id", "外部资源", "https://resource.example.test/file?a=1&b=2", null)),
-              List.of(new Cdk227(TEXT, "fixture-secret<&"), new Cdk227("fixture-code-only", null)))));
+      var digitalFulfillment = new Fulfillment228(FulfillmentType.VIRTUAL, FulfillmentStatus.COMPLETED, List.of(),
+          List.of(new FulfillmentItem228(digital.items.getFirst(), TEXT,
+              List.of(new Resource228(ResourceType.ATTACHMENT, "resource-public-id", "下载 & 文件", null, "private-attachment-id"),
+                  new Resource228(ResourceType.STATIC_URL, "url-public-id", "外部资源", "https://resource.example.test/file?a=1&b=2", null)),
+              List.of(new Cdk228(TEXT, "fixture-secret<&"), new Cdk228("fixture-code-only", null)))));
       run("paid-digital", model(digital, false, false, false, false, List.of(digitalFulfillment), null), doc -> {
         noActions(doc);
         equal(doc.select(".shop-order-item__name").text(), TEXT, "escaped item title");
@@ -243,7 +243,7 @@ public class ShopOrderTemplateFixture {
         equal(doc.outerHtml().contains("fixture-secret"), false, "locked hides synthetic fulfillment secret");
       });
 
-      Order227 minimal = paid();
+      Order228 minimal = paid();
       minimal.createdAt = null; minimal.refundStatus = null; minimal.items = List.of();
       minimal.subtotalAmount = null; minimal.shippingAmount = null; minimal.discountAmount = null;
       minimal.discountName = null; minimal.couponDiscountAmount = null; minimal.paidAmount = null;
@@ -256,7 +256,7 @@ public class ShopOrderTemplateFixture {
       var paymentLabels = Map.of(PaymentStatus.AUTHORIZING, "支付确认中", PaymentStatus.REFUNDED, "已退款",
           PaymentStatus.FAILED, "支付失败", PaymentStatus.EXPIRED, "支付已过期", PaymentStatus.CANCELLED, "已取消");
       for (var entry : paymentLabels.entrySet()) {
-        Order227 order = new Order227(); order.paymentStatus = entry.getKey();
+        Order228 order = new Order228(); order.paymentStatus = entry.getKey();
         if (entry.getKey() == PaymentStatus.CANCELLED) order.status = OrderStatus.CANCELLED;
         run("payment-" + entry.getKey(), model(order, false, false, false, false, List.of(), null), doc -> {
           noActions(doc);
@@ -264,7 +264,7 @@ public class ShopOrderTemplateFixture {
         });
       }
       for (RefundStatus refund : List.of(RefundStatus.PARTIAL, RefundStatus.FULL)) {
-        Order227 order = paid(); order.status = OrderStatus.ARCHIVED; order.refundStatus = refund;
+        Order228 order = paid(); order.status = OrderStatus.ARCHIVED; order.refundStatus = refund;
         run("archived-refund-" + refund, model(order, false, false, false, false, List.of(), null), doc -> {
           noActions(doc);
           equal(doc.select(".shop-order-header__badges").text(),
@@ -272,16 +272,16 @@ public class ShopOrderTemplateFixture {
         });
       }
       for (var type : List.of(FulfillmentType.PICKUP, FulfillmentType.LOCAL_DELIVERY)) {
-        var fulfillment = new Fulfillment227(type, null, null,
-            List.of(new FulfillmentItem227(null, null, List.of(), List.of())));
+        var fulfillment = new Fulfillment228(type, null, null,
+            List.of(new FulfillmentItem228(null, null, List.of(), List.of())));
         run("fulfillment-" + type, model(paid(), false, false, false, false, List.of(fulfillment), null), doc -> {
           equal(doc.select(".shop-order-fulfillment__head").text(), type == FulfillmentType.PICKUP ? "门店自提" : "同城配送", "fulfillment type and nullable status");
           equal(doc.select(".shop-order-fulfillment__tracking, .shop-order-fulfillment__resource, .shop-order-fulfillment__cdk").size(), 0, "empty fulfillment optionals");
         });
       }
-      System.out.println("passed=" + passed + "; real Thymeleaf/Spring jars with synthetic 2.27 presentation models"
-          + (officialEngine == null ? "" : "; equivalent to fixed official release/2.27 except intentional native-download attribute")
-          + "; not real 2.27 DTO, authorization, CSRF-server, or browser acceptance");
+      System.out.println("passed=" + passed + "; real Thymeleaf/Spring jars with synthetic 2.28 presentation models"
+          + (officialEngine == null ? "" : "; equivalent to fixed official release/2.28 except intentional native-download attribute")
+          + "; not real 2.28 DTO, authorization, CSRF-server, or browser acceptance");
     } finally {
       TimeZone.setDefault(previousTimeZone);
     }

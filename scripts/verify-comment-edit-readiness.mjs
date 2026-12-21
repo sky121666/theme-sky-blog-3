@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { existsSync } from 'node:fs';
 import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -10,10 +9,9 @@ import { chromium } from 'playwright';
 // Isolated real CommentWidget, using current compatibility source (not stale
 // built theme assets). Every request is handled locally, including all writes.
 const root = fileURLToPath(new URL('../', import.meta.url));
-const out = path.resolve(root, process.env.COMMENT_EDIT_OUTPUT || 'output/playwright/comment-edit-readiness');
-const targetJar = path.resolve(root, '../../plugins/PluginCommentWidget-3.5.2.jar');
-const jar = process.env.COMMENT_WIDGET_PLUGIN_JAR || (existsSync(targetJar)
-  ? targetJar : path.resolve(root, '../../plugins/PluginCommentWidget-3.5.1.jar'));
+const out = process.env.COMMENT_EDIT_OUTPUT === '-' ? null : path.resolve(root, process.env.COMMENT_EDIT_OUTPUT || 'output/playwright/comment-edit-readiness');
+const targetJar = path.resolve(root, '../../plugins/PluginCommentWidget-3.6.0.jar');
+const jar = process.env.COMMENT_WIDGET_PLUGIN_JAR || targetJar;
 const pluginManifest = execFileSync('unzip', ['-p', jar, 'plugin.yaml'], { encoding: 'utf8' });
 assert.match(pluginManifest, /name:\s*["']?PluginCommentWidget["']?\s*$/m, 'Fixture JAR must be the official comment component');
 const pluginVersion = pluginManifest.match(/^\s+version:\s*["']?([^\s"']+)["']?\s*$/m)?.[1];
@@ -27,7 +25,7 @@ const asset = name => {
   if (!cache.has(name)) cache.set(name, execFileSync('unzip', ['-p', jar, `static/${name}`], { maxBuffer: 5 * 1024 * 1024 }));
   return cache.get(name);
 };
-await fs.mkdir(out, { recursive: true });
+if (out) await fs.mkdir(out, { recursive: true });
 const report = { observedAt: new Date().toISOString(), mode: enabled ? 'Official JAR + current theme compatibility source' : 'Official JAR without compatibility: RED control', jar: { path: jar, version: pluginVersion, sha256: crypto.createHash('sha256').update(await fs.readFile(jar)).digest('hex') }, sourceSha256: source && crypto.createHash('sha256').update(source).digest('hex'), results: [], realBusinessWrites: 0 };
 const browser = await chromium.launch({ headless: true });
 
@@ -47,7 +45,7 @@ async function run(width, label, { raw = '<p>原内容</p>', resource = 'comment
   await context.route('**/*', async route => {
     const request = route.request(), url = new URL(request.url());
     if (url.pathname === '/compat.js') return route.fulfill({ contentType: 'text/javascript', body: source });
-    if (url.pathname.startsWith('/plugin/')) {
+    if (url.pathname.startsWith('/plugins/PluginCommentWidget/assets/static/')) {
       if (slow && path.basename(url.pathname).startsWith('dist-CT1spbYk')) await new Promise(resolve => setTimeout(resolve, 500));
       return route.fulfill({ contentType: 'text/javascript', body: asset(path.basename(url.pathname)) });
     }
@@ -59,7 +57,7 @@ async function run(width, label, { raw = '<p>原内容</p>', resource = 'comment
     if (url.pathname === `/apis/content.halo.run/v1alpha1/${resource}/mock-target`) return route.fulfill({ json: target });
     if (request.isNavigationRequest()) return route.fulfill({ contentType: 'text/html', body: `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"></head><body><button id="outside">外部焦点</button><main id="host"></main><script type="module">
       ${enabled ? "import { installCommentEditReadiness } from '/compat.js'; window.installCompat = installCommentEditReadiness; window.registeredBeforeInstall = Boolean(customElements.get('comment-edit-form')); window.installPending = installCommentEditReadiness(window);" : ''}
-      await import('/plugin/comment-widget.js');
+      await import('/plugins/PluginCommentWidget/assets/static/comment-widget.js');
       ${enabled ? 'window.installed = await window.installPending;' : ''}
       await customElements.whenDefined('comment-edit-form');
       window.mountForm = () => { const form = document.createElement('comment-edit-form'); form.target = ${JSON.stringify(target)}; form.resource = ${JSON.stringify(resource)}; form.configMapData = { editor: { enableEmoji: false } }; form.addEventListener('edit-close', () => form.remove()); document.querySelector('#host').append(form); return form; };
@@ -80,7 +78,7 @@ async function run(width, label, { raw = '<p>原内容</p>', resource = 'comment
     result.passed = true;
   } catch (error) {
     result.passed = false; result.error = error.message;
-    await page.screenshot({ path: path.join(out, `${width}-${label}-failure.png`) }).catch(() => {});
+    if (out) await page.screenshot({ path: path.join(out, `${width}-${label}-failure.png`) }).catch(() => {});
   } finally {
     await context.close();
     console.log(`${width} ${label}: ${result.passed ? 'PASS' : `FAIL ${result.error}`}`);
@@ -98,7 +96,7 @@ try {
       await page.waitForTimeout(80); // Also cross the official 50 ms poll boundary.
       result.state = await form.evaluate(node => ({ baseline: node.baseline, content: node.content, dirty: node.dirty, canSave: node.canSave }));
       assert.equal(await form.locator('.edit-form-submit').isEnabled(), true, 'Early input must remain a change and be saveable');
-      if (['3.5.1', '3.5.2'].includes(pluginVersion)) {
+      if (pluginVersion === '3.6.0') {
         assert.equal(await page.evaluate(() => { const event = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(event); return event.defaultPrevented; }), true, `The ${pluginVersion} official dirty-edit unload warning must remain active`);
         result.assertions.push(`Official ${pluginVersion} unload warning remains active for the dirty edit`);
       }
@@ -168,7 +166,7 @@ try {
 } finally {
   await browser.close();
   report.summary = { passed: report.results.filter(item => item.passed).length, failed: report.results.filter(item => !item.passed).length };
-  await fs.writeFile(path.join(out, 'report.json'), JSON.stringify(report, null, 2));
+  if (out) await fs.writeFile(path.join(out, 'report.json'), JSON.stringify(report, null, 2));
   console.log(JSON.stringify(report.summary));
 }
 if (report.summary.failed) process.exitCode = 1;

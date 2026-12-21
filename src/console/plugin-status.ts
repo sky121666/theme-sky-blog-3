@@ -8,7 +8,7 @@ const names = new Map<string, string[]>([
   ['docsme', ['plugin-docsme']],
   ['douban', ['plugin-douban']],
   ['bangumis', ['plugin-bilibili-bangumi']],
-  ['steam', ['steam', 'halo-plugin-steam', 'PluginSteam', 'plugin-steam']],
+  ['steam', ['steam']],
   ['equipments', ['equipment']]
 ]);
 

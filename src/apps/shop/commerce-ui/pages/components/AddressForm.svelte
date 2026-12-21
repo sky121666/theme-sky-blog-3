@@ -5,6 +5,7 @@ import ky from "ky";
 import i18n, { getLocale } from "../../i18n";
 const queryClient = new QueryClient();
 const lifecycle = createCommerceScope(queryClient);
+let { onProvinceChange, disabled = false } = $props();
 let provinceCode = $state("");
 let cityCode = $state("");
 let areaCode = $state("");
@@ -77,7 +78,11 @@ function resetArea() {
       class="shop-select"
       name="userAddress.provinceCode"
       bind:value={provinceCode}
-      onchange={resetCity}
+      {disabled}
+      onchange={(event) => {
+        resetCity();
+        onProvinceChange?.(event.currentTarget.value);
+      }}
       aria-busy={provinceQuery.isFetching}
       aria-describedby={provinceQuery.isError ? "province-error" : undefined}
       required

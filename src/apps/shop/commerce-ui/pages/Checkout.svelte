@@ -6,7 +6,6 @@
       contextId: { reflect: true, type: 'String', attribute: 'contextid' },
       csrfToken: { reflect: true, type: 'String', attribute: 'csrftoken' },
       authenticated: { reflect: true, type: 'String', attribute: 'authenticated' },
-      storefrontApi: { reflect: true, type: 'String', attribute: 'storefrontapi' },
     },
   }}
 />
@@ -24,9 +23,9 @@ import { get } from "svelte/store";
 import i18n from "../i18n";
 import { createTransactionApi, readHttpErrorBody } from "../utils/transactions.js";
 import { resolveCheckoutAddressId } from "../utils/checkout-address.js";
-let { contextId, csrfToken, authenticated, storefrontApi } = $props();
+let { contextId, csrfToken, authenticated } = $props();
 const isAuthenticated = $derived(authenticated === "true");
-const transactionApi = $derived(createTransactionApi({ authenticated, storefrontApi, contextId, csrfToken }));
+const transactionApi = $derived(createTransactionApi({ authenticated, contextId, csrfToken }));
 const queryClient = new QueryClient();
 setQueryClientContext(queryClient);
 const lifecycle = createCommerceScope(queryClient);
@@ -221,6 +220,43 @@ const removeDiscountMutation = createMutation(
 );
 let checkoutActionPending = $state(false);
 let checkoutSubmitting = $state(false);
+let shippingPending = $state(false);
+let shippingFailed = $state(false);
+let shippingController;
+let shippingSequence = 0;
+let lastShippingPayload;
+function cancelShipping() {
+  shippingSequence++;
+  shippingController?.abort();
+  shippingController = undefined;
+  if (shippingPending || shippingFailed) checkoutActionPending = false;
+  shippingPending = shippingFailed = false;
+}
+lifecycle.signal.addEventListener("abort", cancelShipping, { once: true });
+async function recalculateShipping(payload) {
+  if (!lifecycle.isActive()) return;
+  const sequence = ++shippingSequence;
+  shippingController?.abort();
+  shippingController = new AbortController();
+  lastShippingPayload = payload;
+  shippingPending = true;
+  shippingFailed = false;
+  // Serialize promotions and submission while still allowing another address choice.
+  checkoutActionPending = true;
+  try {
+    const data = await transactionApi.recalculateShipping(payload, shippingController.signal);
+    if (sequence !== shippingSequence || !lifecycle.isActive()) return;
+    if (!data?.calculateResult) throw new Error("Missing shipping calculation");
+    queryClient.setQueryData(["shop:checkout:context", contextId], data);
+  } catch {
+    if (sequence === shippingSequence) shippingFailed = true;
+  } finally {
+    if (sequence === shippingSequence) {
+      shippingPending = false;
+      checkoutActionPending = shippingFailed;
+    }
+  }
+}
 const checkoutBusy = $derived(
   checkoutActionPending || checkoutSubmitting || contextQuery.isFetching || !contextQuery.isSuccess
   || applyDiscountMutation.isPending || removeDiscountMutation.isPending || applyCouponsMutation.isPending
@@ -228,6 +264,7 @@ const checkoutBusy = $derived(
   || (isAuthenticated && contextQuery.data?.isShippingRequired
     && (addressQuery.isFetching || !addressQuery.isSuccess || !addressSelectionInitialized))
 );
+const addressDisabled = $derived(checkoutBusy && !shippingPending && !shippingFailed);
 async function runCheckoutMutation(mutation, value) {
   if (checkoutBusy) return;
   checkoutActionPending = true;
@@ -327,6 +364,7 @@ function rejectedCouponReason(coupon) {
 }
 $effect(() => {
   if (addressSelectionContext !== contextId) {
+    cancelShipping();
     addressSelectionContext = contextId;
     addressSelectionInitialized = false;
     selectedAddressId = void 0;
@@ -336,6 +374,9 @@ $effect(() => {
   if (context?.id !== contextId) return;
   selectedAddressId = resolveCheckoutAddressId(addressQuery.data ?? [], context.selectedAddressId);
   addressSelectionInitialized = true;
+  if (context.isShippingRequired && selectedAddressId !== (context.selectedAddressId ?? '')) {
+    void recalculateShipping(selectedAddressId ? { selectedAddressId } : {});
+  }
 });
 </script>
 
@@ -401,7 +442,11 @@ $effect(() => {
                   class="shop-select"
                   id="address-selector"
                   bind:value={selectedAddressId}
-                  disabled={checkoutBusy}
+                  onchange={(event) => {
+                    const value = event.currentTarget.value;
+                    void recalculateShipping(value ? { selectedAddressId: Number(value) } : {});
+                  }}
+                  disabled={addressDisabled}
                 >
                   {#each addressQuery.data ?? [] as address (address.id)}
                     <option value={address.id}>
@@ -417,7 +462,8 @@ $effect(() => {
               </div>
               {/if}
               {#if !isAuthenticated || !selectedAddressId}
-                <AddressForm />
+                <AddressForm disabled={addressDisabled}
+                  onProvinceChange={(provinceCode) => recalculateShipping(provinceCode ? { provinceCode } : {})} />
               {/if}
             </div>
           {/if}
@@ -600,8 +646,24 @@ $effect(() => {
           </div>
           <div class="shop-order-summary__row">
             <span>{$i18n.t('checkout.shipping')}</span>
-            <span>{formatPrice(contextQuery.data?.calculateResult?.shippingFeeAmount || 0)}</span>
+            {#if shippingPending}
+              <span role="status">运费计算中…</span>
+            {:else if shippingFailed}
+              <span role="alert">运费计算失败
+                <button type="button" class="shop-btn shop-btn-secondary" onclick={() => recalculateShipping(lastShippingPayload)}>{$i18n.t('common.retry')}</button>
+              </span>
+            {:else}
+              <span>{formatPrice(contextQuery.data?.calculateResult?.shippingFeeAmount || 0)}</span>
+            {/if}
           </div>
+          {#if !shippingPending && !shippingFailed}
+            {#each contextQuery.data?.calculateResult?.shippingDetails ?? [] as detail}
+              <div class="shop-order-summary__row">
+                <span>{[detail.shippingProfileName, detail.shippingZoneName].filter(Boolean).join(" · ")}</span>
+                <span>{formatPrice(detail.shippingFee ?? 0)}</span>
+              </div>
+            {/each}
+          {/if}
           {#if hasDiscount}
             <div class="shop-order-summary__row shop-order-summary__row--discount">
               <span>{discountLabel}</span>
@@ -621,7 +683,7 @@ $effect(() => {
           <div class="shop-divider"></div>
           <div class="shop-order-summary__row shop-order-summary__row--total">
             <span>{$i18n.t('checkout.payableTotal')}</span>
-            <span>{formatPrice(contextQuery.data?.calculateResult?.payableAmount || 0)}</span>
+            <span>{shippingPending || shippingFailed ? "—" : formatPrice(contextQuery.data?.calculateResult?.payableAmount || 0)}</span>
           </div>
         </div>
       </div>
@@ -630,7 +692,7 @@ $effect(() => {
         {#if contextQuery.isError}
           <p role="alert">{$i18n.t('checkout.contextLoadFailed')}</p>
           <button type="button" class="shop-btn shop-btn-secondary" onclick={() => contextQuery.refetch()}>{$i18n.t('common.retry')}</button>
-        {:else if checkoutBusy}
+        {:else if checkoutBusy && !shippingFailed}
           <p role="status" aria-live="polite">{checkoutSubmitting ? $i18n.t('checkout.submitting') : $i18n.t('checkout.waitForUpdates')}</p>
         {/if}
         <button type="submit" class="shop-btn shop-btn-primary shop-btn-lg" disabled={checkoutBusy}>

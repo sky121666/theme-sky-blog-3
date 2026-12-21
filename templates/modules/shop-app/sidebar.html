@@ -1,5 +1,5 @@
 <th:block th:fragment="sidebar (categories, scene, currentKeyword, currentCategory, currentSort, currentView)"
-          th:with="rawSidebarCategories=${theme.config.plugins?.shop?.navigation?.sidebar_categories != null ? theme.config.plugins.shop.navigation.sidebar_categories : theme.config.shop?.navigation?.sidebar_categories},sidebarCategories=${rawSidebarCategories instanceof T(java.util.List) ? rawSidebarCategories : {}},sidebarCategoryValues=${sidebarCategories.![#this instanceof T(java.util.Map) ? (#this['id'] ?: #this['name'] ?: #this['value']) : #this]},sidebarCategoryIds=${sidebarCategoryValues.![#this == null ? '' : (#this instanceof T(java.lang.Number) ? #numbers.formatInteger(#this,1,'NONE') : #strings.trim(#strings.toString(#this)))]},fallbackCategoryPage=${categories == null and !#lists.isEmpty(sidebarCategories) and productCategoryFinder != null ? productCategoryFinder.list({'page':1,'size':999}) : null}">
+          th:with="rawSidebarCategories=${theme.config.plugins?.shop?.navigation?.sidebar_categories},sidebarCategories=${rawSidebarCategories instanceof T(java.util.List) ? rawSidebarCategories : {}},sidebarCategoryValues=${sidebarCategories.![#this instanceof T(java.util.Map) ? (#this['id'] ?: #this['name'] ?: #this['value']) : #this]},sidebarCategoryIds=${sidebarCategoryValues.![#this == null ? '' : (#this instanceof T(java.lang.Number) ? #numbers.formatInteger(#this,1,'NONE') : #strings.trim(#strings.toString(#this)))]},fallbackCategoryPage=${categories == null and !#lists.isEmpty(sidebarCategories) and productCategoryFinder != null ? productCategoryFinder.list({'page':1,'size':999}) : null}">
   <aside class="shop-sidebar surface-vibrancy-sidebar" id="shop-sidebar" aria-label="商店导航">
     <div class="shop-dragbar"
          @pointerdown="$dispatch('theme-window-drag-start', { surface: $el.closest('[data-window-surface]'), sourceEvent: $event })">
@@ -54,7 +54,7 @@
       </a>
       <a th:if="${shopAuthenticated}" class="shop-account-trigger" data-shop-account-orders href="/uc/shop/orders">
         <span class="shop-account-picture" aria-hidden="true">
-          <img th:if="${shopAvatarAllowed}" class="shop-account-avatar" data-shop-account-avatar th:src="${shopAvatar}" alt="" decoding="async" />
+          <img th:if="${shopAvatarAllowed}" class="shop-account-avatar" data-shop-account-avatar th:src="${shopAvatar}" alt="" loading="eager" decoding="async" />
           <span class="shop-account-icon" data-shop-account-fallback th:hidden="${shopAvatarAllowed}"><span class="icon-[lucide--user-round]"></span></span>
         </span>
         <span class="shop-account-name" th:text="${shopDisplayName}">我的账户</span>

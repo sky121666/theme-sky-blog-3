@@ -43,6 +43,16 @@ export function collectShopCoverFlowItems(root) {
   return items;
 }
 
+// 与 CoverFlow 可见范围一致，远处的图片仅保留地址。
+function hydrateShopCoverFlowImages(images, index, previous) {
+  images[previous].loading = 'lazy';
+  images[index].loading = 'eager';
+  for (let i = Math.max(0, index - 5); i <= Math.min(images.length - 1, index + 5); i++) {
+    const image = images[i];
+    if (image.dataset.cfSrc && !image.hasAttribute('src')) image.src = image.dataset.cfSrc;
+  }
+}
+
 function buildShopCoverFlowDom(stage, items, onExit, signal) {
   stage.replaceChildren();
   stage.setAttribute('data-coverflow-stage', '');
@@ -52,6 +62,7 @@ function buildShopCoverFlowDom(stage, items, onExit, signal) {
   viewport.className = 'photos-cf-viewport';
 
   const slides = [];
+  const images = [];
   items.forEach((item, index) => {
     const slide = item.href ? document.createElement('a') : document.createElement('div');
     slide.className = 'shop-cf-item';
@@ -67,9 +78,11 @@ function buildShopCoverFlowDom(stage, items, onExit, signal) {
     image.alt = '';
     image.decoding = 'async';
     image.draggable = false;
+    images.push(image);
+    image.loading = index === 0 ? 'eager' : 'lazy';
     if (item.src) {
-      image.src = item.src;
-      image.classList.add('is-loaded');
+      image.dataset.cfSrc = item.src;
+      image.addEventListener('load', () => image.classList.add('is-loaded'), { once: true });
       image.addEventListener('error', () => {
         image.classList.add('is-broken');
         image.classList.remove('is-loaded');
@@ -110,7 +123,7 @@ function buildShopCoverFlowDom(stage, items, onExit, signal) {
 
   footer.append(meta, controls);
   stage.append(viewport, footer);
-  return { slides, titleEl, counterEl, exitBtn };
+  return { slides, images, titleEl, counterEl, exitBtn };
 }
 
 function attachShopCoverFlow(root, state) {
@@ -196,6 +209,7 @@ function attachShopCoverFlow(root, state) {
       const onChange = (index) => {
         const item = items[index];
         if (!item || !ui) return;
+        hydrateShopCoverFlowImages(ui.images, index, selected);
         ui.titleEl.textContent = item.name || '';
         ui.counterEl.textContent = `${index + 1} / ${items.length}`;
         if (selected !== index) {

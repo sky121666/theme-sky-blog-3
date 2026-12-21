@@ -33,7 +33,7 @@ onDestroy(() => zoomDialog?.close());
   {onclick}
 >
   {#if imageUrl}
-    <img
+    <img loading="lazy" decoding="async"
       src={getThumbnailUrl(imageUrl, 'S')}
       data-zoom-src={imageUrl}
       alt={value}
@@ -62,7 +62,7 @@ onDestroy(() => zoomDialog?.close());
     {@html closeIcon}
   </button>
   {#if previewOpen && imageUrl}
-    <img src={imageUrl} alt={value ?? ''} class="shop-spec-preview__image" />
+    <img loading="lazy" decoding="async" src={imageUrl} alt={value ?? ''} class="shop-spec-preview__image" />
   {/if}
 </dialog>
 

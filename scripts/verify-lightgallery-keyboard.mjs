@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 
 // Actual installed public LightGallery bytes, native DOM and current theme host.
@@ -13,7 +13,10 @@ const stylePaths = [...html.matchAll(/<link\b[^>]*\bhref=["']([^"']+)["']/gi)]
 assert.ok(scriptPath, 'Use the installed article LightGallery runtime');
 const plugin = await (await fetch(new URL(scriptPath, base))).text();
 const styles = (await Promise.all(stylePaths.map(async path => (await fetch(new URL(path, base))).text()))).join('\n');
-const source = (await readFile(new URL('../src/shell/desktop-shell/runtime/shared/plugin-compat.js', import.meta.url), 'utf8')).replace(/^export /gm, '');
+const richTextMedia = (await readFile(new URL('../src/shared/rich-text-media.js', import.meta.url), 'utf8')).replace(/^export /gm, '');
+const source = (await readFile(new URL('../src/shell/desktop-shell/runtime/shared/plugin-compat.js', import.meta.url), 'utf8'))
+  .replace(/^import\b[^;]+;\s*$/gm, '')
+  .replace(/^export /gm, '');
 const readerCss = await readFile(new URL('../src/apps/reader/styles/post.css', import.meta.url), 'utf8');
 const photo = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200"><rect width="300" height="200" fill="slateblue"/></svg>');
 const browser = await chromium.launch({ headless: true });
@@ -34,7 +37,7 @@ async function scenario(name, action, options = {}) {
       </article></main><section data-app-root="photos"><div id="other-gallery"><img id="photo-owned" src="${photo}" alt="Photos图片"></div></section><button id="after">后置操作</button>
     </body></html>`);
     await page.addScriptTag({ content: plugin });
-    await page.addScriptTag({ content: `${source}\nwindow.mountGallery=mountLightGallery;window.disposeGallery=disposeLightGallery;` });
+    await page.addScriptTag({ content: `${richTextMedia}\n${source}\nwindow.mountGallery=mountLightGallery;window.disposeGallery=disposeLightGallery;` });
     await page.evaluate(({ officialFirst }) => {
       window.openEvents = 0;
       window.nativeRoleKeys = 0;
@@ -104,6 +107,7 @@ try {
   });
 } finally {
   await browser.close();
+  await mkdir(new URL('../output/plugin-ui-polish-20261116', import.meta.url), { recursive: true });
   await writeFile(new URL('../output/plugin-ui-polish-20261116/embedded-lightgallery-keyboard.json', import.meta.url), JSON.stringify({ scope: 'installed public LightGallery + current host on offline native Chromium DOM', pluginPath: scriptPath, results }, null, 2));
 }
 if (results.some(result => !result.passed)) process.exitCode = 1;

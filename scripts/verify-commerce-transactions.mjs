@@ -93,7 +93,11 @@ try {
         if (request.method() !== 'GET') {
           entry.mode = 'mock-write-local-only';
           entry.body = request.postDataJSON();
-          if (scene === 'payments' && request.method() === 'POST' && url.pathname === `${api}/orders/${orderCode}/initiate-payment`) {
+          if (scene === 'checkout' && request.method() === 'POST' && url.pathname === `/shop/checkout/${contextId}/shipping`) {
+            entry.responseFixture = 'CheckoutShippingEstimate';
+            return respond(checkout);
+          }
+          if (scene === 'payments' && request.method() === 'POST' && url.pathname === `/shop/order/${orderCode}/initiate-payment`) {
             entry.responseFixture = 'PaymentInitiateResponse';
             return respond(payment);
           }
@@ -116,17 +120,17 @@ try {
         }
         if (url.pathname === `${api}/cart-items`)
           return respond(scenarioCart);
-        if (url.pathname === `${api}/checkout/${contextId}`)
+        if (url.pathname === `/shop/checkout/${contextId}/context`)
           return respond(checkout);
         if (url.pathname === `${api}/user-addresses`)
           return respond(addresses);
         if (url.pathname === '/shop/coupons/mine')
           return respond([]);
-        if (url.pathname === `${api}/orders/${orderCode}`)
+        if (url.pathname === `/shop/order/${orderCode}`)
           return respond(order);
-        if (url.pathname === `${api}/orders/${orderCode}/payment-methods`)
+        if (url.pathname === `/shop/order/${orderCode}/payment-methods`)
           return respond(methods);
-        if (url.pathname === `${api}/payment-sessions/${sessionCode}/status`)
+        if (url.pathname === `/shop/order/${orderCode}/payment-sessions/${sessionCode}/status`)
           return respond(JSON.stringify(paymentStatus));
         if (url.pathname === '/apis/api.ecommerce.halo.run/v1alpha1/provinces')
           return respond([{ code: '990000', name: '演示省' }]);

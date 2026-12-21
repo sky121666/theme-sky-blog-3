@@ -17,7 +17,7 @@ test('搜索防抖合并输入；切换图标集或关闭重开图片时不重�
       listAttachments: async (options) => { imageCalls.push(options); return { items: [{ url: '/image.png' }], totalPages: 1 }; }
     })
   });
-  await picker.openIcon('header.logo.icon');
+  await picker.openIcon('general.logo.icon');
   picker.query = 'h'; picker.scheduleSearch();
   t.mock.timers.tick(200);
   picker.query = 'home'; picker.scheduleSearch();
@@ -37,7 +37,7 @@ test('搜索防抖合并输入；切换图标集或关闭重开图片时不重�
 
   picker.query = 'search'; picker.scheduleSearch();
   picker.close();
-  await picker.openImage('desktop.background.image_url');
+  await picker.openImage('visual.background.image_url');
   t.mock.timers.tick(300);
   await new Promise(setImmediate);
   assert.equal(iconCalls.length, 3);
@@ -55,7 +55,7 @@ test('changing icon width preserves an existing three-digit hex color', async ()
     loadIconClient: async () => ({ listIconCollections: async () => ({ collections: [] }), searchIcons: async () => ({ icons: [], total: 0 }) }),
     loadIconFormatter: async () => ({ makeThemeIcon: (icon, options) => ({ value: icon.svg, name: icon.name, color: options.color, width: String(options.width) }) })
   });
-  await picker.openIcon('douban.profile.icon');
+  await picker.openIcon('plugins.douban.profile.icon');
   assert.equal(picker.iconUseColor, true);
   assert.equal(picker.iconColor.toLowerCase(), '#aabbcc');
   picker.iconWidth = 32;
@@ -76,10 +76,10 @@ function fixture(client = {}) {
 test('选择器按目标字段传递图片格式，Steam 封面与墙纸独立', async () => {
   const accepts = [];
   const f = fixture({ listAttachments: async (options) => { accepts.push(options.accepts); return { items: [], totalPages: 1 }; } });
-  await f.picker.openImage('desktop.background.image_url');
+  await f.picker.openImage('visual.background.image_url');
   assert.ok(accepts[0]?.includes('image/svg+xml'));
-  await f.picker.openImage('steam.cover.image_url');
-  assert.equal(f.picker.path, 'steam.cover.image_url');
+  await f.picker.openImage('plugins.steam.cover.image_url');
+  assert.equal(f.picker.path, 'plugins.steam.cover.image_url');
   assert.deepEqual(accepts[1], ['image/png', 'image/jpeg', 'image/webp']);
   assert.deepEqual(f.changes, []);
 });
@@ -107,7 +107,7 @@ test('图标格式化模块失败展示错误并允许重试', async () => {
     getDialog: () => ({ showModal() {}, close() {} }), getActiveElement: () => null,
     loadIconFormatter: async () => { throw new Error('图标组件加载失败'); },
     loadIconClient: async () => ({ listIconCollections: async () => ({ collections: [] }), searchIcons: async () => ({ icons: [], total: 0 }) }) });
-  await assert.doesNotReject(() => picker.openIcon('header.logo.icon'));
+  await assert.doesNotReject(() => picker.openIcon('general.logo.icon'));
   assert.equal(picker.iconPreviewError, '图标组件加载失败');
   assert.equal(picker.error, '');
 });
@@ -124,7 +124,7 @@ test('已有图标预览成功不能覆盖搜索失败；再次搜索保留选�
       return { icons: [{ name: 'lucide:search', svg: '<svg/>' }], total: 1, hasMore: true, notice: '1 个图标暂时无法加载' };
     } })
   });
-  await picker.openIcon('header.logo.icon');
+  await picker.openIcon('general.logo.icon');
   assert.equal(picker.error, '图标库暂时无法访问');
   assert.equal(picker.iconPreview, '<svg/>');
   assert.equal(picker.iconPreviewError, '');
@@ -149,7 +149,7 @@ test('切换图标集重置分页，忽略旧响应和迟到的分批结果', as
       return { icons: [{ name: 'mdi:home' }], total: 1 };
     } })
   });
-  const opening = picker.openIcon('header.logo.icon');
+  const opening = picker.openIcon('general.logo.icon');
   await new Promise((done) => setImmediate(done));
   await picker.switchIconCollection('mdi');
   assert.equal(picker.iconCollection, 'mdi');
@@ -183,7 +183,7 @@ test('保存的图标先显示；图标目录与分页独立，关闭后取消�
       searchIcons: ({ collection, signal }) => { assert.equal(collection, 'mdi'); searchSignal = signal; return new Promise((resolve) => { finishSearch = resolve; }); }
     })
   });
-  const opening = picker.openIcon('header.logo.icon');
+  const opening = picker.openIcon('general.logo.icon');
   await new Promise((done) => setImmediate(done));
   assert.equal(picker.iconPreview, '<svg/>', '当前图标不等待目录网络');
   assert.equal(picker.busy, true);
@@ -212,7 +212,7 @@ test('图标库加载期间可以确认当前有效图标，无编辑不改写�
       searchIcons: (options) => { signal = options.signal; return new Promise((resolve) => { finishSearch = resolve; }); }
     })
   });
-  const opening = picker.openIcon('header.logo.icon');
+  const opening = picker.openIcon('general.logo.icon');
   await new Promise((done) => setImmediate(done));
   assert.equal(picker.busy, true);
   await picker.confirm();
@@ -232,7 +232,7 @@ test('仅打开再确认保留后台已有的非六位颜色及附加元数据',
     loadIconFormatter: async () => ({ makeThemeIcon: (icon, options) => ({ name: icon.name, value: '<svg/>', color: options.color }) }),
     loadIconClient: async () => ({ listIconCollections: async () => ({ collections: [] }), searchIcons: async () => ({ icons: [], total: 0 }) })
   });
-  await picker.openIcon('header.logo.icon');
+  await picker.openIcon('general.logo.icon');
   await picker.confirm();
   assert.deepEqual(changes, []);
   assert.equal(picker.visible, false);
@@ -242,7 +242,7 @@ test('permission denied never opens picker or requests attachments', async () =>
   let requests = 0;
   const f = fixture({ listAttachments: async () => { requests++; } });
   f.settings.canOpen = false;
-  await f.picker.openImage('desktop.background.image_url');
+  await f.picker.openImage('visual.background.image_url');
   assert.equal(f.dialog.open, false);
   assert.equal(requests, 0);
 });
@@ -250,7 +250,7 @@ test('permission denied never opens picker or requests attachments', async () =>
 test('closing a pending library ignores a late response and does not edit settings', async () => {
   let resolve;
   const f = fixture({ listAttachments: () => new Promise((done) => { resolve = done; }) });
-  const opening = f.picker.openImage('desktop.background.image_url');
+  const opening = f.picker.openImage('visual.background.image_url');
   await new Promise((done) => setImmediate(done));
   f.picker.close();
   resolve({ items: [{ name: 'old', url: '/upload/old.png' }], totalPages: 1 });
@@ -263,11 +263,11 @@ test('closing a pending library ignores a late response and does not edit settin
 test('selection edits only the approved draft after explicit confirmation', async () => {
   const image = { name: 'a', displayName: 'A', url: '/upload/a.png', thumbnailUrl: '/upload/a.png' };
   const f = fixture({ listAttachments: async () => ({ items: [image], totalPages: 1 }) });
-  await f.picker.openImage('desktop.background.image_url');
+  await f.picker.openImage('visual.background.image_url');
   f.picker.selectImage(image);
   assert.deepEqual(f.changes, []);
   await f.picker.confirm();
-  assert.deepEqual(f.changes, [['desktop.background.image_url', '/upload/a.png']]);
+  assert.deepEqual(f.changes, [['visual.background.image_url', '/upload/a.png']]);
   assert.equal(f.dialog.open, false);
 });
 
@@ -288,7 +288,7 @@ test('a newer search owns results even if previous request ignores abort', async
 
 test('picker rejects unrelated fields before side effects', async () => {
   const f = fixture();
-  await f.picker.openImage('developer.debug_mode');
+  await f.picker.openImage('general.developer.debug_mode');
   assert.equal(f.dialog.open, false);
   assert.deepEqual(f.changes, []);
 });
@@ -300,7 +300,7 @@ test('a delayed library search cannot cancel loading upload policies after switc
     listAttachments: async () => ({ items: [], totalPages: 1 }),
     listUploadPolicies: ({ signal }) => { policySignal = signal; return new Promise((done) => { finishPolicies = done; }); }
   });
-  await f.picker.openImage('desktop.background.image_url');
+  await f.picker.openImage('visual.background.image_url');
   const loading = f.picker.switchTab('upload');
   await new Promise((done) => setImmediate(done));
   await f.picker.search(); // The previous library input's debounce has now fired.
@@ -320,7 +320,7 @@ test('reopening a configured icon restores the selection for a color-only edit',
     loadIconClient: async () => ({ listIconCollections: async () => ({ collections: [] }), searchIcons: async () => ({ icons: [], total: 0 }) }),
     loadIconFormatter: async () => ({ makeThemeIcon: (icon, options) => ({ value: icon.svg, name: icon.name, color: options.color, width: String(options.width) }) })
   });
-  await picker.openIcon('header.icons.search');
+  await picker.openIcon('desktop.menubar.icons.search');
   assert.deepEqual(picker.selectedIcon, { name: current.name, svg: current.value });
   picker.iconColor = '#abcdef';
   await picker.updateIconPreview();
@@ -341,7 +341,7 @@ test('搜索或切换图标库不能丢弃当前选择的迟到预览', async ()
     loadIconClient: async () => ({ listIconCollections: async () => ({ collections: [] }), searchIcons: async () => ({ icons: [], total: 0 }) }),
     loadIconFormatter: () => loadFormatter()
   });
-  await picker.openIcon('header.logo.icon');
+  await picker.openIcon('general.logo.icon');
   let finishPreview;
   loadFormatter = () => new Promise((resolve) => { finishPreview = resolve; });
   const selecting = picker.selectIcon({ name: 'lucide:search', svg: '<svg id="search"/>' });
@@ -365,7 +365,7 @@ test('旧确认的迟到失败不能污染重新打开的图标选择器', async
     loadIconClient: async () => ({ listIconCollections: async () => ({ collections: [] }), searchIcons: async () => ({ icons: [], total: 0 }) }),
     loadIconFormatter: () => loadFormatter()
   });
-  await picker.openIcon('header.logo.icon');
+  await picker.openIcon('general.logo.icon');
   let rejectConfirmation;
   picker.iconUseColor = true;
   picker.iconColor = '#abcdef';
@@ -373,11 +373,11 @@ test('旧确认的迟到失败不能污染重新打开的图标选择器', async
   const confirming = picker.confirm();
   picker.close();
   loadFormatter = async () => formatter;
-  await picker.openIcon('header.icons.search');
+  await picker.openIcon('desktop.menubar.icons.search');
   rejectConfirmation(new Error('旧图标组件加载失败'));
   await confirming;
   assert.equal(picker.visible, true);
-  assert.equal(picker.path, 'header.icons.search');
+  assert.equal(picker.path, 'desktop.menubar.icons.search');
   assert.equal(picker.iconPreviewError, '');
   assert.equal(picker.error, '');
   assert.deepEqual(changes, [], '取消中的确认请求不得修改旧字段或新字段');
@@ -398,7 +398,7 @@ test('图标翻页保留上一页到最终结果，失败不清空并可重试�
       return new Promise((resolve, reject) => { finish = resolve; fail = reject; });
     } })
   });
-  await picker.openIcon('header.logo.icon');
+  await picker.openIcon('general.logo.icon');
   const oldItems = picker.items;
   const next = picker.search(2);
   await new Promise((done) => setImmediate(done));
@@ -428,7 +428,7 @@ test('防抖等待期立即取消旧查询，旧结果不能恢复交互', async
     getDialog: () => ({ showModal() {}, close() {} }), getActiveElement: () => null,
     loadIconClient: async () => ({ listIconCollections: async () => ({ collections: [] }), searchIcons: (options) => new Promise((resolve) => requests.push({ ...options, resolve })) })
   });
-  const initial = picker.openIcon('header.logo.icon');
+  const initial = picker.openIcon('general.logo.icon');
   await new Promise((done) => setImmediate(done));
   picker.query = 'new';
   picker.prepareIconSearch();

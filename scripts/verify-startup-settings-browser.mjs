@@ -8,14 +8,25 @@ import { signedInSettingsFixture } from './lib/privileged-settings-fixture.mjs';
 // Read the served build in an isolated browser. The privileged settings panel, its authorization
 // attribute and the config endpoint are fixtures; no real writes are forwarded.
 const site = new URL(process.env.SMOKE_BASE_URL || 'http://localhost:8090/');
+const previewTheme = /^(?:1|true)$/i.test(String(process.env.HALO_THEME_PREVIEW || '').trim())
+  ? (String(process.env.HALO_THEME_NAME || '').trim() || 'theme-sky-blog-3')
+  : '';
+const withPreview = (target) => {
+  const next = new URL(target, site);
+  if (previewTheme && next.origin === site.origin && !next.searchParams.has('preview-theme')) {
+    next.searchParams.set('preview-theme', previewTheme);
+  }
+  return next;
+};
 const output = path.resolve(process.env.STARTUP_SETTINGS_OUTPUT || 'output/startup-2026-09-30/settings');
 const documentFixture = process.env.STARTUP_SETTINGS_DOCUMENT || '';
 const fixtureHtml = documentFixture ? await fs.readFile(path.resolve(documentFixture), 'utf8') : '';
 const initial = {
-  header: { logo: { title: '启动设置隔离验收' } },
-  dock: { appearance: { settings_enabled: true }, future: 'keep-dock' },
-  desktop: { startup: { future_flag: 'keep-startup' }, background: { mode: 'preset', preset: 'deep-sea' }, icons: { posts: ['keep-post'] } },
-  moments: { profile: { display_name: '保留的瞬间名称' } },
+  general: { logo: { title: '启动设置隔离验收' }, startup: { future_flag: 'keep-startup' } },
+  visual: { background: { mode: 'preset', preset: 'deep-sea' } },
+  desktop: { dock: { settings_enabled: true, future: 'keep-dock' } },
+  widgets: { icons: { posts: ['keep-post'] } },
+  plugins: { moments: { profile: { display_name: '保留的瞬间名称' } } },
   fixtureFuture: { preserved: 42 }
 };
 let config = structuredClone(initial);
@@ -75,7 +86,7 @@ try {
     if (local && url.pathname === '/halo-tracker.js') {
       return route.fulfill({ contentType: 'application/javascript', body: '/* Analytics excluded from isolated startup acceptance. */' });
     }
-    if (local && request.isNavigationRequest() && request.resourceType() === 'document') {
+    if (local && request.isNavigationRequest() && request.resourceType() === 'document' && request.frame() === page.mainFrame()) {
       const response = fixtureHtml ? null : await route.fetch({ headers: { ...request.headers(), 'Cache-Control': 'no-cache' } });
       const html = await signedInSettingsFixture(fixtureHtml || await response.text());
       return route.fulfill(response ? { response, body: html } : { status: 200, contentType: 'text/html; charset=utf-8', body: html });
@@ -87,7 +98,7 @@ try {
   page.on('pageerror', (error) => report.errors.push({ message: error.message, stack: error.stack }));
   const settings = page.locator('[data-theme-settings-window]');
   const pane = settings.locator('[data-settings-pane="startup"]');
-  const field = (name) => pane.locator(`[data-setting-path="desktop.startup.${name}"]`);
+  const field = (name) => pane.locator(`[data-setting-path="general.startup.${name}"]`);
   const mode = (name) => field('mode').getByRole('radio', { name: new RegExp(`^${name}`) });
   const preview = pane.getByRole('button', { name: '演示一次', exact: true });
   const startupLayer = page.locator('[data-theme-startup-layer="preview"]');
@@ -96,7 +107,7 @@ try {
     return JSON.parse(JSON.stringify({ draft: store.draft, baseline: store.baseline, dirtyPaths: store.dirtyPaths }));
   });
   const storage = () => page.evaluate(() => Object.fromEntries(Object.keys(sessionStorage).sort().map((key) => [key, sessionStorage.getItem(key)])));
-  const value = (name) => page.evaluate((name) => window.Alpine.store('themeSettings').value(`desktop.startup.${name}`), name);
+  const value = (name) => page.evaluate((name) => window.Alpine.store('themeSettings').value(`general.startup.${name}`), name);
   const check = async (name, run) => { await run(); report.checks.push({ name, status: 'passed' }); };
   const capture = async (name, { immediate = false } = {}) => {
     if (immediate) {
@@ -111,11 +122,11 @@ try {
     report.screenshots.push(`${name}.png`);
   };
   const choose = async (label) => settings.locator('.theme-settings-navigation').getByRole('button').filter({ has: page.getByText(label, { exact: true }) }).click();
-  const url = new URL(site.href);
+  const url = withPreview(site.href);
   url.searchParams.set('_startup_settings_verify', `${manifest.__meta.revision}-${Date.now()}`);
   let desktopPreviewRequests = 0;
   page.on('request', request => {
-    if (new URL(request.url()).pathname.endsWith('/settings-model/preview.js')) desktopPreviewRequests++;
+    if (new URL(request.url()).pathname.endsWith('/lazy-panels/theme-settings-island-entry.js')) desktopPreviewRequests++;
   });
   await page.goto(url.href, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => document.querySelector('.dock-container')?.dataset.dockReady === 'true');
@@ -182,7 +193,8 @@ try {
     await page.waitForFunction(() => !window.Alpine.store('themeSettings').saving && !window.Alpine.store('themeSettings').hasDirtyChanges());
     assert.equal(report.fixtureWrites.length, 1);
     const expected = structuredClone(initial);
-    Object.assign(expected.desktop.startup, { mode: 'boot', frequency: 'every_reload', logo_mode: 'site' });
+    expected.general = expected.general || {};
+    expected.general.startup = { ...(expected.general.startup || {}), mode: 'boot', frequency: 'every_reload', logo_mode: 'site' };
     assert.deepEqual(config, expected);
     assert.equal(await page.locator('[data-theme-startup-layer]').count(), 0);
     await capture('startup-saved-desktop');

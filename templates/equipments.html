@@ -5,7 +5,7 @@
             totalCount=${equipments != null and equipments.total != null ? equipments.total : 0},
             rawEquipmentTitle=${!#strings.isEmpty(title) ? title : '装备'},
             baseEquipmentTitle=${!#strings.isEmpty(site.title) ? #strings.replace(rawEquipmentTitle, ' - ' + site.title, '') : rawEquipmentTitle},
-            equipmentsConf=${theme.config.plugins?.equipments != null ? theme.config.plugins.equipments : theme.config.equipments},
+            equipmentsConf=${theme.config.plugins?.equipments},
             configuredEquipmentTitle=${equipmentsConf?.profile?.display_name},
             configuredEquipmentDescription=${equipmentsConf?.profile?.subtitle},
             defaultEquipmentTitle=${!#strings.isEmpty(configuredEquipmentTitle) ? configuredEquipmentTitle : baseEquipmentTitle},

@@ -260,12 +260,18 @@ test('COM-03 real Checkout and shop serializer retain the chosen address exactly
   });
   await context.route('**/*', async (route) => {
     const request = route.request(), url = new URL(request.url());
-    if (url.origin !== origin || request.method() !== 'GET') {
+    if (url.origin !== origin) {
+      unexpected.push(`${request.method()} ${request.url()}`);
+      return route.abort();
+    }
+    if (request.method() === 'POST' && url.pathname === `/shop/checkout/${contextId}/shipping`)
+      return route.fulfill({ json: checkout });
+    if (request.method() !== 'GET') {
       unexpected.push(`${request.method()} ${request.url()}`);
       return route.abort();
     }
     if (url.pathname === `/shop/checkout/${contextId}`)
-      return route.fulfill({ contentType: 'text/html', body: `<!doctype html><html><head><meta charset="utf-8"><link rel="icon" href="data:,"></head><body><div data-app-root="shop" data-shop-scene="checkout"><main class="shop-main"><shop-page-checkout contextid="${contextId}" csrftoken="${csrf}" authenticated="true" storefrontapi="true"></shop-page-checkout></main></div><script type="module" src="/fixture.js"></script></body></html>` });
+      return route.fulfill({ contentType: 'text/html', body: `<!doctype html><html><head><meta charset="utf-8"><link rel="icon" href="data:,"></head><body><div data-app-root="shop" data-shop-scene="checkout"><main class="shop-main"><shop-page-checkout contextid="${contextId}" csrftoken="${csrf}" authenticated="true"></shop-page-checkout></main></div><script type="module" src="/fixture.js"></script></body></html>` });
     if (url.pathname === '/fixture.js')
       return route.fulfill({ contentType: 'text/javascript', body: script });
     if (url.pathname === `/shop/checkout/${contextId}/context`)
@@ -283,6 +289,7 @@ test('COM-03 real Checkout and shop serializer retain the chosen address exactly
     await page.goto(`${origin}/shop/checkout/${contextId}`);
     await page.waitForFunction(() => document.querySelector('.shop-checkout')?.getAttribute('aria-busy') === 'false');
     await page.locator('#address-selector').selectOption('3902');
+    await page.waitForFunction(() => document.querySelector('.shop-checkout')?.getAttribute('aria-busy') === 'false' && !document.querySelector('[name="discountCode"]')?.readOnly);
     await page.locator('[name="discountCode"]').fill('SAVE5');
     assert.deepEqual(await page.locator('.shop-checkout').evaluate((form) => new FormData(form).getAll('selectedAddressId')), ['3902']);
     await page.locator('.shop-checkout button[type="submit"]').click();
@@ -302,6 +309,7 @@ test('COM-03 real Checkout and shop serializer retain the chosen address exactly
     assert.equal(await page.locator('#address-selector').isEnabled(), true);
     assert.deepEqual(await page.locator('.shop-checkout').evaluate((form) => new FormData(form).getAll('selectedAddressId')), ['3902']);
     await page.locator('#address-selector').selectOption('');
+    await page.waitForFunction(() => document.querySelector('.shop-checkout')?.getAttribute('aria-busy') === 'false');
     assert.deepEqual(await page.locator('.shop-checkout').evaluate((form) => ({
       addresses: new FormData(form).getAll('selectedAddressId'), saveAsNew: new FormData(form).get('saveAsNewAddress'),
     })), { addresses: [''], saveAsNew: 'true' }, 'selecting a new address clears the single submitted address value');

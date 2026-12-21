@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html xmlns:th="https://www.thymeleaf.org">
-  <th:block th:fragment="layer(enabled, isHome, hideOnMobile, editEnabled, iconArrangeDirection, columns, gap, layoutVersion, serverLayoutJson, themeName, themeJsonConfigEndpoint, weatherCityName, weatherRefreshMinutes, latestPosts, loadedSources, popularPosts, categoryTree, siteStats, randomTags, momentsAvailable, recentMoments, bangumisAvailable, friendsAvailable, recentFriends, docsmeAvailable, docsmeProjects, photosAvailable, photos, photoTotal, photoGroups, photoGroupName, doubanAvailable, steamAvailable, steamPlaying, steamStatusText, steamPersonaName, steamAvatarFull, steamProfileUrl, steamLevel, steamStatsTotalGames, steamStatsRecentPlaytimeFormatted, steamStatsRecentPlaytimeMinutes, steamRecentGames, steamOwnedGames, siteUrl, siteTitle, siteSubtitle, siteLogo, authenticated, currentUserName, currentUserDisplayName, currentUserAvatar, currentUserBio, archivesUrl, fallbackCover)">
+  <th:block th:fragment="layer(enabled, isHome, hideOnMobile, editEnabled, iconArrangeDirection, columns, gap, layoutVersion, serverLayoutJson, themeName, themeJsonConfigEndpoint, weatherCityName, weatherRefreshMinutes, latestPosts, loadedSources, popularPosts, categoryTree, siteStats, randomTags, momentsAvailable, recentMoments, bangumisAvailable, friendsAvailable, recentFriends, docsmeAvailable, docsmeProjects, photosAvailable, photos, photoTotal, photoGroups, photoGroupName, doubanAvailable, steamAvailable, steamPlaying, steamStatusText, steamPersonaName, steamAvatarFull, steamProfileUrl, steamLevel, steamStatsTotalGames, steamStatsRecentPlaytimeFormatted, steamStatsRecentPlaytimeMinutes, steamRecentGames, steamOwnedGames, siteUrl, siteTitle, siteSubtitle, siteLogo, siteDarkLogo, authenticated, currentUserName, currentUserDisplayName, currentUserAvatar, currentUserBio, archivesUrl, fallbackCover)">
     <!-- Inert, JSON-only response contract. Thymeleaf's JavaScript serializer
          escapes embedded strings before they enter this raw-text element. -->
     <script id="theme-desktop-widget-protocol"
@@ -33,6 +33,7 @@
             "title": [[${siteTitle}]],
             "subtitle": [[${siteSubtitle}]],
             "logo": [[${siteLogo}]],
+            "darkLogo": [[${siteDarkLogo}]],
             "url": [[${siteUrl}]]
           },
           "currentUser": {

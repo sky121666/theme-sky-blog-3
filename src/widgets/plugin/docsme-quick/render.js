@@ -28,7 +28,7 @@ function renderProjectIcon(escapeHtml, project, className = '') {
   if (project?.icon) {
     return `
       <span class="wg-docsme-icon ${className}">
-        <img src="${escapeHtml(project.icon)}" alt="${escapeHtml(project.title)}" loading="lazy">
+        <img src="${escapeHtml(project.icon)}" alt="${escapeHtml(project.title)}" loading="lazy" decoding="async">
       </span>
     `;
   }

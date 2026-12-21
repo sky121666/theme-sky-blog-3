@@ -10,8 +10,7 @@ test('应用设置仅提示异常，权限不足和不完整列表不误报未�
   const list = { last: true, items: [
     { metadata: { name: 'PluginMoments' }, spec: { enabled: false } },
     { metadata: { name: 'PluginPhotos' }, status: { phase: 'STARTING' } },
-    { metadata: { name: 'steam' }, spec: { enabled: false } },
-    { metadata: { name: 'halo-plugin-steam' }, status: { phase: 'STARTED' } }
+    { metadata: { name: 'steam' }, status: { phase: 'STARTED' } }
   ] };
   const hints = pluginStatusHints(list);
   assert.equal(hints.moments, '插件已停用');
@@ -272,17 +271,26 @@ test('renders human-readable summary title and color swatch for repeater array c
   const summaryUnnamed = formatArrayItemSummary('plugins_shop_category_appearances', { category_id: '', icon: 'sparkles' }, 0, { categoryNames });
   assert.equal(summaryUnnamed.title, '分类外观 #1');
   assert.ok(!summaryUnnamed.title.includes('$value'));
-  const card = doc.createElement('div');
+  const card = doc.createElement('button');
+  const label = doc.createElement('span');
+  label.textContent = '$valueLabel';
+  card.append(label);
   const rawPlaceholder = doc.createElement('span');
   rawPlaceholder.textContent = '$value.category_id';
   card.append(rawPlaceholder);
   syncArrayCardDom(card, summaryNamed);
-  const spans = card.querySelectorAll(':scope > span');
+  assert.equal(rawPlaceholder.hidden, true);
+  assert.ok(!label.hidden && card.children.includes(label));
+  const spans = card.querySelector('[data-sky-array-summary]').querySelectorAll(':scope > span');
   assert.ok(spans.some((s) => s.textContent === '音频设备'));
   assert.ok(!spans.some((s) => s.textContent.includes('$value')));
   const swatch = card.querySelector('[data-sky-color-swatch]');
   assert.ok(swatch, 'Must render color swatch element when color is present');
   assert.equal(swatch.getAttribute('data-sky-color-swatch'), '#4CCBA0');
+  syncArrayCardDom(card, summaryUnnamed);
+  assert.equal(card.querySelectorAll('[data-sky-array-summary]').length, 1);
+  assert.equal(card.querySelector('[data-sky-array-summary]').children[0].textContent, summaryUnnamed.title);
+  assert.equal(card.querySelector('[data-sky-color-swatch]'), null);
 });
 test('builds ui-plugin/dist/ui-plugin.json cleanly without leaking vue or src/console into templates/assets/', () => {
   const manifestPath = path.resolve('ui-plugin/dist/ui-plugin.json');
@@ -476,7 +484,7 @@ test('wallpaper group syncs flow, fallback, images and seven color shortcuts', a
   const host = doc.createElement('div');
   host.setAttribute('data-sky-wallpaper-preview', '');
 
-  const bg = { mode: 'preset', preset: 'aurora-mint', flow: true };
+  const bg = { mode: 'preset', preset: 'deep-sea', flow: true };
   let group;
   const events = new Map();
   const sync = () => events.get('commit')();
@@ -745,4 +753,70 @@ test('plugin status badge has semantic tones and stays silent for running apps',
     assert.equal(badge.props.role, 'status');
     assert.equal(badge.children, hint);
   }
+});
+
+test(`Halo 2.28 array DOM preserves host controls and keyboard order`, async (t) => {
+  const { chromium } = await import('playwright');
+  const { build } = await import('esbuild');
+  const bundle = await build({
+    entryPoints: ['src/console/settings-arrays.ts'], bundle: true, write: false, format: 'iife', globalName: 'arrays',
+    plugins: [{
+      name: 'fixture-formkit',
+      setup(builder) {
+        builder.onResolve({ filter: /^@formkit\/core$/ }, () => ({ path: 'formkit', namespace: 'fixture' }));
+        builder.onLoad({ filter: /.*/, namespace: 'fixture' }, () => ({
+          contents: 'export const getNode = id => id === "items" ? window.fixtureNode : undefined;',
+        }));
+      },
+    }],
+  });
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  page.setDefaultTimeout(3000);
+  const edit = '<button type="button"><svg class="icon"></svg></button>';
+  const remove = '<button type="button" disabled><svg></svg></button>';
+  const drag = '<svg class="drag-handle"></svg>';
+  await page.setContent(`<form><section data-sky-settings-array="items">
+    <div id="first">${drag}${edit}${remove}</div>
+    <div id="last">${drag}${edit}<button type="button" id="add">新增</button></div>
+  </section></form>`);
+  await page.addScriptTag({ content: bundle.outputFiles[0].text });
+  await page.evaluate(() => {
+    window.fixtureNode = { props: { addLabel: '新增' }, value: [{ id: 1 }, { id: 2 }], input(items) { this.value = items; } };
+    window.dispose = window.arrays.mountSettingsArrays(document.querySelector('form'));
+    window.activations = 0;
+    document.querySelector('[data-sky-settings-array-edit]').onclick = () => window.activations++;
+    document.querySelector('[data-sky-settings-array-remove]').onclick = () => {
+      window.fixtureNode.value.shift();
+      document.querySelector('#first').remove();
+    };
+  });
+  const cards = page.locator('[data-sky-settings-array-edit]');
+  const deletion = page.locator('[data-sky-settings-array-remove]');
+  assert.equal(await cards.count(), 2);
+  assert.equal(await deletion.count(), 1);
+  assert.equal(await page.locator('#first > [data-sky-settings-array-remove]').count(), 1);
+  assert.equal(await page.locator('.drag-handle[data-sky-settings-array-remove], #add[data-sky-settings-array-remove]').count(), 0);
+  assert.equal(await page.locator('#add[data-sky-settings-array-add]').count(), 1);
+  assert.equal(await cards.first().getAttribute('aria-haspopup'), 'dialog');
+  assert.equal(await cards.first().getAttribute('role'), null);
+  assert.equal(await cards.first().getAttribute('tabindex'), null);
+  assert.equal(await cards.locator('.icon').count(), 2);
+  assert.equal(await deletion.getAttribute('role'), null);
+  assert.equal(await deletion.getAttribute('aria-disabled'), 'true');
+  assert.equal(await deletion.getAttribute('tabindex'), null);
+  await deletion.evaluate(el => el.removeAttribute('disabled'));
+  await page.locator('[data-sky-settings-array-remove][aria-disabled="false"]').waitFor({ state: 'attached' });
+  assert.equal(await deletion.getAttribute('tabindex'), null);
+  await cards.first().press('Enter');
+  await cards.first().press('Space');
+  assert.equal(await page.evaluate(() => window.activations), 2);
+  await cards.first().press('Alt+ArrowDown');
+  await page.waitForFunction(() => document.activeElement.parentElement?.id === 'last');
+  assert.deepEqual(await page.evaluate(() => window.fixtureNode.value.map(item => item.id)), [2, 1]);
+  await deletion.press('Enter');
+  await page.waitForFunction(() => document.activeElement === document.querySelector('#last [data-sky-settings-array-edit]'));
+  assert.equal(await cards.count(), 1);
+  await page.evaluate(() => window.dispose());
 });

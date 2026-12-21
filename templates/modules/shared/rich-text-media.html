@@ -1,0 +1,46 @@
+<!--/*
+  Keep block boundaries adjacent to preserve preformatted whitespace.
+  The first pass brackets protected ranges with a checked delimiter. Render these
+  ranges verbatim, including any dollar signs or backslashes in their contents.
+  To locate the first eligible image, collapse each protected range to one delimiter
+  and count delimiters before the first match. Each accounts for two array slots
+  in blocks. Count all image boundaries in the last prefix, including skipped images.
+*/-->
+<th:block th:fragment="render (html, preserveFirstImage)"
+          th:with="hasImages=${!#strings.isEmpty(html) and #strings.containsIgnoreCase(html, '&lt;img')}"><th:block
+  th:unless="${hasImages}" th:utext="${html}"></th:block><th:block
+  th:if="${hasImages}"
+  th:with="token=${'~' + #strings.randomAlphanumeric(24) + '~'},
+           quoted=${'(?:&quot;[^&quot;]*+&quot;|\x27[^\x27]*+\x27)'},
+           body=${'(?:[^&lt;>&quot;\x27]++|' + quoted + ')*+'},
+           plain=${'(?:[^&lt;>&quot;\x27]++|&quot;[^&lt;&quot;]*+&quot;|\x27[^&lt;\x27]*+\x27)*+'},
+           ambiguous=${'&lt;[a-z](?=' + plain + '(?:&quot;[^&quot;&lt;]*+|\x27[^\x27&lt;]*+)&lt;(?:img|script|style|textarea|template|noscript|!--))' + body + '>|&lt;[a-z]' + body + '(?=[&quot;\x27&lt;]|\z).*+'},
+           protectedRx=${'(?is)&lt;!--.*?(?:-->|\z)|&lt;(script|style|textarea|template|noscript)(?=[\s/>])' + body + '>.*?(?:&lt;/\1\s{0,16}>|\z)|' + ambiguous},
+           boundary=${'(?i)(?=&lt;img(?=[\s/>]))'},
+           start=${'(?is)^&lt;img' + body + '>'},
+           attr=${'\s++[^\s=&quot;\x27/&lt;>]++(?:\s*+=\s*+(?:' + quoted + '|[^\s&quot;\x27=&lt;>]++))?+'},
+           prefix=${'(?is)&lt;img(?:' + attr + ')*?\s++'},
+           endName=${'(?=[\s=/>])'},
+           svg=${'(?:&lt;|%3c)svg(?:(?!%3[ce])[^&lt;>&quot;\x27]|&quot;[^&quot;]*+&quot;|\x27[^\x27]*+\x27){0,512}?(?:/|%2f|(?:>|%3e)(?:\s|%20)*(?:&lt;|%3c)(?:/|%2f)svg)(?:>|%3e)'},
+           placeholder=${'(?:(?:[^\s&quot;\x27]*/)?transparent\.svg(?:[?#][^\s&quot;\x27]*)?|data:image/svg\+xml(?:;[^,\s&quot;\x27]*)?(?:,(?:' + svg + '|PHN2Zy8\+|PHN2Zz48L3N2Zz4=)?)?)?'},
+           source=${'src(?:set)?\s*+=\s*+(?!&quot;\s*' + placeholder + '\s*&quot;|\x27\s*' + placeholder + '\s*\x27|' + placeholder + '(?=[\s>]))'},
+           real=${'(?is)(?!' + prefix + 'data-no-lazy' + endName + ')(?=' + prefix + source + ')&lt;img(?:' + attr + ')*+\s*+/?>'}"><th:block
+  th:if="${html.contains(token)}" th:utext="${html}"></th:block><th:block
+  th:unless="${html.contains(token)}"
+  th:with="blocks=${html.replaceAll(protectedRx, token + '$0' + token).split(token, -1)},
+           beforeFirst=${preserveFirstImage ? html.replaceAll(protectedRx, token).split(real, 2)[0] : ''},
+           firstBlocks=${beforeFirst.split(token, -1)},
+           firstBlock=${preserveFirstImage ? (firstBlocks.length - 1) * 2 : -1},
+           firstPart=${(' ' + firstBlocks[firstBlocks.length - 1]).split(boundary, -1).length}"><th:block
+  th:each="block, pos : ${blocks}"><th:block
+  th:if="${pos.even}" th:utext="${block}"></th:block><th:block
+  th:if="${pos.odd}" th:with="parts=${(' ' + block).split(boundary, -1)}"><th:block
+  th:utext="${parts[0].substring(1)}"></th:block><th:block
+  th:each="part, image : ${#lists.toList(parts).subList(1, parts.length)}"
+  th:with="tail=${part.replaceAll(start, '')},
+           tag=${part.substring(0, part.length() - tail.length())},
+           eligible=${!#strings.isEmpty(tag) and tag.replaceAll(real, '').isEmpty()},
+           eager=${pos.index == firstBlock and image.count == firstPart},
+           loading=${!eligible or tag.matches(prefix + 'loading' + endName + '.*') ? '' : (eager ? ' loading=&quot;eager&quot;' : ' loading=&quot;lazy&quot;')},
+           decoding=${!eligible or tag.matches(prefix + 'decoding' + endName + '.*') ? '' : ' decoding=&quot;async&quot;'}"
+  th:utext="${eligible ? part.substring(0, 4) + loading + decoding + part.substring(4) : part}"></th:block></th:block></th:block></th:block></th:block></th:block>

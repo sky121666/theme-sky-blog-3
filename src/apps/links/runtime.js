@@ -16,8 +16,8 @@ export const LINK_FEED_DISCOVERY_API = '/apis/console.api.link.halo.run/v1alpha1
 export const LINK_MANAGE_API = '/apis/console.api.link.halo.run/v1alpha1/links';
 export const LINK_CORE_API = '/apis/core.halo.run/v1alpha1/links';
 export const LINK_APPLICATION_API = '/apis/api.link.halo.run/v1alpha1/link-applications';
-export const CURRENT_USER_API = '/apis/api.console.halo.run/v1alpha1/users/-';
-export const USER_PERMISSIONS_API = '/apis/api.console.halo.run/v1alpha1/users';
+export const CURRENT_USER_API = '/apis/uc.api.halo.run/v1alpha1/users/-';
+export const USER_PERMISSIONS_API = '/apis/uc.api.halo.run/v1alpha1/users/-/permissions';
 const SITE_METADATA_TIMEOUT_MS = 8000;
 const CAPABILITY_TIMEOUT_MS = 6000;
 const LINK_FEED_PAGE_SIZE = 20;
@@ -297,10 +297,10 @@ function createFeedCard(item, { protectedMode = false, activeLinkName = '', onSo
   avatar.setAttribute('aria-hidden', 'true');
   if (item.authorLogo) {
     const image = document.createElement('img');
-    image.src = item.authorLogo;
     image.alt = '';
     image.loading = 'lazy';
     image.decoding = 'async';
+    image.src = item.authorLogo;
     avatar.appendChild(image);
   }
   else {
@@ -467,8 +467,7 @@ export async function resolveLinkCapabilities(signal) {
   throwIfAborted(signal);
   if (!user)
     return normalizeLinkCapabilities({}, null);
-  const username = String(user.metadata?.name || '').trim();
-  const requestUrl = new URL(`${USER_PERMISSIONS_API}/${encodeURIComponent(username)}/permissions`, window.location.origin);
+  const requestUrl = new URL(USER_PERMISSIONS_API, window.location.origin);
   const response = await fetch(requestUrl, { credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' }, signal });
   if (!response.ok)
     throw statusError(response, await readErrorMessage(response));
@@ -723,10 +722,10 @@ export function registerLinksExplorer(Alpine) {
           avatar.setAttribute('aria-hidden', 'true');
           if (source.logo) {
             const img = document.createElement('img');
-            img.src = source.logo;
             img.alt = '';
             img.loading = 'lazy';
             img.decoding = 'async';
+            img.src = source.logo;
             avatar.appendChild(img);
             const fallback = document.createElement('span');
             fallback.className = 'icon-[lucide--rss]';

@@ -46,13 +46,14 @@ export function selectTopCategories(nodes, limit) {
 }
 
 function normalizeWidgetOwner(owner, siteProfile = {}) {
-  const avatar = owner?.avatar || owner?.spec?.avatar || siteProfile.logo || '';
+  const avatar = owner?.avatar || owner?.spec?.avatar;
   const displayName = owner?.displayName || owner?.spec?.displayName || siteProfile.title || '站点作者';
   const summary = owner?.bio || owner?.spec?.bio || siteProfile.subtitle || '持续发布博客内容';
   return {
     displayName,
     summary,
-    avatar,
+    avatar: avatar || siteProfile.logo || '',
+    darkAvatar: avatar ? '' : siteProfile.darkLogo,
     permalink: owner?.permalink || siteProfile.url || '#'
   };
 }
@@ -64,6 +65,7 @@ export function resolveDesktopAuthorProfile(sources) {
     return {
       displayName,
       summary: currentUser.bio || '已登录',
+      darkAvatar: currentUser.avatar ? '' : sources?.siteProfile?.darkLogo,
       avatar: currentUser.avatar || sources?.siteProfile?.logo || '',
       permalink: currentUser.permalink || '/uc',
       posts: 0,

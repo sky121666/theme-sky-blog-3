@@ -4,30 +4,18 @@ import fs from 'node:fs';
 import path from 'node:path';
 const schemaModule = await import('../src/config-schema/index.ts').catch(() => null);
 const generatorModule = await import('./generate-settings-yaml.mjs').catch(() => null);
-test('resolves legacy v0.9.x 14-group ConfigMap seamlessly into v1.0 6-group config without data loss', () => {
+test('resolves v1.0 6-group ConfigMap strictly, ignores retired v0.9 keys, and keeps read-only default_layout fallback', () => {
   assert.ok(schemaModule, 'src/config-schema/index.ts must exist');
-  const { resolveThemeConfigWithLegacyFallback } = schemaModule;
-  const legacy = {
-    appearance: { color_scheme: 'dark' }, navigation: { header: { menu_name: 'main-nav' }, dock: { menu_name: 'dock-nav' } }, header: {
-      logo: { title: 'Sky Studio' }, dropdown: {
-        light_bg: 'rgba(88, 92, 100, 0.66)',
-        dark_bg: 'rgba(70, 74, 82, 0.72)'
-      }, time: { enabled: false, hour_cycle: 24 }
-    }, desktop: {
-      startup: { mode: 'boot', frequency: 'every_reload' }, appearance: { mode: 'custom', accent_color: '#FF5500' },
-      background: { mode: 'solid', solid_color: '#112233' }, icons: { categories: ['tech', 'design'] }
-    }, dock: { appearance: { icon_size: 54, magnification_scale: 1.6 } },
-    sidebar: { notification_center: { title: '消息中心', default_open: true } }, widgets: { behavior: { hide_on_mobile: true }, modules: { weather: { city_name: '杭州', refresh_minutes: 45 } } }, default_layout: {
-      layout_json: JSON.stringify({
-        version: 2, widgets: [{ type: 'system.weather' }, { type: 'plugin-moments.recent' }, { type: 'halo.author_card' }]
-      })
-    }, moments: { profile: { display_name: '生活瞬间' } }, douban: { style: { color_mode: 'theme' } },
-    links: { profile: { display_name: '友人帐' } }, steam: { cover: { image_url: '/upload/steam-banner.webp' } }, equipments: { profile: { display_name: '生产力装备' } }, shop: {
-      display: { dock_entry_enabled: true },
-      home: { hero_title: 'Sky Store' }
-    }, developer: { debug_mode: true }
+  const { resolveThemeConfig } = schemaModule;
+  const v1 = {
+    general: { logo: { title: 'Sky Studio' }, navigation: { header_menu_name: 'main-nav', dock_menu_name: 'dock-nav' }, startup: { mode: 'boot', frequency: 'every_reload' }, developer: { debug_mode: true } },
+    visual: { color_scheme: 'dark', palette: { mode: 'custom', accent_color: '#FF5500' }, background: { mode: 'solid', solid_color: '#112233' } },
+    desktop: { menubar: { dropdown_light_bg: 'rgba(88, 92, 100, 0.66)', dropdown_dark_bg: 'rgba(70, 74, 82, 0.72)', time_enabled: false, time_hour_cycle: 24 }, dock: { icon_size: 54, magnification_scale: 1.6 }, notification_center: { title: '消息中心', default_open: true } },
+    widgets: { behavior: { hide_on_mobile: true }, weather: { city_name: '杭州', refresh_minutes: 45 }, icons: { categories: ['tech', 'design'] } },
+    default_layout: { layout_json: JSON.stringify({ version: 2, widgets: [{ type: 'system.weather' }, { type: 'plugin-moments.recent' }, { type: 'halo.author_card' }] }) },
+    plugins: { moments: { profile: { display_name: '生活瞬间' } }, douban: { style: { color_mode: 'theme' } }, links: { profile: { display_name: '友人帐' } }, steam: { cover: { image_url: '/upload/steam-banner.webp' } }, equipments: { profile: { display_name: '生产力装备' } }, shop: { display: { dock_entry_enabled: true }, home: { hero_title: 'Sky Store' } } }
   };
-  const resolved = resolveThemeConfigWithLegacyFallback(legacy);
+  const resolved = resolveThemeConfig(v1);
   assert.equal(resolved.general.logo.title, 'Sky Studio');
   assert.equal(resolved.general.navigation.header_menu_name, 'main-nav');
   assert.equal(resolved.general.navigation.dock_menu_name, 'dock-nav');
@@ -66,6 +54,18 @@ test('resolves legacy v0.9.x 14-group ConfigMap seamlessly into v1.0 6-group con
   assert.equal(resolved.plugins.shop.display.dock_entry_enabled, true);
   assert.equal(resolved.plugins.shop.home.hero_title, 'Sky Store');
   assert.equal(resolved.plugins.shop.hero.title, 'Sky Store');
+
+  const ignoredLegacy = resolveThemeConfig({
+    header: { theme: { default_mode: 'dark' }, logo: { title: 'Old' } },
+    dock: { appearance: { icon_size: 62 } },
+    shop: { home: { hero_title: 'Old Shop' } },
+    desktop: { appearance: { accent_color: '#111111' } }
+  });
+  assert.equal(ignoredLegacy.visual.color_scheme, 'system');
+  assert.equal(ignoredLegacy.general.logo.title, '');
+  assert.equal(ignoredLegacy.desktop.dock.icon_size, 48);
+  assert.equal(ignoredLegacy.plugins.shop.home.hero_title, '');
+  assert.equal(ignoredLegacy.visual.palette.accent_color, '#2E5FBD');
 });
 test('sanitizes malicious CSS injection strings and clamps out-of-range slider numbers', () => {
   assert.ok(schemaModule, 'src/config-schema/index.ts must exist');
@@ -101,7 +101,7 @@ test('merges v1.0 saves cleanly without dropping untouched plugin settings or un
   assert.equal(saved.widgets.active_sources.has_moments, false);
 });
 test('preserves the desktop icon arrangement direction through partial and full configuration saves', () => {
-  const { buildSettingDocument, mergeV1ConfigForSave, resolveThemeConfigWithLegacyFallback } = schemaModule;
+  const { buildSettingDocument, mergeV1ConfigForSave, resolveThemeConfig } = schemaModule;
   const widgets = buildSettingDocument().spec.forms.find(({ group }) => group === 'widgets');
   const icons = widgets.formSchema.flatMap(({ children }) => children || []).find(({ id }) => id === 'widgets_icons_group');
   const direction = icons.children.find(({ name }) => name === 'arrange_direction');
@@ -110,14 +110,14 @@ test('preserves the desktop icon arrangement direction through partial and full 
   assert.deepEqual(direction.options.map(({ value }) => value), ['left', 'right']);
   const layoutJson = JSON.stringify({ columns: 12, icons: [{ key: 'home', x: 8, y: 2 }] });
   const config = { widgets: { icons: { categories: ['tech'] }, layout_json: layoutJson }, custom_config: { keep: true } };
-  assert.equal(resolveThemeConfigWithLegacyFallback(config).widgets.icons.arrange_direction, 'right');
+  assert.equal(resolveThemeConfig(config).widgets.icons.arrange_direction, 'right');
   for (const invalid of [null, '', 'center', ['left']]) {
     const raw = { widgets: { icons: { arrange_direction: invalid } } };
-    assert.equal(resolveThemeConfigWithLegacyFallback(raw).widgets.icons.arrange_direction, 'right');
+    assert.equal(resolveThemeConfig(raw).widgets.icons.arrange_direction, 'right');
   }
   const patched = mergeV1ConfigForSave(config, { widgets: { icons: { arrange_direction: 'left' } } });
   assert.deepEqual(patched.widgets.icons, { categories: ['tech'], arrange_direction: 'left' });
-  const fullSave = mergeV1ConfigForSave(patched, resolveThemeConfigWithLegacyFallback(patched));
+  const fullSave = mergeV1ConfigForSave(patched, resolveThemeConfig(patched));
   assert.equal(fullSave.widgets.icons.arrange_direction, 'left');
   assert.equal(fullSave.widgets.layout_json, layoutJson, 'saving the direction must preserve the existing layout');
   assert.deepEqual(fullSave.custom_config, { keep: true });
@@ -142,26 +142,23 @@ test('computes deterministic active_sources booleans and verifies generated sett
   assert.deepEqual(topGroups, ['general', 'visual', 'desktop', 'widgets', 'pages', 'plugins']);
   assert.ok(!generated.includes('glass_light_color'), 'Must not contain ghost glass_light_color');
   assert.ok(!generated.includes('glass_dark_color'), 'Must not contain ghost glass_dark_color');
-  assert.ok(generated.includes('$formkit: range'), 'Must use Halo 2.27 official $formkit: range');
-  assert.ok(generated.includes('aspectRatio: "16/9"'), 'Must use Halo 2.27 16:9 attachment preview');
+  assert.ok(generated.includes('$formkit: range'), 'Must use Halo Pro 2.28.1 official $formkit: range');
+  assert.ok(generated.includes('aspectRatio: "16/9"'), 'Must use Halo Pro 2.28.1 16:9 attachment preview');
   assert.ok(generated.includes('$formkit: iconify'), 'Must use $formkit: iconify');
   assert.ok(generated.includes('$formkit: url'), 'Must use $formkit: url');
   assert.ok(generated.includes('SkyBlogSettingsFeedback'), 'Must mount SkyBlogSettingsFeedback in each group');
 });
 
-test('wallpapers resolve retired IDs in both configuration layouts and on save', async () => {
+test('wallpapers accept only the 8 active presets and fall back to tahoe-dawn', async () => {
   const { WALLPAPER_PRESET_OPTIONS, resolveWallpaperPresetId } = await import('../src/config-schema/wallpaper-presets.ts');
-  const aliases = { 'aurora-mint': 'deep-sea', 'coral-haze': 'sonoma-sunset', 'arctic-pearl': 'tahoe-dawn', 'midnight-indigo': 'graphite-night' };
-  for (const [preset, expected] of Object.entries(aliases)) {
-    for (const key of ['visual', 'desktop']) {
-      const config = { [key]: { background: { preset } } };
-      assert.equal(schemaModule.resolveThemeConfigWithLegacyFallback(config).visual.background.preset, expected);
-    }
-    assert.equal(schemaModule.mergeV1ConfigForSave({}, { visual: { background: { preset } } }).visual.background.preset, expected);
+  for (const retired of ['aurora-mint', 'coral-haze', 'arctic-pearl', 'midnight-indigo', 'constructor']) {
+    const config = { visual: { background: { preset: retired } } };
+    assert.equal(schemaModule.resolveThemeConfig(config).visual.background.preset, 'tahoe-dawn');
+    assert.equal(schemaModule.mergeV1ConfigForSave({}, config).visual.background.preset, 'tahoe-dawn');
+    assert.equal(resolveWallpaperPresetId(retired), 'tahoe-dawn');
     for (const file of ['templates/modules/config/resolve.html', 'templates/gateway_fragments/layout.html'])
-      assert.ok(fs.readFileSync(file, 'utf8').includes(`rawBgPreset == '${preset}' ? '${expected}'`));
+      assert.ok(!fs.readFileSync(file, 'utf8').includes(retired), `${file} must not retain ${retired}`);
   }
-  assert.equal(resolveWallpaperPresetId('constructor'), 'tahoe-dawn');
   assert.equal(new Set(WALLPAPER_PRESET_OPTIONS.map(item => item.value)).size, 8);
   const pane = fs.readFileSync('templates/modules/shell/settings/wallpaper.html', 'utf8');
   const surface = fs.readFileSync('src/shell/desktop-shell/styles/desktop/surface.css', 'utf8');

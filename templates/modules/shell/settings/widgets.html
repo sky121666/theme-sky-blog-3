@@ -30,16 +30,16 @@
   <section class="theme-settings-section">
     <h3 class="theme-settings-section-title">天气</h3>
     <div class="theme-settings-group">
-      <label class="theme-settings-input-row" data-setting-path="widgets.modules.weather.city_name">
+      <label class="theme-settings-input-row" data-setting-path="widgets.weather.city_name">
         <span class="theme-settings-copy"><strong>默认城市</strong></span>
-        <input type="text" title="用于没有单独指定城市的天气组件" :value="$store.themeSettings.value('widgets.modules.weather.city_name')"
-               @input.debounce.350ms="$store.themeSettings.previewWeatherCity($event.target.value)" @input="$store.themeSettings.update('widgets.modules.weather.city_name', $event.target.value, false)" />
+        <input type="text" title="用于没有单独指定城市的天气组件" :value="$store.themeSettings.value('widgets.weather.city_name')"
+               @input.debounce.350ms="$store.themeSettings.previewWeatherCity($event.target.value)" @input="$store.themeSettings.update('widgets.weather.city_name', $event.target.value, false)" />
       </label>
-      <label class="theme-settings-range-row" data-setting-path="widgets.modules.weather.refresh_minutes">
+      <label class="theme-settings-range-row" data-setting-path="widgets.weather.refresh_minutes">
         <span class="theme-settings-copy"><strong>刷新间隔</strong></span>
         <input type="range" min="10" max="180" step="1"
-               :value="$store.themeSettings.value('widgets.modules.weather.refresh_minutes')" @input="$store.themeSettings.update('widgets.modules.weather.refresh_minutes', $event.target.value)" />
-        <output x-text="$store.themeSettings.value('widgets.modules.weather.refresh_minutes') + ' 分钟'"></output>
+               :value="$store.themeSettings.value('widgets.weather.refresh_minutes')" @input="$store.themeSettings.update('widgets.weather.refresh_minutes', $event.target.value)" />
+        <output x-text="$store.themeSettings.value('widgets.weather.refresh_minutes') + ' 分钟'"></output>
       </label>
     </div>
 
@@ -48,7 +48,7 @@
     <h3 class="theme-settings-section-title">默认封面</h3>
     <div class="theme-settings-group">
       <div class="theme-settings-group-row theme-settings-image-row" data-setting-path="widgets.behavior.fallback_cover">
-        <img class="theme-settings-image-thumbnail" x-show="$store.themeSettings.value('widgets.behavior.fallback_cover')" :src="$store.themeSettings.value('widgets.behavior.fallback_cover') || null" alt="回退封面" loading="lazy" referrerpolicy="no-referrer" />
+        <img class="theme-settings-image-thumbnail" x-show="$store.themeSettings.value('widgets.behavior.fallback_cover')" :src="$store.themeSettings.value('widgets.behavior.fallback_cover') || null" alt="回退封面" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
         <span class="theme-settings-copy"><span class="ts-title-with-tip"><strong>回退封面</strong><span class="ts-help-tip" tabindex="0" role="note" data-tip="文章无封面时使用，留空显示纯色">?</span></span></span>
         <div class="theme-settings-inline-actions">
           <button type="button" class="theme-settings-secondary-button" @click="$store.themeAssets.openImage('widgets.behavior.fallback_cover')">选择图片…</button>
@@ -68,7 +68,7 @@
           <option value="right">靠右</option>
         </select>
       </label>
-      <div class="theme-settings-group-row" data-setting-path="default_layout.layout_json">
+      <div class="theme-settings-group-row" data-setting-path="widgets.layout_json">
         <span class="theme-settings-copy"><span class="ts-title-with-tip"><strong>桌面布局</strong><span class="ts-help-tip" tabindex="0" role="note" data-tip="拖拽摆放并保存为全站默认布局">?</span></span></span>
         <button type="button" class="theme-settings-secondary-button" @click="$store.themeSettings.openLayoutEditor()">打开布局编辑器…</button>
       </div>
@@ -78,60 +78,60 @@
   <section class="theme-settings-section">
     <h3 class="theme-settings-section-title">桌面内容</h3>
     <div class="theme-settings-group">
-      <details class="theme-settings-resource-picker" data-setting-path="desktop.icons.categories" @toggle="if ($event.target.open) $store.themeSettings.loadResources('categories')">
-        <summary><span class="theme-settings-copy"><strong>文章分类</strong></span><span class="theme-settings-resource-count" x-text="($store.themeSettings.value('desktop.icons.categories') || []).length + ' 项已选择'"></span><span class="icon-[lucide--chevron-right]" aria-hidden="true"></span></summary>
+      <details class="theme-settings-resource-picker" data-setting-path="widgets.icons.categories" @toggle="if ($event.target.open) $store.themeSettings.loadResources('categories')">
+        <summary><span class="theme-settings-copy"><strong>文章分类</strong></span><span class="theme-settings-resource-count" x-text="($store.themeSettings.value('widgets.icons.categories') || []).length + ' 项已选择'"></span><span class="icon-[lucide--chevron-right]" aria-hidden="true"></span></summary>
         <div class="theme-settings-resource-body">
           <label class="theme-settings-resource-search"><span class="icon-[lucide--search]" aria-hidden="true"></span><input type="search" placeholder="筛选已加载分类" aria-label="筛选已加载分类" :value="$store.themeSettings.resourceState('categories').query || ''" @input.debounce.300ms="$store.themeSettings.searchResources('categories', $event.target.value)" /></label>
           <p class="theme-settings-resource-message" x-show="$store.themeSettings.resourceState('categories').busy" role="status">正在加载…</p>
           <div class="theme-settings-resource-error" x-show="$store.themeSettings.resourceState('categories').error" role="alert"><span x-text="$store.themeSettings.resourceState('categories').error"></span><button type="button" class="theme-settings-text-button" @click="$store.themeSettings.loadResources('categories')">重试</button></div>
           <div class="theme-settings-resource-options">
             <template x-for="option in $store.themeSettings.resourceOptions('categories')" :key="option.name">
-              <label class="theme-settings-resource-option"><input type="checkbox" :checked="$store.themeSettings.resourceSelected('desktop.icons.categories', option.name)" :disabled="option.disabled &amp;&amp; !$store.themeSettings.resourceSelected('desktop.icons.categories', option.name)" @change="$store.themeSettings.toggleResource('desktop.icons.categories', option.name)" /><span x-text="option.label"></span></label>
+              <label class="theme-settings-resource-option"><input type="checkbox" :checked="$store.themeSettings.resourceSelected('widgets.icons.categories', option.name)" :disabled="option.disabled &amp;&amp; !$store.themeSettings.resourceSelected('widgets.icons.categories', option.name)" @change="$store.themeSettings.toggleResource('widgets.icons.categories', option.name)" /><span x-text="option.label"></span></label>
             </template>
           </div>
           <p class="theme-settings-resource-message" x-show="$store.themeSettings.resourceState('categories').loaded && !$store.themeSettings.resourceState('categories').busy && !$store.themeSettings.resourceState('categories').error && !$store.themeSettings.resourceOptions('categories').length">暂无匹配内容</p>
           <button type="button" class="theme-settings-text-button" x-show="$store.themeSettings.resourceState('categories').hasNext" :disabled="$store.themeSettings.resourceState('categories').busy" @click="$store.themeSettings.loadResources('categories', true)">加载更多</button>
         </div>
       </details>
-      <details class="theme-settings-resource-picker" data-setting-path="desktop.icons.tags" @toggle="if ($event.target.open) $store.themeSettings.loadResources('tags')">
-        <summary><span class="theme-settings-copy"><strong>文章标签</strong></span><span class="theme-settings-resource-count" x-text="($store.themeSettings.value('desktop.icons.tags') || []).length + ' 项已选择'"></span><span class="icon-[lucide--chevron-right]" aria-hidden="true"></span></summary>
+      <details class="theme-settings-resource-picker" data-setting-path="widgets.icons.tags" @toggle="if ($event.target.open) $store.themeSettings.loadResources('tags')">
+        <summary><span class="theme-settings-copy"><strong>文章标签</strong></span><span class="theme-settings-resource-count" x-text="($store.themeSettings.value('widgets.icons.tags') || []).length + ' 项已选择'"></span><span class="icon-[lucide--chevron-right]" aria-hidden="true"></span></summary>
         <div class="theme-settings-resource-body">
           <label class="theme-settings-resource-search"><span class="icon-[lucide--search]" aria-hidden="true"></span><input type="search" placeholder="筛选已加载标签" aria-label="筛选已加载标签" :value="$store.themeSettings.resourceState('tags').query || ''" @input.debounce.300ms="$store.themeSettings.searchResources('tags', $event.target.value)" /></label>
           <p class="theme-settings-resource-message" x-show="$store.themeSettings.resourceState('tags').busy" role="status">正在加载…</p>
           <div class="theme-settings-resource-error" x-show="$store.themeSettings.resourceState('tags').error" role="alert"><span x-text="$store.themeSettings.resourceState('tags').error"></span><button type="button" class="theme-settings-text-button" @click="$store.themeSettings.loadResources('tags')">重试</button></div>
           <div class="theme-settings-resource-options">
             <template x-for="option in $store.themeSettings.resourceOptions('tags')" :key="option.name">
-              <label class="theme-settings-resource-option"><input type="checkbox" :checked="$store.themeSettings.resourceSelected('desktop.icons.tags', option.name)" :disabled="option.disabled &amp;&amp; !$store.themeSettings.resourceSelected('desktop.icons.tags', option.name)" @change="$store.themeSettings.toggleResource('desktop.icons.tags', option.name)" /><span x-text="option.label"></span></label>
+              <label class="theme-settings-resource-option"><input type="checkbox" :checked="$store.themeSettings.resourceSelected('widgets.icons.tags', option.name)" :disabled="option.disabled &amp;&amp; !$store.themeSettings.resourceSelected('widgets.icons.tags', option.name)" @change="$store.themeSettings.toggleResource('widgets.icons.tags', option.name)" /><span x-text="option.label"></span></label>
             </template>
           </div>
           <p class="theme-settings-resource-message" x-show="$store.themeSettings.resourceState('tags').loaded && !$store.themeSettings.resourceState('tags').busy && !$store.themeSettings.resourceState('tags').error && !$store.themeSettings.resourceOptions('tags').length">暂无匹配内容</p>
           <button type="button" class="theme-settings-text-button" x-show="$store.themeSettings.resourceState('tags').hasNext" :disabled="$store.themeSettings.resourceState('tags').busy" @click="$store.themeSettings.loadResources('tags', true)">加载更多</button>
         </div>
       </details>
-      <details class="theme-settings-resource-picker" data-setting-path="desktop.icons.posts" @toggle="if ($event.target.open) $store.themeSettings.loadResources('posts')">
-        <summary><span class="theme-settings-copy"><strong>文章</strong></span><span class="theme-settings-resource-count" x-text="($store.themeSettings.value('desktop.icons.posts') || []).length + ' 项已选择'"></span><span class="icon-[lucide--chevron-right]" aria-hidden="true"></span></summary>
+      <details class="theme-settings-resource-picker" data-setting-path="widgets.icons.posts" @toggle="if ($event.target.open) $store.themeSettings.loadResources('posts')">
+        <summary><span class="theme-settings-copy"><strong>文章</strong></span><span class="theme-settings-resource-count" x-text="($store.themeSettings.value('widgets.icons.posts') || []).length + ' 项已选择'"></span><span class="icon-[lucide--chevron-right]" aria-hidden="true"></span></summary>
         <div class="theme-settings-resource-body">
           <label class="theme-settings-resource-search"><span class="icon-[lucide--search]" aria-hidden="true"></span><input type="search" placeholder="筛选已加载文章" aria-label="筛选已加载文章" :value="$store.themeSettings.resourceState('posts').query || ''" @input.debounce.300ms="$store.themeSettings.searchResources('posts', $event.target.value)" /></label>
           <p class="theme-settings-resource-message" x-show="$store.themeSettings.resourceState('posts').busy" role="status">正在加载…</p>
           <div class="theme-settings-resource-error" x-show="$store.themeSettings.resourceState('posts').error" role="alert"><span x-text="$store.themeSettings.resourceState('posts').error"></span><button type="button" class="theme-settings-text-button" @click="$store.themeSettings.loadResources('posts')">重试</button></div>
           <div class="theme-settings-resource-options">
             <template x-for="option in $store.themeSettings.resourceOptions('posts')" :key="option.name">
-              <label class="theme-settings-resource-option"><input type="checkbox" :checked="$store.themeSettings.resourceSelected('desktop.icons.posts', option.name)" :disabled="option.disabled &amp;&amp; !$store.themeSettings.resourceSelected('desktop.icons.posts', option.name)" @change="$store.themeSettings.toggleResource('desktop.icons.posts', option.name)" /><span x-text="option.label"></span></label>
+              <label class="theme-settings-resource-option"><input type="checkbox" :checked="$store.themeSettings.resourceSelected('widgets.icons.posts', option.name)" :disabled="option.disabled &amp;&amp; !$store.themeSettings.resourceSelected('widgets.icons.posts', option.name)" @change="$store.themeSettings.toggleResource('widgets.icons.posts', option.name)" /><span x-text="option.label"></span></label>
             </template>
           </div>
           <p class="theme-settings-resource-message" x-show="$store.themeSettings.resourceState('posts').loaded && !$store.themeSettings.resourceState('posts').busy && !$store.themeSettings.resourceState('posts').error && !$store.themeSettings.resourceOptions('posts').length">暂无匹配内容</p>
           <button type="button" class="theme-settings-text-button" x-show="$store.themeSettings.resourceState('posts').hasNext" :disabled="$store.themeSettings.resourceState('posts').busy" @click="$store.themeSettings.loadResources('posts', true)">加载更多</button>
         </div>
       </details>
-      <details class="theme-settings-resource-picker" data-setting-path="desktop.icons.single_pages" @toggle="if ($event.target.open) $store.themeSettings.loadResources('singlepages')">
-        <summary><span class="theme-settings-copy"><strong>独立页面</strong></span><span class="theme-settings-resource-count" x-text="($store.themeSettings.value('desktop.icons.single_pages') || []).length + ' 项已选择'"></span><span class="icon-[lucide--chevron-right]" aria-hidden="true"></span></summary>
+      <details class="theme-settings-resource-picker" data-setting-path="widgets.icons.single_pages" @toggle="if ($event.target.open) $store.themeSettings.loadResources('singlepages')">
+        <summary><span class="theme-settings-copy"><strong>独立页面</strong></span><span class="theme-settings-resource-count" x-text="($store.themeSettings.value('widgets.icons.single_pages') || []).length + ' 项已选择'"></span><span class="icon-[lucide--chevron-right]" aria-hidden="true"></span></summary>
         <div class="theme-settings-resource-body">
           <label class="theme-settings-resource-search"><span class="icon-[lucide--search]" aria-hidden="true"></span><input type="search" placeholder="筛选已加载页面" aria-label="筛选已加载页面" :value="$store.themeSettings.resourceState('singlepages').query || ''" @input.debounce.300ms="$store.themeSettings.searchResources('singlepages', $event.target.value)" /></label>
           <p class="theme-settings-resource-message" x-show="$store.themeSettings.resourceState('singlepages').busy" role="status">正在加载…</p>
           <div class="theme-settings-resource-error" x-show="$store.themeSettings.resourceState('singlepages').error" role="alert"><span x-text="$store.themeSettings.resourceState('singlepages').error"></span><button type="button" class="theme-settings-text-button" @click="$store.themeSettings.loadResources('singlepages')">重试</button></div>
           <div class="theme-settings-resource-options">
             <template x-for="option in $store.themeSettings.resourceOptions('singlepages')" :key="option.name">
-              <label class="theme-settings-resource-option"><input type="checkbox" :checked="$store.themeSettings.resourceSelected('desktop.icons.single_pages', option.name)" :disabled="option.disabled &amp;&amp; !$store.themeSettings.resourceSelected('desktop.icons.single_pages', option.name)" @change="$store.themeSettings.toggleResource('desktop.icons.single_pages', option.name)" /><span x-text="option.label"></span></label>
+              <label class="theme-settings-resource-option"><input type="checkbox" :checked="$store.themeSettings.resourceSelected('widgets.icons.single_pages', option.name)" :disabled="option.disabled &amp;&amp; !$store.themeSettings.resourceSelected('widgets.icons.single_pages', option.name)" @change="$store.themeSettings.toggleResource('widgets.icons.single_pages', option.name)" /><span x-text="option.label"></span></label>
             </template>
           </div>
           <p class="theme-settings-resource-message" x-show="$store.themeSettings.resourceState('singlepages').loaded && !$store.themeSettings.resourceState('singlepages').busy && !$store.themeSettings.resourceState('singlepages').error && !$store.themeSettings.resourceOptions('singlepages').length">暂无匹配内容</p>
@@ -148,8 +148,8 @@
       </h3>
     </div>
     <div class="theme-settings-group">
-      <div class="theme-settings-custom-icon-list" data-setting-path="desktop.icons.custom_icons">
-        <template x-for="(item, index) in ($store.themeSettings.value('desktop.icons.custom_icons') || [])" :key="index">
+      <div class="theme-settings-custom-icon-list" data-setting-path="widgets.icons.custom_icons">
+        <template x-for="(item, index) in ($store.themeSettings.value('widgets.icons.custom_icons') || [])" :key="index">
           <div class="theme-settings-custom-icon-editor">
             <div class="theme-settings-row-heading"><strong x-text="item.name || '新图标'"></strong><button type="button" class="theme-settings-text-button is-danger" @click="$store.themeSettings.removeCustomIcon(index)">移除图标</button></div>
             <label class="theme-settings-input-row"><span>名称</span><input type="text" :value="item.name" :readonly="$store.themeSettings.customIconNameLocked(index)" @input="$store.themeSettings.updateCustomIcon(index, 'name', $event.target.value)" /></label>
@@ -171,8 +171,8 @@
             <label class="theme-settings-group-row"><span>在新窗口打开</span><input type="checkbox" class="theme-settings-switch-input" :checked="item.external" @change="$store.themeSettings.updateCustomIcon(index, 'external', $event.target.checked)" /><span class="theme-settings-switch" aria-hidden="true"></span></label>
           </div>
         </template>
-        <div class="theme-settings-group-row"><span class="theme-settings-copy"><small x-show="!($store.themeSettings.value('desktop.icons.custom_icons') || []).length">为常用链接添加桌面入口。</small></span><button type="button" class="theme-settings-secondary-button" @click="$store.themeSettings.addCustomIcon()"><span class="icon-[lucide--plus]" aria-hidden="true"></span>添加图标</button></div>
-        <p class="theme-settings-field-error" x-show="$store.themeSettings.validationError('desktop.icons.custom_icons')" x-text="$store.themeSettings.validationError('desktop.icons.custom_icons')" role="alert"></p>
+        <div class="theme-settings-group-row"><span class="theme-settings-copy"><small x-show="!($store.themeSettings.value('widgets.icons.custom_icons') || []).length">为常用链接添加桌面入口。</small></span><button type="button" class="theme-settings-secondary-button" @click="$store.themeSettings.addCustomIcon()"><span class="icon-[lucide--plus]" aria-hidden="true"></span>添加图标</button></div>
+        <p class="theme-settings-field-error" x-show="$store.themeSettings.validationError('widgets.icons.custom_icons')" x-text="$store.themeSettings.validationError('widgets.icons.custom_icons')" role="alert"></p>
       </div>
     </div>
 

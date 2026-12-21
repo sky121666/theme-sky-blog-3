@@ -6,7 +6,7 @@ import {
   THEME_CONFIG_GROUPS,
   getNestedPath,
   mergeV1ConfigForSave,
-  resolveThemeConfigWithLegacyFallback,
+  resolveThemeConfig,
   setNestedPath
 } from '../src/config-schema/migration.ts';
 import {
@@ -94,8 +94,8 @@ test('Counterexamples #1-#15 regression proofs: all 15 discovered counterexample
   assert.deepEqual([...shifts].map((v) => (Object.is(v, -0) ? 0 : v)), [0, 0, 0]);
 
   // Counterexample 7: 1-pass canonicalization idempotence M(M({})) === M({})
-  const firstPass = resolveThemeConfigWithLegacyFallback({});
-  const secondPass = resolveThemeConfigWithLegacyFallback(firstPass);
+  const firstPass = resolveThemeConfig({});
+  const secondPass = resolveThemeConfig(firstPass);
   assert.deepEqual(secondPass, firstPass);
   assert.equal(firstPass.visual.background.solid_color, '#0F172A');
 
@@ -203,8 +203,8 @@ test('Structural Schema Invariant Proof (I3): 6 disjoint v1.0 groups, bijective 
     assert.ok(THEME_CONFIG_GROUPS.some((g) => field.v1Path.startsWith(`${g.key}.`)), `Orphan v1Path: ${field.v1Path}`);
   }
 
-  const defaults = resolveThemeConfigWithLegacyFallback({});
-  assert.deepEqual(resolveThemeConfigWithLegacyFallback(defaults), defaults);
+  const defaults = resolveThemeConfig({});
+  assert.deepEqual(resolveThemeConfig(defaults), defaults);
   const saved = mergeV1ConfigForSave({ custom_ext: { enabled: true } }, defaults);
   assert.deepEqual(saved.custom_ext, { enabled: true });
 });

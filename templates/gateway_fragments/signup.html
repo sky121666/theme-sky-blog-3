@@ -57,8 +57,15 @@
 
     <!-- 邮箱 + 验证码 -->
     <div class="auth-field">
-        <label for="email">邮箱地址</label>
-        <div class="auth-input-wrap">
+        <label th:for="${globalInfo.restrictRegistrationDomain and globalInfo.mustVerifyEmailOnRegistration ? 'prefixEmail' : 'email'}">邮箱地址</label>
+        <div class="auth-input-group" th:if="${globalInfo.restrictRegistrationDomain and globalInfo.mustVerifyEmailOnRegistration}">
+            <input id="prefixEmail" class="auth-input" autocomplete="email" placeholder="邮箱前缀" required />
+            <select id="emailDomain" class="auth-input" aria-label="邮箱域名" required>
+                <option th:each="domain : ${globalInfo.allowedRegistrationDomains}" th:value="${domain.name}" th:text="|@${domain.name}|"></option>
+            </select>
+            <input type="hidden" id="email" name="email" th:field="*{email}" />
+        </div>
+        <div class="auth-input-wrap" th:unless="${globalInfo.restrictRegistrationDomain and globalInfo.mustVerifyEmailOnRegistration}">
             <span class="auth-input-icon" aria-hidden="true"><span class="icon-[lucide--mail]" aria-hidden="true"></span>
             </span>
             <input type="email" id="email" name="email" placeholder="邮箱地址" autocomplete="email"
@@ -83,6 +90,45 @@
         </div>
         <p class="auth-field-error" th:if="${#fields.hasErrors('emailCode')}" th:errors="*{emailCode}"></p>
     </div>
+
+    <th:block th:if="${globalInfo.mustVerifyPhoneOnRegistration}">
+        <div class="auth-field">
+            <label for="phone">手机号</label>
+            <th:block th:replace="~{gateway_fragments/phone_region :: input}"></th:block>
+            <input type="tel" id="phone" name="phone" th:field="*{phone}" class="auth-input" autocomplete="tel-national" required />
+            <p class="auth-field-error" th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}"></p>
+        </div>
+        <div class="auth-field">
+            <label for="phoneCode">短信验证码</label>
+            <div class="auth-input-group auth-input-group-code">
+                <input id="phoneCode" name="phoneCode" class="auth-input" inputmode="numeric" autocomplete="one-time-code" required />
+                <button id="phoneCodeSendButton" type="button" class="auth-btn auth-btn-secondary auth-code-send-btn">发送</button>
+            </div>
+            <p class="auth-field-error" th:if="${#fields.hasErrors('phoneCode')}" th:errors="*{phoneCode}"></p>
+        </div>
+        <script th:inline="javascript">
+            document.addEventListener("DOMContentLoaded", function () {
+                const headerName = /*[[${_csrf.headerName}]]*/ "";
+                const token = /*[[${_csrf.token}]]*/ "";
+                sendPhoneVerificationCode(document.getElementById("phoneCodeSendButton"), async function (isCurrent) {
+                    const phone = document.getElementById("phone").value.trim();
+                    const phoneRegion = document.getElementById("phoneRegion").value;
+                    if (!phone) throw new Error("请先输入手机号");
+                    const payload = typeof requestAltchaChallengeResult === "function" ? await requestAltchaChallengeResult() : "";
+                    if (!isCurrent()) return;
+                    const response = await fetch("/apis/api.halo.run/v1alpha1/sms/anonymous/send", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json", [headerName]: token, "X-Altcha-Payload": payload },
+                        body: JSON.stringify({ phoneNum: phone, phoneRegion, sendType: "sign" }),
+                    });
+                    if (!response.ok) {
+                        const result = await response.json().catch(() => null);
+                        throw new Error(result?.detail || "短信验证码发送失败");
+                    }
+                });
+            });
+        </script>
+    </th:block>
 
     <!-- 密码 -->
     <div class="auth-field">
@@ -116,6 +162,21 @@
         <p class="auth-field-error" th:if="${#fields.hasErrors('confirmPassword')}" th:errors="*{confirmPassword}"></p>
     </div>
 
+    <div class="auth-field" th:if="${agreementPages != null and !agreementPages.isEmpty()}">
+        <label class="auth-agreement-row">
+            <input type="checkbox" id="agreedToTerms" name="agreedToTerms" value="true" required
+                   aria-describedby="agreedToTerms-error agreement-feedback" />
+            <span>我已阅读并同意
+                <th:block th:each="page : ${agreementPages}"
+                          th:with="safeLink=${!#strings.isEmpty(page.permalink) and page.permalink.toString() matches '(?i)(?:/(?!/)|https?://(?=[^/?#]))[^\s\p{Z}\p{Cc}\\]*'}">
+                    《<a th:if="${safeLink}" th:href="${page.permalink}" target="_blank" rel="noopener noreferrer" th:text="${page.title}"></a><th:block th:unless="${safeLink}"><span th:text="${page.title}"></span></th:block>》
+                </th:block>
+            </span>
+        </label>
+        <p class="auth-field-error" id="agreedToTerms-error" th:if="${#fields.hasErrors('agreedToTerms')}" th:errors="*{agreedToTerms}"></p>
+        <p class="auth-field-error" id="agreement-feedback" data-agreement-error role="alert" hidden></p>
+    </div>
+
     <!-- 验证码 -->
     <div halo:captcha class="auth-captcha-wrap"></div>
 
@@ -128,6 +189,59 @@
     <script th:inline="javascript">
         document.addEventListener("DOMContentLoaded", function () {
             setupPasswordConfirmation("password", "confirmPassword");
+            const form = document.querySelector("#signup-form");
+            const agreement = form.querySelector("#agreedToTerms");
+            const feedback = form.querySelector("[data-agreement-error]");
+            const serverError = form.querySelector("#agreedToTerms-error");
+            agreement?.addEventListener("invalid", () => {
+                agreement.setAttribute("aria-invalid", "true");
+                feedback.textContent = "请阅读并勾选同意注册协议后再继续";
+                feedback.hidden = false;
+                if (serverError) serverError.hidden = true;
+            });
+            agreement?.addEventListener("change", () => {
+                if (!agreement.checked) return;
+                agreement.removeAttribute("aria-invalid");
+                feedback.hidden = true;
+                feedback.textContent = "";
+                if (serverError) serverError.hidden = true;
+            });
+
+            const prefix = form.querySelector("#prefixEmail");
+            const domain = form.querySelector("#emailDomain");
+            const email = form.querySelector("#email");
+            function syncEmail() {
+                if (!prefix) return;
+                const value = prefix.value.trim();
+                const suffix = "@" + domain.value;
+                const local = value.endsWith(suffix) ? value.slice(0, -suffix.length) : value;
+                email.value = local && !local.includes("@") ? local + suffix : "";
+                prefix.setCustomValidity(email.value || !prefix.value ? "" : "请输入有效的邮箱前缀");
+            }
+            if (prefix) {
+                const [local, savedDomain] = email.value.split("@");
+                prefix.value = local;
+                if (Array.from(domain.options).some(option => option.value === savedDomain)) domain.value = savedDomain;
+                prefix.addEventListener("input", syncEmail);
+                domain.addEventListener("change", syncEmail);
+                syncEmail();
+            }
+            const username = form.querySelector("#username");
+            username?.addEventListener("input", () => username.setCustomValidity(""));
+            // Capture before Halo Pro's Altcha form listener can stop the submit event.
+            document.addEventListener("submit", (event) => {
+                if (event.target !== form) return;
+                for (const input of form.querySelectorAll("#username, #displayName")) input.value = input.value.trim();
+                if (username && username.minLength > 0 && username.value.length < username.minLength) {
+                    event.preventDefault();
+                    event.stopImmediatePropagation();
+                    username.setCustomValidity(`用户名至少需要 ${username.minLength} 个字符`);
+                    username.reportValidity();
+                    return;
+                }
+                username?.setCustomValidity("");
+                syncEmail();
+            }, true);
         });
     </script>
 

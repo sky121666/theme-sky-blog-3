@@ -90,6 +90,7 @@ export function registerThemeSettings(Alpine, runtimePreview = null) {
       this.authenticated = protocol?.dataset?.authenticated === 'true';
       this.endpoint = String(protocol?.dataset?.configEndpoint || '').trim();
       this.themeName = String(protocol?.dataset?.themeName || '').trim();
+      this.siteDarkLogo = String(protocol?.dataset?.siteDarkLogo || '').trim();
       this.siteLogo = String(protocol?.dataset?.siteLogo || '').trim();
       this.searchAvailable = menubar?.dataset?.searchAvailable === 'true';
       this.mobileMenuAvailable = menubar?.dataset?.hasMenu === 'true';
@@ -490,7 +491,7 @@ export function registerThemeSettings(Alpine, runtimePreview = null) {
       if (!THEME_SETTINGS_ICON_FIELDS.some((field) => field.path === path)) return '';
       const configured = sanitizeIconSvg(this.value(path)?.value || '');
       if (configured) return configured;
-      if (path === 'douban.profile.icon') return '<span class="icon-[lucide--clapperboard]" aria-hidden="true"></span>';
+      if (path === 'plugins.douban.profile.icon') return '<span class="icon-[lucide--clapperboard]" aria-hidden="true"></span>';
       // Reuse the same theme-owned default markup as the rendered menu bar.
       return document.getElementById('theme-header-icon-defaults')?.content?.querySelector(`[data-icon-path="${path}"]`)?.innerHTML || '';
     },
@@ -498,8 +499,8 @@ export function registerThemeSettings(Alpine, runtimePreview = null) {
     setImage(path, value) {
       if (!THEME_SETTINGS_IMAGE_FIELDS.some((field) => field.path === path)) return;
       this.update(path, value);
-      if (path === 'desktop.background.image_url' && (value || this.value('desktop.background.mode') === 'image')) {
-        this.update('desktop.background.mode', value ? 'image' : 'preset');
+      if (path === 'visual.background.image_url' && (value || this.value('visual.background.mode') === 'image')) {
+        this.update('visual.background.mode', value ? 'image' : 'preset');
       }
     },
 
@@ -533,10 +534,10 @@ export function registerThemeSettings(Alpine, runtimePreview = null) {
         dirty.add(path);
       }
       this.draft = nextDraft;
-      if (path.startsWith('desktop.startup.')
-        && (this.value('desktop.startup.mode') !== 'boot' || this.value('desktop.startup.logo_mode') !== 'custom')) {
+      if (path.startsWith('general.startup.')
+        && (this.value('general.startup.mode') !== 'boot' || this.value('general.startup.logo_mode') !== 'custom')) {
         const errors = { ...this.validationErrors };
-        delete errors['desktop.startup.logo_url'];
+        delete errors['general.startup.logo_url'];
         this.validationErrors = errors;
       }
       this.dirtyPaths = Array.from(dirty);
@@ -546,7 +547,7 @@ export function registerThemeSettings(Alpine, runtimePreview = null) {
       this.statusMessage = this.hasDirtyChanges()
         ? '设置已修改，尚未应用。'
         : '已恢复到当前主题配置。';
-      if (preview && !path.startsWith('desktop.startup.')) this.applyRuntimePreview(path);
+      if (preview && !path.startsWith('general.startup.')) this.applyRuntimePreview(path);
       window.requestAnimationFrame(() => this.syncRadioGroupTabStops());
     },
 
@@ -567,10 +568,10 @@ export function registerThemeSettings(Alpine, runtimePreview = null) {
     previewWeatherCity(value) {
       const previewDraft = updateThemeSettingsDraft(
         this.draft,
-        'widgets.modules.weather.city_name',
+        'widgets.weather.city_name',
         value
       );
-      runtimePreview.applyWidgetPreview(previewDraft, 'widgets.modules.weather.city_name');
+      runtimePreview.applyWidgetPreview(previewDraft, 'widgets.weather.city_name');
     },
 
     syncRadioGroupTabStops() {
@@ -582,39 +583,39 @@ export function registerThemeSettings(Alpine, runtimePreview = null) {
     },
 
     setThemeMode(mode) {
-      this.update('header.theme.default_mode', mode);
+      this.update('visual.color_scheme', mode);
     },
 
     setAppearancePreset(preset) {
-      this.update('desktop.appearance.mode', 'preset');
-      this.update('desktop.appearance.preset', preset);
+      this.update('visual.palette.mode', 'preset');
+      this.update('visual.palette.preset', preset);
     },
 
     useCustomAppearance() {
-      this.update('desktop.appearance.mode', 'custom');
+      this.update('visual.palette.mode', 'custom');
     },
 
     wallpaperImage() {
-      return sanitizeWallpaperUrl(this.value('desktop.background.image_url'));
+      return sanitizeWallpaperUrl(this.value('visual.background.image_url'));
     },
 
     previewWallpaperPreset() {
-      const mode = this.value('desktop.background.mode');
+      const mode = this.value('visual.background.mode');
       return mode === 'preset' || (mode === 'image' && !this.wallpaperImage())
-        ? this.value('desktop.background.preset') : '';
+        ? this.value('visual.background.preset') : '';
     },
 
     setBackgroundMode(mode) {
       if (mode === 'image' && !this.wallpaperImage()) {
-        Alpine.store('themeAssets')?.openImage('desktop.background.image_url');
+        Alpine.store('themeAssets')?.openImage('visual.background.image_url');
         return false;
       }
-      this.update('desktop.background.mode', mode);
+      this.update('visual.background.mode', mode);
     },
 
     setBackgroundPreset(preset) {
-      this.update('desktop.background.mode', 'preset');
-      this.update('desktop.background.preset', preset);
+      this.update('visual.background.mode', 'preset');
+      this.update('visual.background.preset', preset);
     },
 
     restoreDraft() {
@@ -641,8 +642,8 @@ export function registerThemeSettings(Alpine, runtimePreview = null) {
     applyRuntimePreview(changedPath = '') {
       if (!runtimePreview) return;
       this.cancelDesktopViewportRestore();
-      if (!changedPath || changedPath.startsWith('desktop.') || changedPath.startsWith('visual.')) {
-        const wallpaperUrl = this.draft.desktop.background.mode === 'image'
+      if (!changedPath || changedPath.startsWith('visual.')) {
+        const wallpaperUrl = this.draft.visual.background.mode === 'image'
           ? this.wallpaperImage()
           : '';
         if (wallpaperUrl && wallpaperUrl !== this.readyWallpaperUrl) {
@@ -651,14 +652,14 @@ export function registerThemeSettings(Alpine, runtimePreview = null) {
           const image = new Image();
           image.onload = () => {
             if (!this.visible || generation !== this.wallpaperPreviewGeneration
-              || this.draft.desktop.background.mode !== 'image'
+              || this.draft.visual.background.mode !== 'image'
               || this.wallpaperImage() !== wallpaperUrl) return;
             this.readyWallpaperUrl = wallpaperUrl;
             runtimePreview.applyBodyPreview(this.draft);
           };
           image.onerror = () => {
             if (!this.visible || generation !== this.wallpaperPreviewGeneration
-              || this.draft.desktop.background.mode !== 'image'
+              || this.draft.visual.background.mode !== 'image'
               || this.wallpaperImage() !== wallpaperUrl) return;
             this.statusTone = 'error';
             this.statusMessage = '后台桌面图片无法加载，当前预览已保留纯色背景。';
@@ -669,14 +670,14 @@ export function registerThemeSettings(Alpine, runtimePreview = null) {
           runtimePreview.applyBodyPreview(this.draft);
         }
       }
-      if (!changedPath || changedPath.startsWith('dock.')) runtimePreview.applyDockPreview(this.draft);
-      if (!changedPath || changedPath.startsWith('header.') || changedPath.startsWith('sidebar.notification_center.')) {
+      if (!changedPath || changedPath.startsWith('desktop.dock.')) runtimePreview.applyDockPreview(this.draft);
+      if (!changedPath || changedPath.startsWith('general.logo.') || changedPath === 'visual.enable_frontend_setting' || changedPath.startsWith('desktop.menubar.') || changedPath.startsWith('desktop.notification_center.')) {
         runtimePreview.applyMenubarPreview(this.draft);
       }
       if (!changedPath || THEME_SETTINGS_ICON_FIELDS.some((field) => field.path === changedPath)) runtimePreview.applyHeaderIconPreview(this.draft);
       if (!changedPath || changedPath.startsWith('widgets.')) runtimePreview.applyWidgetPreview(this.draft, changedPath);
-      if (!changedPath || changedPath === 'header.theme.default_mode') {
-        Alpine.store('theme')?.setMode?.(this.draft.header.theme.default_mode);
+      if (!changedPath || changedPath === 'visual.color_scheme') {
+        Alpine.store('theme')?.setMode?.(this.draft.visual.color_scheme);
       }
     },
 
@@ -706,7 +707,7 @@ export function registerThemeSettings(Alpine, runtimePreview = null) {
     async save() {
       if (this.saving || !this.hasDirtyChanges() || !this.canOpen || this.hasValidationErrors() || Alpine.store('themeAssets')?.visible) return false;
       const surface = document.querySelector('.desktop-surface');
-      if (this.dirtyPaths.some((path) => path.startsWith('desktop.icons.')) && surface && Alpine.$data?.(surface)?.hasUnsavedDesktopChanges?.()) {
+      if (this.dirtyPaths.some((path) => path.startsWith('widgets.icons.')) && surface && Alpine.$data?.(surface)?.hasUnsavedDesktopChanges?.()) {
         this.statusTone = 'warning';
         this.statusMessage = '桌面布局有未保存修改，请先处理布局后再应用桌面图标设置。';
         return false;
@@ -748,7 +749,7 @@ export function registerThemeSettings(Alpine, runtimePreview = null) {
         this.draft = nextDraft;
         this.dirtyPaths = pendingPaths;
         this.reloadRequired = true;
-        this.desktopLayoutReloadRequired ||= savePaths.some((path) => path.startsWith('desktop.icons.'));
+        this.desktopLayoutReloadRequired ||= savePaths.some((path) => path.startsWith('widgets.icons.'));
         this.statusTone = pendingPaths.length > 0 ? 'warning' : 'success';
         this.statusMessage = pendingPaths.length > 0
           ? `本次修改已保存；保存期间又产生 ${pendingPaths.length} 项新修改，请再次应用。`

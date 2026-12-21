@@ -1,6 +1,6 @@
 <th:block th:fragment="content"
           th:with="
-            rawDescriptionFlag=${theme.config.plugins?.shop?.display?.show_description != null ? theme.config.plugins.shop.display.show_description : theme.config.shop?.display?.show_description},
+            rawDescriptionFlag=${theme.config.plugins?.shop?.display?.show_description},
             showDescription=${rawDescriptionFlag == null or #strings.toLowerCase(#strings.toString(rawDescriptionFlag)) != 'false'},
             hasImages=${product.images != null and !#lists.isEmpty(product.images)},
             productKind=${#strings.toString(product.productType)},
@@ -21,7 +21,7 @@
         </div>
         <div class="shop-product-layout">
           <div th:if="${isVirtual}" class="shop-product-identity" aria-label="商品身份图片">
-            <img th:if="${!#strings.isEmpty(identityImage)}" class="shop-product-identity-image" th:src="${identityImage}" th:alt="${product.title}" sizes="(max-width: 767px) 80px, 128px" decoding="async" fetchpriority="high" />
+            <img th:if="${!#strings.isEmpty(identityImage)}" class="shop-product-identity-image" th:src="${identityImage}" th:alt="${product.title}" sizes="(max-width: 767px) 80px, 128px" loading="eager" decoding="async" fetchpriority="high" />
             <th:block th:if="${#strings.isEmpty(identityImage)}">
               <th:block th:replace="~{modules/shop-app/media :: productImage(item=${product},mediaClass='shop-product-identity-image',mediaRole='identity',mediaSizes='auto, 128px')}"></th:block>
             </th:block>
@@ -29,7 +29,7 @@
           <div th:unless="${isVirtual}" class="shop-product-gallery" aria-label="商品图片">
             <div class="shop-gallery-main">
               <img th:if="${hasImages}" th:src="${product.images[0]}" th:alt="${product.title}" data-shop-gallery-main
-                   sizes="(max-width: 767px) calc(100vw - 40px), min(452px, calc((100vw - 336px) * 0.535))" decoding="async" fetchpriority="high" />
+                   sizes="(max-width: 767px) calc(100vw - 40px), min(452px, calc((100vw - 336px) * 0.535))" loading="eager" decoding="async" fetchpriority="high" />
               <th:block th:unless="${hasImages}">
                 <th:block th:replace="~{modules/shop-app/products :: imagePlaceholder(imageTitle=${product.title})}"></th:block>
               </th:block>
@@ -52,7 +52,7 @@
           </div>
         </section>
         <div class="shop-product-content" th:if="${!#strings.isEmpty(product.content) or !#lists.isEmpty(product.specDefinition)}">
-          <div th:if="${!#strings.isEmpty(product.content)}" th:utext="${product.content}"></div>
+          <div th:if="${!#strings.isEmpty(product.content)}"><th:block th:replace="~{modules/shared/rich-text-media :: render(html=${product.content}, preserveFirstImage=${false})}"></th:block></div>
           <table class="shop-spec-table" th:if="${!isSubscription and !#lists.isEmpty(product.specDefinition)}" aria-label="商品规格">
             <tbody>
               <tr th:each="spec : ${product.specDefinition}">

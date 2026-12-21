@@ -23,7 +23,7 @@ const continueTo = '/oauth2/authorize?client_id=fixture&redirect_uri=https%3A%2F
 const origin = 'http://localhost:31997';
 const browser = await chromium.launch({ headless: true });
 
-async function fixture({ method = 'local', remember = true, unsupported = false, success = false, credentialSuccess = success, includePlugin = true, adapterFirst = false } = {}) {
+async function fixture({ method = 'local', remember = true, unsupported = false, success = false, credentialSuccess = success, adapterFirst = false } = {}) {
   const context = await browser.newContext();
   const page = await context.newPage();
   const errors = [];
@@ -80,23 +80,14 @@ async function fixture({ method = 'local', remember = true, unsupported = false,
       }
     } });
   }, { method, unsupported, credentialSuccess });
-  if (includePlugin) await page.evaluate(() => {
-    const marker = document.createElement('script');
-    marker.type = 'application/json';
-    marker.src = '/plugins/auth-passkey/assets/static/login-context.js?v=2.0.0';
-    document.head.append(marker);
-  });
   const adapt = () => adapter ? page.addScriptTag({ content: `${adapter.replace(/^export /gm, '')}\ninitAuthPasskeyAdapter();` }) : Promise.resolve();
   if (adapterFirst) await adapt();
-  if (includePlugin) await page.addScriptTag({ content: pluginScript });
+  await page.addScriptTag({ content: pluginScript });
   if (!adapterFirst) await adapt();
   return { page, context, errors, requests, navigations, url };
 }
 
 try {
-  const legacy = await fixture({ method: 'passkey', includePlugin: false });
-  assert.equal(await legacy.page.locator('#login-form button[type="submit"]').count(), 1, 'older Passkey plugins must retain their native submit button');
-  await legacy.context.close();
   for (const remember of [true, false]) {
     const f = await fixture({ remember });
     await f.page.locator('a[href*="method=passkey"]').click();
@@ -139,15 +130,28 @@ try {
   assert.deepEqual(rejected.errors, []);
   await rejected.context.close();
 
-  const unsupported = await fixture({ unsupported: true });
-  await unsupported.page.locator('a[href*="method=passkey"]').click();
-  await unsupported.page.locator('#passkey-warn').waitFor({ state: 'visible' });
-  assert.equal(unsupported.navigations.length, 1);
-  assert.equal(unsupported.requests.length, 0);
-  assert.equal(await unsupported.page.locator('#password').count(), 1);
-  assert.deepEqual(unsupported.errors, []);
-  await unsupported.context.close();
-  console.log('verify-auth-passkey-contract passed: original-page WebAuthn, cancel/fallback, OIDC, remember-me, legacy entry, keyboard and unsupported browser; no real authentication requests');
+  for (const method of ['local', 'passkey']) {
+    const f = await fixture({ method, unsupported: true });
+    const direct = method === 'passkey';
+    const trigger = f.page.locator(direct ? '#login-form .auth-btn-primary' : 'a[href*="method=passkey"]');
+    assert.equal(await trigger.getAttribute('aria-disabled'), 'true');
+    if (direct) {
+      assert.equal(await trigger.getAttribute('type'), 'button');
+      assert.equal(await trigger.evaluate(node => node.disabled), true);
+    } else {
+      assert.equal(await f.page.locator('#password').count(), 1);
+      await trigger.press('Enter');
+      await trigger.press('Space');
+    }
+    await trigger.dispatchEvent('click');
+    assert.ok(await f.page.locator('#passkey-warn').isVisible());
+    assert.equal(f.navigations.length, 1);
+    assert.equal(f.requests.length, 0);
+    assert.equal(await f.page.evaluate(() => window.fixtureCredentialCalls), 0);
+    assert.deepEqual(f.errors, []);
+    await f.context.close();
+  }
+  console.log('verify-auth-passkey-contract passed: original-page WebAuthn, cancel/fallback, OIDC, remember-me, 2.0.0 direct entry, keyboard and unsupported browser; no real authentication requests');
 } finally {
   await browser.close();
 }

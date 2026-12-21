@@ -20,32 +20,32 @@ function fixture(config = {}) {
 }
 
 test('清除未使用的墙纸引用保留纯色背景与其他字段', () => {
-  const s = fixture({ desktop: { background: { mode: 'solid', solid_color: '#123456', image_url: '/old.png' } } });
-  s.setImage('desktop.background.image_url', '');
-  assert.equal(s.value('desktop.background.mode'), 'solid');
-  assert.equal(s.value('desktop.background.solid_color'), '#123456');
-  assert.deepEqual(s.dirtyPaths, ['desktop.background.image_url']);
+  const s = fixture({ visual: { background: { mode: 'solid', solid_color: '#123456', image_url: '/old.png' } } });
+  s.setImage('visual.background.image_url', '');
+  assert.equal(s.value('visual.background.mode'), 'solid');
+  assert.equal(s.value('visual.background.solid_color'), '#123456');
+  assert.deepEqual(s.dirtyPaths, ['visual.background.image_url']);
 });
 
 test('应用瞬间封面只修改瞬间封面，不能改变桌面背景', () => {
   const s = fixture();
-  s.setImage('moments.cover.image_url', '/moment.png');
-  assert.equal(s.value('moments.cover.image_url'), '/moment.png');
-  assert.deepEqual(s.dirtyPaths, ['moments.cover.image_url']);
+  s.setImage('plugins.moments.cover.image_url', '/moment.png');
+  assert.equal(s.value('plugins.moments.cover.image_url'), '/moment.png');
+  assert.deepEqual(s.dirtyPaths, ['plugins.moments.cover.image_url']);
 });
 
 test('明确使用墙纸同时更新图片引用与模式，保留内置选择', () => {
-  const s = fixture({ desktop: { background: { mode: 'preset', preset: 'deep-sea' } } });
-  s.setImage('desktop.background.image_url', '/wallpaper.png');
-  assert.equal(s.value('desktop.background.mode'), 'image');
-  assert.equal(s.value('desktop.background.preset'), 'deep-sea');
-  assert.deepEqual(s.dirtyPaths.sort(), ['desktop.background.image_url', 'desktop.background.mode']);
+  const s = fixture({ visual: { background: { mode: 'preset', preset: 'deep-sea' } } });
+  s.setImage('visual.background.image_url', '/wallpaper.png');
+  assert.equal(s.value('visual.background.mode'), 'image');
+  assert.equal(s.value('visual.background.preset'), 'deep-sea');
+  assert.deepEqual(s.dirtyPaths.sort(), ['visual.background.image_url', 'visual.background.mode']);
 });
 
 test('无图片时切到图片模式不会打开选择器或写入无效草稿', () => {
   const s = fixture();
   s.setBackgroundMode('image');
-  assert.equal(s.value('desktop.background.mode'), 'preset');
+  assert.equal(s.value('visual.background.mode'), 'preset');
   assert.deepEqual(s.dirtyPaths, []);
 });
 
@@ -53,35 +53,35 @@ test('搜索依据真实字段定位应用设置', () => {
   const s = fixture();
   assert.equal(typeof s.searchResults, 'function');
   s.query = 'Steam';
-  assert.ok(s.searchResults().some((item) => item.path === 'steam.cover.image_url' && item.pane === 'apps'));
+  assert.ok(s.searchResults().some((item) => item.path === 'plugins.steam.cover.image_url' && item.pane === 'apps'));
 });
 
 test('自定义图标字段编辑保留稳定名称和未知元数据', () => {
-  const s = fixture({ desktop: { icons: { custom_icons: [{ name: 'stable', href: '/old', type: 'folder', external: false, future: 42 }] } } });
+  const s = fixture({ widgets: { icons: { custom_icons: [{ name: 'stable', href: '/old', type: 'folder', external: false, future: 42 }] } } });
   assert.equal(typeof s.updateCustomIcon, 'function');
   s.updateCustomIcon(0, 'href', '/new');
-  assert.equal(s.value('desktop.icons.custom_icons')[0].name, 'stable');
-  assert.equal(s.value('desktop.icons.custom_icons')[0].future, 42);
-  assert.deepEqual(s.dirtyPaths, ['desktop.icons.custom_icons']);
+  assert.equal(s.value('widgets.icons.custom_icons')[0].name, 'stable');
+  assert.equal(s.value('widgets.icons.custom_icons')[0].future, 42);
+  assert.deepEqual(s.dirtyPaths, ['widgets.icons.custom_icons']);
 });
 
 test('旧对象形式的资源选择按身份匹配，取消不会留下重复项', () => {
-  const s = fixture({ desktop: { icons: { categories: [{ name: 'cat', future: 42 }] } } });
-  assert.equal(s.resourceSelected('desktop.icons.categories', 'cat'), true);
+  const s = fixture({ widgets: { icons: { categories: [{ name: 'cat', future: 42 }] } } });
+  assert.equal(s.resourceSelected('widgets.icons.categories', 'cat'), true);
   assert.equal(s.resourceOptions('categories')[0].name, 'cat');
-  s.toggleResource('desktop.icons.categories', 'cat');
-  assert.deepEqual(s.value('desktop.icons.categories'), []);
+  s.toggleResource('widgets.icons.categories', 'cat');
+  assert.deepEqual(s.value('widgets.icons.categories'), []);
 });
 
 test('新图标不能改成已存在的名称，失败后仍能继续编辑', () => {
-  const s = fixture({ desktop: { icons: { custom_icons: [{ name: 'stable', href: '/' }] } } });
+  const s = fixture({ widgets: { icons: { custom_icons: [{ name: 'stable', href: '/' }] } } });
   s.addCustomIcon();
   s.updateCustomIcon(1, 'name', 'stable');
-  assert.notEqual(s.value('desktop.icons.custom_icons')[1].name, 'stable');
+  assert.notEqual(s.value('widgets.icons.custom_icons')[1].name, 'stable');
   assert.equal(s.customIconNameLocked(1), false);
-  assert.ok(s.validationError('desktop.icons.custom_icons'));
+  assert.ok(s.validationError('widgets.icons.custom_icons'));
   s.updateCustomIcon(1, 'name', 'unique');
-  assert.equal(s.validationError('desktop.icons.custom_icons'), '');
+  assert.equal(s.validationError('widgets.icons.custom_icons'), '');
 });
 
 test('布局编辑器异步加载期间的新设置草稿不能被强制关闭丢弃', async () => {
@@ -106,10 +106,10 @@ test('布局编辑器异步加载期间的新设置草稿不能被强制关闭�
 });
 test('文字即时编辑保留空格，未完成的颜色输入也进入关闭保护', () => {
   const s = fixture();
-  s.update('header.logo.title', 'New ');
-  assert.equal(s.value('header.logo.title'), 'New ');
+  s.update('general.logo.title', 'New ');
+  assert.equal(s.value('general.logo.title'), 'New ');
   s.dirtyPaths = [];
-  s.updateCssColor('header.dropdown.light_bg', 'rgba(');
+  s.updateCssColor('desktop.menubar.dropdown_light_bg', 'rgba(');
   assert.equal(s.hasDirtyChanges(), true);
 });
 
@@ -124,32 +124,32 @@ test('启动草稿只登记修改，不执行桌面即时预览', () => {
   const s = fixture();
   let previews = 0;
   s.applyRuntimePreview = () => { previews += 1; };
-  s.update('desktop.startup.mode', 'boot');
-  s.update('desktop.startup.logo_mode', 'custom');
-  s.setImage('desktop.startup.logo_url', '/upload/boot.webp');
-  assert.equal(s.value('desktop.startup.mode'), 'boot');
-  assert.equal(s.value('desktop.startup.logo_url'), '/upload/boot.webp');
+  s.update('general.startup.mode', 'boot');
+  s.update('general.startup.logo_mode', 'custom');
+  s.setImage('general.startup.logo_url', '/upload/boot.webp');
+  assert.equal(s.value('general.startup.mode'), 'boot');
+  assert.equal(s.value('general.startup.logo_url'), '/upload/boot.webp');
   assert.equal(previews, 0);
-  assert.deepEqual(s.dirtyPaths.sort(), ['desktop.startup.logo_mode', 'desktop.startup.logo_url', 'desktop.startup.mode']);
+  assert.deepEqual(s.dirtyPaths.sort(), ['general.startup.logo_mode', 'general.startup.logo_url', 'general.startup.mode']);
 });
 
 test('切出自定义开机图片后隐藏字段不阻止应用，已有图片保留', () => {
-  const s = fixture({ desktop: { startup: { mode: 'boot', logo_mode: 'custom', logo_url: '/old.webp' } } });
-  s.setImage('desktop.startup.logo_url', 'javascript:alert(1)');
+  const s = fixture({ general: { startup: { mode: 'boot', logo_mode: 'custom', logo_url: '/old.webp' } } });
+  s.setImage('general.startup.logo_url', 'javascript:alert(1)');
   assert.equal(s.hasValidationErrors(), true);
-  s.update('desktop.startup.logo_mode', 'apple');
+  s.update('general.startup.logo_mode', 'apple');
   assert.equal(s.hasValidationErrors(), false);
-  assert.equal(s.value('desktop.startup.logo_url'), '/old.webp');
-  s.update('desktop.startup.logo_mode', 'custom');
-  s.setImage('desktop.startup.logo_url', 'invalid');
-  s.update('desktop.startup.mode', 'direct');
+  assert.equal(s.value('general.startup.logo_url'), '/old.webp');
+  s.update('general.startup.logo_mode', 'custom');
+  s.setImage('general.startup.logo_url', 'invalid');
+  s.update('general.startup.mode', 'direct');
   assert.equal(s.hasValidationErrors(), false);
 });
 
 test('启动演示使用当前草稿并保持配置与脏字段；取消阻止迟到的模块播放', async () => {
   const module = await import('../src/shell/desktop-shell/runtime/desktop/settings-model/startup.js').catch(() => null);
   assert.equal(typeof module?.createStartupSettingsMethods, 'function', '启动设置需要独立演示生命周期');
-  const s = fixture({ desktop: { startup: { mode: 'boot', frequency: 'every_reload', logo_mode: 'site' } } });
+  const s = fixture({ general: { startup: { mode: 'boot', frequency: 'every_reload', logo_mode: 'site' } } });
   let received;
   let finish;
   let cancelled = 0;
@@ -157,10 +157,11 @@ test('启动演示使用当前草稿并保持配置与脏字段；取消阻止�
   Object.assign(s, module.createStartupSettingsMethods(() => Promise.resolve(bridge)));
   s.visible = true;
   s.siteLogo = '/site.png';
+  s.siteDarkLogo = '/dark.png';
   const before = structuredClone({ draft: s.draft, baseline: s.baseline, dirtyPaths: s.dirtyPaths });
   const playing = s.previewStartup();
   await Promise.resolve();
-  assert.deepEqual(received, { mode: 'boot', frequency: 'every_reload', logoMode: 'site', logoUrl: '', siteLogo: '/site.png', scene: 'desktop' });
+  assert.deepEqual(received, { mode: 'boot', frequency: 'every_reload', logoMode: 'site', logoUrl: '', siteLogo: '/site.png', siteDarkLogo: '/dark.png', scene: 'desktop' });
   assert.equal(s.startupPreviewing, true);
   s.cancelStartupPreview();
   await playing;
@@ -179,7 +180,7 @@ test('启动演示使用当前草稿并保持配置与脏字段；取消阻止�
 
 test('演示结束在按钮恢复可用后还原触发焦点，关闭窗口后的取消不抢焦点', async () => {
   const { createStartupSettingsMethods } = await import('../src/shell/desktop-shell/runtime/desktop/settings-model/startup.js');
-  const s = fixture({ desktop: { startup: { mode: 'boot' } } });
+  const s = fixture({ general: { startup: { mode: 'boot' } } });
   const previousDocument = globalThis.document;
   const frames = [];
   const target = { isConnected: true, calls: 0, focus() { assert.equal(s.startupPreviewing, false); this.calls += 1; } };
@@ -224,8 +225,8 @@ async function settingsControls(t, engine = chromium) {
     <div class="theme-settings-layer"><main style="pointer-events:auto">${menu}</main></div>`);
   await page.evaluate(() => {
     document.querySelector('main').replaceChildren(
-      document.querySelector('[data-setting-path="header.time.hour_cycle"]'),
-      document.querySelector('[data-setting-path="header.time.enabled"]'),
+      document.querySelector('[data-setting-path="desktop.menubar.time_hour_cycle"]'),
+      document.querySelector('[data-setting-path="desktop.menubar.time_enabled"]'),
     );
   });
   return page;
@@ -297,7 +298,7 @@ async function checkHourHighlight(t, engine) {
   await group.getByRole('radio').first().focus();
   assert.equal(await shadow(), resting, '焦点临时离开选中按钮时不要绘制第二个焦点环');
   await group.getByRole('radio').last().focus();
-  const row = page.locator('[data-setting-path="header.time.hour_cycle"]');
+  const row = page.locator('[data-setting-path="desktop.menubar.time_hour_cycle"]');
   const focused = await row.screenshot({ animations: 'disabled' });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   assert.equal(await group.evaluate((el) => getComputedStyle(el, '::after').content), 'none');
@@ -360,7 +361,16 @@ test('纯 v1 设置按搜索结果进入真实面板并聚焦、编辑对应控�
       const store = window.settings = Alpine.store('themeSettings');
       Object.assign(store, { visible: true, open: true, baseline: buildThemeSettingsDraft({}), draft: buildThemeSettingsDraft({}),
         loadResources() {}, applyRuntimePreview() {} });
-      window.fields = SETTINGS_FIELDS.filter(f => !f.legacyPath && !f.path.startsWith('visual.glass_'));
+      const PURE_V1 = new Set([
+        'visual.typography.cjk_autospace', 'visual.typography.tabular_nums', 'widgets.icons.arrange_direction',
+        'pages.reader.show_toc', 'pages.reader.show_copyright', 'pages.reader.default_license',
+        'pages.reader.default_license_url', 'pages.reader.show_ai_disclosure', 'pages.archives.default_view',
+        'pages.archives.enable_time_machine', 'pages.auth.lockscreen_clock', 'pages.auth.lockscreen_glass_card',
+        'plugins.photos.enable_coverflow', 'plugins.photos.default_layout', 'plugins.docsme.enable_3d_bookshelf',
+        'plugins.douban.enable_3d_books', 'plugins.bangumis.default_tab', 'plugins.equipments.default_card_finish',
+        'plugins.shop.enable_coverflow'
+      ]);
+      window.fields = SETTINGS_FIELDS.filter(f => PURE_V1.has(f.path));
       Alpine.start();
     `
   } });
@@ -393,15 +403,13 @@ test('纯 v1 设置按搜索结果进入真实面板并聚焦、编辑对应控�
   }
 });
 
-test('旧站点墙纸在打开设置时与选中项同步', () => {
-  for (const [preset, current] of Object.entries({
-    'aurora-mint': 'deep-sea', 'coral-haze': 'sonoma-sunset',
-    'arctic-pearl': 'tahoe-dawn', 'midnight-indigo': 'graphite-night'
-  })) {
-    for (const key of ['visual', 'desktop']) {
-      const store = fixture({ [key]: { background: { preset } } });
-      assert.equal(store.previewWallpaperPreset(), current);
-      assert.equal(store.value('desktop.background.preset'), current);
-    }
+test('已废弃壁纸别名和旧 desktop.background 路径回退默认壁纸', () => {
+  for (const preset of ['aurora-mint', 'coral-haze', 'arctic-pearl', 'midnight-indigo']) {
+    const store = fixture({ visual: { background: { preset } } });
+    assert.equal(store.previewWallpaperPreset(), 'tahoe-dawn');
+    assert.equal(store.value('visual.background.preset'), 'tahoe-dawn');
   }
+  const legacyOnly = fixture({ desktop: { background: { preset: 'deep-sea' } } });
+  assert.equal(legacyOnly.previewWallpaperPreset(), 'tahoe-dawn');
+  assert.equal(legacyOnly.value('visual.background.preset'), 'tahoe-dawn');
 });

@@ -51,7 +51,9 @@ results.push('category overview shares configured merchandising');
 for (const kind of ['VIRTUAL', 'PHYSICAL']) {
   const product = records.products.map((p) => p.response).find((p) => p?.productType === kind);
   assert.ok(product, `DEMO ${kind} exists`);
-  const detail = await page(`/shop/product/${product.id}`);
+  assert.ok(product.permalink?.trim(), 'DEMO product requires a Commerce 2.28 permalink');
+  assert.equal(new URL(product.permalink, base).origin, base.origin);
+  const detail = await page(product.permalink);
   assert.ok(detail.html.includes(`data-shop-product-kind="${kind.toLowerCase()}"`), `${kind}: own detail layout`);
   assert.match(detail.main, /data-shop-return/, 'Detail exposes guarded return navigation');
   assert.ok(detail.main.includes(`<shop-buy-box id="${product.id}"`), 'Official SKU component is retained');

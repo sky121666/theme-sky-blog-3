@@ -171,16 +171,24 @@ test('the generated SSR controller uses its script dataset and the login readine
   const page = await fixture(t);
   await page.goto('https://startup.test/login');
   const template = renderStartupTemplate(`export ${installStartupController.toString()}`);
-  assert.match(template, /theme\.config\.general\?\.startup != null \? theme\.config\.general\.startup : theme\.config\.desktop\?\.startup/);
+  assert.match(template, /startupConf=\$\{theme\.config\.general\?\.startup\}/);
+  assert.doesNotMatch(template, /theme\.config\.desktop\?\.startup/);
   assert.match(template, /startupConf\?\.mode == 'boot'/);
+  assert.ok(template.includes('th:data-site-logo="${site.logo}"'));
+  assert.ok(template.includes('th:data-site-dark-logo="${site.darkLogo}"'));
   const script = template.match(/<script\b[^>]*>([\s\S]*?)<\/script>/)?.[1];
   assert.ok(script);
-  await page.evaluate((code) => {
+  const logo = await page.evaluate((code) => {
     const script = document.createElement('script');
-    Object.assign(script.dataset, { mode: 'boot', frequency: 'tab_once', logoMode: 'apple', scene: 'login' });
+    document.documentElement.classList.add('dark');
+    Object.assign(script.dataset, { mode: 'boot', frequency: 'tab_once', logoMode: 'site', scene: 'login',
+      siteLogo: '/light.svg', siteDarkLogo: '/dark.svg' });
     script.textContent = code;
     document.body.append(script);
+    const img = document.querySelector('[data-theme-startup-layer] img');
+    return [img.getAttribute('src'), img.loading];
   }, script);
+  assert.deepEqual(logo, ['https://startup.test/dark.svg', 'eager']);
   const result = await page.evaluate(async () => { window.__THEME_STARTUP__.ready('auth'); return window.__THEME_STARTUP__.finished; });
   assert.equal(result, 'interactive');
 });

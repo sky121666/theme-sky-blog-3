@@ -69,12 +69,14 @@ export function createWidgetRendererContext(state, options = {}) {
   };
 }
 
-export function widgetCacheKey(widget, options = {}) {
+export function widgetCacheKey(widget, options = {}, sources) {
+  const logos = widget.widget === 'halo.author_card'
+    ? JSON.stringify([sources?.siteProfile?.logo, sources?.siteProfile?.darkLogo]) : '';
   const mode = options.mode || (options.preview === true ? 'preview' : 'live');
   const metaStr = widget.meta && typeof widget.meta === 'object'
     ? Object.entries(widget.meta).sort(([a], [b]) => a.localeCompare(b)).map(([key, value]) => `${key}=${value}`).join('&')
     : '';
-  return `${widget.widget}:${widget.size}:${widget.key}:${widget.appearance || 'follow'}:surface=${options.surface || widget.surface || 'desktop'}:mode=${mode}:compact=${options.compact === true ? 1 : 0}:meta=${metaStr}`;
+  return `${widget.widget}:${widget.size}:${widget.key}:${widget.appearance || 'follow'}:surface=${options.surface || widget.surface || 'desktop'}:mode=${mode}:compact=${options.compact === true ? 1 : 0}:logos=${logos}:meta=${metaStr}`;
 }
 
 function widgetTypeClass(widgetType) {
@@ -281,7 +283,7 @@ export function renderWidgetBodyWithHost(host, widget, options = {}) {
   const now = host.now instanceof Date ? host.now : new Date();
   const dayKey = widgetType === 'halo.random_tags'
     ? `:day=${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}` : '';
-  const cacheKey = `${widgetCacheKey(widget, renderOptions)}:v=${renderVersion}${dayKey}`;
+  const cacheKey = `${widgetCacheKey(widget, renderOptions, sources)}:v=${renderVersion}${dayKey}`;
   const cached = host._widgetHtmlCache.get(cacheKey);
   if (cached !== undefined) return cached;
 

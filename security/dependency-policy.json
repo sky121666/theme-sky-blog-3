@@ -20,7 +20,15 @@
       "reason": "仅作为 Halo Console ui-plugin 构建期 Vite 插件与宿主依赖快照校验使用，vue 与 @formkit/core 均外部化由 Halo 宿主提供，不将任何 GPL 代码打包或分发进 MIT 主题产物。"
     }
   },
-  "minimumReleaseAgeExceptions": [],
+  "minimumReleaseAgeExceptions": [
+    {
+      "packages": ["@halo-dev/ui-plugin-bundler-kit", "@halo-dev/api-client"],
+      "version": "2.28.0",
+      "owner": "theme-sky-blog-3",
+      "expires": "2026-12-26T00:00:00Z",
+      "reason": "Halo 2.28.x 官方 Console UI 构建工具与 API 客户端精确版本对齐，已核对官方发布记录且仅在 7 天冷却期内临时豁免。"
+    }
+  ],
   "deniedLicenses": [
     "AGPL-3.0-only",
     "AGPL-3.0-or-later",

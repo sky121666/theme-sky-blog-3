@@ -29,11 +29,13 @@ export function renderWidget({ sources, escapeHtml, mode }, widget) {
   // groupBy() 的每个 PhotoGroupVo 自带 photos。选定相册时必须从该分组取样，
   // 不能在“全局首页样本”里再过滤，否则非首页相册会被误判为空。
   const groupPhotos = Array.isArray(activeGroup?.photos) ? activeGroup.photos : [];
-  const legacyGroupPhotos = groupName
+  // Single-source refreshes (?widgetSource=plugin-photos.gallery&widgetPhotoGroup=...)
+  // omit photoGroups, so filter the fetched group sample from allPhotos when absent.
+  const filteredGroupPhotos = groupName
     ? allPhotos.filter((photo) => photo?.spec?.groupName === groupName)
     : [];
   const photos = groupName
-    ? (groupPhotos.length ? groupPhotos : legacyGroupPhotos)
+    ? (groupPhotos.length ? groupPhotos : filteredGroupPhotos)
     : allPhotos;
   // A Finder page is a sample, not the total. Never reuse another group's count.
   const pageTotal = groupName === (sources.photoGroupName || '') ? sources.photoTotal : 0;

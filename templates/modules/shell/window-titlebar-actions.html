@@ -1,6 +1,6 @@
 <th:block xmlns:th="https://www.thymeleaf.org">
   <th:block th:fragment="themeToggle (wrapperClasses, buttonClasses, iconClasses, titleText)">
-    <div th:if="${theme.config.visual?.enable_frontend_setting != null ? theme.config.visual.enable_frontend_setting : (theme.config.header?.theme?.enable_frontend_setting != null ? theme.config.header?.theme?.enable_frontend_setting : true)}"
+    <div th:if="${theme.config.visual?.enable_frontend_setting != null ? theme.config.visual.enable_frontend_setting : true}"
          th:classappend="${wrapperClasses != null ? wrapperClasses : 'relative hidden md:flex items-center'}">
       <button type="button"
               th:classappend="${buttonClasses != null ? buttonClasses : 'window-toolbar-btn p-1.5 rounded-md'}"

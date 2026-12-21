@@ -1,5 +1,5 @@
 /* @halo-contract plugin=shiki surface=code-dom,script-injection contract=1.5.2 */
-/* @halo-contract plugin=plugin-ncm surface=script-injection,custom:music-card contract=1.0.3 */
+/* @halo-contract plugin=plugin-ncm surface=script-injection,custom:music-card contract=1.0.7 */
 const WECHAT_SDK_URL = 'https://res.wx.qq.com/open/js/jweixin-1.6.0.js';
 const WECHAT_DATA_SLOT = '__SIGNED_SHARE_DATA__';
 const WECHAT_SHARE_ENVELOPE = `(function () {
@@ -34,8 +34,8 @@ export interface NcmCardAssets {
   styles: string[];
   scripts: Array<{
     src: string;
-    endpoint: string;
     musicCardApi: string;
+    musicPageEnabled: 'true' | 'false' | null;
     legacyCardApi: string;
   }>;
 }
@@ -71,15 +71,8 @@ function normalizeNcmApiPath(raw: string | null | undefined): string {
 }
 
 function ncmCardRuntime() {
-  if (typeof window === 'undefined') return null;
-  const scope = window as Window & { __ncmCard?: unknown; __haloMusicCard?: unknown };
-  // Since 1.0.3 the scanner listens for swup:page:view. Older builds set a boolean once.
-  if (typeof scope.__haloMusicCard === 'function') return 'swup';
-  return scope.__haloMusicCard || scope.__ncmCard ? 'once' : null;
-}
-
-export function shouldForceNativeNcmCardReload(doc: Document | null | undefined, assets: NcmCardAssets | null): boolean {
-  return Boolean(assets?.scripts.length && ncmCardRuntime() === 'once' && doc?.querySelector('[data-music-card], [data-ncm-card]'));
+  return typeof window !== 'undefined' &&
+    typeof (window as Window & { __haloMusicCard?: unknown }).__haloMusicCard === 'function';
 }
 
 function normalizeSameOriginPluginPath(raw: string | null | undefined, pattern: RegExp): string {
@@ -115,11 +108,12 @@ export function readNcmCardAssets(doc: Document | null | undefined): NcmCardAsse
       const src = normalizeSameOriginPluginPath(script.getAttribute('src'), SAFE_NCM_SCRIPT_RE);
       if (!src)
         return null;
-      const rawEndpoint = script.getAttribute('data-endpoint');
-      const endpoint = normalizeNcmApiPath(rawEndpoint);
-      const legacyCardApi = normalizeNcmApiPath(script.getAttribute('data-legacy-card-api')) || endpoint || DEFAULT_NCM_LEGACY_CARD_API;
+      const legacyCardApi = normalizeNcmApiPath(script.getAttribute('data-legacy-card-api')) || DEFAULT_NCM_LEGACY_CARD_API;
       const musicCardApi = normalizeNcmApiPath(script.getAttribute('data-music-card-api')) || DEFAULT_NCM_MUSIC_CARD_API;
-      return { src, endpoint: endpoint || legacyCardApi, legacyCardApi, musicCardApi };
+      const raw = script.getAttribute('data-music-page-enabled');
+      const musicPageEnabled: NcmCardAssets['scripts'][number]['musicPageEnabled'] =
+        raw === 'true' || raw === 'false' ? raw : null;
+      return { src, legacyCardApi, musicCardApi, musicPageEnabled };
     })
     .filter((entry): entry is NcmCardAssets['scripts'][number] => Boolean(entry));
   const uniqueStyles = Array.from(new Set(styles));
@@ -162,7 +156,8 @@ export function ensureNcmCardAssets(assets: NcmCardAssets | null | undefined, ta
       // Keep the article links usable and allow a later visit to load the script.
       script.onerror = () => script.remove();
       script.setAttribute('data-ncm-card-js', '');
-      script.setAttribute('data-endpoint', entry.endpoint);
+      if (entry.musicPageEnabled != null)
+        script.setAttribute('data-music-page-enabled', entry.musicPageEnabled);
       script.setAttribute('data-music-card-api', entry.musicCardApi);
       script.setAttribute('data-legacy-card-api', entry.legacyCardApi);
       script.setAttribute('data-theme-plugin-compat', 'ncm-card');
@@ -424,4 +419,36 @@ export function createPluginLifecycleManager(): PluginLifecycleManager {
       return signal;
     }
   };
+}
+
+/* @halo-contract plugin=vote surface=script-injection contract=1.1.3 */
+/* @halo-contract plugin=restricted-reading surface=script-injection contract=1.9.4 */
+export function cleanupTransientPluginHosts(doc: Document = document): void {
+  const body = doc.body;
+  if (!body?.querySelectorAll) return;
+  // Only body portals outlive the outgoing app. Inline forms belong to its DOM.
+  body.querySelectorAll(':scope > halo-contact-form-popup, :scope > halo-contact-form-floating, :scope > halo-contact-form-trigger')
+    .forEach(host => host.remove());
+  const hosts = body.querySelectorAll<HTMLElement & { open?: boolean; close?: () => void }>(
+    ':scope > vote-user-modal, :scope > content-restrict-answer-modal, :scope > content-restrict-mp-modal, :scope > content-restrict-pay-modal'
+  );
+  let restricted = false;
+  for (const host of hosts) {
+    if (host.localName !== 'vote-user-modal') {
+      restricted ||= host.open === true || host.hasAttribute('open') ||
+        Boolean(host.shadowRoot?.querySelector('dialog[open], [aria-modal="true"]'));
+      try {
+        host.close?.();
+        if ('open' in host) host.open = false;
+      } catch {
+        // A partially upgraded element can lack its internal dialog.
+      }
+      host.removeAttribute('open');
+    }
+    host.remove();
+  }
+  if (restricted && body.style.overflow === 'hidden' &&
+      !doc.querySelector('dialog[open], [role="dialog"]:not([hidden]), [aria-modal="true"], .modal.show, .modal.is-active, [open]:not(details)')) {
+    body.style.removeProperty('overflow');
+  }
 }

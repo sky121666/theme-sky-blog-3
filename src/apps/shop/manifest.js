@@ -7,6 +7,7 @@ export const shopAppManifest = {
     'browser-shop-product',
     'browser-shop-cart',
     'browser-shop-checkout',
+    'browser-shop-checkout-success',
     'browser-shop-payments',
     'browser-shop-order'
   ],

@@ -66,7 +66,7 @@ const NOTIFICATION_PAGE_SIZE = 50;
 const NOTIFICATION_GROUP_PAGE_SIZE = 10;
 const NOTIFICATION_REQUEST_TIMEOUT_MS = 10000;
 const HALO_ANONYMOUS_USERNAME = 'anonymousUser';
-const USER_ENDPOINT = '/apis/api.console.halo.run/v1alpha1/users/-';
+const USER_ENDPOINT = '/apis/uc.api.halo.run/v1alpha1/users/-';
 const NOTIFICATION_ENDPOINT = '/apis/api.notification.halo.run/v1alpha1/userspaces/{username}/notifications';
 const NOTIFICATION_MARK_READ_ENDPOINT = '/apis/api.notification.halo.run/v1alpha1/userspaces/{username}/notifications/{name}/mark-as-read';
 const NOTIFICATION_DELETE_ENDPOINT = '/apis/api.notification.halo.run/v1alpha1/userspaces/{username}/notifications/{name}';
@@ -191,7 +191,7 @@ async function resolveCurrentUsername(signal) {
   }
   const data = JSON.parse(body);
   const username = data?.user?.metadata?.name || data?.metadata?.name || '';
-  if (!username || username === HALO_ANONYMOUS_USERNAME || data?.user?.spec?.disabled === true) {
+  if (!username || username === HALO_ANONYMOUS_USERNAME || (data?.user ?? data)?.spec?.disabled === true) {
     return { status: 'unauthenticated' };
   }
   return { status: 'authenticated', username };

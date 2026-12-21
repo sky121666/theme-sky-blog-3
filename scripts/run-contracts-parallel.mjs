@@ -8,7 +8,7 @@ const root = process.cwd();
 const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
 
 const ROOT_GROUPS = [
-  'verify:halo:227',
+  'verify:halo:228',
   'verify:commerce',
   'verify:audit-repairs',
   'verify:config-schema',
@@ -67,7 +67,9 @@ const EXTRA_COMMANDS = [
   'node --test scripts/verify-conditional-plugin-navigation.test.mjs scripts/verify-seo-head-navigation.test.mjs',
   'node --test scripts/verify-liquid-glass-010.test.mjs',
   'node --test scripts/verify-motion-and-ncm-menubar.test.mjs',
-  'node --test scripts/verify-opt-in-showcases.test.mjs'
+  'node --test scripts/verify-opt-in-showcases.test.mjs',
+  'node --test scripts/verify-halo-228-auth-and-acl.test.mjs',
+  'node --test scripts/verify-rich-text-lazy-media.test.mjs'
 ];
 
 function expandGroup(name, seen = new Set()) {

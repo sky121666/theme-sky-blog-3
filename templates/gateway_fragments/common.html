@@ -131,34 +131,68 @@
             confirmPassword.addEventListener('input', validate);
         };
 
-        // 发送验证码
-        window.sendVerificationCode = function (button, sendRequest) {
-            let countdown = 60;
+        function showAuthToast(type, msg) {
+            const host = document.querySelector("[data-auth-toast-host]");
+            if (!host) return;
+            const toast = document.createElement("div");
+            toast.className = "auth-alert auth-alert-toast auth-alert-" + type;
+            toast.setAttribute("role", type === "error" ? "alert" : "status");
+            toast.textContent = msg;
+            host.append(toast);
+            setTimeout(() => toast.remove(), 4200);
+        }
+        window.Toast = {
+            success(msg) { showAuthToast("success", msg); },
+            error(msg) { showAuthToast("error", msg); },
+        };
+
+        function bindVerificationCode(button, sendRequest, fields = []) {
             const originalText = button.textContent;
+            let generation = 0;
+            let timer;
+            function reset() {
+                generation++;
+                clearInterval(timer);
+                button.textContent = originalText;
+                button.disabled = false;
+            }
+            for (const field of fields) {
+                field.addEventListener(field.tagName === "SELECT" ? "change" : "input", () => {
+                    reset();
+                    const token = document.getElementById("phoneToken");
+                    if (token) token.value = "";
+                    const code = document.getElementById("phoneCode");
+                    if (code) code.value = "";
+                });
+            }
 
             button.addEventListener('click', async function () {
                 if (button.disabled) return;
                 button.disabled = true;
                 button.textContent = '发送中...';
 
+                const current = ++generation;
+                const isCurrent = () => current === generation && button.isConnected;
                 try {
-                    await sendRequest();
-                    const timer = setInterval(function () {
+                    await sendRequest(isCurrent);
+                    if (!isCurrent()) return;
+                    window.Toast.success("验证码已发送");
+                    let countdown = 60;
+                    timer = setInterval(function () {
                         countdown--;
                         button.textContent = countdown + 's';
-                        if (countdown <= 0) {
-                            clearInterval(timer);
-                            button.textContent = originalText;
-                            button.disabled = false;
-                            countdown = 60;
-                        }
+                        if (countdown <= 0) reset();
                     }, 1000);
                 } catch (error) {
-                    button.textContent = originalText;
-                    button.disabled = false;
-                    alert(error.message || '发送失败');
+                    if (!isCurrent()) return;
+                    reset();
+                    window.Toast.error(error.message || '发送失败');
                 }
             });
+        }
+        window.sendVerificationCode = bindVerificationCode;
+        window.sendPhoneVerificationCode = function (button, sendRequest) {
+            bindVerificationCode(button, sendRequest, document.querySelectorAll("#phone, #phoneRegion"));
         };
 
         // 密码显示/隐藏切换
@@ -180,16 +214,9 @@
             });
         });
     </script>
-    <!-- Altcha Captcha Scripts (Halo Pro only, guarded for open-source compatibility) -->
-    <th:block th:if="${globalInfo != null and #strings.contains(globalInfo.toString(), 'captchaProvider')}">
     <th:block th:if="${#strings.equalsIgnoreCase(globalInfo.captchaProvider, 'ALTCHA')}">
-    <th:block th:with="altchaV2=${#halo != null and !#strings.equals(site.version, '0.0.0') and #halo.matchVersion('>=2.27.0')}">
-        <!-- Halo 2.27 bundles the solver in the widget; 2.26 needs its standalone library. -->
-        <script async defer th:src="${altchaV2 ? '/webjars/altcha/dist/main/altcha.i18n.min.js' : '/webjars/altcha/dist/altcha.i18n.js'}" type="module"></script>
-        <script th:unless="${altchaV2}" src="/js/altcha-lib.iife.js"></script>
-        <script src="/js/altcha-utils.js"></script>
-    </th:block>
-    </th:block>
+        <script async defer src="/webjars/altcha/3.2.3/dist/main/altcha.i18n.min.js" type="module"></script>
+        <script th:src="|/js/altcha-utils.js?v=${site.version}|"></script>
     </th:block>
 </th:block>
 
@@ -211,7 +238,7 @@
                         th:title="${provider.spec.displayName}"
                         th:aria-label="|使用 ${provider.spec.displayName} 登录|">
                         <span class="auth-provider-icon-shell">
-                            <img th:src="${provider.spec.logo}" th:alt="|${provider.spec.displayName}'s icon|" />
+                            <img loading="lazy" decoding="async" th:src="${provider.spec.logo}" th:alt="|${provider.spec.displayName}'s icon|" />
                         </span>
                     </button>
                 </form>
@@ -254,7 +281,7 @@
                    class="auth-provider-btn auth-provider-icon-btn auth-provider-icon-btn-compact"
                    th:title="${provider.spec.displayName}">
                     <span class="auth-provider-icon-shell auth-provider-icon-shell-sm">
-                        <img th:src="${provider.spec.logo}" th:alt="|${provider.spec.displayName}'s icon|" />
+                        <img loading="lazy" decoding="async" th:src="${provider.spec.logo}" th:alt="|${provider.spec.displayName}'s icon|" />
                     </span>
                 </a>
             </th:block>
@@ -288,7 +315,7 @@
                                 th:title="${provider.spec.displayName}"
                                 th:aria-label="|使用 ${provider.spec.displayName} 登录|">
                                 <span class="auth-provider-icon-shell">
-                                    <img th:src="${provider.spec.logo}" th:alt="|${provider.spec.displayName}'s icon|" />
+                                    <img loading="lazy" decoding="async" th:src="${provider.spec.logo}" th:alt="|${provider.spec.displayName}'s icon|" />
                                 </span>
                                 <span class="auth-provider-name" th:text="${provider.spec.displayName}">登录方式</span>
                             </button>
@@ -301,7 +328,7 @@
                            th:title="${provider.spec.displayName}"
                            th:aria-label="|使用 ${provider.spec.displayName} 登录|">
                             <span class="auth-provider-icon-shell">
-                                <img th:src="${provider.spec.logo}" th:alt="|${provider.spec.displayName}'s icon|" />
+                                <img loading="lazy" decoding="async" th:src="${provider.spec.logo}" th:alt="|${provider.spec.displayName}'s icon|" />
                             </span>
                             <span class="auth-provider-name"
                                 th:text="${provider.metadata.name == 'passkey' ? '使用通行密钥' : (provider.metadata.name == 'local' ? '密码登录' : provider.spec.displayName)}">登录方式</span>
@@ -386,7 +413,7 @@
                    class="auth-provider-btn auth-provider-icon-btn auth-provider-icon-btn-compact"
                    th:title="${#messages.msgOrNull('passwordResetMethods.' + method.name + '.displayName') ?: method.name}">
                     <span class="auth-provider-icon-shell auth-provider-icon-shell-sm">
-                        <img th:src="${method.icon}" th:alt="|${method.name}'s icon|" />
+                        <img loading="lazy" decoding="async" th:src="${method.icon}" th:alt="|${method.name}'s icon|" />
                     </span>
                 </a>
             </th:block>

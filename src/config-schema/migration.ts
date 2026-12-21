@@ -10,18 +10,60 @@ import { pagesGroup } from './groups/pages.ts';
 import { pluginsGroup } from './groups/plugins.ts';
 export { ALL_CONFIG_FIELDS };
 export const THEME_CONFIG_GROUPS = Object.freeze([generalGroup, visualGroup, desktopGroup, widgetsGroup, pagesGroup, pluginsGroup]);
-const EXTRA_LEGACY_FALLBACKS: Readonly<Record<string, ReadonlyArray<string>>> = Object.freeze({
-  'visual.color_scheme': ['appearance.color_scheme', 'header.theme.default_mode'],
-  'visual.enable_frontend_setting': ['appearance.enable_frontend_setting', 'header.theme.enable_frontend_setting'], 'general.startup.mode': ['desktop.startup.mode', 'startup.mode'],
-  'general.startup.frequency': ['desktop.startup.frequency', 'startup.frequency'], 'general.startup.logo_mode': ['desktop.startup.logo_mode', 'startup.logo_mode'],
-  'general.startup.logo_url': ['desktop.startup.logo_url', 'startup.logo_url'], 'desktop.notification_center.title': ['sidebar.notification_center.title', 'notification_center.title'],
-  'desktop.notification_center.guest_title': ['sidebar.notification_center.guest_title', 'notification_center.guest_title'],
-  'desktop.notification_center.default_open': ['sidebar.notification_center.default_open', 'notification_center.default_open'], 'widgets.icons.custom_icons': ['desktop.icons.custom_icons', 'desktop_content.custom_icons'],
-  'widgets.icons.categories': ['desktop.icons.categories', 'desktop_content.categories'], 'widgets.icons.tags': ['desktop.icons.tags', 'desktop_content.tags'], 'widgets.icons.posts': ['desktop.icons.posts', 'desktop_content.posts'],
-  'widgets.icons.single_pages': ['desktop.icons.single_pages', 'desktop_content.single_pages'], 'plugins.shop.home.hero_product': ['shop.home.hero_product', 'shop.hero.product'],
-  'plugins.shop.home.hero_image': ['shop.home.hero_image', 'shop.hero.image'], 'plugins.shop.home.hero_title': ['shop.home.hero_title', 'shop.hero.title'],
-  'plugins.shop.home.hero_description': ['shop.home.hero_description', 'shop.hero.description']
-});
+export function resolveThemeConfig(rawConfigMap: Record<string, unknown> | null | undefined): ResolvedThemeConfig {
+  const container = unwrapConfigMapContainer(rawConfigMap);
+  const resolvedRecord: Record<string, unknown> = {};
+  for (const field of ALL_CONFIG_FIELDS) {
+    let candidate = getNestedPath(container, field.v1Path);
+    // Keep one read-only fallback for v1.0.0 desktop layouts saved under default_layout.layout_json.
+    if (field.v1Path === 'widgets.layout_json' && (candidate === undefined || candidate === null || candidate === '')) {
+      candidate = getNestedPath(container, 'default_layout.layout_json');
+    }
+    setNestedPath(resolvedRecord, field.v1Path, sanitizeFieldValue(field, candidate));
+  }
+  const typed = resolvedRecord as unknown as ResolvedThemeConfig;
+  const rawTabs = getNestedPath(container, 'plugins.enabled_plugin_tabs');
+  const validTabSet = new Set<string>(ALL_PLUGIN_TABS.map((t) => t.id));
+  if (Array.isArray(rawTabs)) {
+    typed.plugins.enabled_plugin_tabs = rawTabs.filter((item): item is PluginTabId => typeof item === 'string' && validTabSet.has(item));
+  }
+  else {
+    typed.plugins.enabled_plugin_tabs = [...DEFAULT_ENABLED_PLUGIN_TABS];
+  }
+  const storedActive = getNestedPath(container, 'widgets.active_sources');
+  const computedFromLayout = computeActiveWidgetSources(typed.widgets.layout_json);
+  if (isPlainRecord(storedActive) && !typed.widgets.layout_json) {
+    const mergedActive: ActiveWidgetSources = { ...EMPTY_ACTIVE_WIDGET_SOURCES };
+    for (const key of Object.keys(EMPTY_ACTIVE_WIDGET_SOURCES) as Array<keyof ActiveWidgetSources>) {
+      mergedActive[key] = coerceBoolean(storedActive[key], false);
+    }
+    typed.widgets.active_sources = mergedActive;
+  }
+  else if (isPlainRecord(storedActive) && typed.widgets.layout_json) {
+    const hasAnyTrueInStored = Object.values(storedActive).some((v) => v === true || v === 'true');
+    const hasAnyTrueInComputed = Object.values(computedFromLayout).some(Boolean);
+    if (hasAnyTrueInStored || !hasAnyTrueInComputed) {
+      const mergedActive: ActiveWidgetSources = { ...computedFromLayout };
+      for (const key of Object.keys(EMPTY_ACTIVE_WIDGET_SOURCES) as Array<keyof ActiveWidgetSources>) {
+        if (storedActive[key] !== undefined) {
+          mergedActive[key] = coerceBoolean(storedActive[key], computedFromLayout[key]);
+        }
+      }
+      typed.widgets.active_sources = mergedActive;
+    }
+    else {
+      typed.widgets.active_sources = computedFromLayout;
+    }
+  }
+  else {
+    typed.widgets.active_sources = computedFromLayout;
+  }
+  typed.desktop.header_dropdown_light_bg = typed.desktop.menubar.dropdown_light_bg;
+  typed.desktop.header_dropdown_dark_bg = typed.desktop.menubar.dropdown_dark_bg;
+  typed.desktop.dock_icon_size = typed.desktop.dock.icon_size;
+  typed.plugins.shop.hero = { product: typed.plugins.shop.home.hero_product, image: typed.plugins.shop.home.hero_image, title: typed.plugins.shop.home.hero_title, description: typed.plugins.shop.home.hero_description };
+  return typed;
+}
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
@@ -153,66 +195,6 @@ function buildDefaultConfig(): ResolvedThemeConfig {
   return typed;
 }
 export const DEFAULT_THEME_CONFIG: Readonly<ResolvedThemeConfig> = Object.freeze(buildDefaultConfig());
-export function resolveThemeConfigWithLegacyFallback(rawConfigMap: Record<string, unknown> | null | undefined): ResolvedThemeConfig {
-  const container = unwrapConfigMapContainer(rawConfigMap);
-  const resolvedRecord: Record<string, unknown> = {};
-  for (const field of ALL_CONFIG_FIELDS) {
-    let candidate = getNestedPath(container, field.v1Path);
-    if (candidate === undefined || candidate === null) {
-      const fallbacks = EXTRA_LEGACY_FALLBACKS[field.v1Path] || (field.legacyPath ? [field.legacyPath] : []);
-      for (const legacyPath of fallbacks) {
-        const legacyVal = getNestedPath(container, legacyPath);
-        if (legacyVal !== undefined && legacyVal !== null) {
-          candidate = legacyVal;
-          break;
-        }
-      }
-    }
-    setNestedPath(resolvedRecord, field.v1Path, sanitizeFieldValue(field, candidate));
-  }
-  const typed = resolvedRecord as unknown as ResolvedThemeConfig;
-  const rawTabs = getNestedPath(container, 'plugins.enabled_plugin_tabs');
-  const validTabSet = new Set<string>(ALL_PLUGIN_TABS.map((t) => t.id));
-  if (Array.isArray(rawTabs)) {
-    typed.plugins.enabled_plugin_tabs = rawTabs.filter((item): item is PluginTabId => typeof item === 'string' && validTabSet.has(item));
-  }
-  else {
-    typed.plugins.enabled_plugin_tabs = [...DEFAULT_ENABLED_PLUGIN_TABS];
-  }
-  const storedActive = getNestedPath(container, 'widgets.active_sources');
-  const computedFromLayout = computeActiveWidgetSources(typed.widgets.layout_json);
-  if (isPlainRecord(storedActive) && !typed.widgets.layout_json) {
-    const mergedActive: ActiveWidgetSources = { ...EMPTY_ACTIVE_WIDGET_SOURCES };
-    for (const key of Object.keys(EMPTY_ACTIVE_WIDGET_SOURCES) as Array<keyof ActiveWidgetSources>) {
-      mergedActive[key] = coerceBoolean(storedActive[key], false);
-    }
-    typed.widgets.active_sources = mergedActive;
-  }
-  else if (isPlainRecord(storedActive) && typed.widgets.layout_json) {
-    const hasAnyTrueInStored = Object.values(storedActive).some((v) => v === true || v === 'true');
-    const hasAnyTrueInComputed = Object.values(computedFromLayout).some(Boolean);
-    if (hasAnyTrueInStored || !hasAnyTrueInComputed) {
-      const mergedActive: ActiveWidgetSources = { ...computedFromLayout };
-      for (const key of Object.keys(EMPTY_ACTIVE_WIDGET_SOURCES) as Array<keyof ActiveWidgetSources>) {
-        if (storedActive[key] !== undefined) {
-          mergedActive[key] = coerceBoolean(storedActive[key], computedFromLayout[key]);
-        }
-      }
-      typed.widgets.active_sources = mergedActive;
-    }
-    else {
-      typed.widgets.active_sources = computedFromLayout;
-    }
-  }
-  else {
-    typed.widgets.active_sources = computedFromLayout;
-  }
-  typed.desktop.header_dropdown_light_bg = typed.desktop.menubar.dropdown_light_bg;
-  typed.desktop.header_dropdown_dark_bg = typed.desktop.menubar.dropdown_dark_bg;
-  typed.desktop.dock_icon_size = typed.desktop.dock.icon_size;
-  typed.plugins.shop.hero = { product: typed.plugins.shop.home.hero_product, image: typed.plugins.shop.home.hero_image, title: typed.plugins.shop.home.hero_title, description: typed.plugins.shop.home.hero_description };
-  return typed;
-}
 function deepMergeRecords(target: Record<string, unknown>, patch: Record<string, unknown>): Record<string, unknown> {
   const result: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(target)) {
@@ -251,7 +233,7 @@ export function mergeV1ConfigForSave(existingRaw: Record<string, unknown> | null
       setNestedPath(merged, field.v1Path, sanitizeFieldValue(field, current));
     }
   }
-  const patchedLayout = getNestedPath(patch, 'widgets.layout_json') ?? getNestedPath(patch, 'default_layout.layout_json');
+  const patchedLayout = getNestedPath(patch, 'widgets.layout_json');
   const effectiveLayout = patchedLayout ?? getNestedPath(merged, 'widgets.layout_json') ??
     getNestedPath(merged, 'default_layout.layout_json');
   if (typeof effectiveLayout === 'string') {

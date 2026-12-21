@@ -70,7 +70,7 @@ const shopManifest = getAppManifest('shop');
 assert(shopManifest?.windowVariant === 'shop', '商城必须使用独立 shop 窗口');
 assert(shopManifest?.supportsSameAppPjax === true, '商城必须支持 same-app PJAX');
 nodeAssert.deepEqual(shopManifest?.sameVariantPageModes, ['browser-shop-products', 'browser-shop-product', 'browser-shop-cart',
-  'browser-shop-checkout', 'browser-shop-payments', 'browser-shop-order'], '商城内容切换必须覆盖五个主题页面模式');
+  'browser-shop-checkout', 'browser-shop-checkout-success', 'browser-shop-payments', 'browser-shop-order'], '商城内容切换必须覆盖全部主题页面模式');
 const routableIds = getRoutableAppIds();
 for (const appId of routableIds) {
   assert(seenIds.has(appId), `getRoutableAppIds 包含未知 appId: ${appId}`);

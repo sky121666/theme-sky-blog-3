@@ -9,9 +9,9 @@ export function disposeLatestPostsSources(host) {
   hostCategoryStates.delete(host.widgetRenderVersions);
 }
 
-// Halo 2.26.1 CategoryQueryEndpoint: GET categories/{name}/posts accepts
+// Halo 2.28 CategoryQueryEndpoint: GET categories/{name}/posts accepts
 // PostPublicQuery (page/size/sort) and filters spec.categories by metadata.name.
-// https://github.com/halo-dev/halo/blob/v2.26.1/application/src/main/java/run/halo/app/core/endpoint/theme/CategoryQueryEndpoint.java
+// https://github.com/halo-dev/halo/blob/v2.28.1/application/src/main/java/run/halo/app/core/endpoint/theme/CategoryQueryEndpoint.java
 export function fetchLatestPostsByCategory(categoryName, options = {}) {
   const name = String(categoryName || '').trim();
   if (!name) return Promise.resolve([]);

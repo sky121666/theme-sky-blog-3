@@ -9,8 +9,8 @@ const { syncDesktopSettingsToLayout: sync } = await import(moduleUrl.href).catch
   if (error.code === 'ERR_MODULE_NOT_FOUND' && error.url === moduleUrl.href) return {};
   throw error;
 });
-const config = (icons, layout) => ({ desktop: { icons }, default_layout: { layout_json: JSON.stringify(layout), future: 'keep' }, custom: { untouched: true } });
-const layoutOf = (value) => JSON.parse(value.default_layout.layout_json);
+const config = (icons, layout) => ({ widgets: { icons, layout_json: JSON.stringify(layout), future: 'keep' }, custom: { untouched: true } });
+const layoutOf = (value) => JSON.parse(value.widgets.layout_json);
 const full = (icons = [], instances = []) => ({ version: 3, layoutVersion: 'v1', columns: 12, hasFullIconDefs: true, icons, instances, future: { keep: true } });
 
 test('saved Finder icons follow current resource permalinks while retaining user titles and coordinates', () => {
@@ -53,8 +53,8 @@ test('no layout and legacy position layouts keep their existing read semantics',
   assert.equal(typeof sync, 'function');
   const icons = { custom_icons: [{ name: '新图标', href: '/new', type: 'folder', external: false }] };
   for (const layout of [undefined, '', 'broken JSON', JSON.stringify({ icons: [{ key: 'old', x: 4, y: 3 }] }), JSON.stringify({ nodes: [{ kind: 'icon', key: 'old', x: 4, y: 3 }] })]) {
-    const next = { desktop: { icons }, default_layout: { layout_json: layout } };
-    assert.deepEqual(sync(next, ['desktop.icons.custom_icons'], { previousConfig: { desktop: { icons: {} } } }), next);
+    const next = { widgets: { icons, layout_json: layout } };
+    assert.deepEqual(sync(next, ['widgets.icons.custom_icons'], { previousConfig: { widgets: { icons: {} } } }), next);
   }
 });
 
@@ -68,15 +68,15 @@ test('editing one custom icon preserves display titles, positions, tombstones, w
     { key: 'future-owned-icon', title: '未知图标', href: '/future', x: 8, y: 2, custom: { keep: 3 } }
   ], [{ key: 'clock', widget: 'system.clock', size: 'small', x: 1, y: 1, meta: { keep: 4 } }]));
   const next = structuredClone(previous);
-  Object.assign(next.desktop.icons.custom_icons[0], { href: '/new', type: 'link', external: true });
-  const saved = sync(next, ['desktop.icons.custom_icons'], { previousConfig: previous });
+  Object.assign(next.widgets.icons.custom_icons[0], { href: '/new', type: 'link', external: true });
+  const saved = sync(next, ['widgets.icons.custom_icons'], { previousConfig: previous });
   const layout = layoutOf(saved);
   assert.deepEqual(layout.icons[0], { ...layoutOf(previous).icons[0], href: '/new', subtype: 'link', external: true, pjax: false });
   assert.deepEqual(layout.icons.slice(1), layoutOf(previous).icons.slice(1));
   assert.deepEqual(layout.instances, layoutOf(previous).instances);
   assert.deepEqual(layout.future, { keep: true });
-  assert.equal(saved.default_layout.future, 'keep');
-  assert.deepEqual(saved.desktop.icons, next.desktop.icons);
+  assert.equal(saved.widgets.future, 'keep');
+  assert.deepEqual(saved.widgets.icons, next.widgets.icons);
   assert.equal(layoutOf(previous).icons[0].href, '/old');
   assert.equal(layoutOf(next).icons[0].href, '/old');
 });
@@ -87,12 +87,12 @@ test('custom href changes invalidate the old application hint without dropping d
       pjaxApp: 'explorer-categories', x: 4, y: 5, custom: { keep: true } }
   ]));
   const changedHref = structuredClone(previous);
-  changedHref.desktop.icons.custom_icons[0].href = '/moments';
-  const saved = layoutOf(sync(changedHref, ['desktop.icons.custom_icons'], { previousConfig: previous }));
+  changedHref.widgets.icons.custom_icons[0].href = '/moments';
+  const saved = layoutOf(sync(changedHref, ['widgets.icons.custom_icons'], { previousConfig: previous }));
   assert.deepEqual(saved.icons[0], { ...layoutOf(previous).icons[0], href: '/moments', pjaxApp: '' });
   const changedType = structuredClone(previous);
-  changedType.desktop.icons.custom_icons[0].type = 'link';
-  const typeOnly = layoutOf(sync(changedType, ['desktop.icons.custom_icons'], { previousConfig: previous }));
+  changedType.widgets.icons.custom_icons[0].type = 'link';
+  const typeOnly = layoutOf(sync(changedType, ['widgets.icons.custom_icons'], { previousConfig: previous }));
   assert.equal(typeOnly.icons[0].pjaxApp, 'explorer-categories');
 });
 
@@ -104,8 +104,8 @@ test('explicit removals leave tombstones while adding resources never revives un
     { key: 'icon-category-unmanaged', title: '非后台选择项', href: '/unmanaged', x: 3, y: 4 }
   ]));
   const next = structuredClone(previous);
-  next.desktop.icons.categories = ['dead', 'new'];
-  const saved = sync(next, ['desktop.icons.categories'], { previousConfig: previous, resources: {
+  next.widgets.icons.categories = ['dead', 'new'];
+  const saved = sync(next, ['widgets.icons.categories'], { previousConfig: previous, resources: {
     categories: [{ name: 'new', label: '新分类', permalink: '/categories/new' }]
   } });
   const icons = layoutOf(saved).icons;
@@ -122,11 +122,11 @@ test('new icon placement respects saved icons, widget sizes and each preceding a
     { key: 'existing', title: '保留位置', href: '/old', x: 1, y: 3 }
   ], [{ key: 'clock', widget: 'system.clock', size: 'small', x: 1, y: 1 }]));
   const next = structuredClone(previous);
-  next.desktop.icons.custom_icons = [
+  next.widgets.icons.custom_icons = [
     { name: 'first', href: '/first', type: 'folder', external: false },
     { name: 'second', href: 'https://example.com/second', type: 'link', external: true }
   ];
-  const saved = layoutOf(sync(next, ['desktop.icons.custom_icons'], { previousConfig: previous }));
+  const saved = layoutOf(sync(next, ['widgets.icons.custom_icons'], { previousConfig: previous }));
   const first = saved.icons.find((icon) => icon.key === 'icon-custom-first');
   const second = saved.icons.find((icon) => icon.key === 'icon-custom-second');
   assert.deepEqual([first.x, first.y, second.x, second.y], [1, 4, 1, 5]);
@@ -139,45 +139,45 @@ test('new icon placement respects saved icons, widget sizes and each preceding a
 test('content additions require available API resources; removals and unchanged selections do not', () => {
   const previous = config({ single_pages: ['old'] }, full([{ key: 'icon-page-old', href: '/old', title: '原页', x: 1, y: 1 }]));
   const added = structuredClone(previous);
-  added.desktop.icons.single_pages.push('new');
+  added.widgets.icons.single_pages.push('new');
   for (const resources of [undefined, { singlepages: [] }, { singlepages: [{ name: 'new', label: '未发布', permalink: '/new', disabled: true }] }, { singlepages: [{ name: 'new', label: '无地址' }] }]) {
-    assert.throws(() => sync(added, ['desktop.icons.single_pages'], { previousConfig: previous, resources }), /new|资源|单页/);
+    assert.throws(() => sync(added, ['widgets.icons.single_pages'], { previousConfig: previous, resources }), /new|资源|单页/);
   }
-  const saved = layoutOf(sync(added, ['desktop.icons.single_pages'], { previousConfig: previous, resources: { singlepages: [{ name: 'new', label: '新单页', permalink: '/new' }] } }));
+  const saved = layoutOf(sync(added, ['widgets.icons.single_pages'], { previousConfig: previous, resources: { singlepages: [{ name: 'new', label: '新单页', permalink: '/new' }] } }));
   assert.equal(saved.icons.find((icon) => icon.key === 'icon-page-new').pjaxApp, 'reader');
   const removed = structuredClone(previous);
-  removed.desktop.icons.single_pages = [];
-  assert.equal(layoutOf(sync(removed, ['desktop.icons.single_pages'], { previousConfig: previous })).icons[0].deleted, true);
-  assert.deepEqual(sync(previous, ['desktop.icons.single_pages'], { previousConfig: previous }), previous);
+  removed.widgets.icons.single_pages = [];
+  assert.equal(layoutOf(sync(removed, ['widgets.icons.single_pages'], { previousConfig: previous })).icons[0].deleted, true);
+  assert.deepEqual(sync(previous, ['widgets.icons.single_pages'], { previousConfig: previous }), previous);
 });
 
 test('only explicitly changed groups synchronize and config envelopes retain metadata', () => {
   const previous = config({ tags: ['old'] }, full([{ key: 'icon-tag-old', href: '/tags/old', title: '旧标签', x: 1, y: 1 }]));
   const changed = structuredClone(previous);
-  changed.desktop.icons.tags = [];
-  assert.deepEqual(sync(changed, ['header.logo.title'], { previousConfig: previous }), changed);
+  changed.widgets.icons.tags = [];
+  assert.deepEqual(sync(changed, ['general.logo.title'], { previousConfig: previous }), changed);
   for (const key of ['data', 'spec']) {
     const wrap = (value) => key === 'data' ? { data: value, metadata: { version: 12 } } : { spec: { value }, metadata: { version: 12 } };
-    const saved = sync(wrap(changed), ['desktop.icons.tags'], { previousConfig: wrap(previous) });
+    const saved = sync(wrap(changed), ['widgets.icons.tags'], { previousConfig: wrap(previous) });
     assert.deepEqual(saved.metadata, { version: 12 });
     assert.equal(layoutOf(key === 'data' ? saved.data : saved.spec.value).icons[0].deleted, true);
   }
   const stringGroup = structuredClone(changed);
-  stringGroup.default_layout = JSON.stringify(changed.default_layout);
-  const stringSaved = sync(stringGroup, ['desktop.icons.tags'], { previousConfig: previous });
-  assert.equal(typeof stringSaved.default_layout, 'string');
-  assert.equal(JSON.parse(JSON.parse(stringSaved.default_layout).layout_json).icons[0].deleted, true);
+  stringGroup.widgets = JSON.stringify(changed.widgets);
+  const stringSaved = sync(stringGroup, ['widgets.icons.tags'], { previousConfig: previous });
+  assert.equal(typeof stringSaved.widgets, 'string');
+  assert.equal(JSON.parse(JSON.parse(stringSaved.widgets).layout_json).icons[0].deleted, true);
 });
 
 test('desktop editor writes update existing custom link properties without changing stable names or metadata', () => {
   const previous = config({ custom_icons: [{ name: 'stable', href: '/old', type: 'folder', external: false, custom: { keep: true } }] }, full());
   const payload = full([{ key: 'icon-custom-stable', title: '用户另起的标题', href: '/new', subtype: 'link', external: true, x: 4, y: 3 }]);
   const saved = applyDesktopLayoutJsonToThemeConfig(previous, JSON.stringify(payload));
-  assert.deepEqual(saved.desktop.icons.custom_icons, [{ name: 'stable', href: '/new', type: 'link', external: true, custom: { keep: true } }]);
-  assert.equal(previous.desktop.icons.custom_icons[0].href, '/old');
+  assert.deepEqual(saved.widgets.icons.custom_icons, [{ name: 'stable', href: '/new', type: 'link', external: true, custom: { keep: true } }]);
+  assert.equal(previous.widgets.icons.custom_icons[0].href, '/old');
   const stringGroup = structuredClone(previous);
-  stringGroup.default_layout = JSON.stringify(previous.default_layout);
-  assert.equal(applyDesktopLayoutJsonToThemeConfig(stringGroup, JSON.stringify(payload)).desktop.icons.custom_icons[0].href, '/new');
+  stringGroup.widgets = JSON.stringify(previous.widgets);
+  assert.equal(JSON.parse(applyDesktopLayoutJsonToThemeConfig(stringGroup, JSON.stringify(payload)).widgets).icons.custom_icons[0].href, '/new');
 });
 
 test('legacy position saves cannot erase custom links, and content tombstones match object selections by identity', () => {
@@ -186,9 +186,9 @@ test('legacy position saves cannot erase custom links, and content tombstones ma
     categories: [{ name: 'removed', label: '旧分类', custom: 'keep' }, { metadata: { name: 'kept' }, custom: 'keep' }]
   }, full());
   const positionOnly = JSON.stringify({ icons: [{ key: 'icon-custom-stable', x: 5, y: 6 }] });
-  assert.deepEqual(applyDesktopLayoutJsonToThemeConfig(previous, positionOnly).desktop.icons.custom_icons, previous.desktop.icons.custom_icons);
+  assert.deepEqual(applyDesktopLayoutJsonToThemeConfig(previous, positionOnly).widgets.icons.custom_icons, previous.widgets.icons.custom_icons);
   const deleted = applyDesktopLayoutJsonToThemeConfig(previous, JSON.stringify(full([{ key: 'icon-category-removed', deleted: true }])));
-  assert.deepEqual(deleted.desktop.icons.categories, [{ metadata: { name: 'kept' }, custom: 'keep' }]);
+  assert.deepEqual(deleted.widgets.icons.categories, [{ metadata: { name: 'kept' }, custom: 'keep' }]);
 });
 
 test('saving, parsing and merging full desktop definitions keeps titles, links and tombstones', () => {

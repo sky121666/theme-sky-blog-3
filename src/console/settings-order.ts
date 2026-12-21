@@ -80,7 +80,7 @@ export function mountKeyboardOrder(root: HTMLElement | null | undefined): (() =>
     if (!list)
       return;
     const { items, node, choices, sortable } = readOrder(list);
-    if (!sortable || !node || !Array.isArray(node.value))
+    if (item.matches(':disabled') || !sortable || !node || !Array.isArray(node.value))
       return;
     const sort = event.altKey && ['ArrowUp', 'ArrowDown'].includes(event.key);
     const navigate = choices && !event.altKey && ['ArrowLeft', 'ArrowRight'].includes(event.key);
@@ -111,7 +111,7 @@ export function mountKeyboardOrder(root: HTMLElement | null | undefined): (() =>
   }, { capture: true, signal });
   const sync = () => root.querySelectorAll<HTMLElement>(LIST_SELECTOR).forEach(syncOrder);
   const observer = new MutationObserver(sync);
-  observer.observe(root, { childList: true, subtree: true, characterData: true });
+  observer.observe(root, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['disabled'] });
   sync();
   return () => { controller.abort(); observer.disconnect(); cancelAnimationFrame(frame); };
 }

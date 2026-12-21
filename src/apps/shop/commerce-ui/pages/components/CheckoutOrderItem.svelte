@@ -15,20 +15,23 @@ let total = $derived.by(() => {
   const quantity = new Decimal(item.quantity || 1);
   return price.times(quantity).toNumber();
 });
+const permalink = $derived(productPermalink(item.product));
 </script>
 
 <div class="shop-order-item" in:fade={{ duration: 200 }}>
   {#if imageUrl}
-    <img
+    <img loading="lazy" decoding="async"
       src={getThumbnailUrl(imageUrl, 'M')}
       alt={item.product?.title}
       class="shop-order-item__image"
     />
   {/if}
   <div class="shop-order-item__info">
-    <a href={productPermalink(item.product)} target="_blank" rel="noopener noreferrer" class="shop-order-item__name">
-      {item.product?.title}
-    </a>
+    {#if permalink}
+      <a href={permalink} target="_blank" rel="noopener noreferrer" class="shop-order-item__name">{item.product?.title}</a>
+    {:else}
+      <span class="shop-order-item__name">{item.product?.title}</span>
+    {/if}
     <SubscriptionLineMeta
       productId={item.product?.id}
       variantId={item.productVariant?.id}

@@ -18,17 +18,18 @@ export function createStartupSettingsMethods(loadSignals = loadStartupSignals) {
   return {
     startupPreviewing: false,
     siteLogo: '',
+    siteDarkLogo: '',
     async previewStartup() {
-      if (!this.visible || this.startupPreviewing || this.value('desktop.startup.mode') !== 'boot'
-        || this.validationError('desktop.startup.logo_url')) return false;
+      if (!this.visible || this.startupPreviewing || this.value('general.startup.mode') !== 'boot'
+        || this.validationError('general.startup.logo_url')) return false;
       const current = ++generation;
       const focusTarget = globalThis.document?.activeElement;
       activeFocusTarget = focusTarget;
       this.startupPreviewing = true;
       const config = {
-        mode: 'boot', frequency: this.value('desktop.startup.frequency'),
-        logoMode: this.value('desktop.startup.logo_mode'), logoUrl: this.value('desktop.startup.logo_url'),
-        siteLogo: this.siteLogo, scene: 'desktop'
+        mode: 'boot', frequency: this.value('general.startup.frequency'),
+        logoMode: this.value('general.startup.logo_mode'), logoUrl: this.value('general.startup.logo_url'),
+        siteLogo: this.siteLogo, siteDarkLogo: this.siteDarkLogo, scene: 'desktop'
       };
       try {
         const signals = await loadSignals();

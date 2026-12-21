@@ -32,11 +32,12 @@ test('输入超限且数据数量未变时仍回写输入框，避免显示错�
   assert.equal(input.value, '3');
 });
 
-test('商品使用服务端别名链接，旧版本没有 permalink 时使用 ID', () => {
+test('商品使用服务端别名链接，缺少有效 permalink 时不生成链接', () => {
   assert.equal(typeof purchase.productPermalink, 'function');
   assert.equal(purchase.productPermalink({ id: 42, permalink: '/shop/product/studio' }), '/shop/product/studio');
-  assert.equal(purchase.productPermalink({ id: 42 }), '/shop/product/42');
-  assert.equal(purchase.productPermalink({ id: 42, permalink: '' }), '/shop/product/42');
+  for (const permalink of [undefined, null, '', '  ', 'javascript:alert(1)', '//invalid.test']) {
+    assert.equal(purchase.productPermalink({ id: 42, permalink }), '');
+  }
 });
 
 test('首次订阅可试用，结束后的重购不可重新试用', () => {

@@ -188,7 +188,7 @@
               @click.stop="$store.themeSettings.requestOpen()">
         <span class="dock-tooltip">系统设置</span>
         <div class="dock-icon-face">
-          <img class="dock-icon-img" th:src="@{/assets/images/system-settings.png}" alt="" draggable="false" />
+          <img class="dock-icon-img" th:src="@{/assets/images/system-settings.png}" alt="" loading="eager" decoding="async" draggable="false" />
         </div>
         <span class="dock-dot" x-show="$store.themeSettings.visible" style="display: none;"></span>
       </button>

@@ -20,5 +20,6 @@ export function readPurchaseQuantityInput(input, bounds) {
 }
 
 export function productPermalink(product) {
-  return product?.permalink || `/shop/product/${product?.id}`;
+  const url = typeof product?.permalink === 'string' ? product.permalink.trim() : '';
+  return /^(?:\/(?!\/)|https?:\/\/[a-z0-9])[^\s\\\x00-\x1f\x7f]*$/i.test(url) ? url : '';
 }

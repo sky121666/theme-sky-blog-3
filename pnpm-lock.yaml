@@ -215,14 +215,14 @@ importers:
         specifier: 3.17.5
         version: 3.17.5
       '@formkit/core':
-        specifier: 2.1.2
-        version: 2.1.2
+        specifier: 2.10.0
+        version: 2.10.0
       '@halo-dev/theme-package-cli':
         specifier: 1.2.0
         version: 1.2.0(patch_hash=688083a8f4ab00a551b0969266af5e5449aa825fc5946fe0bfa4c6dbcb253d76)
       '@halo-dev/ui-plugin-bundler-kit':
-        specifier: 2.27.0
-        version: 2.27.0(@vitejs/plugin-vue@6.0.11(vite@8.4.0(esbuild@0.28.2)(jiti@2.7.0))(vue@3.5.41(typescript@7.0.2)))(axios@1.21.1(debug@4.4.3))(vite@8.4.0(esbuild@0.28.2)(jiti@2.7.0))
+        specifier: 2.28.0
+        version: 2.28.0(@vitejs/plugin-vue@6.0.11(vite@8.4.0(esbuild@0.28.2)(jiti@2.7.0))(vue@3.5.41(typescript@7.0.2)))(axios@1.21.1(debug@4.4.3))(vite@8.4.0(esbuild@0.28.2)(jiti@2.7.0))
       '@iconify-json/lucide':
         specifier: 1.2.162
         version: 1.2.162
@@ -474,14 +474,14 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@formkit/core@2.1.2':
-    resolution: {integrity: sha512-uv3NUXQkqyjvT2VILdcDWvO99Ql69zA93RiInqBXMyuA6UyFTJvc/LQt352diP951k0bDGWG4ar0g1GI2/EtYQ==}
+  '@formkit/core@2.10.0':
+    resolution: {integrity: sha512-84/mhXdC/iSf4prRsTDfG/bMU7NOkEZdLX+HBliIDrTnNwMzh5ePMWxa/aL05VfSkCXN+2f9o6FkMja7c3vPzw==}
 
   '@formkit/utils@2.10.0':
     resolution: {integrity: sha512-F5jw8juwNZjk2UuHBJ0yn602jFwRFPqu1NyazITX674e64tPRQpsegsf5iT9qWV7wb/yzAJUdEm1Q2wn/08Xig==}
 
-  '@halo-dev/api-client@2.27.0':
-    resolution: {integrity: sha512-RSX9DWUHpgbtz68fBf1HdgdWJZsTojo/E6ZfbU5YMES4JYoPbXACdnZn3XGmikDzGLqg6exGBZjlp0k9x3etLA==}
+  '@halo-dev/api-client@2.28.0':
+    resolution: {integrity: sha512-eDPGrovKA5eZ1WyN/d0pVb3dH1qunlsES1Y9Og0X3o8t+7pQnm0zrIvFicycObo1G3gb45v036aLsXySom6QOg==}
     peerDependencies:
       axios: ^1.16.0
 
@@ -489,8 +489,8 @@ packages:
     resolution: {integrity: sha512-46YOqTiw+IRZ+YbkJZnA7Cke4iE+IBd/Sb7ZyABe8K/s5TO6YeA0s1tw3GJGqaHWbhiXxmeIpwdrTGo8z/7YNg==}
     hasBin: true
 
-  '@halo-dev/ui-plugin-bundler-kit@2.27.0':
-    resolution: {integrity: sha512-vNKcgIz6Xfm5cEGH7EGHnisGiIYnHs7mG+c4VV5NnMVfZA935DMea3oHrLMSULbI4ftyk+Ucr6j3vIWFEz+Nmg==}
+  '@halo-dev/ui-plugin-bundler-kit@2.28.0':
+    resolution: {integrity: sha512-p8vlnCvbyhGYJJmwXwTk33FwqGPUDVMqmX5pgqD+o707BdCZzjccf1w5IDUAQbs489bHEA/9GoIRQuuR9g6xSg==}
     engines: {node: ^18.0.0 || >=20.0.0}
     peerDependencies:
       '@rsbuild/core': ^1.0.0 || ^2.0.0
@@ -1963,13 +1963,13 @@ snapshots:
   '@esbuild/win32-x64@0.28.2':
     optional: true
 
-  '@formkit/core@2.1.2':
+  '@formkit/core@2.10.0':
     dependencies:
       '@formkit/utils': 2.10.0
 
   '@formkit/utils@2.10.0': {}
 
-  '@halo-dev/api-client@2.27.0(axios@1.21.1(debug@4.4.3))':
+  '@halo-dev/api-client@2.28.0(axios@1.21.1(debug@4.4.3))':
     dependencies:
       axios: 1.21.1(debug@4.4.3)
       qs: 6.17.1
@@ -1988,9 +1988,9 @@ snapshots:
       - bare-buffer
       - react-native-b4a
 
-  '@halo-dev/ui-plugin-bundler-kit@2.27.0(@vitejs/plugin-vue@6.0.11(vite@8.4.0(esbuild@0.28.2)(jiti@2.7.0))(vue@3.5.41(typescript@7.0.2)))(axios@1.21.1(debug@4.4.3))(vite@8.4.0(esbuild@0.28.2)(jiti@2.7.0))':
+  '@halo-dev/ui-plugin-bundler-kit@2.28.0(@vitejs/plugin-vue@6.0.11(vite@8.4.0(esbuild@0.28.2)(jiti@2.7.0))(vue@3.5.41(typescript@7.0.2)))(axios@1.21.1(debug@4.4.3))(vite@8.4.0(esbuild@0.28.2)(jiti@2.7.0))':
     dependencies:
-      '@halo-dev/api-client': 2.27.0(axios@1.21.1(debug@4.4.3))
+      '@halo-dev/api-client': 2.28.0(axios@1.21.1(debug@4.4.3))
       es-module-lexer: 2.3.2
       exsolve: 1.2.0
       js-yaml: 4.3.2

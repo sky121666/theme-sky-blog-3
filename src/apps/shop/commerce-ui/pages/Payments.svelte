@@ -6,7 +6,6 @@
       orderCode: { reflect: true, type: 'String', attribute: 'ordercode' },
       csrfToken: { reflect: true, type: 'String', attribute: 'csrftoken' },
       authenticated: { reflect: true, type: 'String', attribute: 'authenticated' },
-      storefrontApi: { reflect: true, type: 'String', attribute: 'storefrontapi' },
     },
   }}
 />
@@ -34,10 +33,10 @@ import EasyPay from "./components/payment-methods/EasyPay.svelte";
 import i18n from "../i18n";
 import { createTransactionApi, isOrderAccessLocked, preferredPaymentResponse, paymentInitiateError,
   isPaymentSessionTerminal, paymentPollingInterval, PAYMENT_POLL_TIMEOUT_MS } from "../utils/transactions.js";
-let { orderCode, csrfToken, authenticated, storefrontApi } = $props();
+let { orderCode, csrfToken, authenticated } = $props();
 const currentUrl = window.location.href;
 const currentPath = new URL(currentUrl, window.location.href).pathname;
-const transactionApi = $derived(createTransactionApi({ authenticated, storefrontApi, orderCode, csrfToken, currentPath }));
+const transactionApi = $derived(createTransactionApi({ authenticated, orderCode, csrfToken, currentPath }));
 const orderUrl = $derived(transactionApi.orderUrl);
 let accessEmail = $state("");
 let accessLinkSent = $state(false);
@@ -68,7 +67,7 @@ const orderQuery = createQuery(
   }),
   () => queryClient
 );
-const orderAccessLocked = $derived(storefrontApi === "true" && isOrderAccessLocked(orderQuery.error));
+const orderAccessLocked = $derived(isOrderAccessLocked(orderQuery.error));
 let isPendingPayment = $derived(
   orderQuery.data?.paymentStatus === OrderResponsePaymentStatusEnum.Pending
 );
@@ -311,7 +310,7 @@ let PaymentMethodComponent = $derived(
                   <div class="shop-payment-method__content">
                     {#if paymentMethod.icon}
                       <div class="shop-payment-method__icon">
-                        <img src={paymentMethod.icon} alt={paymentMethod.name} />
+                        <img loading="lazy" decoding="async" src={paymentMethod.icon} alt={paymentMethod.name} />
                       </div>
                     {/if}
                     <div class="shop-payment-method__info">

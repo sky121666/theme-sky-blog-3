@@ -44,7 +44,7 @@ test('Swup restores the official comment widget once per live host', async (t) =
   const browser = await chromium.launch({ headless: true });
   t.after(() => browser.close());
   const page = await browser.newPage();
-  const modulePath = '/plugins/PluginCommentWidget/assets/static/comment-widget.js?version=3.5.1';
+  const modulePath = '/plugins/PluginCommentWidget/assets/static/comment-widget.js?version=3.6.0';
   const requests = [];
   await page.route('**/*', route => {
     const url = route.request().url();
@@ -121,4 +121,147 @@ test('Swup restores the official comment widget once per live host', async (t) =
   await page.locator('article:last-child comment-widget').waitFor({ state: 'attached', timeout: 2500 });
   assert.deepEqual(await page.evaluate(() => window.calls.map(c => c.name)), ['current']);
   assert.deepEqual(requests, ['https://theme.test' + modulePath]);
+});
+
+test('swap removes only transient body hosts and protects unrelated dialog locks', async () => {
+  const { cleanupTransientPluginHosts } = await import('../src/core/navigation/plugin-lifecycle.ts');
+  for (const active of [true, false]) {
+    const hosts = ['vote-user-modal', 'content-restrict-answer-modal', 'content-restrict-mp-modal', 'content-restrict-pay-modal']
+      .map(localName => ({
+        localName, open: true, close() { this.closed = true; },
+        removeAttribute(name) { assert.equal(name, 'open'); },
+        remove() { this.removed = true; }
+      }));
+    const portals = ['popup', 'floating', 'trigger'].map(type => ({
+      localName: 'halo-contact-form-' + type, remove() { this.removed = true; }
+    }));
+    const style = { overflow: 'hidden', removeProperty(key) { delete this[key]; } };
+    cleanupTransientPluginHosts({
+      body: { style, querySelectorAll(selector) {
+        const selected = selector.includes('halo-contact-form-') ? portals : hosts;
+        for (const host of selected) assert.ok(selector.includes(':scope > ' + host.localName));
+        return selected;
+      } },
+      querySelector: () => active ? {} : null
+    });
+    assert.ok(portals.every(host => host.removed));
+    assert.ok(hosts.every(host => host.removed));
+    assert.ok(hosts.slice(1).every(host => host.closed && !host.open));
+    assert.equal(style.overflow, active ? 'hidden' : undefined);
+  }
+});
+
+test('Reader swaps skip rendered math and commit only current, valid Mermaid redraws', async t => {
+  const { chromium } = await import('playwright');
+  const { build } = await import('esbuild');
+  const { outputFiles } = await build({
+    entryPoints: ['src/shared/rich-content-plugins.js'], bundle: true, write: false,
+    format: 'iife', globalName: 'rich'
+  });
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ offline: true });
+  await page.addScriptTag({ content: outputFiles[0].text });
+  const result = await page.evaluate(async () => {
+    const calls = [];
+    const settle = () => new Promise(resolve => setTimeout(resolve, 0));
+    window.katex = { render(source, node) {
+      calls.push(source);
+      node.innerHTML = '<span class="katex"></span>';
+    } };
+    let mode = 'ok';
+    let controller;
+    let runs = 0;
+    window.mermaid = { async run({ nodes: [target] }) {
+      runs++;
+      if (!target.isConnected || target.classList.contains('mermaid')) throw Error('expected staging node');
+      target.innerHTML = '<svg><g/></svg>';
+      if (mode === 'invalid') target.querySelector('g').classList.add('error-icon');
+      if (mode === 'reject') throw Error('failed');
+      if (mode === 'stale') document.documentElement.classList.remove('dark');
+      if (mode === 'abort') controller.abort();
+    } };
+    for (const source of ['x', 'y']) {
+      controller?.abort();
+      controller = new AbortController();
+      document.body.innerHTML = '<article><i class="math-inline katex">a</i><i class="math-inline"><math></math></i><i class="katex-block"><b class="katex-display"></b></i><i math-inline>' + source + '</i><div class="mermaid" data-content="graph TD"><svg id="old"></svg></div></article>';
+      const article = document.querySelector('article');
+      article.insertAdjacentHTML('beforeend', '<div class="mermaid"><svg id="preserve"></svg></div>');
+      rich.bindRichContentPlugins(article, controller.signal);
+      if (article.querySelector('.mermaid').dataset.docsmeMermaidSource !== 'graph TD')
+        throw Error('Source must be saved before asynchronous rendering');
+      await settle();
+    }
+    const node = document.querySelector('.mermaid');
+    const old = node.firstElementChild;
+    const preserved = [];
+    for (mode of ['invalid', 'reject', 'stale', 'ok', 'abort']) {
+      const owner = mode === 'ok' || mode === 'abort' ? document.body : document.documentElement;
+      owner.classList.toggle('dark', mode !== 'abort');
+      await settle();
+      preserved.push(node.firstElementChild === old);
+      if (mode !== 'ok') {
+        document.documentElement.classList.remove('dark');
+        await settle();
+      }
+    }
+    const skipped = document.querySelector('#preserve')?.parentElement.dataset.skyMermaidRedraw;
+    return { calls, runs, preserved, skipped, theme: node.dataset.skyMermaidTheme, leftovers: document.body.children.length };
+  });
+  assert.deepEqual(result, {
+    calls: ['x', 'y'], skipped: 'skipped-no-source', runs: 5, preserved: [true, true, true, false, false], theme: 'dark', leftovers: 1
+  });
+});
+
+test('Online 1.0.5 associates privatePage with the target history entry and discards cancelled visits', async t => {
+  const compat = await import('../src/shell/desktop-shell/runtime/shared/plugin-compat.js?online');
+  const original = { window: globalThis.window, document: globalThis.document };
+  t.after(() => {
+    for (const [key, value] of Object.entries(original)) {
+      if (value === undefined) delete globalThis[key];
+      else globalThis[key] = value;
+    }
+  });
+  const location = new URL('https://theme.test/public');
+  const write = (state, title, url) => {
+    history.state = state;
+    location.href = new URL(url, location).href;
+  };
+  const history = { state: { index: 1 }, pushState: write, replaceState: write };
+  globalThis.window = Object.assign(new EventTarget(), {
+    history, location, requestAnimationFrame: () => 1, __ONLINE_MONITOR_META__: { privatePage: false }
+  });
+  globalThis.document = Object.assign(new EventTarget(), { readyState: 'loading' });
+  const visit = (type, toUrl) => document.dispatchEvent(new CustomEvent('sky:visit:' + type, { detail: { toUrl } }));
+  const parsed = { querySelectorAll: selector => selector === 'script:not([src])'
+    ? [{ textContent: 'window.__ONLINE_MONITOR_META__ = Object.assign({}, window.__ONLINE_MONITOR_META__, { privatePage: true });' }] : [] };
+  const stage = (targetUrl, onlinePrivatePage) => compat.preparePluginCompatibilityFromResponse('', {
+    document: parsed, targetUrl, stageOnlineHistory: true, onlinePrivatePage
+  });
+  compat.initPluginCompatibility();
+  visit('start', '/private');
+  await stage('/private');
+  history.replaceState({ index: 1 }, '', '/public');
+  assert.equal(history.state.__themeOnlinePrivatePage, false);
+  history.pushState({ index: 2 }, '', '/private#anchor');
+  assert.equal(history.state.__themeOnlinePrivatePage, true);
+  assert.equal(window.__ONLINE_MONITOR_META__.privatePage, true);
+  visit('start', '/public');
+  history.pushState({ index: 3 }, '', '/public');
+  await stage('/public', false);
+  assert.deepEqual(history.state, { index: 3, __themeOnlinePrivatePage: false });
+  for (const event of ['abort', 'start']) {
+    visit('start', '/cancelled');
+    await stage('/cancelled', true);
+    visit(event, event === 'abort' ? '/cancelled' : '/other');
+    history.replaceState({}, '', '/cancelled');
+    assert.equal(window.__ONLINE_MONITOR_META__.privatePage, false);
+    history.pushState({}, '', '/public');
+  }
+  visit('start', '/next');
+  await stage('/next', true);
+  await stage('/old', false);
+  visit('abort', '/old');
+  history.replaceState({}, '', '/next');
+  assert.equal(history.state.__themeOnlinePrivatePage, true);
 });

@@ -1,3 +1,22 @@
+/* @halo-contract plugin=PluginCommentWidget surface=permalink contract=3.6.0 */
+import { readCommentPageUrl } from '../../../../shared/comment-page-url.js';
+
+function hasCommentPermalink(hash = '') {
+  const fragment = String(hash).replace(/^#/, '');
+  if (!fragment) return false;
+  const params = new URLSearchParams(fragment);
+  if (params.getAll('halo-comment').length !== 1 || params.getAll('reply').length > 1) return false;
+  try {
+    decodeURIComponent(fragment.replace(/\+/g, ' '));
+  } catch {
+    return false;
+  }
+  const comment = params.get('halo-comment');
+  const reply = params.get('reply');
+  const validName = (value) => Boolean(value) && !/[\s\u0000-\u001f\u007f\ufffd]/.test(value);
+  return validName(comment) && (reply === null || validName(reply));
+}
+
 /**
  * Lazy comment initialization via IntersectionObserver.
  *
@@ -31,11 +50,12 @@ const COMMENT_HOSTS = [
 const COMMENT_IMPORT = /^\s*import\s*\{\s*init\s*\}\s*from\s*["'](\/plugins\/PluginCommentWidget\/assets\/static\/comment-widget\.js(?:\?version=[\w.-]+)?)["']/;
 const initializedMounts = new WeakSet();
 
-function restoreCommentWidgets(root, signal) {
+function restoreCommentWidgets(root, signal, eager, swup) {
+  if (!root.querySelector) return;
   for (const [host, group, kind] of COMMENT_HOSTS) {
     const prefix = 'comment-' + group.replaceAll('.', '-') + '-' + kind + '-';
     const mount = root.querySelector(`${host} > div[id^="${prefix}"]`);
-    if (!mount || mount.childElementCount || initializedMounts.has(mount)) continue;
+    if (!mount?.isConnected || mount.childElementCount !== 0) continue;
     const script = mount.nextElementSibling;
     if (!script?.matches('script[type="module"][data-pjax]:not([src])')) continue;
     const source = script.textContent;
@@ -43,6 +63,18 @@ function restoreCommentWidgets(root, signal) {
     const name = source.match(/\bname:\s*["']([\w.-]+)["']/)?.[1];
     if (!url || !name || mount.id !== (prefix + name).replace(/-+/g, '-')) continue;
 
+    if (source.match(/\bgroup:\s*["']([\w.-]+)["']/)?.[1] !== group ||
+        source.match(/\bkind:\s*["']([\w.-]+)["']/)?.[1] !== kind) continue;
+
+    // 3.6.0's own observer checks childElementCount before appending.
+    if (eager) {
+      const widget = mount.ownerDocument.createElement('comment-widget');
+      for (const [key, value] of Object.entries({ group, kind, name, version: 'v1alpha1' }))
+        widget.setAttribute(key, value);
+      mount.appendChild(widget);
+    }
+    if (!swup || initializedMounts.has(mount)) continue;
+    // Swup's inert module still needs importing to upgrade an eager widget.
     // init owns lazy visibility and permalink observers. An empty mount may
     // already be waiting for the drawer or tab to open.
     import(/* @vite-ignore */ url).then(({ init }) => {
@@ -129,14 +161,26 @@ function getObserver() {
  * @param {HTMLElement|Document} root
  */
 export function initLazyComments(root = document, { reason, signal } = {}) {
-  if (!root?.querySelectorAll) return;
+  if (!root?.querySelectorAll || signal?.aborted) return;
 
-  if (reason?.startsWith('swup-') && !signal?.aborted) restoreCommentWidgets(root, signal);
+  const swup = reason?.startsWith('swup-');
   const sections = Array.from(root.querySelectorAll(COMMENT_SECTION_SELECTOR));
   if (root.matches?.(COMMENT_SECTION_SELECTOR)) {
     sections.unshift(root);
   }
 
+  const location = globalThis.window?.location || globalThis.location;
+  if (readCommentPageUrl(location?.href)?.hasCommentPage || location?.hash === '#halo-comment' || hasCommentPermalink(location?.hash)) {
+    for (const section of sections) {
+      if (section.isConnected === false) continue;
+      if (_observedSections.has(section)) stopObserving(section);
+      if (hasPendingComment(section)) revealCommentSection(section);
+    }
+    restoreCommentWidgets(root, signal, true, swup);
+    return;
+  }
+
+  if (swup) restoreCommentWidgets(root, signal, false, true);
   const pendingSections = sections.filter((section) => (
     section?.isConnected !== false
     && hasPendingComment(section)

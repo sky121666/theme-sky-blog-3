@@ -1901,8 +1901,8 @@ export function registerDesktopSurface(Alpine) {
         );
 
         const savedConfig = savedResult.config.spec?.value ?? savedResult.config.data ?? savedResult.config;
-        const savedGroup = typeof savedConfig.default_layout === 'string'
-          ? JSON.parse(savedConfig.default_layout) : savedConfig.default_layout;
+        const savedGroup = typeof savedConfig.widgets === 'string'
+          ? JSON.parse(savedConfig.widgets) : savedConfig.widgets;
         const savedLayoutJson = savedGroup.layout_json;
         this.serverLayoutJson = savedLayoutJson;
         this.serverLayoutPayload = parseDesktopLayoutPayload(savedLayoutJson, this.layoutVersion, 'saved-server');

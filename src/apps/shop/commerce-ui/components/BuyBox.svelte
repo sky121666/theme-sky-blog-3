@@ -277,14 +277,14 @@ function handleContactSales() {
                   {:else if contact.type === 'IMAGE' && contact.image}
                     {#if contact.imageHref}
                       <a href={contact.imageHref} target="_blank" rel="noopener noreferrer">
-                        <img
+                        <img loading="lazy" decoding="async"
                           class="buy-box__contact-image"
                           src={contact.image}
                           alt={contact.label}
                         />
                       </a>
                     {:else}
-                      <img class="buy-box__contact-image" src={contact.image} alt={contact.label} />
+                      <img loading="lazy" decoding="async" class="buy-box__contact-image" src={contact.image} alt={contact.label} />
                     {/if}
                   {/if}
                   {#if contact.help}

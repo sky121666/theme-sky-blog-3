@@ -5,7 +5,7 @@ interface AlpineLike {
 export function registerThemeSettings(Alpine: AlpineLike): void {
   let entryTimer: number | null = null;
   Alpine.store('themeSettings', {
-    authenticated: false, endpoint: '', themeName: '', siteLogo: '',
+    authenticated: false, endpoint: '', themeName: '', siteLogo: '', siteDarkLogo: '',
     accessStatus: 'idle', canOpen: false, visible: false, open: false, loading: false, saving: false, entryStatusMessage: '', _upgraded: false, setEntryFeedback(message: string) {
       this.entryStatusMessage = String(message || '').trim();
       if (entryTimer !== null)
@@ -21,6 +21,7 @@ export function registerThemeSettings(Alpine: AlpineLike): void {
       this.authenticated = protocol?.dataset?.authenticated === 'true';
       this.endpoint = String(protocol?.dataset?.configEndpoint || '').trim();
       this.themeName = String(protocol?.dataset?.themeName || '').trim();
+      this.siteDarkLogo = String(protocol?.dataset?.siteDarkLogo || '').trim();
       this.siteLogo = String(protocol?.dataset?.siteLogo || '').trim();
       this.accessStatus = this.authenticated && this.endpoint ? 'idle' : 'denied';
       this.canOpen = this.authenticated && Boolean(this.endpoint);

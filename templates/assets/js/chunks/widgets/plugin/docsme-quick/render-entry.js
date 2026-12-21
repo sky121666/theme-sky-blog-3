@@ -1,6 +1,6 @@
-import{r as l}from"../../halo/author-card/render.js?v=1.0.0&r=365c361727f1";function h(s){const n=Number(s||0);return Number.isFinite(n)&&n>0?Math.round(n):0}function f(s={}){const n=s.spec||{},a=s.status||{},o=s.metadata||{},c=String(n.displayName||o.name||"文档项目").trim(),i=String(a.permalink||"").trim(),r=h(a.totalDocs);return{title:c,description:String(n.description||"").trim(),icon:String(n.icon||"").trim(),href:i,totalDocs:r,disabled:!i}}function m(s,n,a=""){return n?.icon?`
+import{r as l}from"../../halo/author-card/render.js?v=1.1.0&r=88d37222a90e";function h(s){const n=Number(s||0);return Number.isFinite(n)&&n>0?Math.round(n):0}function f(s={}){const n=s.spec||{},a=s.status||{},o=s.metadata||{},c=String(n.displayName||o.name||"文档项目").trim(),i=String(a.permalink||"").trim(),r=h(a.totalDocs);return{title:c,description:String(n.description||"").trim(),icon:String(n.icon||"").trim(),href:i,totalDocs:r,disabled:!i}}function m(s,n,a=""){return n?.icon?`
       <span class="wg-docsme-icon ${a}">
-        <img src="${s(n.icon)}" alt="${s(n.title)}" loading="lazy">
+        <img src="${s(n.icon)}" alt="${s(n.title)}" loading="lazy" decoding="async">
       </span>
     `:`
     <span class="wg-docsme-icon ${a} is-fallback" aria-hidden="true">
@@ -49,7 +49,7 @@ import{r as l}from"../../halo/author-card/render.js?v=1.0.0&r=365c361727f1";func
       <span class="icon-[lucide--folder-plus] wg-docsme-placeholder-plus"></span>
       <span>${s("添加项目以展示")}</span>
     </div>
-  `}function v(s,n){if(n){const a=s.find(o=>o.title===n);if(a)return a}return s.find(a=>!a.disabled&&a.totalDocs>0)||s.find(a=>!a.disabled)||s[0]||null}function y(s,n,a,o,c){const{escapeHtml:i,mode:r}=s,e=v(o,n?.meta?.projectTitle||""),t=e&&!e.disabled?i(e.href):a,d=e?.title||"文档中心",p=e?Math.min(100,Math.max(12,e.totalDocs/Math.max(1,c)*100)):0,w=e?`<span class="icon-[lucide--file-text]" aria-hidden="true"></span> ${e.totalDocs} Docs`:"Documentation";return l({href:t,app:"docsme",className:`wg-docsme wg-docsme--small${e?.disabled?" is-disabled":""}`,attrs:`aria-label="${i(`打开${d}`)}"`,disabled:r==="preview"||e?.disabled,innerHtml:`
+  `}function v(s,n){if(n){const a=s.find(o=>o.title===n);if(a)return a}return s.find(a=>!a.disabled&&a.totalDocs>0)||s.find(a=>!a.disabled)||s[0]||null}function y(s,n,a,o,c){const{escapeHtml:i,mode:r}=s,e=v(o,n?.meta?.projectTitle||""),d=e&&!e.disabled?i(e.href):a,t=e?.title||"文档中心",p=e?Math.min(100,Math.max(12,e.totalDocs/Math.max(1,c)*100)):0,w=e?`<span class="icon-[lucide--file-text]" aria-hidden="true"></span> ${e.totalDocs} Docs`:"Documentation";return l({href:d,app:"docsme",className:`wg-docsme wg-docsme--small${e?.disabled?" is-disabled":""}`,attrs:`aria-label="${i(`打开${t}`)}"`,disabled:r==="preview"||e?.disabled,innerHtml:`
       <span class="wg-docsme-small-top">
         ${e?m(i,e,"wg-docsme-icon--small"):'<span class="wg-docsme-icon wg-docsme-icon--small"><span class="icon-[lucide--book-open]"></span></span>'}
         <span class="wg-docsme-capsule" aria-hidden="true">
@@ -57,7 +57,7 @@ import{r as l}from"../../halo/author-card/render.js?v=1.0.0&r=365c361727f1";func
         </span>
       </span>
       <span class="wg-docsme-small-copy">
-        <strong>${i(d)}</strong>
+        <strong>${i(t)}</strong>
         <em>${w}</em>
       </span>
       <span class="wg-docsme-small-foot">
@@ -65,7 +65,7 @@ import{r as l}from"../../halo/author-card/render.js?v=1.0.0&r=365c361727f1";func
           <span class="wg-docsme-progress-bar" style="width: ${p}%"></span>
         </span>
       </span>
-    `})}function D(s,n,a,o){const{escapeHtml:c,mode:i}=s,r=a.slice(0,2),e=[];for(r.forEach(t=>{e.push(g(s,t))});e.length<2;)e.push(u(c));return`
+    `})}function D(s,n,a,o){const{escapeHtml:c,mode:i}=s,r=a.slice(0,2),e=[];for(r.forEach(d=>{e.push(g(s,d))});e.length<2;)e.push(u(c));return`
     <div class="wg-docsme wg-docsme--medium wg-docsme-list-view">
       <span class="wg-docsme-header">
         <span class="wg-docsme-header-left">
@@ -82,7 +82,7 @@ import{r as l}from"../../halo/author-card/render.js?v=1.0.0&r=365c361727f1";func
         ${e.join("")}
       </div>
     </div>
-  `}function k(s,n,a,o){const{escapeHtml:c,mode:i}=s,r=a.slice(0,4),e=[];for(r.forEach(t=>{e.push(g(s,t))});e.length<4;)e.push(u(c));return`
+  `}function k(s,n,a,o){const{escapeHtml:c,mode:i}=s,r=a.slice(0,4),e=[];for(r.forEach(d=>{e.push(g(s,d))});e.length<4;)e.push(u(c));return`
     <div class="wg-docsme wg-docsme--large wg-docsme-list-view">
       <span class="wg-docsme-header">
         <span class="wg-docsme-header-left">
@@ -101,4 +101,4 @@ import{r as l}from"../../halo/author-card/render.js?v=1.0.0&r=365c361727f1";func
         <span><span class="icon-[lucide--file-text]" aria-hidden="true"></span> ${o} Docs</span>
       </span>
     </div>
-  `}function N(s,n){const{sources:a,escapeHtml:o,mode:c}=s;if(!a.docsmeAvailable)return $(o);const i=n?.size||"medium",r=o(a.docsmeUrl||"/docs"),e=Array.isArray(a.docsmeProjects)?a.docsmeProjects.map(f).filter(d=>d.title):[],t=e.reduce((d,p)=>d+p.totalDocs,0);return e.length?i==="large"?k(s,r,e,t):i==="medium"?D(s,r,e,t):y(s,n,r,e,t):b(o,r,c,i==="large"?"large":i)}export{N as renderWidget};
+  `}function N(s,n){const{sources:a,escapeHtml:o,mode:c}=s;if(!a.docsmeAvailable)return $(o);const i=n?.size||"medium",r=o(a.docsmeUrl||"/docs"),e=Array.isArray(a.docsmeProjects)?a.docsmeProjects.map(f).filter(t=>t.title):[],d=e.reduce((t,p)=>t+p.totalDocs,0);return e.length?i==="large"?k(s,r,e,d):i==="medium"?D(s,r,e,d):y(s,n,r,e,d):b(o,r,c,i==="large"?"large":i)}export{N as renderWidget};

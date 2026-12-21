@@ -16,8 +16,8 @@ spec:
   issues: "https://github.com/sky121666/theme-sky-blog-3/issues"
   settingName: "theme-sky-blog-3-setting"
   configMapName: "theme-sky-blog-3-configMap"
-  version: "1.0.0"
-  requires: ">=2.27.0"
+  version: "1.1.0"
+  requires: ">=2.28.1"
   license:
     - name: "MIT"
       url: "https://github.com/sky121666/theme-sky-blog-3/blob/main/LICENSE"

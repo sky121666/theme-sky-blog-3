@@ -47,13 +47,13 @@ export function assertPendingDesktopIconConflicts(surface, layoutJson) {
   surface.pendingCustomIconConflicts = [];
 }
 // The saved layout is the editor's baseline, never the latest config's layout.
-function mergeCustomIconEdits(container, layoutJson, baselineLayoutJson) {
+function mergeCustomIconEdits(widgetsObj, layoutJson, baselineLayoutJson) {
   const payload = parseJsonObject(layoutJson);
   if (!payload || payload.hasFullIconDefs !== true || !Array.isArray(payload.icons))
     return layoutJson;
   const baseline = parseJsonObject(baselineLayoutJson);
   const oldIcons = new Map((baseline?.hasFullIconDefs === true && Array.isArray(baseline.icons) ? baseline.icons : []).filter((icon) => icon?.key).map((icon) => [icon.key, icon]));
-  const backend = container.widgets?.icons || container.desktop?.icons;
+  const backend = widgetsObj?.icons;
   if (!backend)
     return layoutJson;
   const items = backend.custom_icons ?? [];
@@ -207,38 +207,21 @@ function applyDesktopLayoutJsonToGroup(container, layoutJson, baselineLayoutJson
     return false;
   }
   const mergeWithBaseline = baselineLayoutJson !== undefined;
-  if (mergeWithBaseline)
-    layoutJson = mergeCustomIconEdits(container, layoutJson, baselineLayoutJson);
-  const baseline = parseJsonObject(baselineLayoutJson);
-  const currentDesktopGroup = container.default_layout;
-  if (typeof currentDesktopGroup === 'string') {
-    const desktopGroup = parseJsonObject(currentDesktopGroup) || {};
-    desktopGroup.layout_json = layoutJson;
-    container.default_layout = JSON.stringify(desktopGroup);
-  }
-  else {
-    const desktopGroup = currentDesktopGroup && typeof currentDesktopGroup === 'object' && !Array.isArray(currentDesktopGroup)
-      ? currentDesktopGroup
-      : {};
-    container.default_layout = { ...desktopGroup, layout_json: layoutJson };
-  }
-  const activeSources = computeActiveWidgetSources(layoutJson);
-  if (typeof container.widgets === 'string') {
-    const parsedWidgets = parseJsonObject(container.widgets) || {};
-    parsedWidgets.active_sources = activeSources;
-    if (parsedWidgets.layout_json !== undefined)
-      parsedWidgets.layout_json = layoutJson;
-    container.widgets = JSON.stringify(parsedWidgets);
-  }
-  else {
-    const currentWidgets = container.widgets && typeof container.widgets === 'object' && !Array.isArray(container.widgets)
+  const widgetsIsString = typeof container.widgets === 'string';
+  const widgetsObj = widgetsIsString
+    ? (parseJsonObject(container.widgets) || {})
+    : (container.widgets && typeof container.widgets === 'object' && !Array.isArray(container.widgets)
       ? container.widgets
-      : {};
-    container.widgets = { ...currentWidgets, ...(currentWidgets.layout_json !== undefined ? { layout_json: layoutJson } : {}), active_sources: activeSources };
-  }
+      : {});
+  if (mergeWithBaseline)
+    layoutJson = mergeCustomIconEdits(widgetsObj, layoutJson, baselineLayoutJson);
+  const baseline = parseJsonObject(baselineLayoutJson);
+  const activeSources = computeActiveWidgetSources(layoutJson);
+  widgetsObj.layout_json = layoutJson;
+  widgetsObj.active_sources = activeSources;
   // 同步：当前端删除了后端设定的图标时，通过 tombstone 将其从后台主题设置中真实抹除
   const payload = parseJsonObject(layoutJson);
-  const backendIcons = container.widgets?.icons || container.desktop?.icons;
+  const backendIcons = widgetsObj.icons;
   if (payload && Array.isArray(payload.icons) && backendIcons) {
     const tombstoneKeys = payload.icons.filter((i) => i && i.deleted === true && i.key
       && (!mergeWithBaseline || (Array.isArray(baseline?.icons) && baseline.icons.some((old) => old.key === i.key && old.deleted !== true)))).map((i) => i.key);
@@ -284,6 +267,7 @@ function applyDesktopLayoutJsonToGroup(container, layoutJson, baselineLayoutJson
       }
     }
   }
+  container.widgets = widgetsIsString ? JSON.stringify(widgetsObj) : widgetsObj;
   return true;
 }
 export function applyDesktopLayoutJsonToThemeConfig(config, layoutJson, baselineLayoutJson) {

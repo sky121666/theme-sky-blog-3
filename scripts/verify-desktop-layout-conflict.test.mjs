@@ -13,7 +13,7 @@ const originalDocument = globalThis.document;
 afterEach(() => { globalThis.fetch = originalFetch; globalThis.document = originalDocument; });
 const oldLayout = JSON.stringify({ version: 3, layoutVersion: 'v1', hasFullIconDefs: true, icons: [{ key: 'old', href: '/old' }], instances: [] });
 const newLayout = JSON.stringify({ version: 3, layoutVersion: 'v1', hasFullIconDefs: true, icons: [{ key: 'new', href: '/new' }], instances: [] });
-const config = (layout) => ({ default_layout: { layout_json: layout, future: 'keep' }, desktop: { icons: {} } });
+const config = (layout) => ({ widgets: { layout_json: layout, future: 'keep', icons: {} } });
 const json = (value) => new Response(JSON.stringify(value), { headers: { 'Content-Type': 'application/json' } });
 
 function fixture(latest = config(oldLayout), settings = {}) {
@@ -45,12 +45,17 @@ test('layout baseline comparison resolves every config envelope and stringified 
   assert.equal(typeof helper.assertDesktopLayoutBaseline, 'function');
   for (const wrap of [(value) => value, (value) => ({ spec: { value }, metadata: { keep: 1 } }), (data) => ({ data })]) {
     for (const group of [{ layout_json: oldLayout }, JSON.stringify({ layout_json: oldLayout, future: true })]) {
-      const source = wrap({ default_layout: group });
+      const source = wrap({ widgets: group });
       assert.doesNotThrow(() => helper.assertDesktopLayoutBaseline(source, oldLayout));
       assert.throws(() => helper.assertDesktopLayoutBaseline(source, newLayout), { code: 'layout-conflict' });
+      const legacyOnly = wrap({ default_layout: group });
+      assert.doesNotThrow(() => helper.assertDesktopLayoutBaseline(legacyOnly, oldLayout));
+      assert.throws(() => helper.assertDesktopLayoutBaseline(legacyOnly, newLayout), { code: 'layout-conflict' });
     }
   }
+  assert.doesNotThrow(() => helper.assertDesktopLayoutBaseline({ widgets: { layout_json: oldLayout }, default_layout: { layout_json: newLayout } }, oldLayout));
   assert.doesNotThrow(() => helper.assertDesktopLayoutBaseline({}, ''));
+  assert.doesNotThrow(() => helper.assertDesktopLayoutBaseline({ widgets: { layout_json: null } }, ''));
   assert.doesNotThrow(() => helper.assertDesktopLayoutBaseline({ default_layout: { layout_json: null } }, ''));
 });
 
@@ -72,10 +77,20 @@ test('unchanged layout baselines save successfully and advance only after PUT su
   const f = fixture();
   assert.equal(await f.surface.saveLayoutJsonToServer(newLayout), true);
   assert.equal(f.writes.length, 1);
-  assert.equal(f.writes[0].default_layout.layout_json, newLayout);
-  assert.equal(f.writes[0].default_layout.future, 'keep');
+  assert.equal(f.writes[0].widgets.layout_json, newLayout);
+  assert.equal(f.writes[0].widgets.future, 'keep');
+  assert.equal(f.writes[0].default_layout, undefined);
   assert.equal(f.surface.serverLayoutJson, newLayout);
   assert.equal(f.surface.serverLayoutSavedMutationVersion, 3);
+});
+
+test('read-only default_layout.layout_json migrates solely into widgets.layout_json on save without mutating default_layout', async () => {
+  const f = fixture({ default_layout: { layout_json: oldLayout, future: 'keep' } });
+  assert.equal(await f.surface.saveLayoutJsonToServer(newLayout), true);
+  assert.equal(f.writes.length, 1);
+  assert.equal(f.writes[0].widgets.layout_json, newLayout);
+  assert.equal(f.writes[0].default_layout.layout_json, oldLayout);
+  assert.equal(f.writes[0].default_layout.future, 'keep');
 });
 
 test('lazy resource failures retain the layout draft and allow a successful save retry', async () => {
@@ -136,7 +151,7 @@ test('icon changes while waiting for the current config also stop the pending la
 
 const customLayout = (icons) => JSON.stringify({ hasFullIconDefs: true, icons, instances: [] });
 const baseIcon = { key: 'icon-custom-demo', href: '/old', subtype: 'folder', external: false, x: 1 };
-const customConfig = (items) => ({ default_layout: { layout_json: customLayout([baseIcon]) }, desktop: { icons: { custom_icons: items } } });
+const customConfig = (items) => ({ widgets: { layout_json: customLayout([baseIcon]), icons: { custom_icons: items } } });
 const baseItem = { name: 'demo', href: '/old', type: 'folder', external: false };
 
 test('moving a custom icon preserves remote fields, additions and metadata in config and layout', () => {
@@ -144,8 +159,9 @@ test('moving a custom icon preserves remote fields, additions and metadata in co
   for (const wrap of [(v) => v, (v) => ({ data: v }), (v) => ({ spec: { value: v } })]) {
     const result = persistenceWrite.applyDesktopLayoutJsonToThemeConfig(wrap(latest), customLayout([{ ...baseIcon, x: 5 }]), customLayout([baseIcon]));
     const saved = result.spec?.value ?? result.data ?? result;
-    assert.deepEqual(saved.desktop.icons.custom_icons, latest.desktop.icons.custom_icons);
-    const icons = JSON.parse(saved.default_layout.layout_json).icons;
+    assert.deepEqual(saved.widgets.icons.custom_icons, latest.widgets.icons.custom_icons);
+    assert.equal(saved.default_layout, undefined);
+    const icons = JSON.parse(saved.widgets.layout_json).icons;
     assert.equal(icons[0].href, '/admin');
     assert.equal(icons[0].subtype, 'file');
     assert.equal(icons[0].external, true);
@@ -167,10 +183,10 @@ test('local field edits merge independent remote changes and remote deletion is 
   const baseline = customLayout([baseIcon]);
   const local = customLayout([{ ...baseIcon, href: '/local' }]);
   const saved = persistenceWrite.applyDesktopLayoutJsonToThemeConfig(customConfig([{ ...baseItem, type: 'file' }]), local, baseline);
-  assert.deepEqual(saved.desktop.icons.custom_icons, [{ ...baseItem, href: '/local', type: 'file' }]);
+  assert.deepEqual(saved.widgets.icons.custom_icons, [{ ...baseItem, href: '/local', type: 'file' }]);
   const removed = persistenceWrite.applyDesktopLayoutJsonToThemeConfig(customConfig([]), customLayout([{ ...baseIcon, x: 5 }]), baseline);
-  assert.deepEqual(removed.desktop.icons.custom_icons, []);
-  assert.equal(JSON.parse(removed.default_layout.layout_json).icons[0].deleted, true);
+  assert.deepEqual(removed.widgets.icons.custom_icons, []);
+  assert.equal(JSON.parse(removed.widgets.layout_json).icons[0].deleted, true);
   assert.throws(() => persistenceWrite.applyDesktopLayoutJsonToThemeConfig(customConfig([]), local, baseline), { code: 'layout-conflict' });
 });
 
@@ -178,10 +194,10 @@ test('new tombstones conflict with remote edits while old tombstones preserve re
   const baseline = customLayout([baseIcon]);
   const deleted = customLayout([{ key: baseIcon.key, deleted: true }]);
   assert.throws(() => persistenceWrite.applyDesktopLayoutJsonToThemeConfig(customConfig([{ ...baseItem, href: '/admin' }]), deleted, baseline), { code: 'layout-conflict' });
-  assert.deepEqual(persistenceWrite.applyDesktopLayoutJsonToThemeConfig(customConfig([baseItem]), deleted, baseline).desktop.icons.custom_icons, []);
+  assert.deepEqual(persistenceWrite.applyDesktopLayoutJsonToThemeConfig(customConfig([baseItem]), deleted, baseline).widgets.icons.custom_icons, []);
   const readded = persistenceWrite.applyDesktopLayoutJsonToThemeConfig(customConfig([baseItem]), deleted, deleted);
-  assert.deepEqual(readded.desktop.icons.custom_icons, [baseItem]);
-  assert.equal(JSON.parse(readded.default_layout.layout_json).icons[0].deleted, undefined);
+  assert.deepEqual(readded.widgets.icons.custom_icons, [baseItem]);
+  assert.equal(JSON.parse(readded.widgets.layout_json).icons[0].deleted, undefined);
 });
 
 test('a merged save advances to the actual saved baseline and a second move retains admin fields', async () => {
@@ -194,12 +210,12 @@ test('a merged save advances to the actual saved baseline and a second move reta
     return json(latest);
   };
   assert.equal(await f.surface.saveLayoutJsonToServer(customLayout(f.surface.icons)), true);
-  assert.equal(f.surface.serverLayoutJson, latest.default_layout.layout_json);
+  assert.equal(f.surface.serverLayoutJson, latest.widgets.layout_json);
   assert.equal(f.surface.icons[0].href, '/admin');
   f.surface.icons[0].x = 6;
   f.surface.serverLayoutMutationVersion++;
   assert.equal(await f.surface.saveLayoutJsonToServer(customLayout(f.surface.icons)), true);
-  assert.equal(latest.desktop.icons.custom_icons[0].href, '/admin');
+  assert.equal(latest.widgets.icons.custom_icons[0].href, '/admin');
 });
 
 test('pending local deletions and new field edits survive reconciliation after PUT', async () => {
@@ -227,14 +243,14 @@ test('a baseline without definitions protects ambiguous custom edits but allows 
   const latest = customConfig([baseItem]);
   const baseline = JSON.stringify({ icons: [{ key: baseIcon.key, x: 1 }] });
   const position = JSON.stringify({ icons: [{ key: baseIcon.key, x: 3 }] });
-  assert.deepEqual(persistenceWrite.applyDesktopLayoutJsonToThemeConfig(latest, position, baseline).desktop.icons.custom_icons, [baseItem]);
+  assert.deepEqual(persistenceWrite.applyDesktopLayoutJsonToThemeConfig(latest, position, baseline).widgets.icons.custom_icons, [baseItem]);
   assert.throws(() => persistenceWrite.applyDesktopLayoutJsonToThemeConfig(latest, customLayout([{ ...baseIcon, href: '/edit' }]), baseline), { code: 'layout-conflict' });
 });
 
 test('remote link edits clear obsolete application hints while keeping layout metadata', () => {
   const icon = { ...baseIcon, pjaxApp: 'reader', future: { keep: 1 } };
   const result = persistenceWrite.applyDesktopLayoutJsonToThemeConfig(customConfig([{ ...baseItem, href: '/admin' }]), customLayout([{ ...icon, x: 4 }]), customLayout([icon]));
-  const saved = JSON.parse(result.default_layout.layout_json).icons[0];
+  const saved = JSON.parse(result.widgets.layout_json).icons[0];
   assert.equal(saved.pjaxApp ?? '', '');
   assert.deepEqual(saved.future, { keep: 1 });
 });
@@ -265,14 +281,14 @@ test('valid normalized remote links survive actual serializer and consecutive sa
   assert.equal(f.surface.icons[0].href, '/new');
   f.surface.serverLayoutMutationVersion++;
   assert.equal(await f.surface.saveDefaultLayoutToServer(), true);
-  assert.equal(f.writes[1].desktop.icons.custom_icons[0].href, '  /admin/../new  ');
+  assert.equal(f.writes[1].widgets.icons.custom_icons[0].href, '  /admin/../new  ');
 });
 
 test('remote readdition restores old tombstoned icon to UI without resurrecting a pending delete', async () => {
   for (const pendingDelete of [false, true]) {
     const deleted = { key: baseIcon.key, deleted: true };
     const latest = customConfig([baseItem]);
-    latest.default_layout.layout_json = customLayout([deleted]);
+    latest.widgets.layout_json = customLayout([deleted]);
     const f = liveCustomFixture(latest, [], customLayout([deleted]));
     f.surface.iconTombstones = [deleted];
     f.onPut = () => { if (pendingDelete) { f.surface.serverLayoutMutationVersion++; f.surface.iconTombstones.push({ ...deleted }); } };
@@ -285,7 +301,7 @@ test('remote additions receive free persisted positions before UI and baseline a
   const f = liveCustomFixture(customConfig([baseItem, { name: 'added', href: '/added', type: 'file' }]));
   f.surface.widgets = [{ key: 'clock', widget: 'system.clock', size: 'small', x: 1, y: 1, baseX: 1, baseY: 1 }];
   assert.equal(await f.surface.saveDefaultLayoutToServer(), true);
-  const icons = JSON.parse(f.writes[0].default_layout.layout_json).icons;
+  const icons = JSON.parse(f.writes[0].widgets.layout_json).icons;
   const old = icons.find((icon) => icon.key === baseIcon.key);
   const added = icons.find((icon) => icon.key === 'icon-custom-added');
   assert.deepEqual([old.x, old.y], [1, 2]);
@@ -294,8 +310,8 @@ test('remote additions receive free persisted positions before UI and baseline a
   assert.ok(added.x > 2 || added.y > 2);
   f.surface.serverLayoutMutationVersion++;
   assert.equal(await f.surface.saveDefaultLayoutToServer(), true);
-  assert.equal(f.writes[1].desktop.icons.custom_icons[1].type, 'file');
-  assert.deepEqual(JSON.parse(f.writes[1].default_layout.layout_json).icons.map(({ key, x, y }) => ({ key, x, y })), icons.map(({ key, x, y }) => ({ key, x, y })));
+  assert.equal(f.writes[1].widgets.icons.custom_icons[1].type, 'file');
+  assert.deepEqual(JSON.parse(f.writes[1].widgets.layout_json).icons.map(({ key, x, y }) => ({ key, x, y })), icons.map(({ key, x, y }) => ({ key, x, y })));
 });
 
 for (const sameName of [false, true]) test(`pending real addCustomIcon ${sameName ? 'same-name conflict blocks next PUT' : 'gets collision-free remote reconciliation'}`, async () => {
@@ -311,9 +327,9 @@ for (const sameName of [false, true]) test(`pending real addCustomIcon ${sameNam
       if (!sameName) f.surface.widgets.push({ key: 'pending-clock', widget: 'system.clock', size: 'small', x: 1, y: 3, w: 2, h: 2 });
     };
     assert.equal(await f.surface.saveDefaultLayoutToServer(), false);
-    const saved = JSON.parse(f.writes[0].default_layout.layout_json).icons.find((icon) => icon.key === 'icon-custom-same');
+    const saved = JSON.parse(f.writes[0].widgets.layout_json).icons.find((icon) => icon.key === 'icon-custom-same');
     assert.deepEqual([saved.x, saved.y], [1, 1]);
-    assert.equal(f.surface.serverLayoutJson, f.writes[0].default_layout.layout_json);
+    assert.equal(f.surface.serverLayoutJson, f.writes[0].widgets.layout_json);
     if (sameName) {
       assert.equal(f.surface.icons.find((icon) => icon.key === 'icon-custom-same').href, '/local');
       assert.equal(await f.surface.saveDefaultLayoutToServer(), false);
@@ -327,7 +343,7 @@ for (const sameName of [false, true]) test(`pending real addCustomIcon ${sameNam
       const remote = f.surface.icons.find((icon) => icon.key === 'icon-custom-same');
       assert.ok(remote.x > 2 || remote.y > 4);
       assert.equal(await f.surface.saveDefaultLayoutToServer(), true);
-      const persisted = JSON.parse(f.writes[1].default_layout.layout_json).icons;
+      const persisted = JSON.parse(f.writes[1].widgets.layout_json).icons;
       assert.equal(new Set(persisted.map((icon) => `${icon.x},${icon.y}`)).size, persisted.length);
     }
   } finally { globalThis.window = previousWindow; }

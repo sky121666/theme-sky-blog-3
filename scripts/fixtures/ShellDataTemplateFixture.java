@@ -6,10 +6,6 @@ import java.nio.file.*;
 import java.util.*;
 import java.util.regex.*;
 import org.thymeleaf.context.Context;
-import org.thymeleaf.context.IExpressionContext;
-import org.thymeleaf.dialect.AbstractDialect;
-import org.thymeleaf.dialect.IExpressionObjectDialect;
-import org.thymeleaf.expression.IExpressionObjectFactory;
 import org.thymeleaf.spring6.SpringTemplateEngine;
 import org.thymeleaf.templateresolver.StringTemplateResolver;
 
@@ -19,46 +15,22 @@ public class ShellDataTemplateFixture {
     private static final List<String> failures = new ArrayList<>();
     private static int passes;
 
-    public static class OldMenuFinder {
+    public static class MenuFinder {
         final List<String> singles = new ArrayList<>();
         final List<List<String>> batches = new ArrayList<>();
         public Map<String, Object> getByName(String name) {
             singles.add(name);
             return menu(name);
         }
-        // Intentionally no getByNames: unguarded use on 2.26 must fail.
-    }
-
-    public static class NewMenuFinder extends OldMenuFinder {
         public List<Map<String, Object>> getByNames(Collection<String> names) {
             batches.add(List.copyOf(names));
-            // Halo's 2.27 menu finder emits distinct existing names in input order.
+            // Halo's menu finder emits distinct existing names in input order.
             return names.stream().distinct().map(ShellDataTemplateFixture::menu).toList();
         }
     }
 
     private static Map<String, Object> menu(String name) {
         return Map.of("metadata", Map.of("name", name), "menuItems", List.of());
-    }
-
-    public static class HaloVersion {
-        final int minor;
-        HaloVersion(int minor) { this.minor = minor; }
-        public boolean matchVersion(String requirement) {
-            eq(requirement.replace(" ", ""), ">=2.27.0", "menu batch compatibility boundary");
-            return minor >= 27;
-        }
-    }
-
-    private static class HaloDialect extends AbstractDialect implements IExpressionObjectDialect {
-        HaloDialect() { super("Halo version fixture"); }
-        public IExpressionObjectFactory getExpressionObjectFactory() {
-            return new IExpressionObjectFactory() {
-                public Set<String> getAllExpressionObjectNames() { return Set.of("halo"); }
-                public Object buildObject(IExpressionContext ctx, String name) { return ctx.getVariable("fixtureHalo"); }
-                public boolean isCacheable(String name) { return true; }
-            };
-        }
     }
 
     public static class ContentFinder {
@@ -109,13 +81,11 @@ public class ShellDataTemplateFixture {
                 + layout.substring(start, end + "</script>".length()) + "</th:block>";
     }
 
-    private static void menuCase(int minor, boolean same, boolean source) {
-        OldMenuFinder finder = minor < 27 ? new OldMenuFinder() : new NewMenuFinder();
+    private static void menuCase(boolean same, boolean source) {
+        var finder = new MenuFinder();
         String dock = same ? "header-live" : "dock-live";
         var context = new Context(Locale.ROOT, Map.of(
-                "fixtureHalo", new HaloVersion(minor == 0 ? 27 : minor), "menuFinder", finder,
-                "site", Map.of("version", minor == 0 ? "0.0.0" : "2." + minor + ".0"),
-                "navigationHeaderMenuName", "header-live", "legacyHeaderMenuName", "",
+                "menuFinder", finder, "navigationHeaderMenuName", "header-live", "legacyHeaderMenuName", "",
                 "rawMenuName", dock, "widgetsSourceRequest", source));
         String html = ENGINE.process(menuTemplate, context);
         var values = Pattern.compile("<i>([^<]*)</i>").matcher(html).results().map(r -> r.group(1)).toList();
@@ -187,13 +157,10 @@ public class ShellDataTemplateFixture {
             layoutText = combined.toString();
         }
         loadTemplates(layoutText);
-        ENGINE.setTemplateResolver(new StringTemplateResolver()); ENGINE.addDialect(new HaloDialect());
-        for (int minor : List.of(26, 27)) {
-            check("2." + minor + " distinct menus", () -> menuCase(minor, false, false));
-            check("2." + minor + " same menu", () -> menuCase(minor, true, false));
-            check("2." + minor + " widgetSource skips menus", () -> menuCase(minor, false, true));
-        }
-        check("unknown development version uses only legacy menu API", () -> menuCase(0, false, false));
+        ENGINE.setTemplateResolver(new StringTemplateResolver());
+        check("distinct menus", () -> menuCase(false, false));
+        check("same menu", () -> menuCase(true, false));
+        check("widgetSource skips menus", () -> menuCase(false, true));
 
         check("current post may be a preview or have a decorated title: keep the public Finder", () -> iconCase(false, List.of("current"), List.of(),
                 Map.of("post", item("current")), List.of("current"), List.of()));

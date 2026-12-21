@@ -19,18 +19,9 @@ export const WALLPAPER_PRESET_OPTIONS = Object.freeze([
 ]);
 export type WallpaperPresetId = typeof WALLPAPER_PRESET_OPTIONS[number]['value'];
 
-export const WALLPAPER_PRESET_ALIASES = Object.freeze({
-  'aurora-mint': 'deep-sea',
-  'coral-haze': 'sonoma-sunset',
-  'arctic-pearl': 'tahoe-dawn',
-  'midnight-indigo': 'graphite-night'
-} satisfies Record<string, WallpaperPresetId>);
-
 export function getWallpaperPreset(raw: unknown) {
   const key = typeof raw === 'string' ? raw.trim() : '';
-  const value = Object.hasOwn(WALLPAPER_PRESET_ALIASES, key)
-    ? WALLPAPER_PRESET_ALIASES[key as keyof typeof WALLPAPER_PRESET_ALIASES] : key;
-  return WALLPAPER_PRESET_OPTIONS.find(item => item.value === value) ?? WALLPAPER_PRESET_OPTIONS[0];
+  return WALLPAPER_PRESET_OPTIONS.find(item => item.value === key) ?? WALLPAPER_PRESET_OPTIONS[0];
 }
 
 export function resolveWallpaperPresetId(raw: unknown): WallpaperPresetId {

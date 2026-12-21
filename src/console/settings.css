@@ -147,7 +147,7 @@
   gap: 6px;
 }
 
-[data-sky-settings-array-edit] > span:not(:first-child):not(.sky-settings-card-swatch) {
+[data-sky-array-summary] > span:not(:first-child):not(.sky-settings-card-swatch) {
   padding: 1px 6px;
   border-radius: 5px;
   background: var(--sky-ui-track);
