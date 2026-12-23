@@ -26,13 +26,13 @@ export const THEME_PLUGIN_MANIFEST = Object.freeze([
   { id: 'plugin-online', expectedVersion: '1.0.5', aliases: ['online'] },
   { id: 'plugin-douban', expectedVersion: '1.2.7', aliases: [] },
   { id: 'PluginFeed', expectedVersion: '1.5.0', aliases: ['plugin-feed'] },
-  { id: 'PluginContactForm', expectedVersion: '2.1.2', aliases: ['plugin-contact-form'] },
+  { id: 'PluginContactForm', expectedVersion: '2.1.3', aliases: ['plugin-contact-form'] },
   { id: 'editor-hyperlink-card', expectedVersion: '1.9.2', aliases: ['plugin-editor-hyperlink-card'] },
   { id: 'lottery', expectedVersion: '1.1.0', aliases: ['plugin-lottery'] },
   { id: 'restricted-reading', expectedVersion: '1.9.4', aliases: ['plugin-restricted-reading'] },
   { id: 'vote', expectedVersion: '1.1.3', aliases: ['plugin-vote'] },
   { id: 'ai-assistant', expectedVersion: '3.1.0', aliases: ['plugin-ai-assistant'] },
-  { id: 'plugin-ncm', expectedVersion: '1.0.7', aliases: ['halo-plugin-ncm'] }
+  { id: 'plugin-ncm', expectedVersion: '1.0.9', aliases: ['halo-plugin-ncm'] }
 ].map((entry) => Object.freeze({
   ...entry,
   aliases: Object.freeze([...entry.aliases])

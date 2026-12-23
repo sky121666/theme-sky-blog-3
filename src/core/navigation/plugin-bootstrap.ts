@@ -1,4 +1,4 @@
-/* @halo-contract plugin=PluginContactForm surface=script-injection,custom:script-injection contract=2.1.2 */
+/* @halo-contract plugin=PluginContactForm surface=script-injection,custom:script-injection contract=2.1.3 */
 /* @halo-contract plugin=restricted-reading surface=script-injection,custom:script-injection contract=1.9.4 */
 /* @halo-contract plugin=ai-assistant surface=script-injection,custom:script-injection contract=3.1.0 */
 // The head sanitizer discards executable scripts and leaves the first document's

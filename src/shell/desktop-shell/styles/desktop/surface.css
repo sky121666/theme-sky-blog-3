@@ -172,7 +172,7 @@ body {
   --mac-wallpaper-overlay: rgba(0, 0, 0, 0.12);
   /* @halo-contract plugin=PluginSearchWidget surface=css-vars,color-scheme contract=1.8.0 */
   /* @halo-contract plugin=PluginCommentWidget surface=css-vars,color-scheme contract=3.6.0 */
-  /* @halo-contract plugin=plugin-ncm surface=css-vars,color-scheme contract=1.0.7 */
+  /* @halo-contract plugin=plugin-ncm surface=css-vars,color-scheme contract=1.0.9 */
   --halo-search-widget-base-font-size: 14.5px;
   --halo-search-widget-base-font-family: var(--font-sans);
   --halo-search-widget-base-rounded: 14px;
@@ -228,7 +228,7 @@ body {
 }
 
 .dark body, [data-color-scheme='dark'] body, [data-theme='dark'] body {
-  /* @halo-contract plugin=PluginContactForm surface=custom:css-vars,custom:color-scheme contract=2.1.2 */
+  /* @halo-contract plugin=PluginContactForm surface=custom:css-vars,custom:color-scheme contract=2.1.3 */
   --cf-surface: var(--content-body-bg);
   --cf-on-surface: var(--content-chrome-text);
   --cf-muted: var(--content-chrome-muted);

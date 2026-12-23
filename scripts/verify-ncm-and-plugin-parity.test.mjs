@@ -67,17 +67,17 @@ function createMockDoc(initialNodes = []) {
 
 test('readNcmCardAssets extracts 1.0 card assets, both card API attrs, same-origin only, deduped', () => {
   const incoming = createMockDoc([
-    createMockElement('link', { rel: 'stylesheet', href: '/plugins/plugin-ncm/assets/static/card.css?v=1.0.7', 'data-ncm-card-css': '' }),
-    createMockElement('link', { rel: 'stylesheet', href: '/plugins/plugin-ncm/assets/static/card.css?v=1.0.7', 'data-ncm-card-css': '' }),
+    createMockElement('link', { rel: 'stylesheet', href: '/plugins/plugin-ncm/assets/static/card.css?v=1.0.9', 'data-ncm-card-css': '' }),
+    createMockElement('link', { rel: 'stylesheet', href: '/plugins/plugin-ncm/assets/static/card.css?v=1.0.9', 'data-ncm-card-css': '' }),
     createMockElement('link', { rel: 'stylesheet', href: 'https://evil.example/card.css', 'data-ncm-card-css': '' }),
-    createMockElement('script', { src: '/plugins/plugin-ncm/assets/static/card.js?v=1.0.7', 'data-music-card-api': '/music/v1/cards/', 'data-legacy-card-api': '/music/card/' }),
-    createMockElement('script', { src: '/plugins/plugin-ncm/assets/static/card.js?v=1.0.7', 'data-ncm-card-js': '', 'data-music-card-api': '/music/v1/cards/', 'data-legacy-card-api': '/music/card/' }),
+    createMockElement('script', { src: '/plugins/plugin-ncm/assets/static/card.js?v=1.0.9', 'data-music-card-api': '/music/v1/cards/', 'data-legacy-card-api': '/music/card/' }),
+    createMockElement('script', { src: '/plugins/plugin-ncm/assets/static/card.js?v=1.0.9', 'data-ncm-card-js': '', 'data-music-card-api': '/music/v1/cards/', 'data-legacy-card-api': '/music/card/' }),
     createMockElement('script', { src: 'https://evil.example/card.js', 'data-ncm-card-js': '', 'data-music-card-api': '/music/v1/cards/', 'data-legacy-card-api': 'https://evil.example/' })
   ]);
   assert.deepEqual(readNcmCardAssets(incoming), {
-    styles: ['/plugins/plugin-ncm/assets/static/card.css?v=1.0.7'],
+    styles: ['/plugins/plugin-ncm/assets/static/card.css?v=1.0.9'],
     scripts: [{
-      src: '/plugins/plugin-ncm/assets/static/card.js?v=1.0.7',
+      src: '/plugins/plugin-ncm/assets/static/card.js?v=1.0.9',
       musicPageEnabled: null,
       musicCardApi: '/music/v1/cards/',
       legacyCardApi: '/music/card/'
@@ -118,9 +118,9 @@ test('NCM preserves only explicit boolean music-page flags', () => {
 test('ensureNcmCardAssets injects card CSS/JS once with both card APIs and skips script when the plugin is booted', () => {
   const targetDoc = createMockDoc([]);
   const assets = {
-    styles: ['/plugins/plugin-ncm/assets/static/card.css?v=1.0.7'],
+    styles: ['/plugins/plugin-ncm/assets/static/card.css?v=1.0.9'],
     scripts: [{
-      src: '/plugins/plugin-ncm/assets/static/card.js?v=1.0.7',
+      src: '/plugins/plugin-ncm/assets/static/card.js?v=1.0.9',
       musicPageEnabled: null,
       musicCardApi: '/music/v1/cards/',
       legacyCardApi: '/music/card/'
@@ -157,7 +157,7 @@ test('Swup-aware music cards keep the current player across both article formats
   const live = createMockDoc([]);
   for (const kind of ['data-music-card', 'data-ncm-card']) {
     const incoming = createMockDoc([
-      createMockElement('script', { src: '/plugins/plugin-ncm/assets/static/card.js?v=1.0.7' }),
+      createMockElement('script', { src: '/plugins/plugin-ncm/assets/static/card.js?v=1.0.9' }),
       createMockElement('link', { href: '/plugins/plugin-ncm/assets/static/card.css' }),
       createMockElement('div', { [kind]: '' })
     ]);
@@ -171,7 +171,7 @@ test('Swup-aware music cards keep the current player across both article formats
 test('a failed card script can load on the next visit without retrying in place', () => {
   const live = createMockDoc([]);
   const incoming = createMockDoc([
-    createMockElement('script', { src: '/plugins/plugin-ncm/assets/static/card.js?v=1.0.7' })
+    createMockElement('script', { src: '/plugins/plugin-ncm/assets/static/card.js?v=1.0.9' })
   ]);
   const assets = readNcmCardAssets(incoming);
   assert.equal(ensureNcmCardAssets(assets, live), true);
@@ -193,7 +193,7 @@ test('music account binding opens the plugin user center outside Swup', async ()
   assert.equal(shouldIgnoreVisit(path, { currentUrl: 'https://theme.test/archives' }), true);
 });
 
-test('navigation runtime implements plugin-ncm 1.0.7 Swup 4 continuity', () => {
+test('navigation runtime implements plugin-ncm 1.0.9 Swup 4 continuity', () => {
   const navSource = read('src/core/navigation/index.ts');
   assert.match(navSource, /export function installNcmSwupBridge\(/);
   assert.match(navSource, /new CustomEvent\('ncm:swup-ready',\s*\{\s*detail:\s*swup\s*\}\)/);
@@ -206,7 +206,7 @@ test('navigation runtime implements plugin-ncm 1.0.7 Swup 4 continuity', () => {
 
 test('reader styles cover both plugin-ncm 1.0 card DOM generations', () => {
   const css = read('src/apps/reader/styles/post.css');
-  assert.match(css, /@halo-contract plugin=plugin-ncm surface=css-vars,custom:music-card contract=1\.0\.7\s/);
+  assert.match(css, /@halo-contract plugin=plugin-ncm surface=css-vars,custom:music-card contract=1\.0\.9\s/);
   assert.match(css, /\.music-card\[data-music-card\]/, 'new card host must be styled');
   assert.match(css, /\.ncm-card\[data-ncm-card\]/, 'legacy card host must stay styled');
   assert.ok(css.includes('.ncm-card[data-music-card]'));
