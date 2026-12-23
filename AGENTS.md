@@ -1,4 +1,6 @@
-# Theme Skill
+# Sky Blog 3 交付
+
+交付与任务匹配的主题修改、预览或安装包，项目脚本与依赖仅用 pnpm，沿用 main。未经明确要求不创建分支或 worktree。文档和只读诊断不触发切版。可复现的模板或交互回归经用户选择可在明确预算内持续修复。测试包按同一构建验收，正式发布不自动重试。
 
 ## Version Discipline
 
@@ -6,46 +8,11 @@
 - 每轮新构建、重载或测试包迭代开始前，先运行 `pnpm run version:bump-dev` 递增序号，再运行 `pnpm run check` 重建前台和 Console 资源。可用 `pnpm run version:bump-dev --dry-run` 预览。核对 `package.json`、`theme.yaml` 与 `templates/assets/asset-manifest.json` 的版本一致后，使用同一构建重载、打包并校验对应的 `dist/*.zip`，避免 Halo 缓存、Console 资源和安装包串版本。
 - 仅在用户明确授权正式发布切版时，才同步改为无后缀正式版号（如 `1.0.0`），重新构建、验证并按授权执行正式发布流程。
 
-## Reload Verify
+## 真实环境验收
 
-- 当改动涉及 Halo 服务端会直接读取的主题文件时，默认执行重载验证。
-- 这类文件主要包括：
-  - `templates/**`
-  - `settings.yaml`
-  - `theme.yaml`
-  - `theme-setting.yaml`
-  - `templates/modules/**`
-  - 其他会被 Halo 后端直接解析的 YAML / HTML 模板文件
-
-- 包管理器固定使用 `pnpm`。
-- 禁止使用 `npm` 安装依赖、运行脚本或格式化。
-- Git 工作流固定只使用 `main` 分支。
-- 禁止创建功能分支、临时分支或 worktree；除非用户明确要求，不执行 `git checkout -b` / `git switch -c`。
-
-- 默认验证命令：
-  - `pnpm run verify:reload`
-
-- 如果这次改动还影响前端交互、PJAX、分页/瀑布流或页面协议，继续执行：
-  - `SMOKE_BASE_URL=${HALO_BASE_URL:-http://localhost:8090} pnpm run smoke:playwright`
-
-## Auth
-
-- `pnpm run verify:reload` 依赖项目根目录的 `.env.local`
-- 使用变量名：
-  - `FIVEEE_PAT`
-- 可选变量：
-  - `HALO_BASE_URL`
-
-## Verify Standard
-
-- `verify:reload` 需要完成以下事情：
-  - 调用 Halo 主题 reload 接口
-  - 轮询首页直到服务恢复
-  - 校验关键页面返回 200
-  - 校验页面协议字段 `data-page-mode` / `data-window-variant`
-  - 对已安装插件页面校验 `data-app-id`
-
-- 如果可选页面返回 404，视为对应插件未安装，记录为跳过，不视为失败。
+- Halo 直接解析的模板或配置变化（`templates/**`、`settings.yaml`、`theme.yaml`、`theme-setting.yaml` 等）运行 `pnpm run verify:reload`。凭据由项目根目录 `.env.local` 的 `FIVEEE_PAT` 提供，可选 `HALO_BASE_URL`，不得回显。
+- 重载后首页恢复，必需页面全部返回 200，`data-page-mode`、`data-window-variant` 与已安装插件的 `data-app-id` 符合契约。可选页面 404 按未安装跳过并单列，不计入通过数。
+- 交互、PJAX、分页、瀑布流或页面协议变更还需 `SMOKE_BASE_URL=${HALO_BASE_URL:-http://localhost:8090} pnpm run smoke:playwright`。目标场景失败 0，报告实际运行与跳过数。
 
 ## Build Verify
 
