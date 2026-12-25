@@ -81,6 +81,9 @@
         </div>
     </div>
 
+    <!-- Passkey 不支持或认证异常提示挂载点（auth-passkey 2.0.0 必备 DOM 钩子） -->
+    <div id="passkey-warn" class="auth-alert auth-alert-error" role="alert" style="display: none;"></div>
+
     <!-- 统一表单容器 -->
     <!-- 重要：保留 halo-form class 以兼容 Passkey 插件的 JS 选择器 -->
     <form class="halo-form auth-form-stack" name="login-form" id="login-form" autocomplete="on"

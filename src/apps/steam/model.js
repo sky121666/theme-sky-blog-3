@@ -3,6 +3,7 @@ function normalizeText(value) {
 }
 
 export function isSteamGameUnavailable(game) {
+  if (game?.visible === false) return true;
   const value = game?.delisted;
   return value === true || value === 1 || normalizeText(value).toLowerCase() === 'true' || normalizeText(value) === '1';
 }

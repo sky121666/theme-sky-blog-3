@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 const { isPrivateCacheControl } = await import('../src/core/navigation/preload.ts');
 const { PHOTOS_SHARED_TRANSITION_NAME, PHOTOS_SHARED_TRANSITION_CLASS, setDocumentNavigationBusyState } = await import('../src/core/navigation/transitions.ts');
-const { createPluginLifecycleManager } = await import('../src/core/navigation/plugin-lifecycle.ts');
+const { cleanupTransientPluginHosts, createPluginLifecycleManager, createShikiIncrementalBridge } = await import('../src/core/navigation/plugin-lifecycle.ts');
 test('isPrivateCacheControl detects private and no-store cache headers', () => {
   assert.equal(isPrivateCacheControl('public, max-age=300'), false);
   assert.equal(isPrivateCacheControl('private, max-age=0'), true);
@@ -264,4 +264,70 @@ test('Online 1.0.5 associates privatePage with the target history entry and disc
   visit('abort', '/old');
   history.replaceState({}, '', '/next');
   assert.equal(history.state.__themeOnlinePrivatePage, true);
+});
+
+test('cleanupTransientPluginHosts removes restricted-reading and vote body-level hosts', () => {
+  const removed = [];
+  const selectors = [];
+  const fakeDoc = {
+    body: {
+      style: { overflow: '', removeProperty() {} },
+      querySelectorAll(selector) {
+        selectors.push(selector);
+        return selector.split(',').map((item) => {
+          const tag = item.trim();
+          const localName = tag.replace(/^:scope\s*>\s*/, '');
+          return {
+            tag,
+            localName,
+            hasAttribute: () => false,
+            removeAttribute() {},
+            remove() { removed.push(this.tag); }
+          };
+        });
+      }
+    },
+    querySelector: () => null
+  };
+  cleanupTransientPluginHosts(fakeDoc);
+  const combined = selectors.join(',');
+  for (const host of [
+    ':scope > vote-toast-container',
+    ':scope > content-restrict-base-modal',
+    ':scope > content-restrict-loading',
+    ':scope > content-restrict-toast',
+    ':scope > content-restrict-toast-container'
+  ]) {
+    assert.ok(combined.includes(host), `cleanupTransientPluginHosts must target ${host}`);
+    assert.ok(removed.includes(host), `cleanupTransientPluginHosts must remove ${host}`);
+  }
+});
+
+test('createShikiIncrementalBridge unwraps nested shiki-code elements before re-rendering', async (t) => {
+  const { chromium } = await import('playwright');
+  const { build } = await import('esbuild');
+  const { outputFiles } = await build({
+    entryPoints: ['src/core/navigation/plugin-lifecycle.ts'],
+    bundle: true, write: false, format: 'iife', globalName: 'pluginLifecycle'
+  });
+  const browser = await chromium.launch({ headless: true });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ offline: true });
+  await page.addScriptTag({ content: outputFiles[0].text });
+  const result = await page.evaluate(async () => {
+    document.body.innerHTML = '<main><shiki-code><shiki-code><pre><code class="language-js">const x = 1;</code></pre></shiki-code></shiki-code></main>';
+    const bridge = pluginLifecycle.createShikiIncrementalBridge();
+    bridge.configure({ lightTheme: 'github-light', darkTheme: 'github-dark', variant: 'default', fontSize: '14px' }, 'k1');
+    const rendered = bridge.render(document.querySelector('main'));
+    return {
+      rendered,
+      nestedCount: document.querySelectorAll('shiki-code shiki-code').length,
+      singleCount: document.querySelectorAll('main > shiki-code').length,
+      codeText: document.querySelector('main pre > code')?.textContent || ''
+    };
+  });
+  assert.equal(result.rendered, 1, 'unwrapped code block must be re-wrapped once');
+  assert.equal(result.nestedCount, 0, 'nested shiki-code elements must be unwrapped');
+  assert.equal(result.singleCount, 1, 'exactly one top-level shiki-code wrapper should remain');
+  assert.equal(result.codeText, 'const x = 1;', 'inner code content must be preserved after unwrap');
 });

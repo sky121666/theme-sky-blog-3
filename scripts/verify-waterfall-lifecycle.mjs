@@ -223,7 +223,12 @@ function verifyShikiBridgeBehavior() {
   });
   try {
     const fixtureRoot = {
-      isConnected: true, querySelectorAll(selector) { assert.equal(selector, 'pre > code'); return [raw.code, excluded.code, rendered.code]; }
+      isConnected: true,
+      querySelectorAll(selector) {
+        if (selector === 'shiki-code shiki-code') return [];
+        assert.equal(selector, 'pre > code');
+        return [raw.code, excluded.code, rendered.code];
+      }
     };
     const bridge = createShikiIncrementalBridge();
     bridge.configure({

@@ -37,7 +37,7 @@ export function applyHeaderIconPreview(draft) {
 }
 const APPEARANCE_PRESET_ACCENTS = Object.freeze({ blue: '#2e5fbd', purple: '#6555b5', pink: '#bd557c', red: '#b0525b', orange: '#ad7339', yellow: '#948041', green: '#427e59', graphite: '#656c75' });
 const BODY_CUSTOM_PROPERTIES = [
-  '--mac-accent', '--theme-accent-contrast', '--mac-selection', '--mac-folder1', '--mac-folder2', '--mac-folder3'
+  '--mac-accent', '--mac-accent-rgb', '--theme-accent-contrast', '--mac-selection', '--mac-folder1', '--mac-folder2', '--mac-folder3'
 ];
 const ROOT_GLASS_PROPERTIES = ['--sky-glass-clarity', '--sky-glass-tint-light', '--sky-glass-tint-dark'];
 const MENUBAR_CUSTOM_PROPERTIES = [
@@ -165,6 +165,12 @@ export function restoreStoredTheme(snapshot, Alpine) {
   }
   Alpine.store('theme')?.refresh?.();
 }
+function hexToRgbTriplet(value) {
+  const m = String(value || '').trim().match(/^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i);
+  if (!m) return '';
+  const hex = m[1].length === 3 ? m[1].replace(/(.)/g, '$1$1') : m[1].slice(0, 6);
+  return [0, 2, 4].map((o) => Number.parseInt(hex.slice(o, o + 2), 16)).join(', ');
+}
 function readableTextOnColor(value) {
   const match = String(value || '').match(/^#([0-9a-f]{6})$/i);
   if (!match)
@@ -204,6 +210,9 @@ export function applyBodyPreview(draft, { remoteImageReady = true } = {}) {
   if (appearance.mode === 'custom') {
     body.classList.add('scheme-custom');
     body.style.setProperty('--mac-accent', appearance.accent_color);
+    const accentRgb = hexToRgbTriplet(appearance.accent_color);
+    if (accentRgb) body.style.setProperty('--mac-accent-rgb', accentRgb);
+    else body.style.removeProperty('--mac-accent-rgb');
     body.style.setProperty('--theme-accent-contrast', readableTextOnColor(appearance.accent_color));
     body.style.setProperty('--mac-selection', appearance.selection_color);
     body.style.setProperty('--mac-folder1', appearance.folder_color1);

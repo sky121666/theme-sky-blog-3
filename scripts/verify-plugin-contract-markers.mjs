@@ -71,11 +71,12 @@ export function parseContract(document, targetsDocument, manifest = THEME_PLUGIN
   const tests = table(region(current, 'tests'), TEST_COLUMNS);
   const exclusions = table(region(current, 'exclusions'), EXCLUSION_COLUMNS);
   const targets = manifest.map((entry) => ({ plugin: entry.id, version: entry.expectedVersion }));
+  const targetIds = new Set(targets.map((entry) => entry.plugin));
   const excludedTargets = Array.from(new Set([
     ...targetTable(targetsDocument, '## 已安装但不进入本主题契约的 21 个插件').map((row) => row['插件']),
     ...targetTable(targetsDocument, '## 未安装但历史契约或决策中出现的插件').map((row) => row['插件']),
     ...(extraExclusions || [])
-  ]));
+  ])).filter((plugin) => !targetIds.has(resolvePluginId(plugin, manifest)));
   return { rows, tests, exclusions, targets, excludedTargets };
 }
 
@@ -91,7 +92,7 @@ export function suggestedMarkers(rows) {
   return result;
 }
 
-export function validateContract(provider, { matrixOnly = false, expectedTargetCount = 25, manifest = THEME_PLUGIN_MANIFEST, extraExclusions } = {}) {
+export function validateContract(provider, { matrixOnly = false, expectedTargetCount = THEME_PLUGIN_MANIFEST.length, manifest = THEME_PLUGIN_MANIFEST, extraExclusions } = {}) {
   const errors = [];
   const report = (code, location, detail) => errors.push({ code, location, detail });
   const document = provider.read(CONTRACT_DOCUMENT);

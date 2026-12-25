@@ -251,6 +251,14 @@ export function createShikiIncrementalBridge() {
       const excluded = Array.isArray(this.config.excludedLanguages)
         ? this.config.excludedLanguages.map((lang: unknown) => String(lang).toLowerCase())
         : [];
+      root.querySelectorAll('shiki-code shiki-code').forEach((nested) => {
+        const outer = nested.parentElement?.closest('shiki-code');
+        const pre = nested.querySelector('pre');
+        if (outer?.parentElement && pre) {
+          outer.parentElement.insertBefore(pre, outer);
+          outer.remove();
+        }
+      });
       let count = 0;
       root.querySelectorAll('pre > code').forEach((codeEl) => {
         if (codeEl.closest('shiki-code'))
@@ -430,21 +438,22 @@ export function cleanupTransientPluginHosts(doc: Document = document): void {
   body.querySelectorAll(':scope > halo-contact-form-popup, :scope > halo-contact-form-floating, :scope > halo-contact-form-trigger')
     .forEach(host => host.remove());
   const hosts = body.querySelectorAll<HTMLElement & { open?: boolean; close?: () => void }>(
-    ':scope > vote-user-modal, :scope > content-restrict-answer-modal, :scope > content-restrict-mp-modal, :scope > content-restrict-pay-modal'
+    ':scope > vote-user-modal, :scope > vote-toast-container, :scope > content-restrict-answer-modal, :scope > content-restrict-base-modal, :scope > content-restrict-loading, :scope > content-restrict-mp-modal, :scope > content-restrict-pay-modal, :scope > content-restrict-toast, :scope > content-restrict-toast-container'
   );
   let restricted = false;
   for (const host of hosts) {
-    if (host.localName !== 'vote-user-modal') {
+    const isRestrictedHost = host.localName.startsWith('content-restrict-');
+    if (isRestrictedHost) {
       restricted ||= host.open === true || host.hasAttribute('open') ||
         Boolean(host.shadowRoot?.querySelector('dialog[open], [aria-modal="true"]'));
-      try {
-        host.close?.();
-        if ('open' in host) host.open = false;
-      } catch {
-        // A partially upgraded element can lack its internal dialog.
-      }
-      host.removeAttribute('open');
     }
+    try {
+      host.close?.();
+      if (isRestrictedHost && 'open' in host) host.open = false;
+    } catch {
+      // A partially upgraded element can lack its internal dialog.
+    }
+    if (isRestrictedHost) host.removeAttribute('open');
     host.remove();
   }
   if (restricted && body.style.overflow === 'hidden' &&

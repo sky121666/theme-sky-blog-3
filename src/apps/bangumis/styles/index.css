@@ -15,9 +15,9 @@
 }
 
 .bangumis-app {
-  --bangumi-accent: #fb7299;
-  --bangumi-accent-strong: #e45d85;
-  --bangumi-accent-soft: rgba(251, 114, 153, 0.14);
+  --bangumi-accent: var(--theme-accent, #fb7299);
+  --bangumi-accent-strong: var(--theme-selection, #e45d85);
+  --bangumi-accent-soft: color-mix(in srgb, var(--bangumi-accent) 14%, transparent);
   --bangumi-sidebar-bg: rgba(255, 255, 255, 0.72);
   --bangumi-toolbar-bg: rgba(255, 255, 255, 0.9);
   --bangumi-main-bg: #f7f8fa;

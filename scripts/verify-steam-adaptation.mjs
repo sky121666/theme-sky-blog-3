@@ -35,6 +35,12 @@ assert.equal(
   'delisted games should not expose a store cover'
 );
 assert.equal(isSteamGameUnavailable({ delisted: 'true' }), true, 'serialized delisted state should be supported');
+assert.equal(isSteamGameUnavailable({ visible: false }), true, 'visible=false should be treated as unavailable');
+assert.equal(
+  resolveSteamGameImage({ headerImageUrl: 'https://cdn.example.test/hidden.jpg', visible: false }),
+  '',
+  'visible=false games should not expose a store cover'
+);
 assert.equal(formatSteamPlaytime('1289h 44m', 1), '1289h 44m', 'plugin formatted playtime should win');
 assert.equal(formatSteamPlaytime('', 125), '2h 5m', 'raw minutes should have a stable fallback format');
 assert.equal(formatSteamPlaytime('', 45), '45m', 'sub-hour playtime should not render a decimal hour');
@@ -131,12 +137,12 @@ assert.match(
 assert.match(template, /game\.playtimeForever < 60/, 'template should render sub-hour playtime as minutes only');
 assert.match(
   template,
-  /game\.delisted == true or !enableGameLink \? null/,
+  /(?:gameUnavailable|game\.delisted == true) or !enableGameLink \? null/,
   'delisted or administratively disabled cards should remove their href'
 );
 assert.match(
   template,
-  /tabindex=\$\{game\.delisted == true or !enableGameLink \? '-1' : null\}/,
+  /tabindex=\$\{(?:gameUnavailable|game\.delisted == true) or !enableGameLink \? '-1' : null\}/,
   'non-interactive cards should leave keyboard navigation'
 );
 assert.match(pageTemplate, /#strings\.endsWith\(rawWindowTitle, windowTitleSuffix\)/, 'server title should only detect a trailing site suffix');

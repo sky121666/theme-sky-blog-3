@@ -220,3 +220,49 @@ test('unsupported Passkey actions block click and keyboard activation on both en
     }
   }
 });
+
+test('oauth2_select.html preserves Halo 2.28 agreementPages and agreedToTerms contract', () => {
+  const oauth2 = read('templates/gateway_fragments/oauth2_select.html');
+  assert.match(oauth2, /agreementPages/, 'oauth2_select.html must render agreementPages when configured');
+  assert.match(oauth2, /name=["']agreedToTerms["']/, 'oauth2_select.html must submit agreedToTerms');
+  assert.match(oauth2, /@halo-contract\s+plugin=plugin-oauth2/, 'oauth2_select.html must carry plugin-oauth2 contract stamp');
+});
+
+test('maintenance.html renders title, description, theme tokens, and contract stamp', () => {
+  const maintenance = read('templates/maintenance.html');
+  assert.match(maintenance, /\$\{[^}]*title[^}]*\}/, 'maintenance.html must consume title context variable');
+  assert.match(maintenance, /\$\{[^}]*description[^}]*\}/, 'maintenance.html must consume description context variable');
+  assert.match(maintenance, /@halo-contract\s+plugin=maintenance/, 'maintenance.html must carry maintenance contract stamp');
+});
+
+test('gateway layout and shared theme-mode keep color-scheme-dark and --mac-accent-rgb aligned in auto dark mode', async () => {
+  const gatewayLayout = read('templates/gateway_fragments/layout.html');
+  assert.match(gatewayLayout, /color-scheme-dark/, 'gateway layout must sync .color-scheme-dark in dark mode');
+  assert.match(gatewayLayout, /data-color-scheme|colorScheme/, 'gateway layout must normalize data-color-scheme');
+  assert.match(gatewayLayout, /--mac-accent-rgb/, 'gateway layout must inject --mac-accent-rgb for custom palette');
+
+  const { applyRootThemeMode } = await import('../src/shared/theme-mode.js');
+  const classes = new Set();
+  const attrs = new Map();
+  const root = {
+    classList: {
+      add: (...xs) => xs.forEach((x) => classes.add(x)),
+      remove: (...xs) => xs.forEach((x) => classes.delete(x)),
+      toggle: (x, on) => (on ? classes.add(x) : classes.delete(x)),
+      contains: (x) => classes.has(x)
+    },
+    setAttribute: (k, v) => attrs.set(k, v),
+    style: {}
+  };
+  applyRootThemeMode('system', { matches: true }, root);
+  assert.equal(classes.has('dark'), true);
+  assert.equal(classes.has('color-scheme-auto'), true);
+  assert.equal(classes.has('color-scheme-dark'), true, 'system + OS dark must add .color-scheme-dark');
+  assert.equal(attrs.get('data-color-scheme'), 'auto');
+  assert.equal(attrs.get('data-theme'), 'dark');
+
+  applyRootThemeMode('system', { matches: false }, root);
+  assert.equal(classes.has('dark'), false);
+  assert.equal(classes.has('color-scheme-dark'), false, 'system + OS light must remove .color-scheme-dark');
+  assert.equal(attrs.get('data-theme'), 'light');
+});

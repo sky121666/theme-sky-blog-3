@@ -21,7 +21,7 @@
   --steam-panel: #222d3d;
   --steam-panel-strong: #26384b;
   --steam-light: #2a475e;
-  --steam-blue: #66c0f4;
+  --steam-blue: var(--theme-accent, #66c0f4);
   --steam-text: #c6d4df;
   --steam-muted: #8f98a0;
   --steam-online: #57cbde;

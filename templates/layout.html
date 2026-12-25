@@ -25,6 +25,7 @@
         const apply = () => {
           const dark = mode === 'dark' || (mode === 'system' && !!media?.matches);
           root.classList.toggle('dark', dark);
+          root.classList.toggle('color-scheme-dark', dark);
           root.dataset.theme = dark ? 'dark' : 'light';
           root.style.colorScheme = dark ? 'dark' : 'light';
         };
@@ -43,10 +44,10 @@
       .halo-plugin-layout .plugin-layout-menubar a { color: inherit; text-decoration: none; }
       .halo-plugin-layout .plugin-layout-menubar a:hover { text-decoration: underline; }
       .halo-plugin-layout .plugin-layout-brand { font-weight: 650; }
-      .halo-plugin-layout .plugin-layout-window { width: min(var(--plugin-layout-max-width, 1100px), calc(100% - 2rem)); margin: var(--plugin-layout-margin, clamp(1rem, 5vh, 4rem) auto); overflow: hidden; border: 1px solid rgba(255, 255, 255, .32); border-radius: var(--plugin-layout-radius, 16px); background: var(--theme-shell-light, #fff); color: #1d1d1f; box-shadow: 0 28px 80px rgba(0, 0, 0, .32); }
-      .halo-plugin-layout.dark .plugin-layout-window { border-color: rgba(255, 255, 255, .12); background: var(--theme-shell-dark, #141414); color: #f5f5f7; }
-      .halo-plugin-layout .plugin-layout-titlebar { display: flex; align-items: center; gap: 8px; min-height: 42px; padding: .5rem 1rem; border-bottom: 1px solid rgba(0, 0, 0, .1); background: rgba(245, 245, 247, .78); }
-      .halo-plugin-layout.dark .plugin-layout-titlebar { border-color: rgba(255, 255, 255, .12); background: rgba(35, 35, 37, .8); }
+      .halo-plugin-layout .plugin-layout-window { width: min(var(--plugin-layout-max-width, 1100px), calc(100% - 2rem)); margin: var(--plugin-layout-margin, clamp(1rem, 5vh, 4rem) auto); overflow: hidden; border: 1px solid var(--content-chrome-border, rgba(255, 255, 255, .32)); border-radius: var(--plugin-layout-radius, 16px); background: var(--content-body-bg, var(--theme-shell-light, #fff)); color: var(--content-body-text, #1d1d1f); box-shadow: 0 28px 80px rgba(0, 0, 0, .32); }
+      .halo-plugin-layout.dark .plugin-layout-window { border-color: var(--content-chrome-border, rgba(255, 255, 255, .12)); background: var(--content-body-bg, var(--theme-shell-dark, #141414)); color: var(--content-body-text, #f5f5f7); }
+      .halo-plugin-layout .plugin-layout-titlebar { display: flex; align-items: center; gap: 8px; min-height: 42px; padding: .5rem 1rem; border-bottom: 1px solid var(--content-chrome-border, rgba(0, 0, 0, .1)); background: var(--content-chrome-bg, rgba(245, 245, 247, .78)); color: var(--content-chrome-text, inherit); }
+      .halo-plugin-layout.dark .plugin-layout-titlebar { border-color: var(--content-chrome-border, rgba(255, 255, 255, .12)); background: var(--content-chrome-bg, rgba(35, 35, 37, .8)); }
       .halo-plugin-layout .plugin-layout-dot { width: 12px; height: 12px; flex: 0 0 12px; border-radius: 50%; }
       .halo-plugin-layout .plugin-layout-dot:nth-child(1) { background: #ff5f57; }
       .halo-plugin-layout .plugin-layout-dot:nth-child(2) { background: #febc2e; }
@@ -79,19 +80,50 @@
         th:with="
           backgroundConfig=${theme.config.visual?.background},
           appearanceConfig=${theme.config.visual?.palette},
-          backgroundMode=${backgroundConfig?.mode ?: 'preset'},
-          backgroundPreset=${backgroundConfig?.preset ?: 'tahoe-dawn'},
+          rawBgPreset=${#strings.trim(backgroundConfig?.preset ?: '')},
+          backgroundPreset=${rawBgPreset == 'tahoe-blue' or rawBgPreset == 'alpine-lilac' or rawBgPreset == 'golden-amber' or rawBgPreset == 'sequoia-mist' or rawBgPreset == 'sonoma-sunset' or rawBgPreset == 'deep-sea' or rawBgPreset == 'graphite-night' ? rawBgPreset : 'tahoe-dawn'},
+          rawBgImage=${backgroundConfig?.image_url},
+          bgImageTrim=${rawBgImage != null ? #strings.trim(#strings.toString(rawBgImage)) : ''},
+          bgImageAllowed=${!#strings.isEmpty(bgImageTrim) and bgImageTrim.length() &lt;= 2048 and !bgImageTrim.matches('(?s).*[\s\p{Cntrl}].*') and !bgImageTrim.matches('.*[;()&lt;&gt;&quot;''\\\\].*') and ((bgImageTrim.startsWith('/') and !bgImageTrim.startsWith('//')) or bgImageTrim.matches('(?i)^https?://[^/@?#]+([/?#].*)?$'))},
+          backgroundImage=${bgImageAllowed ? bgImageTrim : null},
+          backgroundMode=${backgroundConfig?.mode == 'image' and backgroundImage != null ? 'image' : (backgroundConfig?.mode == 'solid' ? 'solid' : 'preset')},
+          rawSolidColor=${backgroundConfig?.solid_color ?: '#0f172a'},
+          bgSolidColor=${#strings.toString(rawSolidColor).matches('^#[0-9a-fA-F]{3,8}$') ? rawSolidColor : '#0f172a'},
           schemeMode=${appearanceConfig?.mode ?: 'preset'},
           schemePreset=${appearanceConfig?.preset ?: 'blue'},
-          macAccent=${appearanceConfig?.accent_color ?: '#2E5FBD'},
-          macSelection=${appearanceConfig?.selection_color ?: '#244D9B'},
-          macFolder1=${appearanceConfig?.folder_color1 ?: '#4A90E2'},
-          macFolder2=${appearanceConfig?.folder_color2 ?: '#64B5F6'},
-          macFolder3=${appearanceConfig?.folder_color3 ?: '#90CAF9'},
-          backgroundImage=${backgroundConfig?.image_url}"
+          rawAccent=${appearanceConfig?.accent_color ?: '#2E5FBD'},
+          rawSelection=${appearanceConfig?.selection_color ?: '#244D9B'},
+          rawFolder1=${appearanceConfig?.folder_color1 ?: '#4A90E2'},
+          rawFolder2=${appearanceConfig?.folder_color2 ?: '#64B5F6'},
+          rawFolder3=${appearanceConfig?.folder_color3 ?: '#90CAF9'},
+          macAccent=${#strings.toString(rawAccent).matches('^#[0-9a-fA-F]{3,8}$') ? rawAccent : '#2E5FBD'},
+          macSelection=${#strings.toString(rawSelection).matches('^#[0-9a-fA-F]{3,8}$') ? rawSelection : '#244D9B'},
+          macFolder1=${#strings.toString(rawFolder1).matches('^#[0-9a-fA-F]{3,8}$') ? rawFolder1 : '#4A90E2'},
+          macFolder2=${#strings.toString(rawFolder2).matches('^#[0-9a-fA-F]{3,8}$') ? rawFolder2 : '#64B5F6'},
+          macFolder3=${#strings.toString(rawFolder3).matches('^#[0-9a-fA-F]{3,8}$') ? rawFolder3 : '#90CAF9'},
+          accentHexLower=${#strings.toLowerCase(macAccent)},
+          accentHex6=${accentHexLower.matches('^#[0-9a-f]{6}$') ? #strings.substring(accentHexLower, 1, 7) : (accentHexLower.matches('^#[0-9a-f]{8}$') ? #strings.substring(accentHexLower, 1, 7) : (accentHexLower.matches('^#[0-9a-f]{3,4}$') ? #strings.substring(accentHexLower, 1, 2) + #strings.substring(accentHexLower, 1, 2) + #strings.substring(accentHexLower, 2, 3) + #strings.substring(accentHexLower, 2, 3) + #strings.substring(accentHexLower, 3, 4) + #strings.substring(accentHexLower, 3, 4) : '2e5fbd'))},
+          hexDigits=${'0123456789abcdef'},
+          macAccentRgb=${(#strings.indexOf(hexDigits, #strings.substring(accentHex6, 0, 1)) * 16 + #strings.indexOf(hexDigits, #strings.substring(accentHex6, 1, 2))) + ', ' + (#strings.indexOf(hexDigits, #strings.substring(accentHex6, 2, 3)) * 16 + #strings.indexOf(hexDigits, #strings.substring(accentHex6, 3, 4))) + ', ' + (#strings.indexOf(hexDigits, #strings.substring(accentHex6, 4, 5)) * 16 + #strings.indexOf(hexDigits, #strings.substring(accentHex6, 5, 6)))},
+          rawGlassClarity=${theme.config.visual?.glass_clarity != null ? theme.config.visual.glass_clarity : 50},
+          glassClarityNum=${#strings.toString(rawGlassClarity).matches('[-+]?[0-9]+([.][0-9]+)?') ? #conversions.convert(rawGlassClarity, 'java.lang.Double') : 50.0},
+          glassClarityRatio=${(glassClarityNum &lt; 0 ? 0.0 : (glassClarityNum &gt; 100 ? 100.0 : glassClarityNum)) / 100.0},
+          rawGlassTintLight=${theme.config.visual?.glass_tint_light != null ? theme.config.visual.glass_tint_light : 1.0},
+          glassTintLightNum=${#strings.toString(rawGlassTintLight).matches('[-+]?[0-9]+([.][0-9]+)?') ? #conversions.convert(rawGlassTintLight, 'java.lang.Double') : 1.0},
+          glassTintLightClamped=${glassTintLightNum &lt; 0 ? 0.0 : (glassTintLightNum &gt; 1.5 ? 1.5 : glassTintLightNum)},
+          rawGlassTintDark=${theme.config.visual?.glass_tint_dark != null ? theme.config.visual.glass_tint_dark : 1.0},
+          glassTintDarkNum=${#strings.toString(rawGlassTintDark).matches('[-+]?[0-9]+([.][0-9]+)?') ? #conversions.convert(rawGlassTintDark, 'java.lang.Double') : 1.0},
+          glassTintDarkClamped=${glassTintDarkNum &lt; 0 ? 0.0 : (glassTintDarkNum &gt; 1.5 ? 1.5 : glassTintDarkNum)},
+          glassEdgeRefraction=${theme.config.visual?.glass_edge_refraction != null ? theme.config.visual.glass_edge_refraction : true},
+          rawDropdownLight=${theme.config.desktop?.menubar?.dropdown_light_bg ?: 'rgba(88, 92, 100, 0.66)'},
+          rawDropdownDark=${theme.config.desktop?.menubar?.dropdown_dark_bg ?: 'rgba(70, 74, 82, 0.72)'},
+          headerDropdownLightBg=${#strings.toString(rawDropdownLight).matches('^(#[0-9a-fA-F]{3,8}|rgba?\\([0-9.,%\\s]+\\))$') ? rawDropdownLight : 'rgba(88, 92, 100, 0.66)'},
+          headerDropdownDarkBg=${#strings.toString(rawDropdownDark).matches('^(#[0-9a-fA-F]{3,8}|rgba?\\([0-9.,%\\s]+\\))$') ? rawDropdownDark : 'rgba(70, 74, 82, 0.72)'}"
+        th:attr="data-glass-refraction=${glassEdgeRefraction},data-cjk-autospace=${theme.config.visual?.typography?.cjk_autospace != false},data-tabular-nums=${theme.config.visual?.typography?.tabular_nums != false}"
         th:classappend="${(backgroundMode == 'preset' ? ' wallpaper-' + backgroundPreset : '') + (schemeMode == 'preset' ? ' scheme-' + schemePreset : ' scheme-custom')}"
-        th:style="${schemeMode == 'custom' ? '--mac-accent:' + macAccent + ';--mac-selection:' + macSelection + ';--mac-folder1:' + macFolder1 + ';--mac-folder2:' + macFolder2 + ';--mac-folder3:' + macFolder3 + ';' : ''}"
-        th:styleappend="${backgroundMode == 'solid' ? 'background-color:' + (backgroundConfig?.solid_color ?: '#0f172a') + ';' : (backgroundMode == 'image' and backgroundImage != null ? 'background:url(' + backgroundImage + ') center/cover fixed no-repeat;background-color:#0f172a;' : '')}">
+        th:style="${(schemeMode == 'custom' ? '--mac-accent:' + macAccent + ';--mac-accent-rgb:' + macAccentRgb + ';--mac-selection:' + macSelection + ';--mac-folder1:' + macFolder1 + ';--mac-folder2:' + macFolder2 + ';--mac-folder3:' + macFolder3 + ';' : '') + '--sky-glass-clarity:' + glassClarityRatio + ';--sky-glass-tint-light:' + glassTintLightClamped + ';--sky-glass-tint-dark:' + glassTintDarkClamped + ';'}"
+        th:styleappend="${backgroundMode == 'solid' ? 'background-color:' + bgSolidColor + ';' : (backgroundMode == 'image' and backgroundImage != null ? 'background:url(' + backgroundImage + ') center/cover fixed no-repeat;background-color:#0f172a;' : '')}">
+    <th:block th:replace="~{modules/shell/css-vars :: rootVars(${glassClarityRatio}, ${glassEdgeRefraction}, ${headerDropdownLightBg}, ${headerDropdownDarkBg}, ${glassTintLightClamped}, ${glassTintDarkClamped})}" />
     <header class="plugin-layout-menubar mac-glass">
       <a class="plugin-layout-brand" th:href="@{/}"
          th:text="${!#strings.isEmpty(theme.config.general?.logo?.title) ? theme.config.general.logo.title : site.title}"></a>

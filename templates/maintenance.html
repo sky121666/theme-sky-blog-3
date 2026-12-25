@@ -1,0 +1,186 @@
+<!doctype html>
+<!-- plugin-contract: maintenance; surface: maintenance-page; contract-version: 1.1.0; status: confirmed; source: docs/插件适配契约.md#pc-maintenance -->
+<!--/* @halo-contract plugin=maintenance surface=route,template contract=1.1.0 */-->
+<html
+  lang="zh-CN"
+  class="sky-maintenance-html"
+  th:lang="${#locale != null ? #locale.toLanguageTag() : 'zh-CN'}"
+  xmlns:th="https://www.thymeleaf.org"
+  th:data-default-theme="${theme.config.visual?.color_scheme ?: 'system'}"
+  th:with="
+    v1Visual=${theme.config.visual},
+    bgConf=${v1Visual?.background},
+    rawBgPreset=${#strings.trim(bgConf?.preset ?: '')},
+    bgPreset=${rawBgPreset == 'tahoe-blue' or rawBgPreset == 'alpine-lilac' or rawBgPreset == 'golden-amber' or rawBgPreset == 'sequoia-mist' or rawBgPreset == 'sonoma-sunset' or rawBgPreset == 'deep-sea' or rawBgPreset == 'graphite-night' ? rawBgPreset : 'tahoe-dawn'},
+    rawBgImage=${bgConf?.image_url},
+    bgImageTrim=${rawBgImage != null ? #strings.trim(#strings.toString(rawBgImage)) : ''},
+    bgImageAllowed=${!#strings.isEmpty(bgImageTrim) and bgImageTrim.length() <= 2048 and !bgImageTrim.matches('(?s).*[\s\p{Cntrl}].*') and !bgImageTrim.matches('.*[;()<>&quot;''\\\\].*') and ((bgImageTrim.startsWith('/') and !bgImageTrim.startsWith('//')) or bgImageTrim.matches('(?i)^https?://[^/@?#]+([/?#].*)?$'))},
+    bgImageUrl=${bgImageAllowed ? bgImageTrim : null},
+    bgMode=${bgConf?.mode == 'image' and bgImageUrl != null ? 'image' : (bgConf?.mode == 'solid' ? 'solid' : 'preset')},
+    rawSolidColor=${bgConf?.solid_color ?: '#0f172a'},
+    bgSolidColor=${#strings.toString(rawSolidColor).matches('^#[0-9a-fA-F]{3,8}$') ? rawSolidColor : '#0f172a'},
+    paletteConf=${v1Visual?.palette},
+    schemeMode=${paletteConf?.mode ?: 'preset'},
+    schemePreset=${paletteConf?.preset ?: 'blue'},
+    rawAccent=${paletteConf?.accent_color ?: '#2E5FBD'},
+    rawSelection=${paletteConf?.selection_color ?: '#244D9B'},
+    rawFolder1=${paletteConf?.folder_color1 ?: '#4A90E2'},
+    rawFolder2=${paletteConf?.folder_color2 ?: '#64B5F6'},
+    rawFolder3=${paletteConf?.folder_color3 ?: '#90CAF9'},
+    macAccent=${#strings.toString(rawAccent).matches('^#[0-9a-fA-F]{3,8}$') ? rawAccent : '#2E5FBD'},
+    macSelection=${#strings.toString(rawSelection).matches('^#[0-9a-fA-F]{3,8}$') ? rawSelection : '#244D9B'},
+    macFolder1=${#strings.toString(rawFolder1).matches('^#[0-9a-fA-F]{3,8}$') ? rawFolder1 : '#4A90E2'},
+    macFolder2=${#strings.toString(rawFolder2).matches('^#[0-9a-fA-F]{3,8}$') ? rawFolder2 : '#64B5F6'},
+    macFolder3=${#strings.toString(rawFolder3).matches('^#[0-9a-fA-F]{3,8}$') ? rawFolder3 : '#90CAF9'},
+    accentHexLower=${#strings.toLowerCase(macAccent)},
+    accentHex6=${accentHexLower.matches('^#[0-9a-f]{6}$') ? #strings.substring(accentHexLower, 1, 7) : (accentHexLower.matches('^#[0-9a-f]{8}$') ? #strings.substring(accentHexLower, 1, 7) : (accentHexLower.matches('^#[0-9a-f]{3,4}$') ? #strings.substring(accentHexLower, 1, 2) + #strings.substring(accentHexLower, 1, 2) + #strings.substring(accentHexLower, 2, 3) + #strings.substring(accentHexLower, 2, 3) + #strings.substring(accentHexLower, 3, 4) + #strings.substring(accentHexLower, 3, 4) : '2e5fbd'))},
+    hexDigits=${'0123456789abcdef'},
+    macAccentRgb=${(#strings.indexOf(hexDigits, #strings.substring(accentHex6, 0, 1)) * 16 + #strings.indexOf(hexDigits, #strings.substring(accentHex6, 1, 2))) + ', ' + (#strings.indexOf(hexDigits, #strings.substring(accentHex6, 2, 3)) * 16 + #strings.indexOf(hexDigits, #strings.substring(accentHex6, 3, 4))) + ', ' + (#strings.indexOf(hexDigits, #strings.substring(accentHex6, 4, 5)) * 16 + #strings.indexOf(hexDigits, #strings.substring(accentHex6, 5, 6)))},
+    wallpaperClass=${bgMode == 'preset' ? 'wallpaper-' + bgPreset + (bgConf?.flow == false ? '' : ' wallpaper-flow') : ''},
+    schemeClass=${schemeMode == 'preset' ? 'scheme-' + schemePreset : 'scheme-custom'},
+    maintenanceTitle=${!#strings.isEmpty(title) ? title : '站点维护中'},
+    siteBrandName=${!#strings.isEmpty(theme.config.general?.logo?.title) ? theme.config.general.logo.title : (site.title ?: 'Halo')},
+    themeAssetVersion=${theme.spec.version ?: 'dev'},
+    themeAssetRevision=${theme.metadata.version ?: themeAssetVersion}">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title th:text="|${maintenanceTitle} - ${siteBrandName}|">站点维护中</title>
+    <link rel="icon" th:href="${site.favicon != null ? site.favicon : #theme.assets('/favicon.svg')}" />
+    <script>
+      (function () {
+        var root = document.documentElement;
+        var modes = ['light', 'dark', 'system'];
+        var defaultTheme = root.getAttribute('data-default-theme');
+        if (modes.indexOf(defaultTheme) === -1) defaultTheme = 'system';
+        var savedTheme;
+        try { savedTheme = localStorage.getItem('theme'); } catch (_e) {}
+        var theme = modes.indexOf(savedTheme) !== -1 ? savedTheme : defaultTheme;
+        var isDark = theme === 'dark' || (theme === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        root.classList.remove('dark', 'light', 'system', 'color-scheme-auto', 'color-scheme-dark', 'color-scheme-light');
+        root.classList.add(theme === 'system' ? 'color-scheme-auto' : 'color-scheme-' + theme);
+        root.classList.add(theme);
+        root.setAttribute('data-color-scheme', theme === 'system' ? 'auto' : theme);
+        root.setAttribute('data-theme', isDark ? 'dark' : 'light');
+        root.style.colorScheme = isDark ? 'dark' : 'light';
+        if (isDark) root.classList.add('dark', 'color-scheme-dark');
+      })();
+    </script>
+    <link rel="stylesheet" th:href="@{/assets/css/shell-core/index.css(v=${themeAssetVersion},r=${themeAssetRevision})}" />
+    <style>
+      html.sky-maintenance-html, body.sky-maintenance-body {
+        min-height: 100%;
+        margin: 0;
+        overflow-x: hidden;
+        font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'PingFang SC', 'Helvetica Neue', Arial, sans-serif;
+      }
+      body.sky-maintenance-body {
+        position: relative;
+        display: flex;
+        min-height: 100dvh;
+        align-items: center;
+        justify-content: center;
+        padding: clamp(1.25rem, 4vw, 2.5rem);
+        background-color: #0f172a;
+        color: #1d1d1f;
+      }
+      html.dark body.sky-maintenance-body { color: #f5f5f7; }
+      .sky-maintenance-card {
+        position: relative;
+        z-index: 1;
+        width: min(520px, 100%);
+        padding: clamp(1.75rem, 4vw, 2.5rem);
+        border: 1px solid rgba(255, 255, 255, .42);
+        border-radius: 24px;
+        background: rgba(255, 255, 255, .76);
+        box-shadow: 0 28px 80px rgba(0, 0, 0, .28), inset 0 1px 0 rgba(255, 255, 255, .6);
+        backdrop-filter: blur(28px) saturate(1.8);
+        -webkit-backdrop-filter: blur(28px) saturate(1.8);
+        text-align: center;
+      }
+      html.dark .sky-maintenance-card {
+        border-color: rgba(255, 255, 255, .14);
+        background: rgba(24, 24, 28, .72);
+        box-shadow: 0 32px 90px rgba(0, 0, 0, .48), inset 0 1px 0 rgba(255, 255, 255, .12);
+      }
+      .sky-maintenance-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 14px;
+        border-radius: 999px;
+        background: rgba(var(--mac-accent-rgb, 46, 95, 189), .14);
+        color: var(--mac-accent, #2E5FBD);
+        font-size: .8125rem;
+        font-weight: 600;
+        letter-spacing: .02em;
+      }
+      .sky-maintenance-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: currentColor;
+      }
+      .sky-maintenance-title {
+        margin: 1.15rem 0 .75rem;
+        font-size: clamp(1.5rem, 3.6vw, 2rem);
+        font-weight: 700;
+        line-height: 1.25;
+        letter-spacing: -.015em;
+      }
+      .sky-maintenance-desc {
+        margin: 0 auto;
+        color: rgba(29, 29, 31, .78);
+        font-size: .95rem;
+        line-height: 1.7;
+        word-break: break-word;
+      }
+      html.dark .sky-maintenance-desc { color: rgba(245, 245, 247, .82); }
+      .sky-maintenance-desc :where(p, ul, ol) { margin: 0 0 .75rem; }
+      .sky-maintenance-desc :where(p:last-child) { margin-bottom: 0; }
+      .sky-maintenance-desc a { color: var(--mac-accent, #2E5FBD); text-decoration: underline; }
+      .sky-maintenance-footer {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: .75rem;
+        margin-top: 1.75rem;
+        padding-top: 1.15rem;
+        border-top: 1px solid rgba(0, 0, 0, .08);
+        font-size: .8125rem;
+        color: rgba(29, 29, 31, .58);
+      }
+      html.dark .sky-maintenance-footer {
+        border-top-color: rgba(255, 255, 255, .1);
+        color: rgba(245, 245, 247, .62);
+      }
+      .sky-maintenance-login {
+        color: var(--mac-accent, #2E5FBD);
+        font-weight: 500;
+        text-decoration: none;
+      }
+      .sky-maintenance-login:hover { text-decoration: underline; }
+    </style>
+  </head>
+  <body
+    class="sky-maintenance-body"
+    th:classappend="${#strings.isEmpty(wallpaperClass) ? schemeClass : wallpaperClass + ' ' + schemeClass}"
+    th:style="${schemeMode == 'custom' ? '--mac-accent:' + macAccent + ';--mac-accent-rgb:' + macAccentRgb + ';--mac-selection:' + macSelection + ';--mac-folder1:' + macFolder1 + ';--mac-folder2:' + macFolder2 + ';--mac-folder3:' + macFolder3 + ';' : ''}"
+    th:styleappend="${bgMode == 'image' and bgImageUrl != null ? 'background:url(' + bgImageUrl + ') center/cover fixed no-repeat;background-color:#0f172a;' : (bgMode == 'solid' ? 'background-color:' + bgSolidColor + ';' : '')}">
+    <div class="desktop-wallpaper" aria-hidden="true"></div>
+    <main class="sky-maintenance-card" role="main">
+      <div class="sky-maintenance-badge">
+        <span class="sky-maintenance-dot" aria-hidden="true"></span>
+        <span th:text="${siteBrandName}">站点</span>
+      </div>
+      <h1 class="sky-maintenance-title" th:text="${maintenanceTitle}">站点维护中</h1>
+      <div class="sky-maintenance-desc" th:if="${!#strings.isEmpty(description)}" th:utext="${description}"></div>
+      <p class="sky-maintenance-desc" th:if="${#strings.isEmpty(description)}">站点正在进行例行维护与升级，稍后恢复访问，感谢您的耐心等待。</p>
+      <footer class="sky-maintenance-footer">
+        <a class="sky-maintenance-login" th:href="@{/login}">管理员登录</a>
+      </footer>
+    </main>
+  </body>
+</html>

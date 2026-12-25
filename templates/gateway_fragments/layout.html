@@ -12,11 +12,35 @@
     desktopAppearance = ${theme.config.visual?.palette},
     schemeMode = ${desktopAppearance?.mode ?: 'preset'},
     schemePreset = ${desktopAppearance?.preset ?: 'blue'},
-    macAccent = ${desktopAppearance?.accent_color ?: '#2E5FBD'},
-    macSelection = ${desktopAppearance?.selection_color ?: '#244D9B'},
-    macFolder1 = ${desktopAppearance?.folder_color1 ?: '#4A90E2'},
-    macFolder2 = ${desktopAppearance?.folder_color2 ?: '#64B5F6'},
-    macFolder3 = ${desktopAppearance?.folder_color3 ?: '#90CAF9'},
+    rawAccent = ${desktopAppearance?.accent_color ?: '#2E5FBD'},
+    rawSelection = ${desktopAppearance?.selection_color ?: '#244D9B'},
+    rawFolder1 = ${desktopAppearance?.folder_color1 ?: '#4A90E2'},
+    rawFolder2 = ${desktopAppearance?.folder_color2 ?: '#64B5F6'},
+    rawFolder3 = ${desktopAppearance?.folder_color3 ?: '#90CAF9'},
+    macAccent = ${#strings.toString(rawAccent).matches('^#[0-9a-fA-F]{3,8}$') ? rawAccent : '#2E5FBD'},
+    macSelection = ${#strings.toString(rawSelection).matches('^#[0-9a-fA-F]{3,8}$') ? rawSelection : '#244D9B'},
+    macFolder1 = ${#strings.toString(rawFolder1).matches('^#[0-9a-fA-F]{3,8}$') ? rawFolder1 : '#4A90E2'},
+    macFolder2 = ${#strings.toString(rawFolder2).matches('^#[0-9a-fA-F]{3,8}$') ? rawFolder2 : '#64B5F6'},
+    macFolder3 = ${#strings.toString(rawFolder3).matches('^#[0-9a-fA-F]{3,8}$') ? rawFolder3 : '#90CAF9'},
+    accentHexLower = ${#strings.toLowerCase(macAccent)},
+    accentHex6 = ${accentHexLower.matches('^#[0-9a-f]{6}$') ? #strings.substring(accentHexLower, 1, 7) : (accentHexLower.matches('^#[0-9a-f]{8}$') ? #strings.substring(accentHexLower, 1, 7) : (accentHexLower.matches('^#[0-9a-f]{3,4}$') ? #strings.substring(accentHexLower, 1, 2) + #strings.substring(accentHexLower, 1, 2) + #strings.substring(accentHexLower, 2, 3) + #strings.substring(accentHexLower, 2, 3) + #strings.substring(accentHexLower, 3, 4) + #strings.substring(accentHexLower, 3, 4) : '2e5fbd'))},
+    hexDigits = ${'0123456789abcdef'},
+    macAccentRgb = ${(#strings.indexOf(hexDigits, #strings.substring(accentHex6, 0, 1)) * 16 + #strings.indexOf(hexDigits, #strings.substring(accentHex6, 1, 2))) + ', ' + (#strings.indexOf(hexDigits, #strings.substring(accentHex6, 2, 3)) * 16 + #strings.indexOf(hexDigits, #strings.substring(accentHex6, 3, 4))) + ', ' + (#strings.indexOf(hexDigits, #strings.substring(accentHex6, 4, 5)) * 16 + #strings.indexOf(hexDigits, #strings.substring(accentHex6, 5, 6)))},
+    v1Visual = ${theme.config.visual},
+    rawGlassClarity = ${v1Visual?.glass_clarity != null ? v1Visual.glass_clarity : 50},
+    glassClarityNum = ${#strings.toString(rawGlassClarity).matches('[-+]?[0-9]+([.][0-9]+)?') ? #conversions.convert(rawGlassClarity, 'java.lang.Double') : 50.0},
+    glassClarityRatio = ${(glassClarityNum < 0 ? 0.0 : (glassClarityNum > 100 ? 100.0 : glassClarityNum)) / 100.0},
+    rawGlassTintLight = ${v1Visual?.glass_tint_light != null ? v1Visual.glass_tint_light : 1.0},
+    glassTintLightNum = ${#strings.toString(rawGlassTintLight).matches('[-+]?[0-9]+([.][0-9]+)?') ? #conversions.convert(rawGlassTintLight, 'java.lang.Double') : 1.0},
+    glassTintLightClamped = ${glassTintLightNum < 0 ? 0.0 : (glassTintLightNum > 1.5 ? 1.5 : glassTintLightNum)},
+    rawGlassTintDark = ${v1Visual?.glass_tint_dark != null ? v1Visual.glass_tint_dark : 1.0},
+    glassTintDarkNum = ${#strings.toString(rawGlassTintDark).matches('[-+]?[0-9]+([.][0-9]+)?') ? #conversions.convert(rawGlassTintDark, 'java.lang.Double') : 1.0},
+    glassTintDarkClamped = ${glassTintDarkNum < 0 ? 0.0 : (glassTintDarkNum > 1.5 ? 1.5 : glassTintDarkNum)},
+    glassEdgeRefraction = ${v1Visual?.glass_edge_refraction != null ? v1Visual.glass_edge_refraction : true},
+    rawDropdownLight = ${theme.config.desktop?.menubar?.dropdown_light_bg ?: 'rgba(88, 92, 100, 0.66)'},
+    rawDropdownDark = ${theme.config.desktop?.menubar?.dropdown_dark_bg ?: 'rgba(70, 74, 82, 0.72)'},
+    headerDropdownLightBg = ${#strings.toString(rawDropdownLight).matches('^(#[0-9a-fA-F]{3,8}|rgba?\\([0-9.,%\\s]+\\))$') ? rawDropdownLight : 'rgba(88, 92, 100, 0.66)'},
+    headerDropdownDarkBg = ${#strings.toString(rawDropdownDark).matches('^(#[0-9a-fA-F]{3,8}|rgba?\\([0-9.,%\\s]+\\))$') ? rawDropdownDark : 'rgba(70, 74, 82, 0.72)'},
     rawBgImage = ${bgConf?.image_url},
     bgImageTrim = ${rawBgImage != null ? #strings.trim(#strings.toString(rawBgImage)) : ''},
     bgImageAllowed = ${!#strings.isEmpty(bgImageTrim) and bgImageTrim.length() <= 2048 and !bgImageTrim.matches('(?s).*[\s\p{Cntrl}].*') and !bgImageTrim.matches('.*[;()<>&quot;''\\\\].*') and ((bgImageTrim.startsWith('/') and !bgImageTrim.startsWith('//')) or bgImageTrim.matches('(?i)^https?://[^/@?#]+([/?#].*)?$'))},
@@ -54,10 +78,14 @@
         root.classList.remove('dark', 'light', 'system', 'color-scheme-auto', 'color-scheme-dark', 'color-scheme-light');
         root.classList.add(theme === 'system' ? 'color-scheme-auto' : 'color-scheme-' + theme);
         root.classList.add(theme);
-        root.setAttribute('data-color-scheme', theme);
+        root.setAttribute('data-color-scheme', theme === 'system' ? 'auto' : theme);
         root.setAttribute('data-theme', isDark ? 'dark' : 'light');
         root.style.colorScheme = isDark ? 'dark' : 'light';
-        if (isDark) root.classList.add('dark');
+        if (isDark) {
+          root.classList.add('dark', 'color-scheme-dark');
+        } else {
+          root.classList.remove('dark', 'color-scheme-dark');
+        }
       })();
     </script>
 
@@ -70,6 +98,7 @@
   <body
     class="auth-gateway-page"
     data-app-id="auth"
+    th:data-glass-refraction="${glassEdgeRefraction}"
     th:data-cjk-autospace="${theme.config.visual?.typography?.cjk_autospace != false}"
     th:data-tabular-nums="${theme.config.visual?.typography?.tabular_nums != false}"
     th:data-lockscreen-glass-card="${theme.config.pages?.auth?.lockscreen_glass_card != false}"
@@ -78,8 +107,9 @@
     data-window-variant="none"
     th:classappend="${(isLoginGateway ? 'auth-gateway-page--lockscreen ' : '') + (#strings.isEmpty(wallpaperClass) ? schemeClass : wallpaperClass + ' ' + schemeClass)}"
     th:data-auth-scene="${isLoginGateway ? 'login' : 'gateway'}"
-    th:style="${(schemeMode == 'custom' ? '--mac-accent:' + macAccent + ';--mac-selection:' + macSelection + ';--mac-folder1:' + macFolder1 + ';--mac-folder2:' + macFolder2 + ';--mac-folder3:' + macFolder3 + ';' : '')}"
+    th:style="${(schemeMode == 'custom' ? '--mac-accent:' + macAccent + ';--mac-accent-rgb:' + macAccentRgb + ';--mac-selection:' + macSelection + ';--mac-folder1:' + macFolder1 + ';--mac-folder2:' + macFolder2 + ';--mac-folder3:' + macFolder3 + ';' : '') + '--sky-glass-clarity:' + glassClarityRatio + ';--sky-glass-tint-light:' + glassTintLightClamped + ';--sky-glass-tint-dark:' + glassTintDarkClamped + ';'}"
     th:styleappend="${bgMode == 'image' and bgImageUrl != null ? 'background:url(' + bgImageUrl + ') center/cover no-repeat; background-color:#0f172a;' : (bgMode == 'solid' ? 'background-image:none; background-color:' + bgSolidColor + ';' : '')}">
+    <th:block th:replace="~{modules/shell/css-vars :: rootVars(${glassClarityRatio}, ${glassEdgeRefraction}, ${headerDropdownLightBg}, ${headerDropdownDarkBg}, ${glassTintLightClamped}, ${glassTintDarkClamped})}" />
     <th:block th:replace="~{assets/build-startup :: startup(${isLoginGateway ? 'login' : 'none'})}" />
     <div class="desktop-wallpaper" aria-hidden="true"></div>
     <main class="auth-gateway-shell" data-app-root="auth">

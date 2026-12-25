@@ -176,10 +176,10 @@ body {
   --halo-search-widget-base-font-size: 14.5px;
   --halo-search-widget-base-font-family: var(--font-sans);
   --halo-search-widget-base-rounded: 14px;
-  --halo-search-widget-base-bg-color: #ffffff;
+  --halo-search-widget-base-bg-color: var(--content-body-bg, #ffffff);
   --halo-search-widget-primary-color: var(--theme-accent);
-  --halo-search-widget-muted-color: #6b7280;
-  --halo-search-widget-content-color: #111827;
+  --halo-search-widget-muted-color: var(--content-chrome-muted, #6b7280);
+  --halo-search-widget-content-color: var(--content-chrome-text, #111827);
   --halo-search-widget-modal-bg-color: rgba(248, 248, 250, 0.82);
   --halo-search-widget-modal-layer-color: transparent;
   --halo-search-widget-hit-bg-color: rgba(15, 23, 42, 0.04);
@@ -199,6 +199,7 @@ body {
   --mac-comment-primary-text: #ffffff;
   --halo-cw-mark-bg-color: rgba(250, 204, 21, 0.36);
   --halo-cw-primary-contrast-color: var(--mac-comment-primary-text);
+  --halo-cw-content-img-max-width: 100%;
   --mac-comment-focus-ring: color-mix(in srgb, var(--theme-accent) 20%, transparent);
   --halo-cw-primary-1-color: var(--theme-accent);
   --halo-cw-primary-2-color: var(--theme-accent);
@@ -221,13 +222,11 @@ body {
   --halo-cw-emoji-picker-color-border: rgba(15, 23, 42, 0.08);
   --halo-cw-emoji-picker-color-border-over: rgba(15, 23, 42, 0.14);
   --ncm-player-accent: var(--theme-accent);
+  --ncm-player-color-scheme: light;
   --ncm-player-right: 20px;
   --ncm-player-bottom: 92px;
   --ncm-player-z-index: 950;
   --ncm-player-glass-tint: rgba(248, 248, 250, 0.82);
-}
-
-.dark body, [data-color-scheme='dark'] body, [data-theme='dark'] body {
   /* @halo-contract plugin=PluginContactForm surface=custom:css-vars,custom:color-scheme contract=2.1.3 */
   --cf-surface: var(--content-body-bg);
   --cf-on-surface: var(--content-chrome-text);
@@ -237,21 +236,44 @@ body {
   --cf-primary: var(--theme-accent);
   --cf-on-primary: var(--mac-comment-primary-text);
   --cf-focus: var(--theme-accent);
+  --halo-contact-form-surface: var(--content-body-bg);
+  --halo-contact-form-on-surface: var(--content-chrome-text);
+  --halo-contact-form-muted: var(--content-chrome-muted);
+  --halo-contact-form-border: var(--content-window-border);
+  --halo-contact-form-control-background: var(--content-chrome-hover-bg);
+  --halo-contact-form-primary: var(--theme-accent);
+  --halo-contact-form-on-primary: var(--mac-comment-primary-text);
+  --halo-contact-form-focus: var(--theme-accent);
   /* @halo-contract plugin=restricted-reading surface=custom:css-vars,custom:color-scheme contract=1.9.4 */
+  --halo-restrict-widget-primary-color: var(--theme-accent);
   --halo-restrict-widget-modal-bg-color: var(--content-body-bg);
   --halo-restrict-widget-title-color: var(--content-chrome-text);
   --halo-restrict-widget-title-subtle-color: var(--content-chrome-muted);
   --halo-restrict-widget-light-color: var(--content-chrome-hover-bg);
   /* @halo-contract plugin=vote surface=css-vars,color-scheme contract=1.1.3 */
+  --vote-primary-color: var(--theme-accent);
   --vote-text-title-color: var(--content-chrome-text);
   --vote-text-description-color: var(--content-chrome-muted);
   --vote-background-primary-color: var(--content-body-bg);
   --vote-background-secondary-color: var(--content-chrome-hover-bg);
   --vote-border-color: var(--content-window-border);
+  /* @halo-contract plugin=ai-assistant surface=custom:css-vars contract=3.1.0 */
+  --halo-asw-bg-color: var(--content-body-bg);
+  --halo-asw-border-color: var(--content-chrome-border);
+  --halo-asw-text-color: var(--content-chrome-text);
+  --halo-asw-muted-color: var(--content-chrome-muted);
+  --halo-asw-primary-color: var(--theme-accent);
+  --halo-asw-accent-color: var(--theme-accent);
+  /* @halo-contract plugin=lottery surface=css-vars,color-scheme contract=1.1.0 */
+  --lottery-bg: var(--content-body-bg);
+  --lottery-text: var(--content-chrome-text);
+}
+
+.dark body, [data-color-scheme='dark'] body, [data-theme='dark'] body, .color-scheme-dark body {
   --halo-cw-mark-bg-color: rgba(250, 204, 21, 0.28);
-  --halo-search-widget-base-bg-color: #1c1c1e;
-  --halo-search-widget-muted-color: #98989d;
-  --halo-search-widget-content-color: #f5f5f7;
+  --halo-search-widget-base-bg-color: var(--content-body-bg, #1c1c1e);
+  --halo-search-widget-muted-color: var(--content-chrome-muted, #98989d);
+  --halo-search-widget-content-color: var(--content-chrome-text, #f5f5f7);
   --halo-search-widget-modal-bg-color: rgba(28, 28, 30, 0.84);
   --halo-search-widget-modal-layer-color: transparent;
   --halo-search-widget-hit-bg-color: rgba(255, 255, 255, 0.06);
@@ -304,7 +326,58 @@ body {
   --halo-cw-emoji-picker-rgb-input: 44, 44, 46;
   --halo-cw-emoji-picker-color-border: rgba(255, 255, 255, 0.1);
   --halo-cw-emoji-picker-color-border-over: rgba(255, 255, 255, 0.2);
+  --ncm-player-color-scheme: dark;
   --ncm-player-glass-tint: rgba(28, 28, 30, 0.84);
+}
+
+:is(
+  halo-contact-form,
+  halo-contact-form-single,
+  halo-contact-form-auto-loader,
+  halo-contact-form-auto-display,
+  halo-contact-form-floating,
+  halo-contact-form-popup,
+  halo-contact-form-trigger,
+  halo-contact-form-legacy,
+  halo-contact-form-toast,
+  halo-contact-form-toast-container
+) {
+  color-scheme: light;
+}
+
+:is(.dark, [data-color-scheme='dark'], [data-theme='dark'], .color-scheme-dark) :is(
+  halo-contact-form,
+  halo-contact-form-single,
+  halo-contact-form-auto-loader,
+  halo-contact-form-auto-display,
+  halo-contact-form-floating,
+  halo-contact-form-popup,
+  halo-contact-form-trigger,
+  halo-contact-form-legacy,
+  halo-contact-form-toast,
+  halo-contact-form-toast-container
+) {
+  color-scheme: dark;
+}
+
+/* @halo-contract plugin=editor-hyperlink-card surface=css-vars,color-scheme contract=1.10.0 */
+:is(hyperlink-card, hyperlink-inline-card) {
+  color-scheme: light;
+  --halo-hyperlink-card-bg-color: var(--content-body-bg);
+  --halo-hyperlink-card-inline-bg-color: var(--content-chrome-hover-bg);
+  --halo-hyperlink-card-inline-hover-bg-color: var(--theme-accent-soft);
+  --halo-hyperlink-card-title-color: var(--content-chrome-text);
+  --halo-hyperlink-card-inline-title-color: var(--content-chrome-text);
+  --halo-hyperlink-card-description-color: var(--content-chrome-muted);
+  --halo-hyperlink-card-link-color: var(--theme-accent);
+  --halo-hyperlink-card-bg-gradient: linear-gradient(180deg, transparent, var(--content-body-bg));
+  --halo-hyperlink-card-border-color: var(--content-chrome-border);
+  --halo-hyperlink-card-border-hover-color: var(--theme-accent);
+  --halo-hyperlink-card-skeleton-color: var(--content-chrome-hover-bg);
+}
+
+:is(.dark, [data-color-scheme='dark'], [data-theme='dark'], .color-scheme-dark) :is(hyperlink-card, hyperlink-inline-card) {
+  color-scheme: dark;
 }
 
 .mac-comment-title {
@@ -339,7 +412,7 @@ body {
   --halo-cw-emoji-picker-color-border-over: rgba(15, 23, 42, 0.14);
 }
 
-.dark .mac-comment-shell {
+:is(.dark, [data-color-scheme='dark'], [data-theme='dark'], .color-scheme-dark) .mac-comment-shell {
   --halo-cw-primary-1-color: var(--theme-accent);
   --halo-cw-primary-2-color: var(--theme-accent);
   --halo-cw-primary-3-color: color-mix(in srgb, var(--theme-accent) 22%, transparent);

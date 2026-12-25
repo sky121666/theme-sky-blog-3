@@ -19,6 +19,7 @@ const adapter = await fs.readFile(path.join(root, 'src/apps/auth/passkey.js'), '
   throw error;
 });
 assert.ok(form && providers, 'login fragments must exist');
+assert.match(template, /id=["']passkey-warn["']/, 'login.html must provide the #passkey-warn mount for auth-passkey 2.0.0');
 const continueTo = '/oauth2/authorize?client_id=fixture&redirect_uri=https%3A%2F%2Fclient.test%2Fcallback%3Fa%3D1%26b%3D2&state=a%2Bb';
 const origin = 'http://localhost:31997';
 const browser = await chromium.launch({ headless: true });

@@ -6,6 +6,12 @@ const LOOP_ORDER = ['off', 'all', 'one'];
 const MOBILE_BREAKPOINT = 640;
 const PREVIEW_NOTE = '当前账号仅可试听此歌曲';
 const MEMBER_NOTE = /^(?:(?:网易云|QQ|酷狗|酷我|咪咕)(?:\s*音乐)?\s*)?需要会员才能播放$/;
+const FAILURE_NOTES = {
+  'auth-required': '需要登录或绑定账号',
+  unavailable: '当前曲目暂不可播放',
+  'rate-limited': '请求过于频繁，请稍后再试',
+  network: '网络连接异常'
+};
 
 export function formatPlayerTime(seconds) {
   const num = Number(seconds);
@@ -23,15 +29,18 @@ export function nextLoopMode(current) {
 
 export function normalizeNcmSnapshot(raw) {
   if (!raw || typeof raw !== 'object') return null;
-  const track = raw.track && typeof raw.track === 'object' ? raw.track : null;
+  const track = (raw.track || raw.currentTrack) && typeof (raw.track || raw.currentTrack) === 'object'
+    ? (raw.track || raw.currentTrack)
+    : null;
   const rawCover = String(track?.cover || '').trim();
   const cover = SAFE_COVER_URL_RE.test(rawCover) ? rawCover : '';
   const duration = Number.isFinite(Number(raw.duration)) && Number(raw.duration) > 0 ? Number(raw.duration) : 0;
   const position = Number.isFinite(Number(raw.position)) && Number(raw.position) >= 0
     ? Math.min(duration > 0 ? duration : Number(raw.position), Number(raw.position))
     : 0;
-  const phase = String(raw.phase || 'idle');
+  const phase = String(raw.phase || (raw.playing === true ? 'playing' : 'idle'));
   const loopMode = LOOP_ORDER.includes(raw.loopMode) ? raw.loopMode : 'off';
+  const note = String(raw.note || FAILURE_NOTES[raw.failureReason] || '').trim();
   return {
     trackId: String(track?.id || ''),
     title: String(track?.title || '').trim(),
@@ -44,10 +53,10 @@ export function normalizeNcmSnapshot(raw) {
     duration,
     size: Number.isFinite(Number(raw.size)) ? Math.max(0, Number(raw.size)) : 0,
     trial: raw.trial === true,
-    note: String(raw.note || '').trim(),
+    note,
     playingElsewhere: raw.playingElsewhere === true,
     needsUserGesture: raw.needsUserGesture === true,
-    bindingRequired: raw.bindingRequired === true,
+    bindingRequired: raw.bindingRequired === true || raw.failureReason === 'auth-required',
     loopMode,
     liked: typeof raw.liked === 'boolean' ? raw.liked : null,
     canToggle: raw.canToggle !== false,
@@ -102,7 +111,7 @@ export function registerNcmMenubarPlayer(Alpine) {
 
     init() {
       this._onReady = (event) => {
-        const api = event?.detail || window.NcmThemePlayer;
+        const api = event?.detail || window.MusicPlayer || window.NcmThemePlayer;
         if (api) this.attachPlayer(api);
       };
       this._onMenubarClose = () => this.closePopover({ restoreFocus: false });
@@ -129,8 +138,9 @@ export function registerNcmMenubarPlayer(Alpine) {
       window.addEventListener('resize', this._onResize);
       document.addEventListener('pointerdown', this._onDocPointerDown, true);
 
-      if (window.NcmThemePlayer) {
-        this.attachPlayer(window.NcmThemePlayer);
+      const initialApi = window.MusicPlayer || window.NcmThemePlayer;
+      if (initialApi) {
+        this.attachPlayer(initialApi);
       }
     },
 
@@ -164,9 +174,12 @@ export function registerNcmMenubarPlayer(Alpine) {
       this._unsubscribe = null;
       this._player = api;
 
-      if (typeof api.getSnapshot === 'function') {
+      const readState = typeof api.getState === 'function'
+        ? () => api.getState()
+        : (typeof api.getSnapshot === 'function' ? () => api.getSnapshot() : null);
+      if (readState) {
         try {
-          this.applySnapshot(api.getSnapshot());
+          this.applySnapshot(readState());
         } catch {
           // Wait for next subscription emission.
         }
@@ -356,8 +369,13 @@ export function registerNcmMenubarPlayer(Alpine) {
     },
 
     handleStep(delta) {
-      if (!this._player || !this.canStep || typeof this._player.step !== 'function') return;
-      void Promise.resolve(this._player.step(delta)).catch(() => {});
+      if (!this._player || !this.canStep) return;
+      if (typeof this._player.step === 'function') {
+        void Promise.resolve(this._player.step(delta)).catch(() => {});
+        return;
+      }
+      const fn = delta < 0 ? this._player.prev : this._player.next;
+      if (typeof fn === 'function') void Promise.resolve(fn.call(this._player)).catch(() => {});
     },
 
     cancelScrub() {

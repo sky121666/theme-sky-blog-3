@@ -97,9 +97,24 @@
         th:href="@{/rss.xml}" />
   <link rel="alternate"
         type="application/rss+xml"
+        th:if="${pluginFinder.available('PluginFeed') and category != null and category.spec != null and !#strings.isEmpty(category.spec.slug)}"
+        th:title="${(!#strings.isEmpty(category.spec.displayName) ? category.spec.displayName : category.spec.slug) + ' RSS'}"
+        th:href="@{/feed/categories/{slug}.xml(slug=${category.spec.slug})}" />
+  <link rel="alternate"
+        type="application/rss+xml"
+        th:if="${pluginFinder.available('PluginFeed') and tag != null and tag.spec != null and !#strings.isEmpty(tag.spec.slug)}"
+        th:title="${(!#strings.isEmpty(tag.spec.displayName) ? tag.spec.displayName : tag.spec.slug) + ' RSS'}"
+        th:href="@{/feed/tags/{slug}.xml(slug=${tag.spec.slug})}" />
+  <link rel="alternate"
+        type="application/rss+xml"
+        th:if="${pluginFinder.available('PluginFeed') and author != null and author.metadata != null and !#strings.isEmpty(author.metadata.name)}"
+        th:title="${(!#strings.isEmpty(author.spec?.displayName) ? author.spec.displayName : author.metadata.name) + ' RSS'}"
+        th:href="@{/feed/authors/{author}.xml(author=${author.metadata.name})}" />
+  <link rel="alternate"
+        type="application/rss+xml"
         title="瞬间 RSS"
-        th:if="${pageAppValue == 'moments' and pluginFinder.available('PluginMoments')}"
-        th:href="@{/moments/rss.xml}" />
+        th:if="${pageAppValue == 'moments' and pluginFinder.available('PluginMoments') and pluginFinder.available('PluginFeed')}"
+        th:href="@{/feed/moments/rss.xml}" />
   <link rel="icon" type="image/svg+xml" th:if="${#strings.isEmpty(faviconHref)}" th:href="${themeFallbackIcon}" />
   <link rel="shortcut icon" th:if="${#strings.isEmpty(faviconHref)}" th:href="${themeFallbackIcon}" />
   <link rel="apple-touch-icon" th:if="${#strings.isEmpty(faviconHref) and !#strings.isEmpty(touchIconHref)}" th:href="${touchIconHref}" />
@@ -122,9 +137,9 @@
       root.setAttribute('data-theme', isDark ? 'dark' : 'light');
       root.style.colorScheme = isDark ? 'dark' : 'light';
       if (isDark) {
-        root.classList.add('dark');
+        root.classList.add('dark', 'color-scheme-dark');
       } else {
-        root.classList.remove('dark');
+        root.classList.remove('dark', 'color-scheme-dark');
       }
     })();
   </script>

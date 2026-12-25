@@ -1,0 +1,172 @@
+<!-- ========================================== -->
+<!--    Gateway Fragments - OAuth2 Select      -->
+<!--    第三方 OAuth2 账号选择 / 注册确认片段   -->
+<!-- ========================================== -->
+<!-- plugin-contract: plugin-oauth2; surface: oauth2-select; contract-version: 1.7.2; status: confirmed; source: docs/插件适配契约.md#pc-oauth2-select -->
+<!--/* @halo-contract plugin=plugin-oauth2 surface=login-template,auth-flow contract=1.7.2 */-->
+
+<div th:fragment="form" class="auth-form-stack" xmlns:th="https://www.thymeleaf.org" xmlns:halo="https://halo.run/schema/thymeleaf">
+    <div class="auth-view-header">
+        <h2 class="auth-view-title">完善第三方账号信息</h2>
+        <p class="auth-view-subtitle"
+           th:text="${!#strings.isEmpty(providerDisplayName) ? '通过 ' + providerDisplayName + ' 创建或关联本地账户' : '创建新账户或绑定已有账户以完成登录'}">
+            创建新账户或绑定已有账户以完成登录
+        </p>
+    </div>
+
+    <!-- 错误提示 -->
+    <div class="auth-alert auth-alert-error" role="alert" th:if="${error == 'duplicate-username'}">
+        <span class="auth-alert-icon icon-[lucide--circle-alert]" aria-hidden="true"></span>
+        <span>该用户名已被使用，请更换其他用户名</span>
+    </div>
+    <div class="auth-alert auth-alert-error" role="alert" th:if="${error == 'restricted-username'}">
+        <span class="auth-alert-icon icon-[lucide--circle-alert]" aria-hidden="true"></span>
+        <span>该用户名不可用</span>
+    </div>
+    <div class="auth-alert auth-alert-error" role="alert" th:if="${error == 'rate-limit-exceeded'}">
+        <span class="auth-alert-icon icon-[lucide--circle-alert]" aria-hidden="true"></span>
+        <span>请求过于频繁，请稍后再试</span>
+    </div>
+    <div class="auth-alert auth-alert-error" role="alert"
+         th:if="${!#strings.isEmpty(error) and error != 'duplicate-username' and error != 'restricted-username' and error != 'rate-limit-exceeded'}">
+        <span class="auth-alert-icon icon-[lucide--circle-alert]" aria-hidden="true"></span>
+        <span th:text="${error}">验证失败，请重试</span>
+    </div>
+
+    <form class="auth-form-stack"
+          name="oauth2-select-form"
+          id="oauth2-select-form"
+          th:action="${!#strings.isEmpty(action) ? action : '/oauth2/registration'}"
+          th:object="${form}"
+          method="post">
+        <div class="auth-field-row">
+            <div class="auth-field">
+                <label for="username">用户名</label>
+                <div class="auth-input-wrap">
+                    <span class="auth-input-icon" aria-hidden="true">
+                        <span class="icon-[lucide--user-round]" aria-hidden="true"></span>
+                    </span>
+                    <input type="text"
+                           id="username"
+                           name="username"
+                           placeholder="用户名"
+                           autocomplete="username"
+                           spellcheck="false"
+                           autocorrect="off"
+                           autocapitalize="off"
+                           autofocus
+                           required
+                           minlength="4"
+                           maxlength="63"
+                           th:field="*{username}"
+                           class="auth-input auth-input-with-icon" />
+                </div>
+                <p class="auth-field-error" th:if="${#fields.hasErrors('username')}" th:errors="*{username}"></p>
+            </div>
+
+            <div class="auth-field">
+                <label for="displayName">显示名称</label>
+                <div class="auth-input-wrap">
+                    <span class="auth-input-icon" aria-hidden="true">
+                        <span class="icon-[lucide--id-card]" aria-hidden="true"></span>
+                    </span>
+                    <input type="text"
+                           id="displayName"
+                           name="displayName"
+                           placeholder="显示名称"
+                           autocomplete="name"
+                           spellcheck="false"
+                           autocorrect="off"
+                           autocapitalize="off"
+                           required
+                           th:field="*{displayName}"
+                           class="auth-input auth-input-with-icon" />
+                </div>
+                <p class="auth-field-error" th:if="${#fields.hasErrors('displayName')}" th:errors="*{displayName}"></p>
+            </div>
+        </div>
+
+        <div class="auth-field">
+            <label for="email">邮箱地址</label>
+            <div class="auth-input-wrap">
+                <span class="auth-input-icon" aria-hidden="true">
+                    <span class="icon-[lucide--mail]" aria-hidden="true"></span>
+                </span>
+                <input type="email"
+                       id="email"
+                       name="email"
+                       placeholder="邮箱地址"
+                       autocomplete="email"
+                       spellcheck="false"
+                       autocorrect="off"
+                       autocapitalize="off"
+                       th:field="*{email}"
+                       class="auth-input auth-input-with-icon" />
+            </div>
+            <p class="auth-field-error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></p>
+        </div>
+
+        <!-- Halo 2.28 注册协议勾选契约 -->
+        <div class="auth-field" th:if="${agreementPages != null and !agreementPages.isEmpty()}">
+            <label class="auth-agreement-row">
+                <input type="checkbox"
+                       id="agreedToTerms"
+                       name="agreedToTerms"
+                       value="true"
+                       required
+                       aria-describedby="agreedToTerms-error agreement-feedback" />
+                <span>我已阅读并同意
+                    <th:block th:each="page : ${agreementPages}"
+                              th:with="safeLink=${!#strings.isEmpty(page.permalink) and page.permalink.toString() matches '(?i)(?:/(?!/)|https?://(?=[^/?#]))[^\s\p{Z}\p{Cc}\\]*'}">
+                        《<a th:if="${safeLink}" th:href="${page.permalink}" target="_blank" rel="noopener noreferrer" th:text="${page.title}"></a><th:block th:unless="${safeLink}"><span th:text="${page.title}"></span></th:block>》
+                    </th:block>
+                </span>
+            </label>
+            <p class="auth-field-error" id="agreedToTerms-error" th:if="${#fields.hasErrors('agreedToTerms')}" th:errors="*{agreedToTerms}"></p>
+            <p class="auth-field-error" id="agreement-feedback" data-agreement-error role="alert" hidden></p>
+        </div>
+
+        <div halo:captcha class="auth-captcha-wrap"></div>
+
+        <button type="submit" class="auth-btn auth-btn-primary">
+            确认并继续
+        </button>
+
+        <div class="auth-form-footer">
+            <a th:href="@{/login}" class="auth-inline-link">返回登录页</a>
+        </div>
+    </form>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const form = document.querySelector("#oauth2-select-form");
+            if (!form) return;
+            const agreement = form.querySelector("#agreedToTerms");
+            const feedback = form.querySelector("[data-agreement-error]");
+            const serverError = form.querySelector("#agreedToTerms-error");
+            agreement?.addEventListener("invalid", () => {
+                agreement.setAttribute("aria-invalid", "true");
+                if (feedback) {
+                    feedback.textContent = "请阅读并勾选同意注册协议后再继续";
+                    feedback.hidden = false;
+                }
+                if (serverError) serverError.hidden = true;
+            });
+            agreement?.addEventListener("change", () => {
+                if (!agreement.checked) return;
+                agreement.removeAttribute("aria-invalid");
+                if (feedback) {
+                    feedback.hidden = true;
+                    feedback.textContent = "";
+                }
+                if (serverError) serverError.hidden = true;
+            });
+            document.addEventListener("submit", (event) => {
+                if (event.target !== form) return;
+                for (const input of form.querySelectorAll("#username, #displayName")) {
+                    input.value = input.value.trim();
+                }
+            }, true);
+        });
+    </script>
+</div>

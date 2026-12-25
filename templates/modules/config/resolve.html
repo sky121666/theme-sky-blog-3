@@ -109,6 +109,10 @@
       macFolder1 = ${#strings.toString(rawFolder1).matches('^#[0-9a-fA-F]{3,8}$') ? rawFolder1 : '#4A90E2'},
       macFolder2 = ${#strings.toString(rawFolder2).matches('^#[0-9a-fA-F]{3,8}$') ? rawFolder2 : '#64B5F6'},
       macFolder3 = ${#strings.toString(rawFolder3).matches('^#[0-9a-fA-F]{3,8}$') ? rawFolder3 : '#90CAF9'},
+      accentHexLower = ${#strings.toLowerCase(macAccent)},
+      accentHex6 = ${accentHexLower.matches('^#[0-9a-f]{6}$') ? #strings.substring(accentHexLower, 1, 7) : (accentHexLower.matches('^#[0-9a-f]{8}$') ? #strings.substring(accentHexLower, 1, 7) : (accentHexLower.matches('^#[0-9a-f]{3,4}$') ? #strings.substring(accentHexLower, 1, 2) + #strings.substring(accentHexLower, 1, 2) + #strings.substring(accentHexLower, 2, 3) + #strings.substring(accentHexLower, 2, 3) + #strings.substring(accentHexLower, 3, 4) + #strings.substring(accentHexLower, 3, 4) : '2e5fbd'))},
+      hexDigits = ${'0123456789abcdef'},
+      macAccentRgb = ${(#strings.indexOf(hexDigits, #strings.substring(accentHex6, 0, 1)) * 16 + #strings.indexOf(hexDigits, #strings.substring(accentHex6, 1, 2))) + ', ' + (#strings.indexOf(hexDigits, #strings.substring(accentHex6, 2, 3)) * 16 + #strings.indexOf(hexDigits, #strings.substring(accentHex6, 3, 4))) + ', ' + (#strings.indexOf(hexDigits, #strings.substring(accentHex6, 4, 5)) * 16 + #strings.indexOf(hexDigits, #strings.substring(accentHex6, 5, 6)))},
       rawDropdownLight = ${v1Menubar?.dropdown_light_bg ?: 'rgba(88, 92, 100, 0.66)'},
       rawDropdownDark = ${v1Menubar?.dropdown_dark_bg ?: 'rgba(70, 74, 82, 0.72)'},
       headerDropdownLightBg = ${#strings.toString(rawDropdownLight).matches('^(#[0-9a-fA-F]{3,8}|rgba?\\([0-9.,%\\s]+\\))$') ? rawDropdownLight : 'rgba(88, 92, 100, 0.66)'},
@@ -221,7 +225,7 @@
     class="overflow-hidden m-0 p-0 text-white w-screen h-screen relative"
     th:classappend="${#strings.isEmpty(wallpaperClass) ? schemeClass : wallpaperClass + ' ' + schemeClass}"
     th:attr="data-error-page=${isErrorPage},data-page-mode=${pageModeValue},data-page-app=${pageAppValue},data-app-id=${pageAppValue},data-window-variant=${windowVariant != null ? windowVariant : 'none'},data-window-metrics-key=${windowMetricsKey != null ? windowMetricsKey : ''},data-debug=${debugMode},data-glass-refraction=${glassEdgeRefraction},data-cjk-autospace=${cjkAutospace},data-tabular-nums=${tabularNums}"
-    th:style="${(schemeMode == 'custom' ? '--mac-accent:' + macAccent + ';--mac-selection:' + macSelection + ';--mac-folder1:' + macFolder1 + ';--mac-folder2:' + macFolder2 + ';--mac-folder3:' + macFolder3 + ';' : '') + '--mac-header-dropdown-light-bg:' + headerDropdownLightBg + ';--mac-header-dropdown-dark-bg:' + headerDropdownDarkBg + ';--sky-glass-clarity:' + glassClarityRatio + ';--sky-glass-tint-light:' + glassTintLightClamped + ';--sky-glass-tint-dark:' + glassTintDarkClamped + ';'}"
+    th:style="${(schemeMode == 'custom' ? '--mac-accent:' + macAccent + ';--mac-accent-rgb:' + macAccentRgb + ';--mac-selection:' + macSelection + ';--mac-folder1:' + macFolder1 + ';--mac-folder2:' + macFolder2 + ';--mac-folder3:' + macFolder3 + ';' : '') + '--mac-header-dropdown-light-bg:' + headerDropdownLightBg + ';--mac-header-dropdown-dark-bg:' + headerDropdownDarkBg + ';--sky-glass-clarity:' + glassClarityRatio + ';--sky-glass-tint-light:' + glassTintLightClamped + ';--sky-glass-tint-dark:' + glassTintDarkClamped + ';'}"
     th:styleappend="${bgMode == 'image' and bgImageUrl != null ? 'background:url(' + bgImageUrl + ') center/cover no-repeat; background-color:#0f172a;' : (bgMode == 'solid' ? 'background-color:' + bgSolidColor + ';' : '')}"
   >
     <th:block th:replace="~{modules/shell/css-vars :: rootVars(${glassClarityRatio}, ${glassEdgeRefraction}, ${headerDropdownLightBg}, ${headerDropdownDarkBg}, ${glassTintLightClamped}, ${glassTintDarkClamped})}" />

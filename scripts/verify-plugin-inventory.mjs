@@ -45,10 +45,14 @@ assert.throws(() => assertStrictThemeInventory(duplicateAliasRows), /halo-plugin
 import { readModularShellSource } from './lib/shell-template-source.mjs';
 const layout = readModularShellSource(root);
 const rssTags = layout.match(/<link\b(?=[^>]*\brel=["']alternate["'])(?=[^>]*\btype=["']application\/rss\+xml["'])[^>]*>/gi) || [];
-assert.equal(rssTags.length, 2, 'layout should define site RSS and moments-scoped RSS alternate tags');
+assert.equal(rssTags.length, 5, 'layout should define site, category, tag, author, and moments-scoped RSS alternate tags');
 assert.match(rssTags[0], /th:if=["']\$\{pluginFinder\.available\('PluginFeed'\)\}["']/);
 assert.match(rssTags[0], /th:href=["']@\{\/rss\.xml\}["']/);
-assert.match(rssTags[1], /th:if=["']\$\{pageAppValue == 'moments' and pluginFinder\.available\('PluginMoments'\)\}["']/);
-assert.match(rssTags[1], /th:href=["']@\{\/moments\/rss\.xml\}["']/);
+assert.match(rssTags[1], /\/feed\/categories\/\{slug\}\.xml/);
+assert.match(rssTags[2], /\/feed\/tags\/\{slug\}\.xml/);
+assert.match(rssTags[3], /\/feed\/authors\/\{author\}\.xml/);
+assert.match(rssTags[4], /pluginFinder\.available\('PluginMoments'\)/);
+assert.match(rssTags[4], /pluginFinder\.available\('PluginFeed'\)/);
+assert.match(rssTags[4], /th:href=["']@\{\/feed\/moments\/rss\.xml\}["']/);
 assert.match(layout, /plugin-contract: PluginFeed; surface: rss-discovery; contract-version: 1\.5\.0; status: confirmed; source: docs\/插件适配契约\.md#pc-feed/);
 console.log(`plugin inventory contract passed (${THEME_PLUGIN_MANIFEST.length} strict fixture plugins)`);

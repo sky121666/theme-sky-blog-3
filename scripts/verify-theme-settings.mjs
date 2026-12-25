@@ -223,4 +223,20 @@ assert(dockRuntime.includes('tooltip.hidden = !settings.showLabels'), 'Dock 引�
 assert(dockStyles.includes('blur(var(--dock-blur'), '真实 Dock 必须使用可调玻璃模糊参数');
 assert(dockStyles.includes('var(--dock-opacity'), '真实 Dock 必须使用可调玻璃透明度参数');
 assert(shellRuntime.includes('registerThemeSettings(Alpine)'), '系统设置 Store 必须在 Alpine 启动前注册');
+const surfaceStyles = readCssBundleSync(path.join(root, 'src/shell/desktop-shell/styles/desktop/surface.css'));
+for (const token of [
+  '--cf-',
+  '--halo-contact-form-',
+  '--halo-restrict-widget-',
+  '--vote-',
+  '--halo-hyperlink-card-',
+  '--halo-hyperlink-card-skeleton-color',
+  '--halo-asw-',
+  '--lottery-bg',
+  '--lottery-text',
+  '--ncm-player-color-scheme',
+  '--halo-cw-content-img-max-width'
+]) {
+  assert(surfaceStyles.includes(token), `surface.css 必须映射 Halo 插件配色变量: ${token}`);
+}
 console.log('前端主题设置契约验证通过');

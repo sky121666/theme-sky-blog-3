@@ -130,7 +130,7 @@ export const widgetRuntimeMethods = {
     const refreshMinutes = toPositiveInt(meta.refreshMinutes, this.modules.weather.refreshMinutes || 30);
     return {
       cityName,
-      refreshMinutes: Math.min(Math.max(refreshMinutes, 10), 240),
+      refreshMinutes: Math.min(Math.max(refreshMinutes, 10), 180),
       key: this.weatherEntryKey(cityName)
     };
   },

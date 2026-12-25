@@ -81,7 +81,7 @@ export function applyRootThemeMode(mode, mediaQuery, root = typeof document !== 
   root.style.colorScheme = isDark ? 'dark' : 'light';
 
   if (isDark) {
-    root.classList.add('dark');
+    root.classList.add('dark', 'color-scheme-dark');
   } else {
     root.classList.remove('dark');
   }
