@@ -88,6 +88,7 @@ export async function validateLinksInteractions(ctx) {
   try {
     const baseValidation = await validateRouteFn(route);
     if (!baseValidation) return null;
+    await runtimeErrors.attributeExternalImageOrbFailures();
 
     const firstCard = page.locator('[data-link-card]').first();
     if (await firstCard.count() < 1) {
@@ -129,6 +130,7 @@ export async function validateLinksInteractions(ctx) {
 
       await waitForLinksHistoryNavigation(page, () => page.goBack(), toAbsoluteUrl('/links'));
       await page.waitForFunction(() => !new URL(window.location.href).searchParams.has('group'));
+      await runtimeErrors.attributeExternalImageOrbFailures();
       await waitForLinksHistoryNavigation(page, () => page.goForward(), groupUrl);
       await page.waitForFunction((key) => new URL(window.location.href).searchParams.get('group') === key, groupKey);
     }
@@ -140,6 +142,8 @@ export async function validateLinksInteractions(ctx) {
     await page.goto(toAbsoluteUrl('/links?group=__missing_group__'), { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('[data-app-root="links"]');
     await page.waitForFunction(() => !new URL(window.location.href).searchParams.has('group'));
+    await runtimeErrors.waitForMainFrameImages();
+    await runtimeErrors.attributeExternalImageOrbFailures();
     if (await allLinksButton.getAttribute('aria-pressed') !== 'true') {
       throw new Error('非法友链分组没有回退到“全部友链”');
     }
@@ -167,8 +171,9 @@ export async function validateLinksInteractions(ctx) {
       const surface = document.querySelector('[data-window-surface]');
       return surface && surface.getBoundingClientRect().width > width + 200;
     }, compactWidth);
-    await waitForLinksHistoryNavigation(page, () => page.goBack(), toAbsoluteUrl('/links'));
-    await page.waitForFunction(() => !new URL(window.location.href).searchParams.has('link'));
+      await waitForLinksHistoryNavigation(page, () => page.goBack(), toAbsoluteUrl('/links'));
+      await page.waitForFunction(() => !new URL(window.location.href).searchParams.has('link'));
+      await runtimeErrors.attributeExternalImageOrbFailures();
     await page.waitForFunction((width) => {
       const surface = document.querySelector('[data-window-surface]');
       return surface && surface.getBoundingClientRect().width <= width + 2;

@@ -906,6 +906,22 @@ for (const phase of ['settle', 'evaluate']) {
   assert.equal(snapshot.requestFailures.length, 3, 'plugin lyric fetches are cancelled with the player');
   assert.equal(snapshot.expectedErrors.at(-1).reason, 'plugin-music-autoplay-abort');
 
+  const search = musicRequest('https://example.test/music/v1/search/qq', { errorText: 'net::ERR_ABORTED' });
+  const mainFrame = { url: () => 'https://example.test/links' };
+  h.page.mainFrame = () => mainFrame;
+  const musicFrame = { url: () => 'https://example.test/music', parentFrame: () => mainFrame, isDetached: () => false };
+  const navSearch = { ...search, frame: () => musicFrame };
+  h.page.emit('request', navSearch);
+  h.page.emit('requestfinished', navSearch);
+  const navSearchRepeat = { ...search, frame: () => musicFrame };
+  h.page.emit('request', navSearchRepeat);
+  const navDoc = { ...request('https://example.test/links?view=board'), resourceType: () => 'document', frame: () => mainFrame, isNavigationRequest: () => true };
+  h.page.emit('request', navDoc);
+  h.page.emit('requestfailed', navSearchRepeat);
+  snapshot = collector.snapshot();
+  assert.equal(snapshot.requestFailures.length, 3, 'navigation-aborted plugin search fetches are attributable even across documents');
+  assert.equal(snapshot.expectedErrors.at(-1).reason, 'plugin-music-autoplay-abort');
+
   const mediaReplayPath = 'https://m703.music.126.net/a/b/replay.mp3';
   const mediaFirst = musicRequest(mediaReplayPath, { resourceType: 'media' });
   h.page.emit('request', mediaFirst); h.page.emit('requestfinished', mediaFirst);

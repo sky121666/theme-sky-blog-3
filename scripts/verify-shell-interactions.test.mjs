@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { bundleModuleToIife } from './lib/bundle-vm.mjs';
 import { afterEach, test } from 'node:test';
 import { chromium } from 'playwright';
 import { registerWindowManager } from '../src/shell/desktop-shell/runtime/desktop/window-manager.js';
@@ -616,30 +617,23 @@ test('destroy unregisters the temporary environment listeners while the menu is 
   assert.deepEqual(environment.types(), []);
 });
 
-function sliceMenuRuntime(source, start, end) {
-  const from = source.indexOf(start);
-  const to = source.indexOf(end, from + start.length);
-  assert.ok(from >= 0 && to > from, `missing desktopMenu runtime slice: ${start}`);
-  return source.slice(from, to);
-}
-
 test('a replaced Alpine proxy still balances the menu environment guard across elements', async () => {
-  const [source, alpine] = await Promise.all([
-    readFile(new URL('../src/shell/desktop-shell/runtime/desktop/window-manager.js', import.meta.url), 'utf8'),
-    readFile(new URL(import.meta.resolve('alpinejs/dist/cdn.min.js')), 'utf8')
-  ]);
-  // Alpine gives every event handler and Alpine.$data() call a fresh merged proxy,
-  // so the guard must key on something the menu keeps for its whole element life.
+  const alpine = await readFile(new URL(import.meta.resolve('alpinejs/dist/cdn.min.js')), 'utf8');
+  // Bundle the real window-manager module instead of slicing source strings.
   const runtime = [
-    'const createHoverDelayGroup = () => ({ notifyOpened() {}, notifyClosed() {}, resolveDelay() { return 90; } });',
-    'const openOverlay = () => ({ isOpen() { return true; }, close() {} });',
-    'const isPointerInsideSafeTriangle = () => false;',
-    'const computeAnchoredPosition = () => ({ x: 0, y: 0 });',
-    sliceMenuRuntime(source, 'function focusMenuItem(', 'function createMenubarEnvironmentGuard('),
-    sliceMenuRuntime(source, 'function createMenubarEnvironmentGuard(', 'export function registerWindowManager('),
-    'function registerDesktopMenu(Alpine) {\n  const menubarHoverGroup = createHoverDelayGroup();\n  const menubarEnvironmentGuard = createMenubarEnvironmentGuard();\n  window.__menuGuard = menubarEnvironmentGuard;',
-    sliceMenuRuntime(source, "  Alpine.data('desktopMenu'", "  Alpine.data('menuBar'"),
-    "}\ndocument.addEventListener('alpine:init', () => registerDesktopMenu(Alpine));"
+    await bundleModuleToIife('src/shell/desktop-shell/runtime/desktop/window-manager.js', {
+      globalName: '__windowManagerBundle',
+      stubs: {
+        './dock.js': 'export function registerDock() {}',
+        './ncm-menubar-player.js': 'export function registerNcmMenubarPlayer() {}',
+        './window-manager/notification-actions.js': 'export function createNotificationActionMethods() { return {}; }',
+        '../notification-center-motion.js': 'export default {};',
+        '../../../../widgets/halo/random-tags/render.js': 'export function ensureTagFocusRotation() {}',
+        '../../../../widgets/plugin/douban-showcase/runtime.js': 'export function enhanceDoubanShowcaseWidgets() {}',
+        '../../../lazy-panels/loader.ts': 'export async function openLazyPanel() { return null; }'
+      }
+    }),
+    "document.addEventListener('alpine:init', () => window.__windowManagerBundle.registerWindowManager(Alpine));"
   ].join('\n');
   const browser = await chromium.launch();
   try {
@@ -653,10 +647,14 @@ test('a replaced Alpine proxy still balances the menu environment guard across e
         <button x-ref="trigger" @click="toggleMenu($event)">Two</button>
         <div class="menubar-dropdown" x-show="open"><button class="menubar-dropdown-item" @click="closeMenu()">item</button></div>
       </div>
+      <div class="menubar-menu-group" x-data="desktopMenu" @pointerenter="openOnHover($event)" @pointerleave="closeOnLeave($event)">
+        <button x-ref="trigger" @click="toggleMenu($event)">Three</button>
+        <div class="menubar-dropdown" x-show="open"><button class="menubar-dropdown-item" @click="closeMenu()">item</button></div>
+      </div>
     </nav>`);
     await page.addScriptTag({ content: runtime });
     await page.addScriptTag({ content: alpine });
-    await page.waitForFunction(() => document.querySelectorAll('.menubar-menu-group').length === 2
+    await page.waitForFunction(() => document.querySelectorAll('.menubar-menu-group').length === 3
       && document.querySelector('.menubar-menu-group')?._x_dataStack);
     const counts = await page.evaluate(() => {
       const guarded = new Set(['blur', 'pagehide', 'pointercancel']);
@@ -674,7 +672,7 @@ test('a replaced Alpine proxy still balances the menu environment guard across e
         };
       }
       const active = () => [...live.values()].reduce((total, count) => total + count, 0);
-      const [first, second] = document.querySelectorAll('.menubar-menu-group');
+      const [first, second, third] = document.querySelectorAll('.menubar-menu-group');
       const data = element => Alpine.$data(element);
       const pointer = (element, type) => element.dispatchEvent(new PointerEvent(type, {
         pointerType: 'mouse', buttons: 0, clientX: 4, clientY: 7
@@ -702,15 +700,18 @@ test('a replaced Alpine proxy still balances the menu environment guard across e
       data(second).destroy();
       const destroyed = active();
       // A stale instance disarming after a newer one armed must keep the newer listeners.
-      const guard = window.__menuGuard;
-      const staleToken = {}, currentToken = {};
-      let aborted = 0;
-      guard.arm(staleToken, { abortMenubarInteraction() { aborted += 1; } });
-      guard.arm(currentToken, { abortMenubarInteraction() { aborted += 1; } });
-      guard.disarm(staleToken);
+      pointer(first, 'pointerenter');
+      pointer(third, 'pointerenter');
+      data(first).destroy();
       const replaced = active();
+      let aborted = 0;
+      const origAbort = data(third).abortMenubarInteraction.bind(data(third));
+      const thirdStack = third._x_dataStack[0];
+      thirdStack.abortMenubarInteraction = function () {
+        aborted += 1;
+        return origAbort();
+      };
       document.dispatchEvent(new Event('pointercancel'));
-      guard.disarm(currentToken);
       return { distinct, pending, left, cycled, clicked, dismissed, siblingKept, siblingClosed, destroyed, replaced, aborted, released: active() };
     });
     assert.equal(counts.distinct, true, 'Alpine must hand out a new proxy per read');

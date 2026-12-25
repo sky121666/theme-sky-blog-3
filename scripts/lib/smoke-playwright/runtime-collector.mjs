@@ -192,6 +192,7 @@ export function createRuntimeErrorCollector(ctx, route = null, { recordExpectedG
     const musicReason = pending.musicKey && musicAutoplayAbortReason({
       url: request.url(), resourceType: request.resourceType(), errorText: failure.errorText,
       frameUrl: pending.frameUrl, hadResponse: pending.responseStatus !== null, replay: pending.musicReplay,
+      navigationStarted: Boolean(failure.playerFrame?.navigationStarted),
       baseUrl
     });
     if (musicReason) return expect('requestFailures', failure, musicReason);

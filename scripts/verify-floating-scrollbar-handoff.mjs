@@ -1,17 +1,22 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { chromium, webkit } from 'playwright';
+import { bundleModuleToIife } from './lib/bundle-vm.mjs';
 
-// Exercise the current scrollbar implementation and real early-surface handoff
-// in native DOM, without booting unrelated shell services or loading built assets.
-const shell = await readFile(new URL('../src/shell/desktop-shell/runtime/desktop/shell.js', import.meta.url), 'utf8');
-const early = await readFile(new URL('../src/shell/desktop-shell/runtime/desktop/surface/early-surface.js', import.meta.url), 'utf8');
-const shellEnd = shell.indexOf('export function registerShellComponents(');
-const reconcileStart = early.indexOf('export function reconcileEarlyDesktopSurface(');
-assert.ok(shellEnd > 0 && reconcileStart > 0, 'Locate the current production functions');
-const source = shell.slice(0, shellEnd).replace(/^import .*;\n/gm, '').replace(/^export /gm, '');
-const reconcile = early.slice(reconcileStart).replace(/^export /gm, '');
-const script = `${source}\n${reconcile}\nwindow.scrollbarHandoff = { initFloatingScrollbars, reconcileEarlyDesktopSurface };`;
+// Bundle the real scrollbar, registry, and early-surface modules via esbuild
+// so native DOM handoff tests never depend on brittle source-string slicing.
+const bundledHandoff = await bundleModuleToIife({
+  contents: `
+    export { initFloatingScrollbars } from './src/shell/desktop-shell/runtime/desktop/shell.js';
+    export { reconcileEarlyDesktopSurface } from './src/shell/desktop-shell/runtime/desktop/surface/early-surface.js';
+    export { registerFloatingScrollbarSelectors } from './src/shared/floating-scrollbar-registry.js';
+  `,
+  sourcefile: 'verify-floating-scrollbar-handoff-entry.js'
+}, {
+  globalName: 'scrollbarHandoff'
+});
+const source = `${bundledHandoff}\nconst { initFloatingScrollbars, reconcileEarlyDesktopSurface, registerFloatingScrollbarSelectors } = window.scrollbarHandoff;`;
+const script = source;
 const windowCss = await readFile(new URL('../src/shell/desktop-shell/styles/desktop/window.css', import.meta.url), 'utf8');
 const engine = process.env.ENGINE === 'webkit' ? webkit : chromium;
 const browser = await engine.launch({ headless: true });

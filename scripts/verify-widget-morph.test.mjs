@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
-import fs from 'node:fs/promises';
-import vm from 'node:vm';
 import { test } from 'node:test';
 import morphPlugin from '@alpinejs/morph/dist/module.esm.js';
+import { runBundledInVm } from './lib/bundle-vm.mjs';
 
 // Real morph reconciliation and the actual directive callback run below.
 // These nodes supply only DOM primitives; no attributes are patched by the fixture.
@@ -29,18 +28,57 @@ class ElementFixture {
   removeAttribute(name) { this.values.delete(name); }
 }
 
-async function readWidgetDirective() {
-  const source = await fs.readFile(new URL('../src/shell/desktop-shell/entry-main.js', import.meta.url), 'utf8');
-  return source.slice(source.indexOf("Alpine.directive('widget-content'"), source.indexOf('\n  registerComponents(Alpine);'));
+async function loadWidgetDirective(alpineMock) {
+  let capturedDirective = null;
+  const Alpine = {
+    plugin() {},
+    start() {},
+    nextTick() {},
+    directive(name, callback) {
+      if (name === 'widget-content') capturedDirective = callback;
+      alpineMock.directive?.(name, callback);
+    },
+    morph: (...args) => alpineMock.morph?.(...args)
+  };
+  const fakeWindow = {
+    addEventListener() {},
+    removeEventListener() {},
+    location: { reload() {} }
+  };
+  const fakeDocument = {
+    visibilityState: 'visible',
+    addEventListener() {},
+    removeEventListener() {},
+    createElement: (name) => new ElementFixture(name)
+  };
+  await runBundledInVm('src/shell/desktop-shell/entry-main.js', {
+    window: fakeWindow,
+    document: fakeDocument,
+    queueMicrotask,
+    MutationObserver: class { observe() {} disconnect() {} },
+    __testAlpine: Alpine
+  }, {
+    stubs: {
+      alpinejs: 'export default globalThis.__testAlpine;',
+      '@alpinejs/morph': 'export default function morphStub() {};',
+      '@alpinejs/intersect': 'export default function intersectStub() {};',
+      './runtime/desktop.js': 'export function registerComponents() {};',
+      './runtime/shared/page-app.js': 'export function activateCurrentPageApp() {};',
+      './runtime/shared/lazy-media.js': 'export function initLazyImages() {};',
+      './runtime/shared/plugin-compat.js': 'export function initPluginCompatibility() {};',
+      './runtime/shared/error-dialog.js': 'export function initErrorDialog() {};',
+      './runtime/widgets/preview-runtime.js': 'export function createWidgetPreviewLifecycle() { return { sync() {}, clear() {}, dispose() {} }; };',
+      '../../shell-core/runtime/resource-registry.js': 'export function getCurrentThemeAssetIdentity() { return { version: "", revision: "" }; } export async function getLatestThemeAssetIdentity() { return { version: "", revision: "" }; } export function isSameThemeAssetIdentity() { return true; }',
+      '../../shared/startup-signals.js': 'export function signalStartupReady() {} export function markStartupRecoveryReload() {}'
+    }
+  });
+  assert.equal(typeof capturedDirective, 'function', 'entry-main.js must register the widget-content Alpine directive');
+  return capturedDirective;
 }
 
 test('unchanged widget HTML keeps the focused link and image fallback until the content or root changes', async () => {
-  let directive, render, markup = '', writes = 0;
-  const Alpine = {
-    directive(_name, callback) { directive = callback; },
-    morph() {}
-  };
-  vm.runInNewContext(await readWidgetDirective(), { Alpine, shouldPreserveHydratedDoubanWidget: () => false });
+  let render, markup = '', writes = 0;
+  const directive = await loadWidgetDirective({ morph() {} });
   const host = new ElementFixture('div', { 'data-widget-render-mode': 'html' });
   Object.defineProperty(host, 'innerHTML', {
     get() { return markup; },
@@ -80,7 +118,6 @@ test('unchanged widget HTML keeps the focused link and image fallback until the 
 });
 
 test('widget morph preserves host bindings while updating reused Douban configuration and state attributes', async () => {
-  const directiveSource = await readWidgetDirective();
   const previousGlobals = { Element: globalThis.Element, document: globalThis.document, window: globalThis.window };
   globalThis.Element = ElementFixture;
   globalThis.document = { createElement: (name) => new ElementFixture(name) };
@@ -100,14 +137,11 @@ test('widget morph preserves host bindings while updating reused Douban configur
     })]);
     const engine = {};
     morphPlugin(engine);
-    let directive;
-    const alpine = {
-      directive(_name, callback) { directive = callback; },
+    const directive = await loadWidgetDirective({
       // Passing the parsed target isolates HTML parsing; the installed morph
       // engine still performs every comparison and DOM attribute mutation.
       morph(from, _html, options) { engine.morph(from, target, options); }
-    };
-    vm.runInNewContext(directiveSource, { Alpine: alpine, shouldPreserveHydratedDoubanWidget: () => false });
+    });
     directive(host, { expression: 'fixture' }, {
       evaluateLater: () => (receive) => receive('<section data-douban-showcase data-douban-type="book" data-douban-status="done" class="wg-douban"></section>'),
       effect: (run) => run(), cleanup() {}

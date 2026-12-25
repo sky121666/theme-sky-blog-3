@@ -114,19 +114,33 @@ export function isMusicLyricsRequest(urlValue, baseUrl) {
   } catch { return false; }
 }
 
+export function isMusicSearchRequest(urlValue, baseUrl) {
+  try {
+    const url = new URL(urlValue, baseUrl);
+    return url.origin === new URL(baseUrl).origin && url.pathname.startsWith('/music/v1/search/');
+  } catch { return false; }
+}
+
 export function musicRequestKey(url, type, baseUrl) {
-  const isApi = (type === 'fetch' || type === 'xhr') && (isMusicPlayRequest(url, baseUrl) || isMusicLyricsRequest(url, baseUrl));
+  const isApi = (type === 'fetch' || type === 'xhr')
+    && (isMusicPlayRequest(url, baseUrl) || isMusicLyricsRequest(url, baseUrl) || isMusicSearchRequest(url, baseUrl));
   const isMedia = type === 'media' && isNetEaseMedia(url);
-  return isApi || isMedia ? new URL(url, baseUrl).pathname : '';
+  if (!isApi && !isMedia) return '';
+  const parsed = new URL(url, baseUrl);
+  return isMusicSearchRequest(url, baseUrl) ? `${parsed.pathname}${parsed.search}` : parsed.pathname;
 }
 
 // The NetEase plugin owns an iframe player. Its autoplay/prefetch requests are
 // routinely cancelled by the next track or by the player being torn down, and
 // Chromium reports that as ERR_ABORTED. Keep retries visible even when the
 // first request never completed or the CDN changes hosts for the same media.
-export function musicAutoplayAbortReason({ url, resourceType, errorText, frameUrl, hadResponse, replay, baseUrl }) {
-  if (errorText !== 'net::ERR_ABORTED' || replay) return '';
+export function musicAutoplayAbortReason({ url, resourceType, errorText, frameUrl, hadResponse, replay, navigationStarted = false, baseUrl }) {
+  if (errorText !== 'net::ERR_ABORTED') return '';
   if (!isMusicPluginFrame(frameUrl, baseUrl)) return '';
+  if ((resourceType === 'fetch' || resourceType === 'xhr') && navigationStarted && isMusicSearchRequest(url, baseUrl)) {
+    return MUSIC_AUTOPLAY_ABORT_REASON;
+  }
+  if (replay) return '';
   if (isMusicPlayRequest(url, baseUrl)) return hadResponse ? '' : MUSIC_AUTOPLAY_ABORT_REASON;
   // CDN media answers with 206 and is then cancelled when the player switches
   // tracks; the same track retried from another CDN host is covered by `replay`.
