@@ -1,0 +1,310 @@
+.moments-app--feed {
+  padding: 0 0 40px;
+}
+
+.moments-app--detail {
+  padding: 56px 0 40px;
+}
+
+.moments-window:has(.moments-app--detail) .window-titlebar {
+  background: color-mix(in srgb, var(--wc-bg) 80%, transparent) !important;
+  border-bottom: 0.5px solid var(--wc-border) !important;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.moments-window:has(.moments-app--detail) .window-title-text {
+  display: block;
+  color: var(--wc-text);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.moments-window:has(.moments-app--detail) .window-titlebar .moments-titlebar-icon-btn, .moments-window:has(.moments-app--detail) .window-titlebar .moments-titlebar-back {
+  color: var(--wc-text-secondary) !important;
+  filter: none !important;
+}
+
+.moments-window:has(.moments-app--detail) .window-titlebar .moments-titlebar-icon-btn:hover, .moments-window:has(.moments-app--detail) .window-titlebar .moments-titlebar-back:hover {
+  color: var(--wc-text) !important;
+}
+
+.moments-window:has(.moments-app--detail) .moments-notification.is-open .moments-notification-btn, .moments-window:has(.moments-app--detail) .moments-notification-btn:hover {
+  background: color-mix(in srgb, var(--wc-text) 10%, transparent);
+}
+
+.moments-feed-shell {
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+}
+
+.moments-cover-wrapper {
+  position: relative;
+  margin-bottom: 36px;
+}
+
+.moments-cover {
+  position: relative;
+  width: 100%;
+  height: var(--wc-cover-height);
+  overflow: hidden;
+}
+
+.moments-cover-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.moments-cover::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 80px;
+  background: linear-gradient(transparent, var(--wc-bg));
+  pointer-events: none;
+  z-index: 1;
+}
+
+.moments-cover-user {
+  position: absolute;
+  bottom: -16px;
+  right: 16px;
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  z-index: 2;
+}
+
+.moments-cover-identity {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  margin-bottom: 8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.78);
+}
+
+.moments-cover-name {
+  color: white;
+  font-size: 16px;
+  font-weight: 600;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6), 0 0 1px rgba(0, 0, 0, 0.3);
+  -webkit-text-stroke: 0.3px rgba(0, 0, 0, 0.15);
+  line-height: 1.3;
+}
+
+.moments-cover-subtitle {
+  color: rgba(255, 255, 255, 0.96);
+  font-size: 12px;
+  font-weight: 400;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5), 0 0 1px rgba(0, 0, 0, 0.25);
+  -webkit-text-stroke: 0.2px rgba(0, 0, 0, 0.12);
+  margin-top: 2px;
+  line-height: 1.3;
+}
+
+.moments-cover-avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 10px;
+  object-fit: cover;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
+.moments-cover-avatar--placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(145deg, #f3f4f6, #e5e7eb);
+  color: #1f2937;
+  border: 2px solid rgba(255, 255, 255, 0.88);
+  font-size: 24px;
+  font-weight: 650;
+  text-transform: uppercase;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.dark .moments-cover-avatar--placeholder {
+  background: linear-gradient(145deg, #323640, #23262e);
+  color: #f3f4f6;
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.moments-cover-wrapper--empty .moments-cover {
+  background: var(--wc-card-bg);
+}
+
+.moments-tags {
+  padding: 12px 20px 4px;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.moments-tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 4px 13px;
+  border-radius: 14px;
+  background: var(--wc-tag-bg);
+  color: var(--wc-tag-color);
+  font-size: 13px;
+  text-decoration: none;
+  transition: color 150ms ease, background-color 150ms ease;
+}
+
+.moments-tag:hover {
+  color: var(--wc-text);
+  background: var(--wc-action-bg-hover);
+}
+
+.moments-tag.is-active {
+  color: var(--wc-accent);
+  background: color-mix(in srgb, var(--wc-accent) 14%, var(--wc-bg-elevated));
+  font-weight: 600;
+}
+
+.moments-feed-region {
+  position: relative;
+}
+
+.moments-feed-region[aria-busy="true"] {
+  min-height: 240px;
+  overflow: hidden;
+}
+
+.moments-feed-region > .window-loading-overlay {
+  background: var(--wc-bg);
+  overflow: hidden;
+}
+
+.moments-feed-region .skeleton-moments-list {
+  padding-top: 0;
+}
+
+.moments-feed-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.moment-feed-card {
+  display: flex;
+  gap: 12px;
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--wc-border);
+}
+
+.moment-feed-avatar-col {
+  flex-shrink: 0;
+  width: var(--wc-avatar-size);
+}
+
+.moment-feed-avatar {
+  width: var(--wc-avatar-size);
+  height: var(--wc-avatar-size);
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.moment-feed-avatar-link {
+  display: block;
+  width: var(--wc-avatar-size);
+  height: var(--wc-avatar-size);
+  border-radius: 8px;
+  text-decoration: none;
+}
+
+.moment-feed-avatar-link .moment-feed-avatar {
+  display: block;
+}
+
+.moment-feed-avatar--placeholder,
+.moment-feed-avatar-link .moment-feed-avatar--placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(145deg, rgba(15, 23, 42, 0.08), rgba(15, 23, 42, 0.14));
+  color: var(--wc-text-primary, #1f2937);
+  font-size: 15px;
+  font-weight: 640;
+  text-transform: uppercase;
+  user-select: none;
+}
+
+.dark .moment-feed-avatar--placeholder,
+.dark .moment-feed-avatar-link .moment-feed-avatar--placeholder {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.08));
+  color: #f3f4f6;
+}
+
+.moment-feed-gallery-item-wrapper {
+  cursor: pointer;
+}
+
+.moment-feed-content-col {
+  flex: 1;
+  min-width: 0;
+}
+
+.moment-feed-nickname {
+  display: inline-flex;
+  width: fit-content;
+  color: var(--wc-accent);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  margin-bottom: 4px;
+  text-decoration: none;
+}
+
+.moment-feed-nickname:hover {
+  color: var(--wc-accent-hover);
+  text-decoration: none;
+}
+
+.moment-feed-time-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.moment-feed-time-link:hover {
+  color: var(--wc-accent);
+}
+
+.moment-feed-body {
+  color: var(--wc-text);
+  font-size: 15px;
+  line-height: 1.65;
+  word-break: break-word;
+  overflow-wrap: break-word;
+}
+
+.moment-feed-body > :first-child {
+  margin-top: 0;
+}
+
+.moment-feed-body > :last-child {
+  margin-bottom: 0;
+}
+
+.moment-feed-body p {
+  margin: 0 0 4px;
+}
+
+.moment-feed-body a {
+  color: var(--wc-accent);
+  text-decoration: none;
+}
+
+.moment-feed-body img, .moment-feed-body video {
+  display: none;
+}
+

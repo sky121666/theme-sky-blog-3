@@ -4,6 +4,7 @@ import vm from 'node:vm';
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';
 import { withRequestDeadline } from '../src/shared/request-deadline.js';
+import { readPhotosTemplateSource } from './lib/photos-template-source.mjs';
 const files = {
   post: 'templates/modules/browser-reader/post.html',
   page: 'templates/modules/browser-reader/page.html',
@@ -41,7 +42,7 @@ function parseTemplate(source) {
   }
   return nodes;
 }
-const templates = Object.fromEntries(Object.entries(files).map(([name, file]) => ([name, parseTemplate(fs.readFileSync(file, 'utf8'))])));
+const templates = Object.fromEntries(Object.entries(files).map(([name, file]) => ([name, parseTemplate(name === 'photo' ? readPhotosTemplateSource(file) : fs.readFileSync(file, 'utf8'))])));
 const find = (name, predicate) => {
   const node = templates[name].find(predicate);
   assert.ok(node, `${files[name]}: expected comment-related element`);

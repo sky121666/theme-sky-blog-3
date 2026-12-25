@@ -12,16 +12,32 @@ import { captureLaunchOrigin, moveLauncherFocus, presentWindowVisit } from './wi
 import { initRefractionPool } from '../../../../design-system/materials/refraction-pool.ts';
 import { presetWallpaperUrl, restoreCachedGlassInk, sampleWallpaperOptics, syncAdaptiveGlassSurfaces } from '../../../../design-system/materials/wallpaper-optics.ts';
 import { globalOverlayStack } from '../../../../core/overlay/index.ts';
-const FLOATING_SCROLLBAR_SELECTOR = ['[data-window-scroll]', '#article-content pre', '.photos-sidebar', '.photos-albums-view', '.photos-grid-scroll', '.archive-sidebar-nav', '.archive-pane-scroll', '.tags-sidebar-nav',
-  '.tags-preview-scroll', '.tag-posts-scroll', '.tag-preview-scroll', '.categories-sidebar-nav', '.categories-preview-scroll', '.category-posts-scroll', '.category-preview-scroll',
-  '.desktop-widgets-grid-shell:not([data-early-desktop-grid-shell])', '.desktop-widget-center-grid'].join(', ');
+const BASE_FLOATING_SCROLLBAR_SELECTORS = [
+  '[data-window-scroll]',
+  '#article-content pre',
+  '.desktop-widgets-grid-shell:not([data-early-desktop-grid-shell])',
+  '.desktop-widget-center-grid'
+];
+function getFloatingScrollbarSelector() {
+  const registered = typeof window !== 'undefined' && Array.isArray(window.__THEME_FLOATING_SCROLLBAR_SELECTORS__)
+    ? window.__THEME_FLOATING_SCROLLBAR_SELECTORS__
+    : [];
+  const selectors = [];
+  for (const selector of [...BASE_FLOATING_SCROLLBAR_SELECTORS, ...registered]) {
+    if (typeof selector === 'string' && selector.trim() && !selectors.includes(selector.trim())) {
+      selectors.push(selector.trim());
+    }
+  }
+  return selectors.join(', ');
+}
 function isHeaderSearchEnabled() {
   const menubar = document.querySelector('.menubar');
   return menubar?.dataset?.searchEnabled !== 'false';
 }
 function isWindowsPlatform() { const platform = navigator.userAgentData?.platform || navigator.platform || ''; return /win/i.test(platform); }
 function resolveScrollContainer(target) {
-  return target instanceof Element ? target.closest(FLOATING_SCROLLBAR_SELECTOR) : null;
+  const selector = getFloatingScrollbarSelector();
+  return selector && target instanceof Element ? target.closest(selector) : null;
 }
 // The pointer and thumb must use the same travel distance on both axes.
 function syncOverlayScrollbar(container, create = false, remeasure = false) {
@@ -158,9 +174,12 @@ export function initFloatingScrollbars() {
     return host;
   };
   const registerAllContainers = () => {
-    document.querySelectorAll(FLOATING_SCROLLBAR_SELECTOR).forEach(host => registerContainer(host, true));
+    const selector = getFloatingScrollbarSelector();
+    if (!selector) return;
+    document.querySelectorAll(selector).forEach(host => registerContainer(host, true));
   };
   const refreshFloatingScrollbars = () => { stopDrag(); pruneDisconnectedContainers(); registerAllContainers(); };
+  window.__THEME_RESCAN_FLOATING_SCROLLBARS__ = registerAllContainers;
   window.__THEME_FLOATING_SCROLLBAR_DEBUG__ = {
     snapshot() {
       const containers = Array.from(initializedContainers);

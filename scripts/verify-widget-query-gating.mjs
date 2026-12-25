@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { DESKTOP_WIDGET_PROTOCOL_EVENT, normalizeDesktopWidgetSources, parseDesktopWidgetProtocolFromResponse, syncHomeDesktopWidgetProtocolFromResponse } from '../src/shell/desktop-shell/runtime/widgets/protocol.js';
 import { mergeDesktopWidgetLayout } from '../src/shell/desktop-shell/runtime/widgets/persistence-read.js';
 import { renderWidgetBodyWithHost, widgetNeedsHydratedSources } from '../src/shell/desktop-shell/runtime/widgets/render-runtime.js';
@@ -9,13 +9,26 @@ const layout = readModularShellSource();
 const signup = readFileSync(new URL('../templates/gateway_fragments/signup.html', import.meta.url), 'utf8');
 const randomTags = readFileSync(new URL('../src/widgets/halo/random-tags/render.js', import.meta.url), 'utf8');
 const editMode = readFileSync(new URL('../src/shell/desktop-shell/runtime/desktop/surface/edit-mode.js', import.meta.url), 'utf8');
-const desktopSurface = readFileSync(new URL('../src/shell/desktop-shell/runtime/desktop/surface/index.js', import.meta.url), 'utf8');
+const readDirJs = (relDir) => readdirSync(new URL(relDir, import.meta.url))
+  .filter((name) => name.endsWith('.js'))
+  .sort()
+  .map((name) => readFileSync(new URL(`${relDir}/${name}`, import.meta.url), 'utf8'))
+  .join('\n');
+const desktopSurface = [
+  readFileSync(new URL('../src/shell/desktop-shell/runtime/desktop/surface/index.js', import.meta.url), 'utf8'),
+  readFileSync(new URL('../src/shell/desktop-shell/runtime/desktop/surface/widget-runtime.js', import.meta.url), 'utf8'),
+  readFileSync(new URL('../src/shell/desktop-shell/runtime/desktop/surface/context-menu.js', import.meta.url), 'utf8'),
+  readFileSync(new URL('../src/shell/desktop-shell/runtime/desktop/surface/icons-manager.js', import.meta.url), 'utf8')
+].join('\n');
 const desktopTemplate = readFileSync(new URL('../templates/modules/shell/desktop-widgets.html', import.meta.url), 'utf8');
 const titlebarTemplate = readFileSync(new URL('../templates/modules/shell/window-titlebar.html', import.meta.url), 'utf8');
 const shellRuntime = readFileSync(new URL('../src/shell/desktop-shell/runtime/desktop/shell.js', import.meta.url), 'utf8');
 const swupNavigationRuntime = readFileSync(new URL('../src/core/navigation/index.ts', import.meta.url), 'utf8');
 const widgetProtocolRuntime = readFileSync(new URL('../src/shell/desktop-shell/runtime/widgets/protocol.js', import.meta.url), 'utf8');
-const windowManager = readFileSync(new URL('../src/shell/desktop-shell/runtime/desktop/window-manager.js', import.meta.url), 'utf8');
+const windowManager = [
+  readFileSync(new URL('../src/shell/desktop-shell/runtime/desktop/window-manager.js', import.meta.url), 'utf8'),
+  readDirJs('../src/shell/desktop-shell/runtime/desktop/window-manager')
+].join('\n');
 const widgetRegistry = readFileSync(new URL('../src/widgets/registry.js', import.meta.url), 'utf8');
 const widgetLoaders = readFileSync(new URL('../src/widgets/loaders.js', import.meta.url), 'utf8');
 const widgetCatalog = readFileSync(new URL('../src/widgets/catalog.js', import.meta.url), 'utf8');

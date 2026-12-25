@@ -2,11 +2,12 @@ import assert from 'node:assert/strict';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { chromium } from 'playwright';
+import { readCssBundle } from './lib/read-css-bundle.mjs';
 
 // Uses current source CSS and native ViewTransition pixels, never Halo or built assets.
 const cssFile = process.argv.find((arg) => arg.startsWith('--css-file='))?.slice(11)
   || new URL('../src/apps/photos/styles/index.css', import.meta.url);
-const css = await readFile(cssFile, 'utf8');
+const css = await readCssBundle(cssFile);
 const label = process.argv.find((arg) => arg.startsWith('--label='))?.slice(8) || 'current';
 const output = path.resolve('output/photos-snapshot-bounds', label);
 await mkdir(output, { recursive: true });

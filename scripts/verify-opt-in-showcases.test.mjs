@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { registerHooks } from 'node:module';
 import { arb, forAll } from './lib/pbt.mjs';
+import { readPhotosTemplateSource } from './lib/photos-template-source.mjs';
 
 // 只在当前测试进程内把 Vite 的 .css 副作用导入变成空模块，使 Node 侧能走进
 // shop 展廊的真实 open() 路径（浏览器仍由 Playwright 用真实 CSS 验证）。
@@ -25,7 +26,7 @@ test('archives and photos SSR templates keep Time Machine and Cover Flow strictl
   const toggleTag = photosWindowHtml.match(/<button[^>]*data-photos-coverflow-toggle[^>]*>/s)?.[0] || '';
   assert.equal(toggleTag.includes('data-photos-mode-btn'), false, 'Cover Flow toggle must not collide with square/aspect layoutMode persistence');
 
-  const photosHtml = fs.readFileSync('templates/photos.html', 'utf8');
+  const photosHtml = readPhotosTemplateSource('templates/photos.html');
   assert.match(photosHtml, /data-photos-cf-container[\s\S]*?\bhidden\b/, 'photos Cover Flow container must start hidden');
   assert.equal(photosHtml.includes('data-coverflow-stage'), false, 'photos SSR must not mount data-coverflow-stage by default');
 });
@@ -602,7 +603,7 @@ test('audit regression guards: docsme vibrancy blur, CSP broken-image fallbacks,
   assert.match(momentsDetail, /moment-detail-avatar[\s\S]*?data-fallback-sibling="true"/);
   const linksList = fs.readFileSync('templates/modules/links-app/list.html', 'utf8');
   assert.match(linksList, /links-rail-avatar[\s\S]*?data-fallback-sibling="true"/);
-  const photoHtml = fs.readFileSync('templates/photo.html', 'utf8');
+  const photoHtml = readPhotosTemplateSource('templates/photo.html');
   assert.match(photoHtml, /photos-detail-neighbor[\s\S]*?data-fallback-sibling="true"/);
   assert.match(photoHtml, /photos-detail-neighbor-fallback/);
 
@@ -1002,7 +1003,7 @@ test('opt-in showcase flags gate SSR entries with default-true config expression
   const read = (rel) => fs.readFileSync(rel, 'utf8');
   const archives = read('templates/modules/browser-explorer/archives.html');
   const windowHtml = read('templates/modules/photos-app/window.html');
-  const photos = read('templates/photos.html');
+  const photos = readPhotosTemplateSource('templates/photos.html');
   const shop = read('templates/modules/shop-app/home.html');
 
   const defaultTrue = (path) => `${path} == null or #strings.toLowerCase(#strings.toString(`;
@@ -1711,7 +1712,7 @@ test('backend default_view/default_layout are published to the existing hydrate 
   assert.match(archivesHtml, /archive-sidebar-footer" th:if="\$\{enableTimeMachine\}"/);
   assert.match(archivesHtml, /data-archive-tm-container\s+th:if="\$\{enableTimeMachine\}"/);
 
-  const photosHtml = fs.readFileSync('templates/photos.html', 'utf8');
+  const photosHtml = readPhotosTemplateSource('templates/photos.html');
   assert.match(
     photosHtml,
     /data-photos-default-layout=\$\{defaultPhotosLayout\}/,

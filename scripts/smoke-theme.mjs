@@ -1,9 +1,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { readModularShellSource } from './lib/shell-template-source.mjs';
+import { readCssBundleSync } from './lib/read-css-bundle.mjs';
+import { readPhotosTemplateSource } from './lib/photos-template-source.mjs';
 const root = process.cwd();
 function readJson(file) { return JSON.parse(fs.readFileSync(file, 'utf8')); }
-function read(file) { return fs.readFileSync(file, 'utf8'); }
+function read(file) {
+  if (file.endsWith('.css')) return readCssBundleSync(file);
+  if (file.endsWith('templates/photos.html') || file.endsWith('templates/photo.html')) return readPhotosTemplateSource(file);
+  return fs.readFileSync(file, 'utf8');
+}
 function assert(condition, message) {
   if (!condition) {
     throw new Error(message);
@@ -185,7 +191,9 @@ const authStructureChecks = [['templates/gateway_fragments/layout.html',
   ['auth-logout-flow', 'auth-logout-hero', 'auth-button-stack auth-logout-actions', 'user.spec.avatar', 'user.spec.displayName', 'user.metadata.name']], ['src/entries/auth.css',
   ['.auth-login-badge', '.auth-view-title', '.auth-view-subtitle', '.auth-status-orb', '.auth-logout-flow', '.auth-logout-hero', '.auth-logout-actions', '.auth-logout-avatar-orb', '.auth-toast-stack', '.auth-alert-toast', '.auth-gateway-page--lockscreen', '.auth-lockscreen-native-fields', '.auth-lockscreen-input', '.auth-lockscreen-footer-actions', 'padding-left: 52px !important', 'padding-right: 48px !important', 'left: -9999px', '.auth-titlebar-actions', '.auth-theme-toggle', '.auth-titlebar-leading', '.auth-titlebar-back', 'background: none;', 'box-shadow: none;', '.auth-login-badge img', 'border-radius: 18px;', '.auth-traffic-link', '--auth-brand-box-size:', 'aspect-ratio: 1 / 1;', 'min-height: var(--auth-brand-lock-height);']
 ], ['src/entries/auth.js',
-  ['initAuthThemeToggle', 'initAuthBackLink', 'initAuthToasts', 'initAuthLockscreenFlow', 'data-auth-theme-toggle', 'data-auth-go-back', 'data-auth-toast', 'data-auth-lockscreen-native', "window.history.length > 1", "localStorage.setItem('theme'"]
+  ['initAuthThemeToggle', 'initAuthBackLink', 'initAuthToasts', 'initAuthLockscreenFlow', 'data-auth-theme-toggle', 'data-auth-go-back', 'data-auth-toast', 'data-auth-lockscreen-native', "window.history.length > 1", 'persistThemeMode']
+], ['src/shared/theme-mode.js',
+  ["localStorage.setItem('theme'"]
 ], ['src/entries/auth.css',
   ['.altcha {', '.altcha[data-floating] {', 'left: 50% !important;', 'right: auto !important;', 'transform: translateX(-50%) !important;', 'width: min(208px, calc(100vw - 32px)) !important;', '.altcha .altcha-main {', '.altcha .altcha-footer {']
 ]];

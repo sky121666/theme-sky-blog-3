@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import vm from 'node:vm';
+import { readCssBundleSync } from './lib/read-css-bundle.mjs';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const signup = read('templates/gateway_fragments/signup.html');
@@ -145,7 +146,7 @@ test('templates avoid static method access and reflection', () => {
 });
 
 test('built-in gateway fragments have scoped tokens and alerts', () => {
-  const css = read('src/entries/auth.css');
+  const css = readCssBundleSync(new URL('../src/entries/auth.css', import.meta.url));
   for (const key of ['color-text', 'color-border', 'color-link', 'color-primary', 'rounded-lg', 'text-sm', 'spacing-xs', 'spacing-lg']) {
     assert.ok(css.includes('--' + key + ':'), key);
   }

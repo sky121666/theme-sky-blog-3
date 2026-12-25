@@ -1,35 +1,47 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import path from 'node:path';
 import vm from 'node:vm';
 import { EventEmitter } from 'node:events';
-import { runtimeErrorMessages } from './lib/browser-runtime-errors.mjs';
+import {
+  captureFailure as captureFailureImpl,
+  smokeFailureResult
+} from './lib/smoke-playwright/config.mjs';
+import {
+  assertExternalMediaAttribution,
+  attributeDetachedImageAborts,
+  attributeLoadedMediaAborts,
+  musicAutoplayAbortReason as musicAutoplayAbortReasonImpl
+} from './lib/smoke-playwright/media-attribution.mjs';
+import { createRuntimeErrorCollector as createRuntimeErrorCollectorImpl } from './lib/smoke-playwright/runtime-collector.mjs';
+import {
+  discoverHref as discoverHrefImpl,
+  navigate as navigateImpl,
+  validateRoute as validateRouteImpl
+} from './lib/smoke-playwright/route-checks.mjs';
+import {
+  validateLinksInteractions as validateLinksInteractionsImpl,
+  validateSearchInteraction as validateSearchInteractionImpl,
+  waitForLinksHistoryNavigation
+} from './lib/smoke-playwright/interactions.mjs';
+import { recordCaseFailure as recordCaseFailureImpl } from './smoke-playwright.mjs';
 
 // Execute the real smoke collector/catch/report functions without main(),
 // Playwright, network or filesystem writes. No mirrored reporting implementation.
 const source = fs.readFileSync(new URL('./smoke-playwright.mjs', import.meta.url), 'utf8');
-const section = (start, end) => {
-  const a = source.indexOf(start), b = source.indexOf(end, a + start.length);
+const interactionsSource = fs.readFileSync(new URL('./lib/smoke-playwright/interactions.mjs', import.meta.url), 'utf8');
+const section = (start, end, text = source) => {
+  const a = text.indexOf(start), b = text.indexOf(end, a + start.length);
   assert.ok(a >= 0 && b > a, `smoke source boundary missing: ${start}`);
-  return source.slice(a, b);
+  return text.slice(a, b);
 };
-const common = section('const smokeFailureSnapshots =', 'async function main()');
-const policy = section('function isExternalUploadResourceError(', 'function buildOptionalRoute(');
-const collector = section('  function createRuntimeErrorCollector(', '  async function navigate(');
+const captureHelper = (page, name) => captureFailureImpl(page, name, '/tmp/smoke-fixture', { mkdir: async () => {} });
 const functions = {
-  navigate: section('  async function navigate(', '  async function validateRoute('),
-  validateRoute: section('  async function validateRoute(', '  async function validateLinksInteractions('),
-  validateLinksInteractions: section('  async function validateLinksInteractions(', '  async function validateBangumiInvalidPage('),
-  validateSearchInteraction: section('  async function validateSearchInteraction(', '  function assertSearchState('),
-  discoverHref: section('  async function discoverHref(', '  const failures = []')
+  validateRoute: validateRouteImpl.toString(),
+  validateLinksInteractions: validateLinksInteractionsImpl.toString(),
+  validateSearchInteraction: validateSearchInteractionImpl.toString()
 };
-const recorder = section('  async function recordCaseFailure(', '\n  for (const route of routes)');
-const captureHelper = vm.runInNewContext(`${section('async function captureFailure(', 'async function writeReport(')}; captureFailure`, {
-  fs: { mkdir: async () => {} }, path, outputDir: '/tmp/smoke-fixture'
-});
-const feedPagingBlock = section('      // Fixture pagination must follow the rendered cards after refresh.', '      const sourceFilterButton =');
+const feedPagingBlock = section('    // Fixture pagination must follow the rendered cards after refresh.', '    const sourceFilterButton =', interactionsSource);
 function harness(functionName, overrides = {}) {
-  const functionNames = Array.isArray(functionName) ? functionName : [functionName].filter(Boolean);
   const page = new EventEmitter();
   page.route = async (pattern, handler) => {
     assert.equal(pattern, '**/*');
@@ -45,15 +57,43 @@ function harness(functionName, overrides = {}) {
   cdp.send = async (method) => (method === 'Page.getFrameTree'
     ? { frameTree: { frame: { id: 'main-frame', loaderId: 'loader-current', url: 'https://example.test/' } } }
     : {});
-  const context = vm.createContext({ page, cdp, routeResults, failures, discoveryErrors, expectedRuntimeErrors,
-    URL, Date, structuredClone, runtimeErrorMessages, baseUrl: 'https://example.test', requirePluginRoutes: false,
-    appLoadedFlagName: () => null,
-    knownStaleContentUrls: new Set(), toAbsoluteUrl: (target) => new URL(target, 'https://example.test').href,
-    captureFailure: async () => 'output/fixture-failure.png', ...overrides });
-  const api = vm.runInContext(`${common}\n${policy}\n${collector}\n${functionNames.map((name) => functions[name]).join('\n')}\n${recorder}
-    ;({ createRuntimeErrorCollector, waitForLinksHistoryNavigation, smokeFailureResult, recordCaseFailure,
-      assertExternalMediaAttribution, attributeDetachedImageAborts, attributeLoadedMediaAborts,
-      musicAutoplayAbortReason, ${functionNames.join(',')} })`, context);
+  if (overrides.document) {
+    globalThis.document = overrides.document;
+  }
+  const baseUrl = overrides.baseUrl ?? 'https://example.test';
+  const ctx = {
+    page,
+    cdp,
+    routeResults,
+    failures,
+    discoveryErrors,
+    expectedRuntimeErrors,
+    skipped: overrides.skipped ?? [],
+    baseUrl,
+    requirePluginRoutes: overrides.requirePluginRoutes ?? false,
+    appLoadedFlagName: overrides.appLoadedFlagName ?? (() => null),
+    knownStaleContentUrls: overrides.knownStaleContentUrls ?? new Set(),
+    toAbsoluteUrl: overrides.toAbsoluteUrl ?? ((target) => new URL(target, baseUrl).href),
+    captureFailureFn: overrides.captureFailure ?? (async () => 'output/fixture-failure.png'),
+    ...(overrides.navigate ? { navigateFn: overrides.navigate } : {}),
+    ...(overrides.validateRoute ? { validateRouteFn: overrides.validateRoute } : {}),
+    ...overrides
+  };
+  const api = {
+    createRuntimeErrorCollector: (route = null, opts = {}) => createRuntimeErrorCollectorImpl(ctx, route, opts),
+    waitForLinksHistoryNavigation,
+    smokeFailureResult,
+    recordCaseFailure: (name, target, error) => recordCaseFailureImpl(ctx, name, target, error),
+    assertExternalMediaAttribution,
+    attributeDetachedImageAborts,
+    attributeLoadedMediaAborts,
+    musicAutoplayAbortReason: (params) => musicAutoplayAbortReasonImpl({ baseUrl: ctx.baseUrl, ...params }),
+    navigate: (route) => navigateImpl(ctx, route),
+    validateRoute: (route) => validateRouteImpl(ctx, route),
+    validateLinksInteractions: () => validateLinksInteractionsImpl(ctx),
+    validateSearchInteraction: () => validateSearchInteractionImpl(ctx),
+    discoverHref: (pagePath, selectors, matcher) => discoverHrefImpl(ctx, pagePath, selectors, matcher)
+  };
   return { page, cdp, routeResults, failures, discoveryErrors, expectedRuntimeErrors, api };
 }
 const request = (url, errorText = '', headers = {}) => ({ method: () => 'GET', resourceType: () => 'script',
@@ -413,8 +453,15 @@ for (const phase of ['settle', 'evaluate']) {
       noFailure: false, lateDuplicate: false, ...overrides
     };
     let selector = '';
-    h.page.evaluate = async (_fn, arg) => {
+    let linksSelector = '';
+    h.page.evaluate = async (fn, arg) => {
       selector = arg.cardSelector;
+      linksSelector = arg.linksSelector;
+      if (options.realEvaluateDocument) {
+        const prev = globalThis.document;
+        globalThis.document = options.realEvaluateDocument;
+        try { return fn(arg); } finally { globalThis.document = prev; }
+      }
       return arg.targets.map((url) => ({
         url, degraded: options.domDegraded, failed: options.domFailed
       }));
@@ -462,7 +509,7 @@ for (const phase of ['settle', 'evaluate']) {
       h.cdp.emit('Network.responseReceivedExtraInfo', { requestId: 'req-1', statusCode: 503 });
     }
     for (const image of failures) h.page.emit('requestfailed', image);
-    return { h, collector, getSelector: () => selector };
+    return { h, collector, getSelector: () => selector, getLinksSelector: () => linksSelector };
   };
 
   const positive = orbScene();
@@ -471,7 +518,21 @@ for (const phase of ['settle', 'evaluate']) {
   assert.equal((await positive.collector.attributeExternalImageOrbFailures()).length, 0,
     'consumed CDP evidence cannot be reused for another attribution');
   assert.equal(positive.getSelector(), cardSelector, 'DOM evidence must target the desktop feed card');
+  assert.equal(positive.getLinksSelector(), '[data-app-root="links"]', 'DOM evidence must also cover links app hidden avatars');
   positive.collector.assertEmpty('fixture');
+  const linksAppOrb = orbScene({
+    realEvaluateDocument: {
+      querySelectorAll(query) {
+        assert.ok(query.includes('[data-app-root="links"] img[hidden]'), query);
+        return [{ currentSrc: icon, src: icon, getAttribute: () => icon, naturalWidth: 0 }];
+      }
+    }
+  });
+  const linksAccepted = await linksAppOrb.collector.attributeExternalImageOrbFailures();
+  assert.equal(linksAccepted.length, 1, 'links app degraded hidden avatar with CDP 404 ORB is attributable');
+  linksAppOrb.collector.assertEmpty('links-app-orb');
+  linksAppOrb.collector.stop();
+  checks.push('links app hidden degraded avatar with CDP 404 ORB is attributed alongside desktop feed card');
   const snapshot = positive.collector.snapshot();
   assert.equal(snapshot.requestFailures.length, 0);
   assert.equal(snapshot.expectedErrors[0].reason, 'plugin-links-feed-author-logo');
@@ -906,7 +967,7 @@ for (const phase of ['settle', 'evaluate']) {
   checks.push('deliberate Links document replacements wait for pending main-frame images and retain failures');
 }
 {
-  const boardCommentsBlock = section('      const boardCommentsTimeout = 5_500;', '      const boardButton');
+  const boardCommentsBlock = section('    const boardCommentsTimeout = 5_500;', '    const boardButton', interactionsSource);
   // A virtual page: each locator reads the DOM snapshot at the current
   // virtual time and waitFor polls forward until the state holds or the
   // bounded timeout expires, like Playwright but without real sleeps.
@@ -1079,12 +1140,17 @@ for (const phase of ['settle', 'evaluate']) {
     h.cdp.send = async (method) => (method === 'Page.getFrameTree'
       ? { frameTree: { frame: { id: 'main-frame', loaderId: 'loader-current' } } } : {});
     h.page.locator = () => ({ count: async () => 1 });
-    h.page.evaluate = async (_fn, arg) => (arg.linksSelector
+    h.page.evaluate = async (fn, arg) => (String(fn).includes('fallbackMarkers')
       ? arg.targets.map((url) => ({ url, cardCount: 1, linksRootCount: 0, matchingImages: 1,
         insideCard: 1, insideLinks: 0, fallbackMarkers: 1 }))
       : arg.targets.map((url) => ({ url, degraded: degrade ? 1 : 0, failed: degrade ? 1 : 0 })));
     h.page.waitForFunction = async (predicate, arg, options) => {
-      waits.push({ predicate, arg, options });
+      const boundPredicate = (...args) => {
+        const prev = globalThis.document;
+        globalThis.document = document;
+        try { return predicate(...args); } finally { globalThis.document = prev; }
+      };
+      waits.push({ predicate: boundPredicate, arg, options });
     };
     return { h, waits, cardImages };
   };
@@ -1139,7 +1205,7 @@ for (const phase of ['settle', 'evaluate']) {
   checks.push('a redrawn registered ORB card image gets one bounded wait; attribution and failures stay unchanged');
 }
 assert.equal((source.match(/await recordCaseFailure\(/g) || []).length, 5, 'every route/interaction catch must append a failed case');
-assert.match(section('  if (failures.length) {', "  console.log(`Playwright smoke 通过"), /process\.exitCode = 1/);
+assert.match(section('if (failures.length) {', "console.log(`Playwright smoke 通过"), /process\.exitCode = 1/);
 checks.push('all five failure report sites retain the existing nonzero exit gate');
 console.log(`smoke failure reporting passed: ${checks.length} cases`);
 checks.forEach((check) => console.log(`- ${check}`));

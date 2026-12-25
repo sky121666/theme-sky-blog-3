@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { readPhotosTemplateSource } from './lib/photos-template-source.mjs';
 import { registerPhotosExplorer } from '../src/apps/photos/runtime/explorer.js';
 
 function deferred() {
@@ -509,7 +510,7 @@ try {
     assertPanReleased();
   }
 
-  const photoTemplate = fs.readFileSync(new URL('../templates/photo.html', import.meta.url), 'utf8');
+  const photoTemplate = readPhotosTemplateSource('templates/photo.html');
   assert.doesNotMatch(photoTemplate, /@wheel\.stop\.prevent="handlePhotoWheel/, 'detail wheel handling should have only one runtime owner');
   assert.doesNotMatch(photoTemplate, /@pointerdown="beginPhotoPan/, 'detail pointer handling should have only one runtime owner');
   assert.doesNotMatch(photoTemplate, /@mousedown="beginPhotoPan/, 'detail mouse fallback should have only one runtime owner');

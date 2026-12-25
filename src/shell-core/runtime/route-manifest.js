@@ -1,3 +1,4 @@
+// @ts-check
 import { getKnownAppIds } from './app-manifests.js';
 
 const BROWSER_VARIANT = 'browser';
@@ -8,6 +9,10 @@ const DEFAULT_THEME_ROUTES = Object.freeze({
   archivesUri: '/archives'
 });
 
+/**
+ * @param {unknown} value
+ * @param {string} fallback
+ */
 function normalizeRoutePrefix(value, fallback) {
   let route = typeof value === 'string' ? value.trim() : '';
   if (!route) route = fallback;
@@ -19,7 +24,7 @@ function normalizeRoutePrefix(value, fallback) {
 }
 
 function getThemeRoutes() {
-  const configured = globalThis.window?.__SKY_THEME_ROUTES__ || {};
+  const configured = /** @type {Record<string, any>} */ (globalThis.window || {}).__SKY_THEME_ROUTES__ || {};
   return {
     categoriesUri: normalizeRoutePrefix(configured.categoriesUri, DEFAULT_THEME_ROUTES.categoriesUri),
     tagsUri: normalizeRoutePrefix(configured.tagsUri, DEFAULT_THEME_ROUTES.tagsUri),
@@ -27,6 +32,7 @@ function getThemeRoutes() {
   };
 }
 
+/** @param {string} pathname */
 function matchesArchiveRoute(pathname) {
   const routePrefix = getThemeRoutes().archivesUri;
   if (pathname === routePrefix || pathname === `${routePrefix}/`) return true;
@@ -39,6 +45,7 @@ function matchesArchiveRoute(pathname) {
   return /^\/\d{4}(?:\/(?:0?[1-9]|1[0-2])(?:\/page\/[1-9]\d*)?)?\/?$/.test(archivePath);
 }
 
+/** @param {string} pathname */
 function matchesCategoryRoute(pathname) {
   const routePrefix = getThemeRoutes().categoriesUri;
   if (pathname === routePrefix || pathname === `${routePrefix}/`) return true;
@@ -51,6 +58,7 @@ function matchesCategoryRoute(pathname) {
   return /^\/[^/]+(?:\/page\/[1-9]\d*)?\/?$/.test(categoryPath);
 }
 
+/** @param {string} pathname */
 function matchesTagRoute(pathname) {
   const routePrefix = getThemeRoutes().tagsUri;
   if (pathname === routePrefix || pathname === `${routePrefix}/`) return true;
@@ -63,11 +71,13 @@ function matchesTagRoute(pathname) {
   return /^\/[^/]+(?:\/page\/[1-9]\d*)?\/?$/.test(tagPath);
 }
 
+/** @param {string} pathname */
 function matchesDefaultReaderRoute(pathname) {
   if (!/^\/archives\/[^/]+\/?$/.test(pathname)) return false;
   return !matchesArchiveRoute(pathname);
 }
 
+/** @type {Array<{ id: string, appId: string, windowVariant: string, matches: (pathname: string) => boolean }>} */
 const ROUTE_RULES = [
   {
     id: 'home',
@@ -167,6 +177,7 @@ const ROUTE_RULES = [
   }
 ];
 
+/** @param {string | URL} urlLike */
 function normalizeUrlLike(urlLike) {
   try {
     return urlLike instanceof URL ? urlLike : new URL(urlLike, window.location.origin);
@@ -175,6 +186,7 @@ function normalizeUrlLike(urlLike) {
   }
 }
 
+/** @param {string | URL} urlLike */
 export function resolveRoute(urlLike) {
   const url = normalizeUrlLike(urlLike);
   if (!url || url.origin !== window.location.origin) return null;
@@ -191,10 +203,12 @@ export function resolveRoute(urlLike) {
   };
 }
 
+/** @param {string | URL} urlLike */
 export function inferPageAppFromUrl(urlLike) {
   return resolveRoute(urlLike)?.appId ?? null;
 }
 
+/** @param {string | URL} urlLike */
 export function inferWindowVariantFromUrl(urlLike) {
   return resolveRoute(urlLike)?.windowVariant ?? '';
 }

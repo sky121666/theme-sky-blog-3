@@ -5,6 +5,7 @@ import tailwindcss from "@tailwindcss/vite";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { defineConfig } from "vite";
 import { computeBuildRevision } from "./scripts/lib/build-identity.mjs";
+import { rewriteBuildImportsWithVersion } from "./scripts/lib/vite-import-versioning.mjs";
 import { getAppAssetSegment, getAppEntryPaths, getEntryJsPath, getEntryCssPath } from "./src/shell-core/runtime/app-manifests.js";
 import { renderBuildStyles } from "./scripts/theme-build-styles.mjs";
 import { renderBuildScripts } from "./scripts/theme-build-scripts.mjs";
@@ -220,44 +221,13 @@ function pruneEmptyJsStubs(bundle: Record<string, any>) {
 }
 
 function appendBuildVersionToStaticImports() {
-  const versionSuffix = `?${buildVersionQuery}`;
-
   for (const filePath of walkFiles(jsOutDir)) {
     if (!filePath.endsWith(".js")) {
       continue;
     }
 
     const source = fs.readFileSync(filePath, "utf-8");
-    const appendVersion = (_match: string, prefix: string, specifier: string, quote: string) => (
-      specifier.includes("?")
-        ? `${prefix}${specifier}${quote}`
-        : `${prefix}${specifier}${versionSuffix}${quote}`
-    );
-    const next = source
-      .replace(
-        /((?:import|export)[^"']*?from["'])(\.{1,2}\/[^"']+\.js)(["'])/g,
-        appendVersion
-      )
-      .replace(
-        /((?:import|export)["'])(\.{1,2}\/[^"']+\.js)(["'])/g,
-        appendVersion
-      )
-      .replace(
-        /(import\(["'])(\.{1,2}\/[^"']+\.js)(["']\))/g,
-        appendVersion
-      )
-      .replace(
-        /(["'])((?:js|css)\/chunks\/[^"']+\.(?:js|css))(["'])/g,
-        appendVersion
-      )
-      .replace(
-        /\.endsWith\("\.css"\)/g,
-        '.split("?")[0].endsWith(".css")'
-      )
-      .replace(
-        /\.endsWith\('\.css'\)/g,
-        ".split('?')[0].endsWith('.css')"
-      );
+    const next = rewriteBuildImportsWithVersion(source, buildVersionQuery);
 
     if (next !== source) {
       fs.writeFileSync(filePath, next, "utf-8");

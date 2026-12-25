@@ -42,6 +42,8 @@ export function renderWidget({ sources, escapeHtml, mode }, widget) {
   return `
     <section class="wg-douban"
              data-douban-showcase
+             data-preserve-hydrated
+             data-preserve-hydrated-keys="doubanType,doubanStatus,doubanApi,doubanUrl,doubanPreview"
              data-douban-type="${escapeHtml(type)}"
              data-douban-status="${escapeHtml(status)}"
              data-douban-api="${endpoint}"

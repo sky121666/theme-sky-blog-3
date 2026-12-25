@@ -1,0 +1,456 @@
+.moment-feed-comment-editor.is-replying::before {
+  content: "";
+  position: absolute;
+  top: 10px;
+  bottom: 38px;
+  left: 8px;
+  width: 2px;
+  border-radius: 999px;
+  background: var(--wc-interaction-accent);
+}
+
+.moment-feed-comment-input {
+  min-width: 0;
+  width: 100%;
+  min-height: 38px;
+  max-height: 74px;
+  resize: none;
+  color: var(--wc-text);
+  background: transparent;
+  border: 0;
+  outline: none;
+  padding: 8px 10px 4px;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.moment-feed-comment-editor.is-replying .moment-feed-comment-input {
+  padding-left: 13px;
+}
+
+.moment-feed-comment-input::placeholder {
+  color: var(--wc-text-muted);
+}
+
+.moment-feed-comment-tools {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 2px;
+  min-height: 30px;
+  padding: 0 8px 7px;
+}
+
+.moment-feed-comment-tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  color: var(--wc-text-secondary);
+  background: transparent;
+  border: 0;
+  border-radius: 5px;
+  cursor: pointer;
+  padding: 0;
+  transition: color 0.14s, background 0.14s;
+}
+
+.moment-feed-comment-tool:hover, .moment-feed-comment-tool[aria-expanded="true"] {
+  color: var(--wc-text);
+  background: color-mix(in srgb, var(--wc-action-bg-hover) 72%, transparent);
+}
+
+.moment-feed-comment-tool span {
+  width: 18px;
+  height: 18px;
+}
+
+.moment-feed-emoji-panel {
+  position: absolute;
+  right: 6px;
+  bottom: 34px;
+  z-index: 4;
+  width: 202px;
+  padding: 8px;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+  color: var(--wc-notification-text);
+  background: var(--wc-notification-panel);
+  border: 1px solid var(--wc-notification-panel-border);
+  border-radius: 8px;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.moment-feed-emoji-panel[hidden] {
+  display: none !important;
+}
+
+.moment-feed-emoji {
+  aspect-ratio: 1;
+  width: 100%;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.moment-feed-emoji:hover {
+  background: var(--wc-notification-control);
+}
+
+.moment-feed-comment-submit {
+  flex: 0 0 auto;
+  height: 34px;
+  min-width: 50px;
+  color: #fff;
+  background: var(--wc-interaction-accent);
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+  padding: 0 11px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.moment-feed-comment-submit:not(:disabled):hover {
+  background: var(--wc-interaction-accent-hover);
+}
+
+.moment-feed-comment-submit:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+@keyframes momentCommentsIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes momentCommentsHashPulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--wc-interaction-accent) 34%, transparent);
+  }
+  42% {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--wc-interaction-accent) 22%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+.moment-feed-comments-panel.is-hash-target {
+  animation: momentCommentsHashPulse 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.moment-photo-viewer {
+  position: absolute;
+  inset: 0;
+  z-index: 90;
+  color: #f5f5f7;
+  background: rgba(28, 28, 30, 0.88);
+  backdrop-filter: none;
+  animation: momentPhotoViewerIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  border-radius: inherit;
+  overflow: hidden;
+}
+
+.moment-photo-viewer[hidden] {
+  display: none !important;
+}
+
+.moment-photo-viewer-backdrop {
+  position: absolute;
+  inset: 0;
+}
+
+.moment-photo-viewer-stage {
+  position: absolute;
+  inset: 58px 34px 78px;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+}
+
+.moment-photo-viewer.is-panning .moment-photo-viewer-stage {
+  cursor: grabbing;
+}
+
+.moment-photo-viewer-image, .moment-photo-viewer-live {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  max-width: min(100%, 980px);
+  max-height: 100%;
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-drag: none;
+  transform: translate(-50%, -50%) scale(1);
+  transform-origin: center center;
+  transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.16s;
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.32);
+}
+
+.moment-photo-viewer-loading {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 999px;
+  background: rgba(84, 84, 88, 0.32);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.24), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  backdrop-filter: none;
+  transform: translate(-50%, -50%);
+}
+
+.moment-photo-viewer-loading[hidden] {
+  display: none !important;
+}
+
+.moment-photo-viewer-spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid rgba(255, 255, 255, 0.28);
+  border-top-color: rgba(255, 255, 255, 0.88);
+  border-radius: 999px;
+  animation: momentPhotoViewerSpin 0.8s linear infinite;
+}
+
+.moment-photo-viewer-error {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 168px;
+  min-height: 46px;
+  padding: 0 18px;
+  border-radius: 14px;
+  color: rgba(255, 255, 255, 0.78);
+  background: rgba(84, 84, 88, 0.38);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.28), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  backdrop-filter: none;
+  font-size: 13px;
+  font-weight: 600;
+  justify-content: center;
+  transform: translate(-50%, -50%);
+}
+
+.moment-photo-viewer-error span[aria-hidden="true"] {
+  width: 18px;
+  height: 18px;
+}
+
+.moments-window.is-photo-viewer-open .moments-body {
+  overflow: hidden;
+}
+
+.moment-photo-viewer-image.is-panning, .moment-photo-viewer-live.is-panning {
+  transition: none;
+}
+
+.moment-photo-viewer-close, .moment-photo-viewer-nav, .moment-photo-viewer-toolbar button {
+  border: 0;
+  color: rgba(255, 255, 255, 0.86);
+  background: rgba(118, 118, 128, 0.24);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  backdrop-filter: none;
+  cursor: pointer;
+  transition: background 0.16s, color 0.16s, transform 0.12s, opacity 0.16s;
+}
+
+.moment-photo-viewer-close:hover, .moment-photo-viewer-nav:hover, .moment-photo-viewer-toolbar button:hover {
+  color: #fff;
+  background: rgba(118, 118, 128, 0.36);
+}
+
+.moment-photo-viewer-close:active, .moment-photo-viewer-nav:active, .moment-photo-viewer-toolbar button:active {
+  transform: scale(0.96);
+}
+
+.moment-photo-viewer-close {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.moment-photo-viewer-close span, .moment-photo-viewer-nav span, .moment-photo-viewer-toolbar span[aria-hidden="true"] {
+  width: 18px;
+  height: 18px;
+}
+
+.moment-photo-viewer-nav {
+  position: absolute;
+  top: 50%;
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transform: translateY(-50%);
+}
+
+.moment-photo-viewer-nav:active {
+  transform: translateY(-50%) scale(0.96);
+}
+
+.moment-photo-viewer-nav.is-prev {
+  left: 22px;
+}
+
+.moment-photo-viewer-nav.is-next {
+  right: 22px;
+}
+
+.moment-photo-viewer-counter {
+  position: absolute;
+  top: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.moment-photo-viewer-toolbar {
+  position: absolute;
+  left: 50%;
+  bottom: 22px;
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  min-height: 42px;
+  padding: 5px;
+  border-radius: 999px;
+  background: rgba(84, 84, 88, 0.56);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.24), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  backdrop-filter: none;
+  transform: translateX(-50%);
+}
+
+.moment-photo-viewer-toolbar button {
+  min-width: 34px;
+  height: 32px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0 10px;
+  background: transparent;
+  box-shadow: none;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.moment-photo-viewer-toolbar button.is-active {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+@keyframes momentPhotoViewerIn {
+  from {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes momentPhotoViewerSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.moment-feed-card a.moment-feed-link {
+  color: var(--wc-accent);
+  text-decoration: none;
+  font-size: 13px;
+}
+
+.moment-feed-video-placeholder, .moment-feed-media-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  aspect-ratio: 16/9;
+  max-height: 200px;
+  background: var(--wc-video-bg);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.18s;
+  text-decoration: none;
+}
+
+.moment-feed-video-placeholder:hover, .moment-feed-media-placeholder:hover {
+  background: var(--wc-action-bg-hover);
+}
+
+.moment-feed-video-placeholder svg, .moment-feed-video-placeholder span, .moment-feed-media-placeholder svg, .moment-feed-media-placeholder span {
+  fill: var(--wc-video-icon);
+  color: var(--wc-video-icon);
+}
+
+.moment-feed-video-label {
+  color: var(--wc-text-secondary);
+  font-size: 11px;
+  letter-spacing: 0.02em;
+}
+
+.moments-feed-pagination {
+  display: flex;
+  justify-content: center;
+  margin-top: 32px;
+  gap: 16px;
+}
+
+.moments-pagination-btn {
+  display: inline-block;
+  padding: 6px 16px;
+  background: var(--wc-pagination-bg);
+  border-radius: 4px;
+  color: var(--wc-pagination-color);
+  font-size: 14px;
+  text-decoration: none;
+  transition: background 0.15s, color 0.15s;
+}
+
+.moments-pagination-btn:hover {
+  background: var(--wc-action-bg-hover);
+  color: var(--wc-text);
+}
+
+.moment-feed-empty {
+  padding: 80px 24px;
+  text-align: center;
+  color: var(--wc-text-muted);
+  font-size: 14px;
+}
+

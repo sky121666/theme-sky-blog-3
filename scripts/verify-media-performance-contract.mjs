@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { readPhotosTemplateSource } from './lib/photos-template-source.mjs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 const root = process.cwd();
@@ -126,7 +127,7 @@ assert.match(moments, /data-moment-photo-url=\$\{media\.url\}/, '瞬间查看器
 assert.match(moments, /th:data-src="\$\{thumbnail\.gen\(media\.url, 's'\)\}"/);
 assert.match(moments, /th:data-srcset="\|\$\{thumbnail\.gen\(media\.url, 's'\)\} 400w,/);
 assert.doesNotMatch(moments, /data-src=\$\{media\.url\}/, '瞬间列表不得继续懒加载原图');
-const photos = read('templates/photos.html');
+const photos = readPhotosTemplateSource('templates/photos.html');
 assert.match(photos, /th:each="groupItem, groupIter : \$\{groups\}"/);
 assert.match(photos, /thumbnail\.gen\(groupCoverPrimary, 'l'\)/, '相簿封面必须提供响应式缩略图');
 assert.match(photos, /groupCoverThumbSmall != groupCoverThumbMedium/, '相簿封面必须仅在缩略图候选互不相同且有效时输出多宽度 srcset，避免重复指向原图');
@@ -136,7 +137,7 @@ assert.doesNotMatch(photos, /<img[\s\S]*?src="data:/, '图库 img 不得重复�
 assert.match(photos, /th:data-src="\$\{!#strings\.isEmpty\(photoListImage\) \? thumbnail\.gen\(photoListImage, 'm'\) : null\}"/);
 assert.match(photos, /th:data-srcset="\$\{!#strings\.isEmpty\(photoListImage\)/);
 assert.doesNotMatch(photos, /data-src=\$\{!#strings\.isEmpty\(photo\.spec\.cover\)/, '图库列表不得继续懒加载原图');
-const photoDetail = read('templates/photo.html');
+const photoDetail = readPhotosTemplateSource('templates/photo.html');
 assert.match(photoDetail, /class="photos-detail-image"[\s\S]*?th:src="\$\{photo\.spec\.url\}"/, '图库详情查看器必须保留原图');
 const equipments = read('templates/modules/equipments-app/list.html');
 assert.equal((equipments.match(/th:src="\$\{thumbnail\.gen\(equipment\.spec\.cover, 'l'\)\}"/g) || []).length, 2, '装备主图和背景必须复用同一缩略图候选');

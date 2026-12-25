@@ -1,0 +1,71 @@
+<th:block xmlns:th="https://www.thymeleaf.org" th:fragment="modal">
+      <!-- 添加图标 modal -->
+      <div class="desktop-add-icon-backdrop"
+           x-show="addIconForm.open"
+           @click.self="closeAddIconForm()"
+           x-transition:enter="transition ease-out duration-180"
+           x-transition:enter-start="opacity-0"
+           x-transition:enter-end="opacity-100"
+           x-transition:leave="transition ease-in duration-140"
+           x-transition:leave-start="opacity-100"
+           x-transition:leave-end="opacity-0"
+           style="display: none;">
+        <div class="desktop-add-icon-dialog"
+             data-desktop-modal="add-icon"
+             role="dialog"
+             aria-modal="true"
+             aria-labelledby="desktop-add-icon-title"
+             tabindex="-1"
+             @keydown="handleDesktopModalKeydown($event, 'add-icon')"
+             x-transition:enter="transition ease-out duration-200"
+             x-transition:enter-start="opacity-0 scale-95 translate-y-2"
+             x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+             x-transition:leave="transition ease-in duration-140"
+             x-transition:leave-start="opacity-100 scale-100 translate-y-0"
+             x-transition:leave-end="opacity-0 scale-95 translate-y-2">
+          <header class="desktop-add-icon-dialog-header">
+            <h2 id="desktop-add-icon-title">添加图标</h2>
+            <button type="button" class="desktop-add-icon-close" @click="closeAddIconForm()" aria-label="关闭">
+              <span class="icon-[lucide--x]" aria-hidden="true"></span>
+            </button>
+          </header>
+          <div class="desktop-add-icon-form">
+            <label class="desktop-add-icon-field">
+              <span>链接地址</span>
+              <input type="url"
+                     placeholder="https://example.com 或 /path"
+                     x-model="addIconForm.href"
+                     @input="addIconForm.error = ''"
+                     @keydown.enter="submitAddIconForm()"
+                     autocomplete="off"
+                     autofocus>
+            </label>
+            <p class="desktop-add-icon-error" x-show="addIconForm.error" x-text="addIconForm.error" role="alert"></p>
+            <label class="desktop-add-icon-field">
+              <span>显示名称</span>
+              <input type="text"
+                     placeholder="可留空，自动提取域名"
+                     x-model="addIconForm.title"
+                     @keydown.enter="submitAddIconForm()"
+                     autocomplete="off">
+            </label>
+            <div class="desktop-add-icon-field">
+              <span>图标类型</span>
+              <div class="desktop-add-icon-type-picker">
+                <template x-for="t in [['folder','📁文件夹'],['document','📋文档'],['link','🔗链接']]" :key="t[0]">
+                  <button type="button"
+                          class="desktop-add-icon-type-btn"
+                          :class="{ 'is-active': addIconForm.subtype === t[0] }"
+                          @click="addIconForm.subtype = t[0]"
+                          x-text="t[1]"></button>
+                </template>
+              </div>
+            </div>
+          </div>
+          <footer class="desktop-add-icon-dialog-footer">
+            <button type="button" class="desktop-add-icon-btn" @click="closeAddIconForm()">取消</button>
+            <button type="button" class="desktop-add-icon-btn desktop-add-icon-btn--primary" @click="submitAddIconForm()" :disabled="!addIconForm.href.trim()">添加</button>
+          </footer>
+        </div>
+      </div>
+</th:block>

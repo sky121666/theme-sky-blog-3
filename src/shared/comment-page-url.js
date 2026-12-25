@@ -1,5 +1,10 @@
+// @ts-check
 // CommentWidget 3.6.0 owns this one query parameter. Invalid/ambiguous values
 // must not broaden the theme's same-document history or draft ownership.
+/**
+ * @param {string | URL} value
+ * @param {string | URL} [base]
+ */
 export function readCommentPageUrl(value, base) {
   try {
     const url = new URL(value, base);
@@ -17,6 +22,11 @@ export function readCommentPageUrl(value, base) {
   }
 }
 
+/**
+ * @param {string | URL} source
+ * @param {string | URL} target
+ * @returns {boolean}
+ */
 export function isCommentPageOnlyNavigation(source, target) {
   const from = readCommentPageUrl(source);
   const to = readCommentPageUrl(target);

@@ -1,8 +1,10 @@
+// @ts-check
 const PAGE_APP_REGISTRY_KEY = '__THEME_PAGE_APP_REGISTRY__';
 
 function getRegistry() {
-  if (!window[PAGE_APP_REGISTRY_KEY]) {
-    window[PAGE_APP_REGISTRY_KEY] = {
+  const win = /** @type {Record<string, any>} */ (window);
+  if (!win[PAGE_APP_REGISTRY_KEY]) {
+    win[PAGE_APP_REGISTRY_KEY] = {
       appRegistrars: [],
       pageInitializers: [],
       appLifecycles: {},
@@ -10,24 +12,35 @@ function getRegistry() {
     };
   }
 
-  return window[PAGE_APP_REGISTRY_KEY];
+  return win[PAGE_APP_REGISTRY_KEY];
 }
 
+/**
+ * @param {(alpine: any) => void} registrar
+ */
 export function queuePageAppRegistrar(registrar) {
   if (typeof registrar !== 'function') return;
-  if (window.Alpine && window.__THEME_ALPINE_STARTED__) {
-    registrar(window.Alpine);
+  const win = /** @type {Record<string, any>} */ (window);
+  if (win.Alpine && win.__THEME_ALPINE_STARTED__) {
+    registrar(win.Alpine);
     return;
   }
   getRegistry().appRegistrars.push(registrar);
 }
 
+/**
+ * @param {string} appId
+ * @param {Record<string, any>} lifecycle
+ */
 export function registerPageAppLifecycle(appId, lifecycle) {
   const normalized = typeof appId === 'string' ? appId.trim() : '';
   if (!normalized || !lifecycle || typeof lifecycle !== 'object') return;
   getRegistry().appLifecycles[normalized] = lifecycle;
 }
 
+/**
+ * @param {(...args: any[]) => any} initializer
+ */
 export function queuePageInitializer(initializer) {
   if (typeof initializer !== 'function') return;
   getRegistry().pageInitializers.push(initializer);

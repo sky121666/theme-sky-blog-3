@@ -33,18 +33,23 @@ const CURRENT_THEME_BUILD_VERSION = CURRENT_THEME_BUILD_IDENTITY.version;
 let runtimeFreshnessCheckPromise = null;
 let runtimeReloading = false;
 
-function shouldPreserveHydratedDoubanWidget(el, nextHtml) {
-  if (!nextHtml.includes('data-douban-showcase')) return false;
-  const current = el.querySelector('[data-douban-showcase][data-douban-hydrated="true"]');
-  if (!current || current.dataset.doubanLoading === 'true') return false;
+function shouldPreserveHydratedWidget(el, nextHtml) {
+  if (!nextHtml.includes('data-preserve-hydrated')) return false;
+  const current = el.querySelector('[data-preserve-hydrated][data-widget-hydrated="true"]');
+  if (!current || current.dataset.widgetLoading === 'true') return false;
 
   const template = document.createElement('template');
   template.innerHTML = nextHtml.trim();
-  const next = template.content.querySelector('[data-douban-showcase]');
+  const next = template.content.querySelector('[data-preserve-hydrated]');
   if (!next) return false;
 
-  return ['doubanType', 'doubanStatus', 'doubanApi', 'doubanUrl', 'doubanPreview']
-    .every((key) => current.dataset[key] === next.dataset[key]);
+  const keys = String(next.dataset.preserveHydratedKeys || current.dataset.preserveHydratedKeys || '')
+    .split(',')
+    .map((key) => key.trim())
+    .filter(Boolean);
+  if (!keys.length) return false;
+
+  return keys.every((key) => current.dataset[key] === next.dataset[key]);
 }
 
 async function verifyRuntimeFreshness(force = false) {
@@ -127,7 +132,7 @@ if (!window.__THEME_MAIN_LOADED__ && !window.__THEME_BOOTSTRAP_CANCELLED__) {
         }
 
         renderedRoot = renderedHtml = undefined;
-        if (shouldPreserveHydratedDoubanWidget(el, nextHtml)) return;
+        if (typeof shouldPreserveHydratedWidget === 'function' && shouldPreserveHydratedWidget(el, nextHtml)) return;
 
         const loadingRoot = el.firstElementChild?.classList?.contains('desktop-widget-loading') === true;
         if (loadingRoot && !nextHtml.includes('desktop-widget-loading')) {

@@ -48,7 +48,9 @@
       headerIconSearch = ${v1Menubar?.icons?.search?.value ?: ''},
       headerIconAuth = ${v1Menubar?.icons?.auth?.value ?: ''},
       headerIconThemeLight = ${v1Menubar?.icons?.theme_light?.value ?: ''},
-      headerIconThemeDark = ${v1Menubar?.icons?.theme_dark?.value ?: ''},
+      headerIconThemeDark = ${v1Menubar?.icons?.theme_dark?.value ?: ''}">
+  <!-- ── 2. 桌面快捷图标、菜单绑定、Dock 尺寸裁剪与商店入口 ── -->
+  <th:block th:with="
       desktopIconArrangeDirection = ${widgetsConf?.icons?.arrange_direction == 'left' ? 'left' : 'right'},
       desktopCustomIcons = ${widgetsConf?.icons?.custom_icons ?: {}},
       desktopCategories = ${widgetsSourceRequest ? {} : (widgetsConf?.icons?.categories ?: {})},
@@ -91,7 +93,9 @@
       dockShopEnabled = ${#strings.toLowerCase(#strings.trim(#strings.toString(v1Plugins?.shop?.display?.dock_entry_enabled))) == 'true'},
       dockShopSiteBase = ${site.url != null ? #strings.trim(site.url.toString()).replaceAll('/+$', '') : ''},
       dockMenuHrefs = ${dockMenu != null and dockMenu.menuItems != null ? dockMenu.menuItems.![#strings.trim(status?.href ?: '').replaceAll('[?#].*$', '').replaceAll('/+$', '')] : {}},
-      dockMenuHasShop = ${#lists.contains(dockMenuHrefs, '/shop/products') or (!#strings.isEmpty(dockShopSiteBase) and (#lists.contains(dockMenuHrefs, dockShopSiteBase + '/shop/products') or #lists.contains(dockMenuHrefs, dockShopSiteBase.replaceFirst('^https?:', '') + '/shop/products')))},
+      dockMenuHasShop = ${#lists.contains(dockMenuHrefs, '/shop/products') or (!#strings.isEmpty(dockShopSiteBase) and (#lists.contains(dockMenuHrefs, dockShopSiteBase + '/shop/products') or #lists.contains(dockMenuHrefs, dockShopSiteBase.replaceFirst('^https?:', '') + '/shop/products')))}">
+  <!-- ── 3. 外观配色、液态玻璃、壁纸安全校验与站点路由 ── -->
+  <th:block th:with="
       desktopAppearance = ${v1Visual?.palette},
       schemeMode = ${desktopAppearance?.mode ?: 'preset'},
       schemePreset = ${desktopAppearance?.preset ?: 'blue'},
@@ -136,7 +140,9 @@
       themeCategoriesUri = ${!#strings.isEmpty(site.routes?.categoriesUri) ? site.routes.categoriesUri : '/categories'},
       themeTagsUri = ${!#strings.isEmpty(site.routes?.tagsUri) ? site.routes.tagsUri : '/tags'},
       themeArchivesUri = ${!#strings.isEmpty(site.routes?.archivesUri) ? site.routes.archivesUri : '/archives'},
-      desktopThemeName = ${theme.metadata.name ?: 'theme-sky-blog-3'},
+      desktopThemeName = ${theme.metadata.name ?: 'theme-sky-blog-3'}">
+  <!-- ── 4. 桌面小组件开关、数据源按需判定与 Finder 查询 ── -->
+  <th:block th:with="
       widgetsWeather = ${widgetsConf?.weather},
       widgetsEnabled = ${widgetsRuntimeEnabled},
       widgetsHideOnMobile = ${widgetsBehavior?.hide_on_mobile != null ? widgetsBehavior.hide_on_mobile : false},
@@ -262,4 +268,7 @@
       windowMetricsKey=${windowMetricsKey}
     )}" />
   </body>
+  </th:block>
+  </th:block>
+  </th:block>
 </th:block>

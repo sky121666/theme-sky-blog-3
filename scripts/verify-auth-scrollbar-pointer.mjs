@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { build } from 'esbuild';
 import { chromium } from 'playwright';
+import { readCssBundle } from './lib/read-css-bundle.mjs';
 
-const css = await readFile(new URL('../src/entries/auth.css', import.meta.url), 'utf8');
+const css = await readCssBundle(new URL('../src/entries/auth.css', import.meta.url));
 const bundle = await build({ stdin: { resolveDir: process.cwd(), contents:
   `import { initAuthScrollbars } from './src/entries/auth.js'; window.__initScrollbar = initAuthScrollbars;`
 }, bundle: true, write: false, format: 'iife', logLevel: 'silent' });

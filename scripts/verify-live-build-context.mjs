@@ -4,6 +4,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import vm from 'node:vm';
 import { EventEmitter } from 'node:events';
+import { createRuntimeErrorCollector } from './lib/smoke-playwright/runtime-collector.mjs';
 import { buildRootFiles, computeBuildRevisionFromContents } from './lib/build-identity.mjs';
 import { installReadOnlyGuard } from './lib/browser-runtime-errors.mjs';
 const source = fs.readFileSync(new URL('./lib/live-build-context.mjs', import.meta.url), 'utf8')
@@ -106,21 +107,16 @@ for (const method of ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']) {
   assert.equal(outcome, method === 'GET' ? 'continued' : 'blocked');
 }
 assert.equal(blocked.length, 4);
-const smoke = fs.readFileSync(new URL('./smoke-playwright.mjs', import.meta.url), 'utf8');
-// Policy helpers and the collector share script-scoped const bindings. Build
-// one script from both slices; slicing straight through main() would include
-// main's unclosed async try block.
-const policySource = smoke.slice(smoke.indexOf('function isExternalUploadResourceError('), smoke.indexOf('function buildOptionalRoute('));
-const collectorSource = smoke.slice(smoke.indexOf('  function createRuntimeErrorCollector('), smoke.indexOf('  async function navigate(route)'));
-const smokeSource = `${policySource}\n${collectorSource}`;
 const page = new EventEmitter();
-const smokeContext = vm.createContext({
-  page, URL, baseUrl: 'https://example.test', expectedRuntimeErrors: [], knownStaleContentUrls: new Set(),
+const collector = createRuntimeErrorCollector({
+  page,
+  baseUrl: 'https://example.test',
+  expectedRuntimeErrors: [],
+  knownStaleContentUrls: new Set(),
   toAbsoluteUrl: (value) => new URL(value, 'https://example.test').href,
-  smokeDiagnosticUrl: (value) => value, optionalSkipReason: (route, status) => route.optional && status === 404 ? 'plugin unavailable' : ''
-});
-vm.runInContext(smokeSource, smokeContext);
-const collector = smokeContext.createRuntimeErrorCollector({ target: '/optional', optional: true, optionalFailure: 'plugin-unavailable' });
+  smokeDiagnosticUrl: (value) => value,
+  optionalSkipReason: (route, status) => route.optional && status === 404 ? 'plugin unavailable' : ''
+}, { target: '/optional', optional: true, optionalFailure: 'plugin-unavailable' });
 const http = (pathname, status, resourceType = 'fetch') => {
   const request = {
     method: () => 'GET', resourceType: () => resourceType,

@@ -338,7 +338,9 @@ function renderShowcaseState(root, state, type = 'movie') {
   root.classList.toggle('is-empty', state === 'empty');
   root.classList.toggle('is-error', error);
   root.setAttribute('aria-busy', loading ? 'true' : 'false');
-  root.dataset.doubanHydrated = loading ? 'false' : 'true';
+  const hydratedState = loading ? 'false' : 'true';
+  root.dataset.doubanHydrated = hydratedState;
+  root.dataset.widgetHydrated = hydratedState;
   const retry = root.querySelector('[data-douban-retry]');
   if (retry) retry.hidden = !error;
   const poster = root.querySelector('[data-douban-poster]');
@@ -435,6 +437,7 @@ function updateActive(root, items, activeIndex, total, type, _status, options = 
     updateRailState(root, activeIndex);
   }
   root.dataset.doubanHydrated = 'true';
+  root.dataset.widgetHydrated = 'true';
 }
 
 function handleImageError(event) {
@@ -465,10 +468,12 @@ function mountDoubanShowcase(root) {
     });
     root.__doubanShowcaseCleanup?.();
     root.dataset.doubanHydrated = 'false';
+    root.dataset.widgetHydrated = 'false';
   }
   root.dataset.doubanShowcaseMounted = 'true';
 
   root.dataset.doubanLoading = 'true';
+  root.dataset.widgetLoading = 'true';
   renderShowcaseState(root, 'loading');
 
   const apiBase = normalizeText(root.dataset.doubanApi || '/apis/api.douban.moony.la/v1alpha1/doubanmovies');
@@ -527,7 +532,9 @@ function mountDoubanShowcase(root) {
     if (root.__doubanShowcaseCleanup === cleanup) {
       root.dataset.doubanShowcaseMounted = 'false';
       root.dataset.doubanLoading = 'false';
+      root.dataset.widgetLoading = 'false';
       root.dataset.doubanHydrated = 'false';
+      root.dataset.widgetHydrated = 'false';
       root.setAttribute('aria-busy', 'false');
       root.__doubanShowcaseCleanup = null;
     }
@@ -617,6 +624,7 @@ function mountDoubanShowcase(root) {
     } finally {
       if (!abortController.signal.aborted) {
         root.dataset.doubanLoading = 'false';
+        root.dataset.widgetLoading = 'false';
         if (observer && !connectedAtMount) watchParents();
       }
     }

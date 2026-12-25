@@ -4,6 +4,7 @@ import vm from 'node:vm';
 import test from 'node:test';
 import { build } from 'esbuild';
 import { chromium } from 'playwright';
+import { readCssBundleSync } from './lib/read-css-bundle.mjs';
 const source = await readFile(new URL('../src/apps/docsme/runtime.js', import.meta.url), 'utf8');
 const flush = () => new Promise(resolve => setImmediate(resolve));
 function deferred() { let resolve, reject; const promise = new Promise((yes, no) => { resolve = yes; reject = no; }); return { promise, resolve, reject }; }
@@ -261,8 +262,8 @@ test('排版、锁屏和豆瓣书封的开关改变实际 DOM 与计算样式', 
   const page = await browser.newPage({ offline: true });
   await page.setContent('<html lang="zh-CN"><body class="auth-gateway-page auth-gateway-page--lockscreen"><div class="auth-login-flow"><time data-auth-lockscreen-clock></time></div></body></html>');
   for (const path of ['src/design-system/tokens/typography-mobile.css', 'src/entries/auth.css'])
-    await page.addStyleTag({ path });
-  const bundle = await build({ entryPoints: ['src/entries/auth.js'], write: false, format: 'iife', globalName: 'Auth' });
+    await page.addStyleTag({ content: readCssBundleSync(path) });
+  const bundle = await build({ entryPoints: ['src/entries/auth.js'], bundle: true, write: false, format: 'iife', globalName: 'Auth' });
   await page.addScriptTag({ content: bundle.outputFiles[0].text });
   for (const enabled of [true, false]) {
     const result = await page.evaluate(enabled => {

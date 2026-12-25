@@ -1,0 +1,432 @@
+@media (max-width: 768px) {
+  .moments-titlebar-leading, .moments-titlebar-trailing {
+    padding-right: 0;
+  }
+  .moments-titlebar-leading {
+    flex: 0 0 58px;
+    width: 58px;
+    min-width: 58px;
+  }
+  .moments-titlebar-trailing {
+    flex: 0 0 104px;
+    width: 104px;
+    min-width: 104px;
+  }
+  .moments-window .window-titlebar-center {
+    min-width: 0;
+    padding-inline: 6px;
+  }
+  .moments-titlebar-icons {
+    width: 100%;
+    justify-content: flex-end;
+  }
+  body[data-page-app="moments"] .menubar {
+    display: none !important;
+  }
+  body[data-page-app="moments"] .dock-container {
+    display: none !important;
+  }
+  body[data-page-app="moments"] .window-layer {
+    top: 0 !important;
+  }
+  body[data-page-app="moments"] #window-frame-root {
+    width: 100%;
+    height: 100%;
+  }
+  .moments-window {
+    position: relative !important;
+    top: auto !important;
+    left: auto !important;
+    width: 100% !important;
+    height: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    transform: none !important;
+  }
+  .moments-window .window-resize-handle {
+    display: none !important;
+  }
+  .moments-window .window-titlebar {
+    height: 52px !important;
+    padding: 0 14px !important;
+  }
+  .moments-window .window-titlebar .traffic-lights {
+    display: none !important;
+  }
+  .moments-mobile-only {
+    display: none;
+  }
+  .moments-titlebar-icon-btn.moments-mobile-only, .moments-titlebar-back.moments-mobile-only {
+    display: inline-flex !important;
+    width: 32px;
+    height: 32px;
+    background: none;
+    color: rgba(255, 255, 255, 0.92);
+    filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.45));
+  }
+  .moments-titlebar-icon-btn.moments-mobile-only:active {
+    opacity: 0.65;
+  }
+  .moments-notification-popover {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: -2px;
+    left: auto;
+    width: min(280px, calc(100vw - 28px));
+    max-width: min(280px, calc(100vw - 28px));
+    max-height: min(520px, calc(100dvh - 84px));
+    transform-origin: top right;
+  }
+  .moments-notification-popover::before {
+    right: 16px;
+    width: 14px;
+    height: 14px;
+  }
+  .moments-notification-item {
+    grid-template-columns: 38px minmax(0, 1fr) 40px;
+    min-height: 74px;
+    padding-inline: 14px;
+  }
+  .moments-publish-dialog {
+    top: 68px;
+    width: min(336px, calc(100vw - 32px));
+    max-height: calc(100% - 84px);
+    border-radius: 12px;
+  }
+  .moments-publish-body, .moments-publish-actions {
+    padding-inline: 24px;
+  }
+  .moments-publish-actions {
+    align-items: center;
+    flex-direction: row;
+    padding-bottom: 24px;
+  }
+  .moments-publish-cancel, .moments-publish-submit {
+    width: auto;
+  }
+  .moments-titlebar-back {
+    width: 32px;
+    height: 32px;
+    background: none;
+    color: rgba(255, 255, 255, 0.92) !important;
+    filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.45));
+  }
+  .moments-app--feed {
+    padding: 0 0 24px;
+  }
+  .moments-app--detail {
+    padding: 56px 0 24px;
+  }
+  .moments-cover-wrapper {
+    margin-bottom: 20px;
+  }
+  .moments-cover {
+    height: 280px;
+  }
+  .moments-cover::after {
+    height: 60px;
+  }
+  .moments-cover-user {
+    bottom: -12px;
+    right: 14px;
+    gap: 8px;
+    max-width: 70%;
+  }
+  .moments-cover-identity {
+    margin-bottom: 6px;
+  }
+  .moments-cover-name {
+    font-size: 15px;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+  .moments-cover-subtitle {
+    font-size: 11px;
+    line-height: 1.25;
+    margin-top: 1px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+  .moments-cover-avatar {
+    width: 52px;
+    height: 52px;
+    border-radius: 8px;
+  }
+  .moments-cover-avatar--placeholder {
+    font-size: 20px;
+  }
+  .moments-tags {
+    padding: 8px 14px 0;
+    gap: 6px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .moments-tags::-webkit-scrollbar {
+    display: none;
+  }
+  .moments-tag {
+    flex-shrink: 0;
+    min-height: 32px;
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 12px;
+    font-size: 13px;
+    border-radius: 16px;
+  }
+  .moment-feed-card {
+    padding: 12px 14px;
+    gap: 10px;
+    border-bottom: 0.5px solid var(--wc-border);
+  }
+  .moment-feed-avatar-col {
+    width: 36px;
+  }
+  .moment-feed-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 5px;
+  }
+  .moment-feed-nickname {
+    font-size: 14px;
+    margin-bottom: 3px;
+  }
+  .moment-feed-body {
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .moment-feed-meta {
+    font-size: 11px;
+  }
+  .moment-feed-action-btn {
+    width: 36px;
+    height: 32px;
+  }
+  .moment-feed-action-popover {
+    right: 42px;
+    min-width: 150px;
+    height: 38px;
+  }
+  .moment-feed-reply-bar button {
+    min-height: 32px;
+    padding-inline: 5px;
+  }
+  .moments-publish-tool {
+    width: 34px;
+    height: 34px;
+  }
+  .moments-publish-cancel, .moments-publish-submit {
+    height: 40px;
+  }
+  .moment-feed-popover-btn {
+    width: 75px;
+    font-size: 13px;
+  }
+  .moment-feed-actions {
+    gap: 6px;
+  }
+  .moment-feed-comments-panel {
+    padding: 9px;
+  }
+  .moment-feed-comment-form {
+    gap: 6px;
+  }
+  .moment-feed-comment-submit {
+    min-width: 48px;
+    padding: 0 10px;
+  }
+  .moment-feed-gallery {
+    margin-top: 6px;
+  }
+  .moment-feed-gallery[data-count="1"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .moment-feed-gallery[data-count="1"] .moment-feed-gallery-item {
+    max-height: 200px;
+  }
+  .moment-feed-gallery[data-count="2"] {
+    max-width: none;
+  }
+  .moment-feed-gallery:not([data-count="1"]):not([data-count="2"]) {
+    max-width: none;
+  }
+  .moment-feed-video-placeholder {
+    max-height: 140px;
+    aspect-ratio: 16 / 9;
+  }
+  .moments-feed-pagination {
+    margin-top: 20px;
+    gap: 12px;
+    padding: 0 14px;
+  }
+  .moments-pagination-btn {
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 18px;
+    font-size: 13px;
+    border-radius: 6px;
+  }
+  .moment-feed-empty {
+    padding: 60px 20px;
+    font-size: 13px;
+  }
+  .moment-reader-shell {
+    padding: 0 14px;
+  }
+  .moment-detail-post {
+    gap: 10px;
+    padding-bottom: 12px;
+  }
+  .moment-detail-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 5px;
+  }
+  .moment-detail-nickname {
+    font-size: 14px;
+    margin-bottom: 3px;
+  }
+  .moment-content {
+    font-size: 14px;
+    line-height: 1.65;
+  }
+  .moment-content pre {
+    padding: 10px 12px;
+    font-size: 12px;
+  }
+  .moment-media-grid[data-count="1"] {
+    grid-template-columns: 1fr;
+  }
+  .moment-media-grid[data-count="1"] .moment-media-card img, .moment-media-grid[data-count="1"] .moment-media-card video {
+    max-height: 240px;
+  }
+  .moment-media-grid[data-count="2"] {
+    max-width: none;
+  }
+  .moment-media-grid:not([data-count="1"]):not([data-count="2"]) {
+    max-width: none;
+  }
+  .moment-detail-time {
+    margin-top: 8px;
+    font-size: 11px;
+  }
+  .moment-detail-actions {
+    display: inline-flex;
+    width: fit-content;
+    margin: 0 0 8px auto;
+  }
+  .moment-detail-action {
+    min-width: 76px;
+    height: 36px;
+    font-size: 13px;
+  }
+  .moment-comments {
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 0.5px solid var(--wc-border);
+  }
+  .moment-comments--custom {
+    margin-left: 0;
+    padding-top: 10px;
+  }
+  .moment-detail-social {
+    margin-top: 0;
+  }
+  .moment-detail-comments-panel {
+    padding: 9px;
+  }
+  .moment-comments-shell {
+    padding: 0;
+  }
+  .skeleton-moments-cover {
+    height: 280px;
+  }
+  .skeleton-moments-cover-avatar {
+    width: 52px;
+    height: 52px;
+    border-radius: 8px;
+  }
+  .skeleton-moments-cover-name {
+    width: 64px;
+    height: 14px;
+    margin-bottom: 8px;
+  }
+  .skeleton-moments-list {
+    padding-top: 24px;
+  }
+  .skeleton-moments-card {
+    padding: 12px 14px;
+    gap: 10px;
+  }
+  .skeleton-moments-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 5px;
+  }
+  .skeleton-moments-name {
+    width: 60px;
+    height: 12px;
+  }
+  .skeleton-moments-line {
+    height: 11px;
+  }
+  .skeleton-moments-media {
+    max-width: 100%;
+  }
+  .skeleton-moments-footer {
+    width: 80px;
+    height: 9px;
+  }
+  .skeleton-moments-detail {
+    padding: 14px;
+  }
+  .skeleton-moments-detail-head {
+    gap: 10px;
+  }
+  .skeleton-moments-detail-head .skeleton-moments-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 5px;
+  }
+  .skeleton-moments-detail-head .skeleton-moments-name {
+    width: 64px;
+    height: 12px;
+  }
+  .skeleton-moments-detail-body {
+    padding: 12px 0 12px 0;
+  }
+  .skeleton-moments-detail-body .skeleton-moments-line {
+    height: 12px;
+  }
+  .skeleton-moments-detail-media {
+    padding: 0 0 12px 0;
+  }
+  .skeleton-moments-detail-media .skeleton-moments-media {
+    max-width: 100%;
+  }
+  .skeleton-moments-detail-comments {
+    padding: 12px 0 0 0;
+  }
+  .skeleton-moments-comment-block {
+    height: 40px;
+  }
+}
+
+@container windowframe (max-width: 719px) {
+  .moments-feed-shell {
+    padding-inline: 0;
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+}

@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { pathToFileURL } from 'node:url';
+import { readCssBundleSync } from './lib/read-css-bundle.mjs';
 const root = process.cwd();
 const core = await import(pathToFileURL(path.join(root, 'src/shell/desktop-shell/runtime/desktop/theme-settings-core.js')).href);
 function assert(condition, message) {
@@ -139,7 +140,7 @@ const settingsStyles = ['theme-settings', 'theme-settings-controls', 'theme-sett
 const dockStyles = read('src/shell/desktop-shell/styles/desktop/dock.css');
 const windowManagerRuntime = read('src/shell/desktop-shell/runtime/desktop/window-manager.js');
 const dockRuntime = read('src/shell/desktop-shell/runtime/desktop/dock-runtime.js') + read('src/shell/desktop-shell/runtime/desktop/dock-geometry.js');
-const authStyles = read('src/entries/auth.css');
+const authStyles = readCssBundleSync(path.join(root, 'src/entries/auth.css'));
 const shellRuntime = read('src/shell/desktop-shell/runtime/desktop/shell.js');
 assert(layoutTemplate.includes('modules/shell/theme-settings :: host(') || layoutTemplate.includes('modules/shell/theme-settings :: window('), 'Shell 必须挂载系统设置窗口或懒加载宿主槽位');
 assert(layoutTemplate.includes('api.console.halo.run/v1alpha1/themes/{name}/json-config'), '必须使用 Halo 官方主题配置接口');

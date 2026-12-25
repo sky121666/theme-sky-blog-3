@@ -4,6 +4,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { ensureNcmCardAssets, readNcmCardAssets } from '../src/core/navigation/plugin-lifecycle.ts';
+import { readCssBundleSync } from './lib/read-css-bundle.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
@@ -215,7 +216,7 @@ test('reader styles cover both plugin-ncm 1.0 card DOM generations', () => {
 });
 
 test('moments cover stays full-bleed inside 560px desktop window and deleted owner has placeholder', () => {
-  const css = read('src/apps/moments/styles/moment.css');
+  const css = readCssBundleSync(path.join(root, 'src/apps/moments/styles/moment.css'));
   const containerBlock = css.slice(css.lastIndexOf('@container windowframe (max-width: 719px)'));
   assert.match(containerBlock, /padding-inline:\s*0;/, 'moments-feed-shell must not add horizontal inset that pinches full-bleed cover');
   assert.match(css, /\.moment-detail-avatar--placeholder\s*\{/);

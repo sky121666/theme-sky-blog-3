@@ -1,0 +1,41 @@
+<th:block xmlns:th="https://www.thymeleaf.org" th:fragment="widgets">
+        <section class="notification-center-section notification-center-widgets"
+                 aria-label="小组件"
+                 x-effect="enhanceNotificationWidgets(notificationWidgetRenderTick)">
+          <template x-if="notificationWidgets.length > 0">
+            <div class="notification-center-widget-list">
+              <div class="notification-widget-insert-preview"
+                   x-show="notificationWidgetDropPreview.active"
+                   :style="notificationWidgetDropPreviewStyle()"
+                   style="display: none;"></div>
+              <template x-for="widget in notificationWidgets" :key="widget.key">
+                <article class="notification-widget-card desktop-widget-card"
+                         data-notification-widget-card
+                         :data-notification-widget-key="widget.key"
+                         :data-notification-widget-type="widget.widget"
+                         :data-widget-appearance="notificationWidgetAppearanceValue(widget)"
+                         :class="notificationWidgetCardClass(widget)"
+                         @pointerdown="beginNotificationWidgetDrag(widget, $event)"
+                         @contextmenu.prevent="openNotificationWidgetContextMenu(widget, $event)">
+                  <header class="desktop-widget-header">
+                    <div>
+                      <p class="desktop-widget-kicker" x-text="notificationWidgetKicker(widget)"></p>
+                      <h2 class="desktop-widget-title" x-text="widget.title"></h2>
+                    </div>
+                  </header>
+                  <div class="desktop-widget-body notification-widget-body"
+                       @click="retryNotificationBangumiWidget(widget, $event)"
+                       x-html="renderNotificationWidget(widget, notificationWidgetRenderTick)"></div>
+                </article>
+              </template>
+            </div>
+          </template>
+          <template x-if="notificationWidgets.length === 0">
+            <div class="notification-center-widget-dropzone">
+              <span class="icon-[lucide--panel-right]" aria-hidden="true"></span>
+              <strong>通知栏小组件</strong>
+              <span>编辑桌面时可把小组件拖到这里，或在组件中心添加。</span>
+            </div>
+          </template>
+        </section>
+</th:block>

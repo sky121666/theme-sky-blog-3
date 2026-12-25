@@ -1,39 +1,28 @@
+import {
+  applyRootThemeMode,
+  isDarkThemeMode,
+  normalizeThemeMode,
+  persistThemeMode,
+  resolveThemeMode
+} from '../shared/theme-mode.js';
+
 function isWindowsPlatform() {
   const platform = navigator.userAgentData?.platform || navigator.platform || '';
   return /win/i.test(platform);
 }
 
-let volatileAuthTheme = null;
-
 function resolveTheme(root = document.documentElement) {
-  if (volatileAuthTheme !== null) return volatileAuthTheme;
-  const validModes = ['light', 'dark', 'system'];
-  const configured = root?.getAttribute('data-default-theme');
-  const defaultTheme = validModes.includes(configured) ? configured : 'system';
-  try {
-    const saved = localStorage.getItem('theme');
-    return validModes.includes(saved) ? saved : defaultTheme;
-  } catch (_error) {
-    return defaultTheme;
-  }
+  return resolveThemeMode(root);
 }
 
 function isDarkTheme(theme) {
-  return theme === 'dark'
-    || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  return isDarkThemeMode(theme);
 }
 
 function applyTheme(theme, root = document.documentElement) {
-  const nextTheme = theme || 'system';
-  const dark = isDarkTheme(nextTheme);
-
-  root.classList.remove('dark', 'light', 'system', 'color-scheme-auto', 'color-scheme-dark', 'color-scheme-light');
-  root.classList.add(nextTheme === 'system' ? 'color-scheme-auto' : `color-scheme-${nextTheme}`);
-  root.classList.add(nextTheme);
+  const nextTheme = normalizeThemeMode(theme || 'system');
+  const dark = applyRootThemeMode(nextTheme, undefined, root);
   root.setAttribute('data-color-scheme', nextTheme === 'system' ? 'auto' : nextTheme);
-  root.setAttribute('data-theme', dark ? 'dark' : 'light');
-  root.style.colorScheme = dark ? 'dark' : 'light';
-  if (dark) root.classList.add('dark');
 
   document.querySelectorAll('[data-auth-theme-toggle]').forEach((button) => {
     const showSun = dark;
@@ -56,13 +45,7 @@ export function initAuthThemeToggle(root = document) {
   const onClick = () => {
     const current = resolveTheme(document.documentElement);
     const next = isDarkTheme(current) ? 'light' : 'dark';
-    volatileAuthTheme = next;
-    try {
-      localStorage.setItem('theme', next);
-      volatileAuthTheme = null;
-    } catch (_error) {
-      // Preserve the current tab's choice when browser storage is unavailable.
-    }
+    persistThemeMode(next);
     applyTheme(next, document.documentElement);
   };
 

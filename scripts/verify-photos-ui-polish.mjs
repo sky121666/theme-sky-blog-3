@@ -4,11 +4,13 @@ import path from 'node:path';
 import { verificationOutput } from './lib/verification-output.mjs';
 import { createServer } from 'node:http';
 import { chromium } from 'playwright';
+import { readCssBundle } from './lib/read-css-bundle.mjs';
+import { readPhotosTemplateSource } from './lib/photos-template-source.mjs';
 
 const source = (await readFile(new URL('../src/apps/photos/runtime/explorer.js', import.meta.url), 'utf8'))
   .replace(/^import .+;\n/gm, '').replace(/^export /gm, '');
-const css = await readFile(new URL('../src/apps/photos/styles/index.css', import.meta.url), 'utf8');
-const template = await readFile(new URL('../templates/photo.html', import.meta.url), 'utf8');
+const css = await readCssBundle(new URL('../src/apps/photos/styles/index.css', import.meta.url));
+const template = readPhotosTemplateSource('templates/photo.html');
 const errorMarkup = template.match(/<div class="photos-detail-image-error"[\s\S]*?<\/div>/)?.[0];
 assert.ok(errorMarkup, 'Use the actual photo error controls');
 const outputDir = await verificationOutput('photos');

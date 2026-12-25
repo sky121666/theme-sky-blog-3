@@ -1,3 +1,4 @@
+// @ts-check
 import { authAppManifest } from '../../apps/auth/manifest.js';
 import { bangumisAppManifest } from '../../apps/bangumis/manifest.js';
 import { doubanAppManifest } from '../../apps/douban/manifest.js';
@@ -36,12 +37,14 @@ export function getKnownAppIds() {
   return APP_MANIFESTS.map((manifest) => manifest.appId);
 }
 
+/** @param {string} appId */
 export function getAppManifest(appId) {
   return APP_MANIFESTS.find((manifest) => manifest.appId === appId) || null;
 }
 
 // These declarations are consumed by both the build and the browser loader.
 // Keep source entries and output directory aliases in the individual manifests.
+/** @param {unknown} appId */
 export function getAppAssetSegment(appId) {
   return getAppManifest(typeof appId === 'string' ? appId.trim() : '')?.assetDirectory || '';
 }
@@ -53,6 +56,10 @@ export function getAppEntryPaths() {
   ]);
 }
 
+/**
+ * @param {string} entryName
+ * @param {'js' | 'css'} kind
+ */
 function getEntryAssetPath(entryName, kind) {
   if (entryName === 'shell-core') return `${kind}/shell-core/index.${kind}`;
   const segment = getAppAssetSegment(entryName);
@@ -60,18 +67,25 @@ function getEntryAssetPath(entryName, kind) {
   return `${kind}/apps/${segment}/index.${kind}`;
 }
 
+/** @param {string} entryName */
 export function getEntryJsPath(entryName) {
   return getEntryAssetPath(entryName, 'js');
 }
 
+/** @param {string} entryName */
 export function getEntryCssPath(entryName) {
   return getEntryAssetPath(entryName, 'css');
 }
 
+/** @param {string} appId */
 export function supportsSameVariantContentSwitch(appId) {
   return !!getAppManifest(appId)?.supportsSameAppPjax;
 }
 
+/**
+ * @param {string} appId
+ * @param {string} pageMode
+ */
 export function isContentSwitchAllowed(appId, pageMode) {
   const allowedModes = getAppManifest(appId)?.sameVariantPageModes || [];
   if (!appId || !pageMode) return false;

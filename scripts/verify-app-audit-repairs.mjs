@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { buildSync } from 'esbuild';
 import { isCompleteHtmlDocument, isHtmlDocumentResponse } from '../src/shared/html-document.js';
 import { createCatalogController } from '../src/core/catalog/index.ts';
 const read = (file) => fs.readFileSync(file, 'utf8');
@@ -36,6 +37,24 @@ function component(file, register, extra = {}, dependencies = []) {
   for (const dependency of dependencies)
     vm.runInContext(strip(read(dependency)), env.context, { filename: dependency });
   vm.runInContext(strip(read(file)) + `\n${register}({data(_name, factory){ globalThis.__factory = factory; }});`, env.context);
+  return { ...env, app: env.context.__factory() };
+}
+function bundledComponent(file, register, extra = {}) {
+  const env = environment(extra);
+  const { outputFiles } = buildSync({
+    entryPoints: [file],
+    bundle: true,
+    write: false,
+    format: 'iife',
+    globalName: '__mod',
+    platform: 'browser',
+    logLevel: 'silent'
+  });
+  vm.runInContext(
+    `${outputFiles[0].text}\n__mod.${register}({data(_name, factory){ globalThis.__factory = factory; }});`,
+    env.context,
+    { filename: file }
+  );
   return { ...env, app: env.context.__factory() };
 }
 async function check(id, work) {
@@ -167,9 +186,7 @@ await check('photos: stalled pagination body exposes retry and clears skeletons'
   assert.equal(next.href, '/photos/page/2');
 });
 await check('links: stalled feed JSON preserves cursor and releases loading', async () => {
-  const env = component('src/apps/links/runtime.js', 'registerLinksExplorer', {}, [
-    'src/apps/links/site-text.js', 'src/apps/links/site-metadata.js'
-  ]);
+  const env = bundledComponent('src/apps/links/runtime.js', 'registerLinksExplorer');
   Object.assign(env.app, { $root: { querySelector: () => null }, feedHasNext: true, feedNextId: 'cursor', feedNextPublishedAt: '2026-01-01', feedItemCount: 1 });
   hangingResponse(env, 'json');
   const task = env.app.fetchFeedPage({ replace: false });

@@ -1,0 +1,49 @@
+<th:block xmlns:th="https://www.thymeleaf.org"
+          th:fragment="popover (photo, photoTitle, photoTakenAt, photoResolution, photoDescription, position, total)">
+          <section class="photos-detail-popover"
+                   id="photos-detail-info-panel"
+                   tabindex="-1"
+                   x-cloak
+                   x-show="infoOpen"
+                   x-transition:enter="photos-popover-enter"
+                   x-transition:enter-start="photos-popover-enter-start"
+                   x-transition:enter-end="photos-popover-enter-end"
+                   x-transition:leave="photos-popover-leave"
+                   x-transition:leave-start="photos-popover-leave-start"
+                   x-transition:leave-end="photos-popover-leave-end"
+                   @click.outside="setInfoOpen(false)"
+                   aria-label="图片详情">
+            <div class="photos-detail-popover-head">
+              <div class="photos-detail-popover-heading">
+                <span>信息</span>
+                <button type="button" class="photos-detail-icon-btn" @click="setInfoOpen(false, { restoreFocus: true })" aria-label="关闭图片详情">
+                  <span class="icon-[lucide--x]" aria-hidden="true"></span>
+                </button>
+              </div>
+              <strong th:text="${photoTitle}">图片标题</strong>
+              <p th:if="${!#strings.isEmpty(photoTakenAt)}" th:text="${photoTakenAt}">拍摄时间</p>
+            </div>
+            <dl class="photos-detail-meta">
+              <div><dt>名称</dt><dd th:text="${photo.metadata.name}">photo-name</dd></div>
+              <div th:if="${position != null and total != null}">
+                <dt>序号</dt>
+                <dd><span th:text="${position}">1</span><span> / </span><span th:text="${total}">1</span></dd>
+              </div>
+              <div th:if="${!#strings.isEmpty(photoResolution)}"><dt>尺寸</dt><dd th:text="${photoResolution}">-</dd></div>
+              <div th:if="${photo.exif != null and !#strings.isEmpty(photo.exif.make)}"><dt>厂商</dt><dd th:text="${photo.exif.make}">-</dd></div>
+              <div th:if="${photo.exif != null and !#strings.isEmpty(photo.exif.model)}"><dt>相机</dt><dd th:text="${photo.exif.model}">-</dd></div>
+              <div th:if="${photo.exif != null and !#strings.isEmpty(photo.exif.lensModel)}"><dt>镜头</dt><dd th:text="${photo.exif.lensModel}">-</dd></div>
+              <div th:if="${photo.exif != null and photo.exif.fNumber != null}"><dt>光圈</dt><dd th:text="${'f/' + photo.exif.fNumber}">-</dd></div>
+              <div th:if="${photo.exif != null and photo.exif.exposureTime != null}"><dt>快门</dt><dd th:text="${photo.exif.exposureTime}">-</dd></div>
+              <div th:if="${photo.exif != null and photo.exif.iso != null}"><dt>ISO</dt><dd th:text="${photo.exif.iso}">-</dd></div>
+              <div th:if="${photo.exif != null and photo.exif.focalLength != null}"><dt>焦距</dt><dd th:text="${photo.exif.focalLength}">-</dd></div>
+            </dl>
+            <div class="photos-detail-popover-desc" th:if="${!#strings.isEmpty(photoDescription)}">
+              <span>描述</span>
+              <p th:text="${photoDescription}">图片描述</p>
+            </div>
+            <div class="photos-detail-tags" th:if="${photo.spec.tags != null and !#lists.isEmpty(photo.spec.tags)}">
+              <span class="photos-detail-tag" th:each="tag : ${photo.spec.tags}" th:text="${tag}">Tag</span>
+            </div>
+          </section>
+</th:block>

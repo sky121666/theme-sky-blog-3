@@ -1,0 +1,131 @@
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+  }
+}
+
+/* Halo 内置网关片段与主题共用明暗配色。 */
+body.auth-gateway-page,
+html.dark body.auth-gateway-page {
+  --color-text: var(--auth-text-primary);
+  --color-border: var(--auth-input-border);
+  --color-link: var(--auth-alert-info-text);
+  --color-primary: var(--auth-theme-accent);
+  --rounded-lg: 12px;
+  --text-sm: 0.875rem;
+  --spacing-xs: 0.5rem;
+  --spacing-lg: 1rem;
+}
+
+body.auth-gateway-page .alert {
+  padding: var(--spacing-xs) var(--spacing-lg);
+  border-radius: var(--rounded-lg);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+body.auth-gateway-page .alert-warning {
+  color: var(--color-text);
+  background: color-mix(in srgb, #ff9500 18%, transparent);
+}
+
+body.auth-gateway-page .alert-error {
+  color: var(--auth-alert-error-text);
+  background: var(--auth-alert-error-bg);
+}
+
+body.auth-gateway-page .cancel-link,
+body.auth-gateway-page .auth-agreement-row a,
+body.auth-gateway-page .oauth2-bind a {
+  color: var(--color-link);
+  text-decoration: underline;
+}
+
+body.auth-gateway-page .form-item,
+body.auth-gateway-page .form-item-compact {
+  display: grid;
+  gap: var(--spacing-xs);
+  margin-block: var(--spacing-lg);
+}
+
+body.auth-gateway-page .form-item-compact {
+  margin-block: var(--spacing-xs);
+  font-size: var(--text-sm);
+}
+
+body.auth-gateway-page .form-input {
+  flex: 1;
+  min-width: 0;
+}
+
+body.auth-gateway-page .form-input :is(input:not([type="checkbox"]), select) {
+  width: 100%;
+  padding: 0.65rem;
+  color: var(--color-text);
+  background: var(--auth-input-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--rounded-lg);
+}
+
+body.auth-gateway-page .form-input-group,
+body.auth-gateway-page .auth-agreement-row,
+body.auth-gateway-page .switch-user-page-wrapper .user-info,
+body.auth-gateway-page .oauth2-provider {
+  display: flex;
+  gap: var(--spacing-xs);
+  align-items: center;
+}
+
+body.auth-gateway-page .auth-agreement-row {
+  align-items: baseline;
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+  accent-color: var(--color-primary);
+}
+
+body.auth-gateway-page .form-title {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+body.auth-gateway-page .halo-form button[type="submit"]:not(.auth-btn),
+body.auth-gateway-page .form-input-group button {
+  padding: 0.65rem 1rem;
+  color: var(--auth-btn-primary-text);
+  background: var(--color-primary);
+  border-radius: var(--rounded-lg);
+  cursor: pointer;
+}
+
+body.auth-gateway-page .switch-user-page-wrapper .user-avatar,
+body.auth-gateway-page .oauth2-provider img {
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+body.auth-gateway-page .switch-user-page-wrapper .user-details {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+body.auth-gateway-page .switch-user-page-wrapper .user-name {
+  font-weight: 600;
+}
+
+body.auth-gateway-page .oauth2-select-hint,
+body.auth-gateway-page .oauth2-bind {
+  margin-block: var(--spacing-lg);
+  font-size: var(--text-sm);
+}
+
+html:not(.dark) body.auth-gateway-page .sky-brand-logo-dark,
+html.dark body.auth-gateway-page .sky-brand-logo-light {
+  display: none;
+}

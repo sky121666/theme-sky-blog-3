@@ -1,0 +1,285 @@
+/* ============================================================
+   Auth Gateway - reference-driven macOS auth window
+   ============================================================ */
+
+:root {
+  --mac-font: "SF Pro Text", "SF Pro Display", -apple-system, BlinkMacSystemFont,
+    "Segoe UI", Roboto, sans-serif;
+}
+
+html.auth-gateway-html,
+html.auth-gateway-html body {
+  margin: 0;
+  min-height: 100%;
+}
+
+body.auth-gateway-page {
+  --auth-theme-accent: var(--theme-accent, var(--mac-accent, #2e5fbd));
+  --auth-theme-accent-dark: color-mix(
+    in srgb,
+    var(--auth-theme-accent) 76%,
+    black
+  );
+  --auth-window-bg: rgba(255, 255, 255, 0.45);
+  --auth-window-border: rgba(255, 255, 255, 0.6);
+  --auth-window-shadow:
+    0 30px 60px -12px rgba(0, 0, 0, 0.15),
+    0 18px 36px -18px rgba(0, 0, 0, 0.1),
+    inset 0 1px 1px rgba(255, 255, 255, 0.8);
+  --auth-titlebar-border: rgba(0, 0, 0, 0.05);
+  --auth-titlebar-bg: linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.4),
+    rgba(255, 255, 255, 0.1)
+  );
+  --auth-text-primary: #1d1d1f;
+  --auth-text-secondary: #86868b;
+  --auth-text-placeholder: #a1a1a6;
+  --auth-input-bg: rgba(255, 255, 255, 0.6);
+  --auth-input-border: rgba(0, 0, 0, 0.08);
+  --auth-input-bg-focus: rgba(255, 255, 255, 0.9);
+  --auth-input-border-focus: color-mix(
+    in srgb,
+    var(--auth-theme-accent) 58%,
+    white
+  );
+  --auth-focus-ring: color-mix(in srgb, var(--auth-theme-accent) 24%, transparent);
+  --auth-btn-primary-top: color-mix(
+    in srgb,
+    var(--auth-theme-accent) 92%,
+    white
+  );
+  --auth-btn-primary-bottom: var(--auth-theme-accent);
+  --auth-btn-primary-text: #fff;
+  --auth-btn-primary-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.08),
+    0 6px 18px color-mix(in srgb, var(--auth-theme-accent) 20%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  --auth-btn-secondary-bg: color-mix(
+    in srgb,
+    var(--auth-theme-accent) 10%,
+    white
+  );
+  --auth-btn-secondary-border: color-mix(
+    in srgb,
+    var(--auth-theme-accent) 20%,
+    white
+  );
+  --auth-btn-secondary-text: color-mix(
+    in srgb,
+    var(--auth-theme-accent) 82%,
+    #17324f
+  );
+  --auth-btn-secondary-hover: color-mix(
+    in srgb,
+    var(--auth-theme-accent) 16%,
+    white
+  );
+  --auth-alert-error-bg: rgba(255, 59, 48, 0.08);
+  --auth-alert-error-text: #d70015;
+  --auth-alert-error-border: rgba(255, 59, 48, 0.15);
+  --auth-alert-success-bg: rgba(52, 199, 89, 0.08);
+  --auth-alert-success-text: #248a3d;
+  --auth-alert-success-border: rgba(52, 199, 89, 0.15);
+  --auth-alert-info-bg: rgba(10, 132, 255, 0.08);
+  --auth-alert-info-text: #0a65cc;
+  --auth-alert-info-border: rgba(10, 132, 255, 0.15);
+  --auth-divider: rgba(0, 0, 0, 0.08);
+  --bg-window: var(--auth-window-bg);
+  --border-window: var(--auth-window-border);
+  --shadow-window: var(--auth-window-shadow);
+  --titlebar-border: var(--auth-titlebar-border);
+  --titlebar-bg: var(--auth-titlebar-bg);
+  --text-primary: var(--auth-text-primary);
+  --text-secondary: var(--auth-text-secondary);
+  --text-placeholder: var(--auth-text-placeholder);
+  --bg-input: var(--auth-input-bg);
+  --border-input: var(--auth-input-border);
+  --bg-input-focus: var(--auth-input-bg-focus);
+  --border-input-focus: var(--auth-input-border-focus);
+  --focus-ring: var(--auth-focus-ring);
+  --btn-primary-bg-top: var(--auth-btn-primary-top);
+  --btn-primary-bg: var(--auth-btn-primary-bottom);
+  --btn-primary-text: var(--auth-btn-primary-text);
+  --btn-primary-shadow: var(--auth-btn-primary-shadow);
+  --btn-secondary-bg: var(--auth-btn-secondary-bg);
+  --btn-secondary-border: var(--auth-btn-secondary-border);
+  --btn-secondary-text: var(--auth-btn-secondary-text);
+  --btn-secondary-hover: var(--auth-btn-secondary-hover);
+  --alert-error-bg: var(--auth-alert-error-bg);
+  --alert-error-text: var(--auth-alert-error-text);
+  --alert-error-border: var(--auth-alert-error-border);
+  --alert-success-bg: var(--auth-alert-success-bg);
+  --alert-success-text: var(--auth-alert-success-text);
+  --alert-success-border: var(--auth-alert-success-border);
+
+  color: var(--auth-text-primary);
+  font-family: var(--mac-font);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  min-height: 100dvh;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+html.dark body.auth-gateway-page {
+  --auth-theme-accent: var(--theme-accent, var(--mac-accent, #2e5fbd));
+  --auth-theme-accent-dark: color-mix(
+    in srgb,
+    var(--auth-theme-accent) 76%,
+    black
+  );
+  --auth-window-bg: rgba(30, 30, 32, 0.55);
+  --auth-window-border: rgba(255, 255, 255, 0.12);
+  --auth-window-shadow:
+    0 30px 60px -10px rgba(0, 0, 0, 0.5),
+    inset 0 1px 1px rgba(255, 255, 255, 0.1);
+  --auth-titlebar-border: rgba(255, 255, 255, 0.08);
+  --auth-titlebar-bg: linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.05),
+    transparent
+  );
+  --auth-text-primary: #f5f5f7;
+  --auth-text-secondary: #86868b;
+  --auth-text-placeholder: #6e6e73;
+  --auth-input-bg: rgba(0, 0, 0, 0.3);
+  --auth-input-border: rgba(255, 255, 255, 0.1);
+  --auth-input-bg-focus: rgba(0, 0, 0, 0.5);
+  --auth-input-border-focus: color-mix(
+    in srgb,
+    var(--auth-theme-accent) 78%,
+    white
+  );
+  --auth-focus-ring: color-mix(in srgb, var(--auth-theme-accent) 28%, transparent);
+  --auth-btn-primary-top: color-mix(
+    in srgb,
+    var(--auth-theme-accent) 88%,
+    white
+  );
+  --auth-btn-primary-bottom: var(--auth-theme-accent);
+  --auth-btn-primary-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.22),
+    0 6px 18px color-mix(in srgb, var(--auth-theme-accent) 22%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  --auth-btn-secondary-bg: color-mix(
+    in srgb,
+    var(--auth-theme-accent) 14%,
+    transparent
+  );
+  --auth-btn-secondary-border: color-mix(
+    in srgb,
+    var(--auth-theme-accent) 28%,
+    transparent
+  );
+  --auth-btn-secondary-text: color-mix(
+    in srgb,
+    var(--auth-theme-accent) 78%,
+    white
+  );
+  --auth-btn-secondary-hover: color-mix(
+    in srgb,
+    var(--auth-theme-accent) 20%,
+    transparent
+  );
+  --auth-alert-error-bg: rgba(255, 69, 58, 0.15);
+  --auth-alert-error-text: #ff6961;
+  --auth-alert-error-border: rgba(255, 69, 58, 0.2);
+  --auth-alert-success-bg: rgba(48, 209, 88, 0.15);
+  --auth-alert-success-text: #30d158;
+  --auth-alert-success-border: rgba(48, 209, 88, 0.2);
+  --auth-alert-info-bg: rgba(10, 132, 255, 0.15);
+  --auth-alert-info-text: #72b8ff;
+  --auth-alert-info-border: rgba(10, 132, 255, 0.2);
+  --auth-divider: rgba(255, 255, 255, 0.08);
+}
+
+@media (prefers-color-scheme: dark) {
+  html.system body.auth-gateway-page {
+    --auth-theme-accent: var(--theme-accent, var(--mac-accent, #2e5fbd));
+    --auth-theme-accent-dark: color-mix(
+      in srgb,
+      var(--auth-theme-accent) 76%,
+      black
+    );
+    --auth-window-bg: rgba(30, 30, 32, 0.55);
+    --auth-window-border: rgba(255, 255, 255, 0.12);
+    --auth-window-shadow:
+      0 30px 60px -10px rgba(0, 0, 0, 0.5),
+      inset 0 1px 1px rgba(255, 255, 255, 0.1);
+    --auth-titlebar-border: rgba(255, 255, 255, 0.08);
+    --auth-titlebar-bg: linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0.05),
+      transparent
+    );
+    --auth-text-primary: #f5f5f7;
+    --auth-text-secondary: #86868b;
+    --auth-text-placeholder: #6e6e73;
+    --auth-input-bg: rgba(0, 0, 0, 0.3);
+    --auth-input-border: rgba(255, 255, 255, 0.1);
+    --auth-input-bg-focus: rgba(0, 0, 0, 0.5);
+    --auth-input-border-focus: color-mix(
+      in srgb,
+      var(--auth-theme-accent) 78%,
+      white
+    );
+    --auth-focus-ring: color-mix(in srgb, var(--auth-theme-accent) 28%, transparent);
+    --auth-btn-primary-top: color-mix(
+      in srgb,
+      var(--auth-theme-accent) 88%,
+      white
+    );
+    --auth-btn-primary-bottom: var(--auth-theme-accent);
+    --auth-btn-primary-shadow:
+      0 1px 2px rgba(0, 0, 0, 0.22),
+      0 6px 18px color-mix(in srgb, var(--auth-theme-accent) 22%, transparent),
+      inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    --auth-btn-secondary-bg: color-mix(
+      in srgb,
+      var(--auth-theme-accent) 14%,
+      transparent
+    );
+    --auth-btn-secondary-border: color-mix(
+      in srgb,
+      var(--auth-theme-accent) 28%,
+      transparent
+    );
+    --auth-btn-secondary-text: color-mix(
+      in srgb,
+      var(--auth-theme-accent) 78%,
+      white
+    );
+    --auth-btn-secondary-hover: color-mix(
+      in srgb,
+      var(--auth-theme-accent) 20%,
+      transparent
+    );
+    --auth-alert-error-bg: rgba(255, 69, 58, 0.15);
+    --auth-alert-error-text: #ff6961;
+    --auth-alert-error-border: rgba(255, 69, 58, 0.2);
+    --auth-alert-success-bg: rgba(48, 209, 88, 0.15);
+    --auth-alert-success-text: #30d158;
+    --auth-alert-success-border: rgba(48, 209, 88, 0.2);
+    --auth-alert-info-bg: rgba(10, 132, 255, 0.15);
+    --auth-alert-info-text: #72b8ff;
+    --auth-alert-info-border: rgba(10, 132, 255, 0.2);
+    --auth-divider: rgba(255, 255, 255, 0.08);
+  }
+
+  html.system body.auth-gateway-page .auth-gateway-avatar {
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.12),
+      rgba(255, 255, 255, 0.06)
+    );
+    border-color: rgba(255, 255, 255, 0.12);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.08),
+      0 8px 18px rgba(0, 0, 0, 0.22);
+  }
+
+  html.system body.auth-gateway-page .auth-toggle-password:hover {
+    background: rgba(255, 255, 255, 0.08);
+  }
+}

@@ -1,0 +1,160 @@
+<th:block xmlns:th="https://www.thymeleaf.org" th:fragment="panel">
+      <div class="desktop-widget-center-backdrop"
+           x-show="showWidgetCenter"
+           :style="centerBackdropStyle"
+           x-transition:enter="transition ease-out duration-240"
+           x-transition:enter-start="opacity-0"
+           x-transition:enter-end="opacity-100"
+           x-transition:leave="transition ease-in duration-180"
+           x-transition:leave-start="opacity-100"
+           x-transition:leave-end="opacity-0"
+           style="display: none;"></div>
+      <section class="desktop-widget-center"
+               x-show="showWidgetCenter"
+               x-transition:enter="transition ease-out duration-280"
+               x-transition:enter-start="opacity-0 translate-y-14"
+               x-transition:enter-end="opacity-100 translate-y-0"
+               x-transition:leave="transition ease-in duration-180"
+               x-transition:leave-start="opacity-100 translate-y-0"
+               x-transition:leave-end="opacity-0 translate-y-10"
+               style="display: none;">
+        <div class="desktop-widget-center-frame surface-liquid-glass"
+             :style="centerSheetStyle"
+             :class="{ 'is-dragging': centerSheetDrag.active }">
+          <div class="desktop-widget-center-drag-area"
+               @pointerdown.prevent="beginCenterSheetDrag($event)"
+               @mousedown.prevent="beginCenterSheetDrag($event)">
+            <button type="button"
+                    class="desktop-widget-center-grabber"
+                    aria-label="收起组件中心"
+                    @click.stop="setEditStage('decorate')"></button>
+          </div>
+          <header class="desktop-widget-center-header">
+            <div class="desktop-widget-center-heading">
+              <h2>小组件</h2>
+              <p x-show="desktopLayoutSaveFeedbackText"
+                 :class="desktopLayoutSaveFeedbackClass"
+                 x-text="desktopLayoutSaveFeedbackText"
+                 style="display: none;"></p>
+            </div>
+            <div class="desktop-widget-center-actions">
+              <button type="button"
+                      class="desktop-widget-center-head-action desktop-widget-center-head-action--quiet"
+                      @click="setEditStage('decorate')">完成添加</button>
+              <button type="button"
+                      class="desktop-widget-center-head-action desktop-widget-center-head-action--primary"
+                      :disabled="serverLayoutSaving"
+                      @click="saveDesktopEditing()"
+                      x-text="desktopLayoutSaveButtonLabel()"></button>
+            </div>
+          </header>
+          <div class="desktop-widget-center-shell">
+            <aside class="desktop-widget-center-sidebar surface-vibrancy-sidebar">
+              <label class="desktop-widget-center-search">
+                <span class="icon-[lucide--search]" aria-hidden="true"></span>
+                <input type="search"
+                       placeholder="搜索"
+                       x-model.trim="widgetCenterSearch">
+              </label>
+              <div class="desktop-widget-center-nav">
+                <template x-for="category in widgetCenterCategories" :key="category.id">
+                  <button type="button"
+                          class="desktop-widget-center-nav-item"
+                          :class="{ 'is-active': widgetCenterCategory === category.id }"
+                          @click="setWidgetCenterCategory(category.id)">
+                    <span x-text="category.label"></span>
+                  </button>
+                </template>
+              </div>
+            </aside>
+            <div class="desktop-widget-center-content">
+              <div class="desktop-widget-center-content-header">
+                <div>
+                  <h3 x-text="widgetCenterCategories.find((item) => item.id === widgetCenterCategory)?.label || '全部'"></h3>
+                </div>
+                <p class="desktop-widget-center-content-count" x-text="`${filteredWidgetCatalog.length} 项`"></p>
+              </div>
+              <div class="desktop-widget-center-grid">
+                <template x-if="!editingRuntime">
+                  <div class="desktop-widget-center-empty">正在加载组件中心…</div>
+                </template>
+                <template x-if="editingRuntime && filteredWidgetCatalog.length === 0">
+                  <div class="desktop-widget-center-empty">当前筛选条件下没有可展示的组件。</div>
+                </template>
+                <template x-for="entry in (editingRuntime ? groupedFilteredCatalog : [])" :key="entry._key || entry.catalogKey">
+                  <div style="display:contents">
+                    <!-- Section header -->
+                    <div class="desktop-widget-center-section" x-show="entry._type === 'header'">
+                      <h4 class="desktop-widget-center-section-title" x-text="entry.label"></h4>
+                      <p class="desktop-widget-center-section-desc" x-show="entry.description" x-text="entry.description"></p>
+                    </div>
+                    <!-- Widget card -->
+                    <article class="desktop-widget-center-item"
+                             x-data="{ previewVisible: false }"
+                             x-intersect:enter="previewVisible = true"
+                             x-intersect:leave="previewVisible = false"
+                             :class="`is-size-${entry.size}`"
+                             x-show="!entry._type">
+                      <!-- 预览区 -->
+                      <div class="desktop-widget-center-preview" :style="selectedWidgetVariantStyle(entry)">
+                        <article class="desktop-widget-card desktop-widget-card--preview"
+                                 :data-widget-appearance="widgetAppearanceValue(selectedWidgetVariant(entry))"
+                                 :class="widgetClassName(selectedWidgetVariant(entry))">
+                          <header class="desktop-widget-header">
+                            <div>
+                              <p class="desktop-widget-kicker" x-text="widgetKicker(selectedWidgetVariant(entry))"></p>
+                              <h2 class="desktop-widget-title" x-text="selectedWidgetVariant(entry).title"></h2>
+                            </div>
+                          </header>
+                          <div class="desktop-widget-body"
+                               data-widget-preview
+                               :data-widget-preview-visible="showWidgetCenter && previewVisible && !entry._type"
+                               :data-widget-render-mode="widgetContentRenderMode(selectedWidgetVariant(entry))"
+                               @click="retryWidgetData(selectedWidgetVariant(entry), $event)"
+                               x-widget-content="renderWidgetBody(selectedWidgetVariant(entry), { preview: true, visible: showWidgetCenter && previewVisible && !entry._type })"></div>
+                        </article>
+                      </div>
+                      <!-- 底栏 -->
+                      <div class="desktop-widget-center-item-foot">
+                        <div class="desktop-widget-center-item-info">
+                          <div class="desktop-widget-center-item-title-row">
+                            <h3 class="desktop-widget-center-item-title">
+                              <span x-text="entry.title"></span>
+                              <span class="desktop-widget-center-size-badge" x-text="entry.sizeLabel"></span>
+                            </h3>
+                            <span class="desktop-widget-center-added-badge"
+                                  x-show="widgetCatalogAddedCount(entry) > 0"
+                                  x-text="`已添加 ${widgetCatalogAddedCount(entry)} 个`"
+                                  style="display: none;"></span>
+                          </div>
+                          <p class="desktop-widget-center-item-meta" x-text="catalogStatusText(entry)"></p>
+                        </div>
+                        <div class="desktop-widget-center-item-controls">
+                          <div class="desktop-widget-center-appearance-picker" role="tablist" :aria-label="`${entry.title} 外观`">
+                            <template x-for="appearance in ['follow', 'light', 'dark']" :key="`${entry.catalogKey}-${appearance}`">
+                              <button type="button"
+                                      class="desktop-widget-center-appearance-option"
+                                      role="tab"
+                                      :aria-selected="isCatalogAppearanceSelected(entry, appearance)"
+                                      :tabindex="isCatalogAppearanceSelected(entry, appearance) ? 0 : -1"
+                                      :class="{ 'is-active': isCatalogAppearanceSelected(entry, appearance) }"
+                                      @click="selectCatalogAppearance(entry.catalogKey, appearance)"
+                                      @keydown="handleCatalogAppearanceKeydown(entry, appearance, $event)"
+                                      x-text="widgetAppearanceLabel(appearance)"></button>
+                            </template>
+                          </div>
+                          <button type="button"
+                                  class="desktop-widget-center-item-action"
+                                  @click="addWidgetFromCatalog(entry.widget, entry.size, entry.catalogKey)">添加</button>
+                        </div>
+                      </div>
+                    </article>
+                  </div>
+                </template>
+              </div>
+            </div>
+          </div>
+          <div class="desktop-widget-center-safe-area" aria-hidden="true"></div>
+        </div>
+      </section>
+</th:block>

@@ -1,0 +1,214 @@
+.auth-gateway-shell {
+  align-items: center;
+  display: flex;
+  justify-content: center;
+  min-height: 100dvh;
+  padding: 16px;
+}
+
+.mac-window,
+.mac-auth-window {
+  backdrop-filter: blur(40px) saturate(200%);
+  -webkit-backdrop-filter: blur(40px) saturate(200%);
+  background: var(--bg-window);
+  border: 1px solid var(--border-window);
+  border-radius: 14px;
+  box-shadow: var(--shadow-window);
+  overflow: hidden;
+  position: relative;
+  width: min(100%, 380px);
+}
+
+.mac-titlebar,
+.mac-window-titlebar {
+  align-items: center;
+  background: var(--titlebar-bg);
+  border-bottom: 1px solid var(--titlebar-border);
+  display: flex;
+  height: 48px;
+  padding: 0 16px;
+  position: relative;
+  user-select: none;
+}
+
+.auth-titlebar-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-left: auto;
+}
+
+.auth-titlebar-leading {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+}
+
+.auth-theme-toggle {
+  align-items: center;
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  color: var(--text-secondary);
+  cursor: pointer;
+  display: inline-flex;
+  height: 18px;
+  justify-content: center;
+  padding: 0;
+  transition:
+    color 0.2s ease,
+    transform 0.12s ease;
+  width: 18px;
+}
+
+.auth-theme-toggle:hover {
+  color: var(--text-primary);
+}
+
+.auth-theme-toggle:active {
+  transform: scale(0.96);
+}
+
+.auth-theme-toggle-icon {
+  display: block;
+  height: 15px;
+  width: 15px;
+}
+
+.mac-traffic-lights {
+  display: flex;
+  gap: 8px;
+  position: relative;
+  z-index: 1;
+}
+
+.mac-traffic-light,
+.mac-traffic-lights i {
+  align-items: center;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+  cursor: default;
+  display: inline-flex;
+  height: 12px;
+  justify-content: center;
+  width: 12px;
+}
+
+.auth-traffic-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.auth-titlebar-back {
+  align-items: center;
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  color: var(--text-secondary);
+  cursor: pointer;
+  display: inline-flex;
+  height: 18px;
+  justify-content: center;
+  padding: 0;
+  transition:
+    color 0.2s ease,
+    transform 0.12s ease;
+  width: 18px;
+}
+
+.auth-titlebar-back:hover {
+  color: var(--text-primary);
+}
+
+.auth-titlebar-back:active {
+  transform: scale(0.96);
+}
+
+.mac-traffic-light svg,
+.mac-traffic-light span {
+  color: rgba(0, 0, 0, 0.58);
+  height: 8px;
+  opacity: 0;
+  transition: opacity 0.14s ease;
+  width: 8px;
+}
+
+.mac-traffic-lights:hover .mac-traffic-light svg,
+.mac-traffic-lights:hover .mac-traffic-light span {
+  opacity: 1;
+}
+
+html.dark body.auth-gateway-page .mac-traffic-light {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+html.dark body.auth-gateway-page .auth-theme-toggle {
+  color: rgba(255, 255, 255, 0.52);
+}
+
+html.dark body.auth-gateway-page .auth-titlebar-back {
+  color: rgba(255, 255, 255, 0.52);
+}
+
+html.dark body.auth-gateway-page .auth-theme-toggle:hover {
+  color: rgba(255, 255, 255, 0.9);
+}
+
+html.dark body.auth-gateway-page .auth-titlebar-back:hover {
+  color: rgba(255, 255, 255, 0.9);
+}
+
+@media (prefers-color-scheme: dark) {
+  html.system body.auth-gateway-page .mac-traffic-light {
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  }
+
+  html.system body.auth-gateway-page .auth-theme-toggle {
+    color: rgba(255, 255, 255, 0.52);
+  }
+
+  html.system body.auth-gateway-page .auth-titlebar-back {
+    color: rgba(255, 255, 255, 0.52);
+  }
+
+  html.system body.auth-gateway-page .auth-theme-toggle:hover {
+    color: rgba(255, 255, 255, 0.9);
+  }
+
+  html.system body.auth-gateway-page .auth-titlebar-back:hover {
+    color: rgba(255, 255, 255, 0.9);
+  }
+}
+
+.mac-traffic-light.close,
+.mac-traffic-lights i.close,
+.mac-traffic-lights i:nth-child(1) {
+  background: #ff5f56;
+}
+
+.mac-traffic-light.min,
+.mac-traffic-lights i.min,
+.mac-traffic-lights i:nth-child(2) {
+  background: #ffbd2e;
+}
+
+.mac-traffic-light.max,
+.mac-traffic-lights i.max,
+.mac-traffic-lights i:nth-child(3) {
+  background: #27c93f;
+}
+
+.auth-stage,
+.mac-auth-layout-centered {
+  padding: 24px 32px 32px;
+  position: relative;
+}
+
+.auth-back-link-icon {
+  display: block;
+  height: 12px;
+  width: 12px;
+}
