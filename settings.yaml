@@ -24,8 +24,11 @@ spec:
             .sky-setting-segments .formkit-wrapper:has(input:checked) { background: var(--sky-ui-surface); color: var(--sky-ui-accent); box-shadow: var(--sky-ui-shadow); font-weight: 500; }
             .sky-setting-segments .formkit-wrapper:has(input:focus-visible) { outline: 2px solid var(--sky-ui-accent); outline-offset: 1px; }
             .sky-settings-note { max-width: 36rem; margin: 0; padding: 6px 0 10px; color: var(--sky-ui-muted); font-size: 13px; line-height: 1.55; }
-            .sky-settings-details { max-width: 36rem; margin-block: 14px; padding-inline: 14px; background: var(--sky-ui-surface); color: var(--sky-ui-text); border: 1px solid var(--sky-ui-border); border-radius: 13px; }
-            .sky-settings-details > summary { display: flex; align-items: center; justify-content: space-between; min-height: 38px; padding: 10px 16px; margin-inline: -14px; border-radius: 12px; cursor: pointer; font-size: 13px; font-weight: 500; list-style: none; }
+            .sky-settings-details { max-width: 36rem; margin: 14px 0; padding: 0 14px; overflow: hidden; background: var(--sky-ui-surface); color: var(--sky-ui-text); border: 1px solid var(--sky-ui-border); border-radius: 13px; }
+            .sky-settings-details[open] { padding: 0 14px 12px; }
+            .sky-settings-details > summary { display: flex; align-items: center; justify-content: space-between; min-height: 38px; padding: 10px 16px; margin: 0 -14px; border: 0; border-radius: 0; background: transparent; cursor: pointer; font-size: 13px; font-weight: 500; list-style: none; transition: background-color .16s ease, color .16s ease; }
+            .sky-settings-details > summary:hover { background: var(--sky-ui-track); }
+            .sky-settings-details[open] > summary { margin: 0 -14px 12px; border-bottom: 1px solid var(--sky-ui-border); }
             .sky-settings-details > summary::-webkit-details-marker { display: none; }
         - $formkit: radio
           id: sky_general_section
@@ -200,8 +203,11 @@ spec:
             .sky-setting-segments .formkit-wrapper:has(input:checked) { background: var(--sky-ui-surface); color: var(--sky-ui-accent); box-shadow: var(--sky-ui-shadow); font-weight: 500; }
             .sky-setting-segments .formkit-wrapper:has(input:focus-visible) { outline: 2px solid var(--sky-ui-accent); outline-offset: 1px; }
             .sky-settings-note { max-width: 36rem; margin: 0; padding: 6px 0 10px; color: var(--sky-ui-muted); font-size: 13px; line-height: 1.55; }
-            .sky-settings-details { max-width: 36rem; margin-block: 14px; padding-inline: 14px; background: var(--sky-ui-surface); color: var(--sky-ui-text); border: 1px solid var(--sky-ui-border); border-radius: 13px; }
-            .sky-settings-details > summary { display: flex; align-items: center; justify-content: space-between; min-height: 38px; padding: 10px 16px; margin-inline: -14px; border-radius: 12px; cursor: pointer; font-size: 13px; font-weight: 500; list-style: none; }
+            .sky-settings-details { max-width: 36rem; margin: 14px 0; padding: 0 14px; overflow: hidden; background: var(--sky-ui-surface); color: var(--sky-ui-text); border: 1px solid var(--sky-ui-border); border-radius: 13px; }
+            .sky-settings-details[open] { padding: 0 14px 12px; }
+            .sky-settings-details > summary { display: flex; align-items: center; justify-content: space-between; min-height: 38px; padding: 10px 16px; margin: 0 -14px; border: 0; border-radius: 0; background: transparent; cursor: pointer; font-size: 13px; font-weight: 500; list-style: none; transition: background-color .16s ease, color .16s ease; }
+            .sky-settings-details > summary:hover { background: var(--sky-ui-track); }
+            .sky-settings-details[open] > summary { margin: 0 -14px 12px; border-bottom: 1px solid var(--sky-ui-border); }
             .sky-settings-details > summary::-webkit-details-marker { display: none; }
         - $formkit: radio
           id: sky_visual_section
@@ -512,8 +518,11 @@ spec:
             .sky-setting-segments .formkit-wrapper:has(input:checked) { background: var(--sky-ui-surface); color: var(--sky-ui-accent); box-shadow: var(--sky-ui-shadow); font-weight: 500; }
             .sky-setting-segments .formkit-wrapper:has(input:focus-visible) { outline: 2px solid var(--sky-ui-accent); outline-offset: 1px; }
             .sky-settings-note { max-width: 36rem; margin: 0; padding: 6px 0 10px; color: var(--sky-ui-muted); font-size: 13px; line-height: 1.55; }
-            .sky-settings-details { max-width: 36rem; margin-block: 14px; padding-inline: 14px; background: var(--sky-ui-surface); color: var(--sky-ui-text); border: 1px solid var(--sky-ui-border); border-radius: 13px; }
-            .sky-settings-details > summary { display: flex; align-items: center; justify-content: space-between; min-height: 38px; padding: 10px 16px; margin-inline: -14px; border-radius: 12px; cursor: pointer; font-size: 13px; font-weight: 500; list-style: none; }
+            .sky-settings-details { max-width: 36rem; margin: 14px 0; padding: 0 14px; overflow: hidden; background: var(--sky-ui-surface); color: var(--sky-ui-text); border: 1px solid var(--sky-ui-border); border-radius: 13px; }
+            .sky-settings-details[open] { padding: 0 14px 12px; }
+            .sky-settings-details > summary { display: flex; align-items: center; justify-content: space-between; min-height: 38px; padding: 10px 16px; margin: 0 -14px; border: 0; border-radius: 0; background: transparent; cursor: pointer; font-size: 13px; font-weight: 500; list-style: none; transition: background-color .16s ease, color .16s ease; }
+            .sky-settings-details > summary:hover { background: var(--sky-ui-track); }
+            .sky-settings-details[open] > summary { margin: 0 -14px 12px; border-bottom: 1px solid var(--sky-ui-border); }
             .sky-settings-details > summary::-webkit-details-marker { display: none; }
         - $formkit: radio
           id: sky_desktop_section
@@ -859,8 +868,11 @@ spec:
             .sky-setting-segments .formkit-wrapper:has(input:checked) { background: var(--sky-ui-surface); color: var(--sky-ui-accent); box-shadow: var(--sky-ui-shadow); font-weight: 500; }
             .sky-setting-segments .formkit-wrapper:has(input:focus-visible) { outline: 2px solid var(--sky-ui-accent); outline-offset: 1px; }
             .sky-settings-note { max-width: 36rem; margin: 0; padding: 6px 0 10px; color: var(--sky-ui-muted); font-size: 13px; line-height: 1.55; }
-            .sky-settings-details { max-width: 36rem; margin-block: 14px; padding-inline: 14px; background: var(--sky-ui-surface); color: var(--sky-ui-text); border: 1px solid var(--sky-ui-border); border-radius: 13px; }
-            .sky-settings-details > summary { display: flex; align-items: center; justify-content: space-between; min-height: 38px; padding: 10px 16px; margin-inline: -14px; border-radius: 12px; cursor: pointer; font-size: 13px; font-weight: 500; list-style: none; }
+            .sky-settings-details { max-width: 36rem; margin: 14px 0; padding: 0 14px; overflow: hidden; background: var(--sky-ui-surface); color: var(--sky-ui-text); border: 1px solid var(--sky-ui-border); border-radius: 13px; }
+            .sky-settings-details[open] { padding: 0 14px 12px; }
+            .sky-settings-details > summary { display: flex; align-items: center; justify-content: space-between; min-height: 38px; padding: 10px 16px; margin: 0 -14px; border: 0; border-radius: 0; background: transparent; cursor: pointer; font-size: 13px; font-weight: 500; list-style: none; transition: background-color .16s ease, color .16s ease; }
+            .sky-settings-details > summary:hover { background: var(--sky-ui-track); }
+            .sky-settings-details[open] > summary { margin: 0 -14px 12px; border-bottom: 1px solid var(--sky-ui-border); }
             .sky-settings-details > summary::-webkit-details-marker { display: none; }
         - $formkit: radio
           id: sky_widgets_section
@@ -1298,8 +1310,11 @@ spec:
             .sky-setting-segments .formkit-wrapper:has(input:checked) { background: var(--sky-ui-surface); color: var(--sky-ui-accent); box-shadow: var(--sky-ui-shadow); font-weight: 500; }
             .sky-setting-segments .formkit-wrapper:has(input:focus-visible) { outline: 2px solid var(--sky-ui-accent); outline-offset: 1px; }
             .sky-settings-note { max-width: 36rem; margin: 0; padding: 6px 0 10px; color: var(--sky-ui-muted); font-size: 13px; line-height: 1.55; }
-            .sky-settings-details { max-width: 36rem; margin-block: 14px; padding-inline: 14px; background: var(--sky-ui-surface); color: var(--sky-ui-text); border: 1px solid var(--sky-ui-border); border-radius: 13px; }
-            .sky-settings-details > summary { display: flex; align-items: center; justify-content: space-between; min-height: 38px; padding: 10px 16px; margin-inline: -14px; border-radius: 12px; cursor: pointer; font-size: 13px; font-weight: 500; list-style: none; }
+            .sky-settings-details { max-width: 36rem; margin: 14px 0; padding: 0 14px; overflow: hidden; background: var(--sky-ui-surface); color: var(--sky-ui-text); border: 1px solid var(--sky-ui-border); border-radius: 13px; }
+            .sky-settings-details[open] { padding: 0 14px 12px; }
+            .sky-settings-details > summary { display: flex; align-items: center; justify-content: space-between; min-height: 38px; padding: 10px 16px; margin: 0 -14px; border: 0; border-radius: 0; background: transparent; cursor: pointer; font-size: 13px; font-weight: 500; list-style: none; transition: background-color .16s ease, color .16s ease; }
+            .sky-settings-details > summary:hover { background: var(--sky-ui-track); }
+            .sky-settings-details[open] > summary { margin: 0 -14px 12px; border-bottom: 1px solid var(--sky-ui-border); }
             .sky-settings-details > summary::-webkit-details-marker { display: none; }
         - $formkit: radio
           id: sky_pages_section
@@ -1442,8 +1457,11 @@ spec:
                 .sky-setting-segments .formkit-wrapper:has(input:checked) { background: var(--sky-ui-surface); color: var(--sky-ui-accent); box-shadow: var(--sky-ui-shadow); font-weight: 500; }
                 .sky-setting-segments .formkit-wrapper:has(input:focus-visible) { outline: 2px solid var(--sky-ui-accent); outline-offset: 1px; }
                 .sky-settings-note { max-width: 36rem; margin: 0; padding: 6px 0 10px; color: var(--sky-ui-muted); font-size: 13px; line-height: 1.55; }
-                .sky-settings-details { max-width: 36rem; margin-block: 14px; padding-inline: 14px; background: var(--sky-ui-surface); color: var(--sky-ui-text); border: 1px solid var(--sky-ui-border); border-radius: 13px; }
-                .sky-settings-details > summary { display: flex; align-items: center; justify-content: space-between; min-height: 38px; padding: 10px 16px; margin-inline: -14px; border-radius: 12px; cursor: pointer; font-size: 13px; font-weight: 500; list-style: none; }
+                .sky-settings-details { max-width: 36rem; margin: 14px 0; padding: 0 14px; overflow: hidden; background: var(--sky-ui-surface); color: var(--sky-ui-text); border: 1px solid var(--sky-ui-border); border-radius: 13px; }
+                .sky-settings-details[open] { padding: 0 14px 12px; }
+                .sky-settings-details > summary { display: flex; align-items: center; justify-content: space-between; min-height: 38px; padding: 10px 16px; margin: 0 -14px; border: 0; border-radius: 0; background: transparent; cursor: pointer; font-size: 13px; font-weight: 500; list-style: none; transition: background-color .16s ease, color .16s ease; }
+                .sky-settings-details > summary:hover { background: var(--sky-ui-track); }
+                .sky-settings-details[open] > summary { margin: 0 -14px 12px; border-bottom: 1px solid var(--sky-ui-border); }
                 .sky-settings-details > summary::-webkit-details-marker { display: none; }
             - $formkit: radio
               id: sky_plugin_section
@@ -1471,6 +1489,10 @@ spec:
                   value: equipments
                 - label: 商城
                   value: shop
+                - label: 音乐
+                  value: music
+                - label: 日程
+                  value: schedule
             - $cmp: SkyBlogSettingsFeedback
         - $cmp: SkyBlogPluginStatus
           props:
@@ -2085,6 +2107,74 @@ spec:
                       searchable: true
                       allowCreate: false
                       value: []
+        - $el: div
+          attrs:
+            hidden: "$: $get(sky_plugin_section).value !== 'music'"
+            data-sky-settings-reveal: "sky_plugin_section:music"
+            data-sky-settings-section: 应用 · 音乐
+            data-sky-settings-fallback-focus: "#sky_enabled_plugin_tabs"
+          children:
+            - $formkit: group
+              id: plugins_music_group
+              name: music
+              outer-class: "sky-flat-group"
+              value:
+                enabled: true
+                player_mode: both
+              children:
+                - $formkit: switch
+                  id: plugins_music_enabled
+                  name: enabled
+                  label: 音乐播放器集成
+                  value: true
+                - $formkit: select
+                  id: plugins_music_player_mode
+                  name: player_mode
+                  label: 播放器形态
+                  if: "$get(plugins_music_enabled).value"
+                  value: both
+                  options:
+                    - label: 仅顶栏
+                      value: menubar
+                      icon: "lucide:panel-top"
+                    - label: 仅悬浮黑胶
+                      value: floating
+                      icon: "lucide:disc-3"
+                    - label: 同时显示
+                      value: both
+                      icon: "lucide:layout-panel-top"
+        - $el: div
+          attrs:
+            hidden: "$: $get(sky_plugin_section).value !== 'schedule'"
+            data-sky-settings-reveal: "sky_plugin_section:schedule"
+            data-sky-settings-section: 应用 · 日程
+            data-sky-settings-fallback-focus: "#sky_enabled_plugin_tabs"
+          children:
+            - $formkit: group
+              id: plugins_schedule_group
+              name: schedule
+              outer-class: "sky-flat-group"
+              value:
+                widget_integration: true
+                view_style: cockpit
+              children:
+                - $formkit: switch
+                  id: plugins_schedule_widget_integration
+                  name: widget_integration
+                  label: 日历小组件联动
+                  help: 在桌面日历小组件显示忙碌状态与日程圆点
+                  value: true
+                - $formkit: toggle
+                  id: plugins_schedule_view_style
+                  name: view_style
+                  label: 周历视图风格
+                  help: 时间轴按 24 小时横向展示日程与占用率，周历网格按周一至周日分列展示
+                  value: cockpit
+                  options:
+                    - label: 时间轴风格
+                      value: cockpit
+                    - label: 周历网格风格
+                      value: calendar
         - $el: details
           attrs:
             class: sky-settings-details
@@ -2109,6 +2199,8 @@ spec:
                 - steam
                 - equipments
                 - shop
+                - music
+                - schedule
               options:
                 - label: 瞬间
                   value: moments
@@ -2128,3 +2220,7 @@ spec:
                   value: equipments
                 - label: 商城
                   value: shop
+                - label: 音乐
+                  value: music
+                - label: 日程
+                  value: schedule

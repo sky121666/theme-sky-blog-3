@@ -9,7 +9,9 @@ const names = new Map<string, string[]>([
   ['douban', ['plugin-douban']],
   ['bangumis', ['plugin-bilibili-bangumi']],
   ['steam', ['steam']],
-  ['equipments', ['equipment']]
+  ['equipments', ['equipment']],
+  ['music', ['plugin-ncm']],
+  ['schedule', ['schedule-calendar']]
 ]);
 
 interface Plugin {

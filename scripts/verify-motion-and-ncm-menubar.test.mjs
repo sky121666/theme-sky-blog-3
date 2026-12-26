@@ -241,7 +241,19 @@ test('normalizeNcmSnapshot handles plugin-ncm 0.1.1 snapshot schema and rejects 
 
 test('static wiring preserves CSP safety, showcase bindings, and plugin-ncm floating owner separation', () => {
   const headerHtml = fs.readFileSync('templates/modules/shell/header.html', 'utf8');
-  assert.ok(headerHtml.includes("pluginFinder.available('plugin-ncm')"), 'ncm menubar widget must guard on pluginFinder.available');
+  const resolveHtml = fs.readFileSync('templates/modules/config/resolve.html', 'utf8');
+  assert.ok(
+    headerHtml.includes("ncmMenubarVisible != false and pluginFinder.available('plugin-ncm')"),
+    'ncm menubar widget must guard on both ncmMenubarVisible and pluginFinder.available'
+  );
+  assert.match(resolveHtml, /ncmPlayerEnabled\s*=\s*\$\{v1Plugins\?\.music\?\.enabled\s*!=\s*false\}/, 'resolve.html must read plugins.music.enabled with default true');
+  assert.match(resolveHtml, /ncmPlayerMode\s*=\s*\$\{rawNcmPlayerMode\s*==\s*'menubar'\s+or\s+rawNcmPlayerMode\s*==\s*'floating'\s*\?\s*rawNcmPlayerMode\s*:\s*'both'\}/, 'resolve.html must normalize plugins.music.player_mode to menubar|floating|both');
+  assert.match(resolveHtml, /ncmMenubarVisible\s*=\s*\$\{ncmPlayerEnabled\s+and\s+ncmPlayerMode\s*!=\s*'floating'\}/, 'resolve.html must compute ncmMenubarVisible from enabled and player_mode');
+  assert.match(resolveHtml, /ncmThemeOwnsFloating\s*=\s*\$\{ncmPlayerEnabled\s+and\s+ncmPlayerMode\s*==\s*'menubar'\}/, 'resolve.html must only claim floating ownership when player_mode is menubar');
+  assert.ok(
+    resolveHtml.includes("data-ncm-floating-owner=${ncmThemeOwnsFloating ? 'theme' : null}"),
+    'body must conditionally emit data-ncm-floating-owner="theme" only when ncmThemeOwnsFloating is true'
+  );
   const meta = headerHtml.split('class="menubar-ncm-meta"')[1].split('</div>')[0];
   assert.match(meta, /menubar-ncm-artist[\s\S]*x-show="trialHint \|\| memberHint"/);
   for (const [hint, label] of [['trialHint', '试听'], ['memberHint', '会员']]) {
@@ -250,7 +262,7 @@ test('static wiring preserves CSP safety, showcase bindings, and plugin-ncm floa
   assert.ok(meta.includes('x-show="visibleNote" x-text="visibleNote"'));
   assert.doesNotMatch(meta, /x-html|x-text="note"/);
   assert.ok(headerHtml.includes('data-ncm-player-controls'), 'ncm menubar controls must prevent floating vinyl collapse');
-  assert.ok(!headerHtml.includes('data-ncm-floating-owner="theme"'), 'must not forcefully hijack plugin floating vinyl');
+  assert.ok(!headerHtml.includes('data-ncm-floating-owner="theme"'), 'header.html must not unconditionally hijack plugin floating vinyl');
   assert.ok(headerHtml.includes('x-teleport="body"'), 'ncm liquid-glass popover must teleport to body to prevent glass-on-glass nesting');
 
   for (const tpl of ['templates/modules/bangumis-app/list.html', 'templates/modules/equipments-app/list.html']) {
@@ -447,4 +459,57 @@ test('an unattached music panel cannot leave a phantom overlay', async t => {
   ticks.shift()();
   assert.equal(player.open, false);
   assert.equal(player._overlayHandle, null);
+});
+
+test('prefers window.NcmThemePlayer over window.MusicPlayer when both are present and falls back to queue.length when only MusicPlayer exists', async t => {
+  const { normalizeNcmSnapshot, registerNcmMenubarPlayer } = await import('../src/shell/desktop-shell/runtime/desktop/ncm-menubar-player.js');
+  const previous = { window: globalThis.window, document: globalThis.document };
+  globalThis.window = new EventTarget();
+  globalThis.document = Object.assign(new EventTarget(), { getElementById: () => null });
+  const created = [];
+  t.after(() => {
+    for (const item of created) item.destroy();
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete globalThis[key];
+      else globalThis[key] = value;
+    }
+  });
+
+  // Case 1: Both window.MusicPlayer and window.NcmThemePlayer exist -> NcmThemePlayer wins & ready === true
+  window.MusicPlayer = Object.freeze({
+    getState: () => ({ playing: false, currentTrack: null, queue: [] })
+  });
+  window.NcmThemePlayer = Object.freeze({
+    getSnapshot: () => ({ track: { id: 't1', title: 'Theme Track' }, size: 3, canStep: true, phase: 'paused' })
+  });
+  let playerBoth;
+  registerNcmMenubarPlayer({ data(_, create) { playerBoth = create(); } });
+  playerBoth.$refs = {};
+  playerBoth.$nextTick = () => {};
+  playerBoth.init();
+  created.push(playerBoth);
+  assert.equal(playerBoth.ready, true, 'menubar player must be visible when NcmThemePlayer provides snapshot');
+  assert.equal(playerBoth.title, 'Theme Track');
+  assert.equal(playerBoth.size, 3);
+
+  // Case 2: Only window.MusicPlayer exists without size -> normalizeNcmSnapshot derives size from queue.length
+  const fallbackSnap = normalizeNcmSnapshot({
+    playing: false,
+    currentTrack: null,
+    queue: [{ id: '1', title: 'Song' }]
+  });
+  assert.equal(fallbackSnap.size, 1, 'queue.length must populate size when raw.size is absent');
+
+  delete window.NcmThemePlayer;
+  window.MusicPlayer = Object.freeze({
+    getState: () => ({ playing: false, currentTrack: null, queue: [{ id: '1', title: 'Song' }] })
+  });
+  let playerFallback;
+  registerNcmMenubarPlayer({ data(_, create) { playerFallback = create(); } });
+  playerFallback.$refs = {};
+  playerFallback.$nextTick = () => {};
+  playerFallback.init();
+  created.push(playerFallback);
+  assert.equal(playerFallback.size, 1);
+  assert.equal(playerFallback.ready, true, 'menubar player must stay visible when MusicPlayer queue is non-empty');
 });

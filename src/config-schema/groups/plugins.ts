@@ -176,6 +176,34 @@ export const pluginsGroup: ConfigGroupDefinition = {
           name: 'preview_products', label: '预览图集', multiple: true, sortable: true, clearable: true, searchable: true, allowCreate: false, value: []
         }]
       }]
+    }]), wrapPluginPanel('music', '音乐', [{
+      $formkit: 'group', id: 'plugins_music_group', name: 'music', 'outer-class': 'sky-flat-group',
+      value: { enabled: true, player_mode: 'both' },
+      children: [{
+        $formkit: 'switch', id: 'plugins_music_enabled', name: 'enabled', label: '音乐播放器集成', value: true
+      }, {
+        $formkit: 'select', id: 'plugins_music_player_mode', name: 'player_mode', label: '播放器形态',
+        if: '$get(plugins_music_enabled).value', value: 'both',
+        options: [
+          { label: '仅顶栏', value: 'menubar', icon: 'lucide:panel-top' },
+          { label: '仅悬浮黑胶', value: 'floating', icon: 'lucide:disc-3' },
+          { label: '同时显示', value: 'both', icon: 'lucide:layout-panel-top' }
+        ]
+      }]
+    }]), wrapPluginPanel('schedule', '日程', [{
+      $formkit: 'group', id: 'plugins_schedule_group', name: 'schedule', 'outer-class': 'sky-flat-group',
+      value: { widget_integration: true, view_style: 'cockpit' },
+      children: [{
+        $formkit: 'switch', id: 'plugins_schedule_widget_integration', name: 'widget_integration',
+        label: '日历小组件联动', help: '在桌面日历小组件显示忙碌状态与日程圆点', value: true
+      }, {
+        $formkit: 'toggle', id: 'plugins_schedule_view_style', name: 'view_style',
+        label: '周历视图风格', help: '时间轴按 24 小时横向展示日程与占用率，周历网格按周一至周日分列展示', value: 'cockpit',
+        options: [
+          { label: '时间轴风格', value: 'cockpit' },
+          { label: '周历网格风格', value: 'calendar' }
+        ]
+      }]
     }]), settingDetails('显示管理', [
       { $el: 'p', attrs: { class: 'sky-settings-note' }, children: '仅控制后台显示，不影响前台设置。' },
       {

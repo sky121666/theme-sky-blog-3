@@ -111,8 +111,12 @@ test('应用搜索仅匹配本应用别名和字段，应用泛搜覆盖全部',
     assert.ok(store.searchResults().every((field) => field.app === 'douban'));
     store.query = '视频';
     assert.deepEqual(store.searchResults().map((field) => field.path), ['plugins.moments.publish.video_upload']);
+    store.query = '音乐';
+    assert.deepEqual(store.searchResults().map((field) => field.path), ['plugins.music.enabled', 'plugins.music.player_mode']);
+    store.query = '日程';
+    assert.deepEqual(store.searchResults().map((field) => field.path), ['plugins.schedule.widget_integration', 'plugins.schedule.view_style']);
     store.query = '应用';
-    assert.equal(store.searchResults().filter((field) => field.pane === 'apps').length, 43);
+    assert.equal(store.searchResults().filter((field) => field.pane === 'apps').length, 47);
   } finally { cleanup(); }
 });
 

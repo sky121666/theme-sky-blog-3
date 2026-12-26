@@ -10,6 +10,8 @@
         th:data-app-links="${pluginFinder.available('PluginLinks')}"
         th:data-app-steam="${pluginFinder.available('steam')}"
         th:data-app-equipments="${pluginFinder.available('equipment')}"
+        th:data-app-music="${pluginFinder.available('plugin-ncm')}"
+        th:data-app-schedule="${pluginFinder.available('schedule-calendar')}"
         th:data-app-shop="${theme.config.plugins?.shop?.display?.dock_entry_enabled == true}">Halo 配置是唯一数据源</span>
   <div id="theme-settings-host" data-lazy-island="theme-settings"></div>
 </th:block>
@@ -25,6 +27,8 @@
         th:data-app-links="${pluginFinder.available('PluginLinks')}"
         th:data-app-steam="${pluginFinder.available('steam')}"
         th:data-app-equipments="${pluginFinder.available('equipment')}"
+        th:data-app-music="${pluginFinder.available('plugin-ncm')}"
+        th:data-app-schedule="${pluginFinder.available('schedule-calendar')}"
         th:data-app-shop="${theme.config.plugins?.shop?.display?.dock_entry_enabled == true}">Halo 配置是唯一数据源</span>
   <div th:if="${authenticated}" class="theme-settings-layer" x-data x-cloak x-show="$store.themeSettings.visible"
        :class="{ 'is-open': $store.themeSettings.open }" :data-active-pane="$store.themeSettings.activePane">

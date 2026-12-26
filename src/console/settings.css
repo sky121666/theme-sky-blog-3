@@ -57,6 +57,23 @@
   display: none !important;
 }
 
+.sky-settings-details {
+  padding: 0 14px;
+  overflow: hidden;
+}
+
+.sky-settings-details[open] {
+  padding-bottom: 12px;
+}
+
+.sky-settings-details > summary {
+  margin: 0 -14px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  transition: background-color .16s ease, color .16s ease;
+}
+
 .sky-settings-details > summary::after {
   content: "";
   width: 7px;
@@ -72,7 +89,8 @@
 }
 
 .sky-settings-details[open] > summary {
-  margin-bottom: 12px;
+  margin: 0 -14px 12px;
+  border-bottom: 1px solid var(--sky-ui-border);
 }
 
 @media (pointer: coarse) {
@@ -791,7 +809,7 @@
 [data-sky-rgba-helper] input[type=range] { grid-column: span 4; width: 100%; }
 [data-sky-rgba-helper] div:last-child span { grid-column: span 2; text-align: end; }
 @media (prefers-reduced-motion: reduce) {
-  .sky-settings-details > summary::after, .sky-setting-segments .formkit-wrapper,
+  .sky-settings-details > summary, .sky-settings-details > summary::after, .sky-setting-segments .formkit-wrapper,
   [data-sky-mode-cards] button, [data-sky-dock-preview] span:not([hidden]),
   .sky-help-popover, .sky-help-trigger, .sky-foil-card, .sky-cjk-gap { transition: none; }
 }

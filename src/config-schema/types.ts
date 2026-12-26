@@ -1,6 +1,6 @@
 import { type WallpaperPresetId } from './wallpaper-presets.ts';
 export type TopLevelGroupKey = 'general' | 'visual' | 'desktop' | 'widgets' | 'pages' | 'plugins';
-export type PluginTabId = 'moments' | 'photos' | 'links' | 'docsme' | 'douban' | 'bangumis' | 'steam' | 'equipments' | 'shop';
+export type PluginTabId = 'moments' | 'photos' | 'links' | 'docsme' | 'douban' | 'bangumis' | 'steam' | 'equipments' | 'shop' | 'music' | 'schedule';
 export interface ActiveWidgetSources {
   has_author_card: boolean;
   has_latest_posts: boolean;
@@ -256,6 +256,14 @@ export interface ResolvedThemeConfig {
         description: string;
       };
       enable_coverflow: boolean;
+    };
+    music: {
+      enabled: boolean;
+      player_mode: 'both' | 'menubar' | 'floating';
+    };
+    schedule: {
+      widget_integration: boolean;
+      view_style: 'cockpit' | 'calendar';
     };
   };
 }

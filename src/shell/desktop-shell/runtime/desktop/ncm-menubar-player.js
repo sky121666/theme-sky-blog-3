@@ -41,6 +41,9 @@ export function normalizeNcmSnapshot(raw) {
   const phase = String(raw.phase || (raw.playing === true ? 'playing' : 'idle'));
   const loopMode = LOOP_ORDER.includes(raw.loopMode) ? raw.loopMode : 'off';
   const note = String(raw.note || FAILURE_NOTES[raw.failureReason] || '').trim();
+  const size = raw.size !== undefined && raw.size !== null && raw.size !== '' && Number.isFinite(Number(raw.size))
+    ? Math.max(0, Number(raw.size))
+    : (Array.isArray(raw.queue) ? raw.queue.length : 0);
   return {
     trackId: String(track?.id || ''),
     title: String(track?.title || '').trim(),
@@ -51,7 +54,7 @@ export function normalizeNcmSnapshot(raw) {
     isLoading: phase === 'loading' || phase === 'buffering',
     position,
     duration,
-    size: Number.isFinite(Number(raw.size)) ? Math.max(0, Number(raw.size)) : 0,
+    size,
     trial: raw.trial === true,
     note,
     playingElsewhere: raw.playingElsewhere === true,
@@ -60,7 +63,7 @@ export function normalizeNcmSnapshot(raw) {
     loopMode,
     liked: typeof raw.liked === 'boolean' ? raw.liked : null,
     canToggle: raw.canToggle !== false,
-    canStep: raw.canStep === true,
+    canStep: raw.canStep === undefined ? size > 1 : raw.canStep === true,
     canSeek: raw.canSeek === true,
     canSetLoopMode: raw.canSetLoopMode === true,
     canLike: raw.canLike === true
@@ -111,7 +114,7 @@ export function registerNcmMenubarPlayer(Alpine) {
 
     init() {
       this._onReady = (event) => {
-        const api = event?.detail || window.MusicPlayer || window.NcmThemePlayer;
+        const api = event?.detail || window.NcmThemePlayer || window.MusicPlayer;
         if (api) this.attachPlayer(api);
       };
       this._onMenubarClose = () => this.closePopover({ restoreFocus: false });
@@ -138,7 +141,7 @@ export function registerNcmMenubarPlayer(Alpine) {
       window.addEventListener('resize', this._onResize);
       document.addEventListener('pointerdown', this._onDocPointerDown, true);
 
-      const initialApi = window.MusicPlayer || window.NcmThemePlayer;
+      const initialApi = window.NcmThemePlayer || window.MusicPlayer;
       if (initialApi) {
         this.attachPlayer(initialApi);
       }
@@ -174,9 +177,9 @@ export function registerNcmMenubarPlayer(Alpine) {
       this._unsubscribe = null;
       this._player = api;
 
-      const readState = typeof api.getState === 'function'
-        ? () => api.getState()
-        : (typeof api.getSnapshot === 'function' ? () => api.getSnapshot() : null);
+      const readState = typeof api.getSnapshot === 'function'
+        ? () => api.getSnapshot()
+        : (typeof api.getState === 'function' ? () => api.getState() : null);
       if (readState) {
         try {
           this.applySnapshot(readState());

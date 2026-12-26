@@ -1,8 +1,8 @@
 {
   "__meta": {
-    "version": "1.1.1-rc.8",
-    "revision": "e45c66e338b6",
-    "query": "v=1.1.1-rc.8&r=e45c66e338b6"
+    "version": "1.1.1",
+    "revision": "18520a29d6fe",
+    "query": "v=1.1.1&r=18520a29d6fe"
   },
   "explorer-archives": {
     "js": [

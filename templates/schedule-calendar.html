@@ -31,6 +31,7 @@
            data-app-root="reader"
            data-schedule-cockpit
            th:with="
+             scheduleViewStyle=${theme.config.plugins?.schedule?.view_style == 'calendar' ? 'calendar' : 'cockpit'},
              pageTitle=${!#strings.isEmpty(title) ? title : '日程安排'},
              currentSummary=${view != null and view.summary != null ? view.summary.current : null},
              isBusy=${currentSummary != null and currentSummary.busy == true},
@@ -39,7 +40,7 @@
              rawServerTime=${view != null and view.serverTime != null ? #strings.toString(view.serverTime) : ''},
              todayDate=${#strings.length(rawServerTime) &gt;= 10 ? #strings.substring(rawServerTime, 0, 10) : ''},
              daysList=${view != null and view.days != null ? view.days : {}}"
-           th:attr="data-server-time=${rawServerTime},data-today=${todayDate}">
+           th:attr="data-schedule-view-style=${scheduleViewStyle},data-server-time=${rawServerTime},data-today=${todayDate}">
         <script type="application/json" data-app-props="reader">{"version":1,"appId":"reader","data":{"contentType":"schedule-calendar"}}</script>
         <style>
           .schedule-calendar-view {
@@ -572,6 +573,113 @@
             font-size: .88rem;
           }
 
+          /* ── macOS 7 列一体化周历网格（view_style == 'calendar'） ── */
+          .schedule-calendar-view .sky-cal7-board {
+            display: grid;
+            grid-template-columns: 1fr;
+            overflow: hidden;
+            border: 1px solid var(--sc-border);
+            border-radius: 16px;
+            background: var(--sc-panel-bg);
+          }
+          .schedule-calendar-view .sky-cal7-day {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            border-top: 1px solid var(--sc-divider);
+          }
+          .schedule-calendar-view .sky-cal7-day:first-child { border-top: 0; }
+          .schedule-calendar-view .sky-cal7-day.is-today { background: var(--sc-today-tint); }
+          .schedule-calendar-view .sky-cal7-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: .4rem;
+            padding: .7rem .85rem;
+            border-bottom: 1px solid var(--sc-divider);
+            background: var(--sc-hud-bg);
+          }
+          .schedule-calendar-view .sky-cal7-day.is-today .sky-cal7-head {
+            background: color-mix(in srgb, var(--sc-accent) 10%, transparent);
+          }
+          .schedule-calendar-view .sky-cal7-label {
+            font-size: .76rem;
+            font-weight: 600;
+            color: var(--sc-muted);
+          }
+          .schedule-calendar-view .sky-cal7-day.is-today .sky-cal7-label { color: var(--sc-accent); }
+          .schedule-calendar-view .sky-cal7-num {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 28px;
+            height: 28px;
+            padding: 0 4px;
+            border-radius: 999px;
+            font-size: 1rem;
+            font-weight: 650;
+            line-height: 1;
+            font-variant-numeric: tabular-nums;
+            color: var(--sc-text);
+          }
+          .schedule-calendar-view .sky-cal7-day.is-today .sky-cal7-num {
+            background: var(--sc-accent);
+            color: #fff;
+          }
+          .schedule-calendar-view .sky-cal7-body {
+            flex: 1 1 auto;
+            display: flex;
+            flex-direction: column;
+            gap: .45rem;
+            padding: .6rem .55rem .7rem;
+          }
+          .schedule-calendar-view .sky-cal7-slot {
+            position: relative;
+            padding: .45rem .55rem .45rem .7rem;
+            border-radius: 8px;
+            background: color-mix(in srgb, var(--slot-color, var(--sc-accent)) 14%, transparent);
+            transition: background-color .15s ease;
+          }
+          .schedule-calendar-view .sky-cal7-slot:hover {
+            background: color-mix(in srgb, var(--slot-color, var(--sc-accent)) 21%, transparent);
+          }
+          .schedule-calendar-view .sky-cal7-slot::before {
+            content: "";
+            position: absolute;
+            inset: 5px auto 5px 0;
+            width: 3px;
+            border-radius: 0 3px 3px 0;
+            background: var(--slot-color, var(--sc-accent));
+          }
+          .schedule-calendar-view .sky-cal7-slot-title {
+            margin: 0;
+            font-size: .8rem;
+            font-weight: 600;
+            line-height: 1.35;
+            color: var(--sc-text);
+            text-wrap: balance;
+            word-break: break-word;
+          }
+          .schedule-calendar-view .sky-cal7-slot-time {
+            margin: .18rem 0 0;
+            font-size: .71rem;
+            line-height: 1.3;
+            color: var(--sc-muted);
+            font-variant-numeric: tabular-nums;
+          }
+          @media (min-width: 560px) and (max-width: 859px) {
+            .schedule-calendar-view .sky-cal7-board { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .schedule-calendar-view .sky-cal7-day { border-top: 1px solid var(--sc-divider); border-right: 1px solid var(--sc-divider); }
+            .schedule-calendar-view .sky-cal7-day:nth-child(-n+2) { border-top: 0; }
+            .schedule-calendar-view .sky-cal7-day:nth-child(2n) { border-right: 0; }
+          }
+          @media (min-width: 860px) {
+            .schedule-calendar-view .sky-cal7-board { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+            .schedule-calendar-view .sky-cal7-day { border-top: 0; border-left: 1px solid var(--sc-divider); min-height: 270px; }
+            .schedule-calendar-view .sky-cal7-day:first-child { border-left: 0; }
+            .schedule-calendar-view .sky-cal7-head { flex-direction: column; justify-content: center; gap: .3rem; padding: .7rem .4rem .6rem; text-align: center; }
+          }
+
           @media (max-width: 639px) {
             .schedule-calendar-view {
               --sc-day-col: 76px;
@@ -652,7 +760,7 @@
             </div>
           </div>
 
-          <div class="sky-cockpit-metrics" aria-label="本周日程指标">
+          <div class="sky-cockpit-metrics" aria-label="本周日程指标" th:if="${scheduleViewStyle == 'cockpit'}">
             <div class="sky-metric-cell" title="本周空闲可用率">
               <div class="sky-donut-wrap">
                 <svg class="sky-donut-svg" viewBox="0 0 36 36" aria-hidden="true">
@@ -737,10 +845,10 @@
           </nav>
         </header>
 
-        <!-- ── 主体：7 行 × 24h Observability Trace 时间轨道面板 ── -->
+        <!-- ── 主体 A：7 行 × 24h Observability Trace 时间轨道面板（cockpit） ── -->
         <section class="sky-trace-board"
                  aria-label="24 小时周日程轨道"
-                 th:if="${!#lists.isEmpty(daysList)}">
+                 th:if="${scheduleViewStyle == 'cockpit' and !#lists.isEmpty(daysList)}">
           <div class="sky-trace-ruler" aria-hidden="true">
             <div class="sky-trace-ruler-corner">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
@@ -815,6 +923,46 @@
         <div class="sky-schedule-empty" th:if="${#lists.isEmpty(daysList)}">
           暂无周日程数据
         </div>
+
+        <!-- ── 主体 B：macOS 7 列一体化周历网格（calendar） ── -->
+        <section class="sky-cal7-board"
+                 aria-label="7 天周历视图"
+                 th:if="${scheduleViewStyle == 'calendar' and !#lists.isEmpty(daysList)}">
+          <article class="sky-cal7-day"
+                   th:each="day : ${daysList}"
+                   th:with="
+                     dayDateStr=${day.date != null ? #strings.toString(day.date) : ''},
+                     dayNumber=${#strings.length(dayDateStr) &gt;= 10 ? #strings.substring(dayDateStr, 8, 10) : dayDateStr},
+                     isToday=${!#strings.isEmpty(todayDate) and dayDateStr == todayDate},
+                     hasOccupied=${day.occupied != null and !#lists.isEmpty(day.occupied)}"
+                   th:classappend="${isToday ? ' is-today' : ''}"
+                   th:attr="data-date=${dayDateStr},aria-current=${isToday ? 'date' : null}">
+            <header class="sky-cal7-head">
+              <span class="sky-cal7-label" th:text="${!#strings.isEmpty(day.dayLabel) ? day.dayLabel : dayDateStr}">日期</span>
+              <span class="sky-cal7-num" th:text="${!#strings.isEmpty(dayNumber) ? dayNumber : '—'}">01</span>
+            </header>
+            <div class="sky-cal7-body">
+              <div class="sky-cal7-slot"
+                   th:if="${hasOccupied}"
+                   th:each="slot : ${day.occupied}"
+                   th:with="
+                     rawSlotColor=${!#strings.isEmpty(slot.color) ? #strings.trim(slot.color) : '#3b82f6'},
+                     safeSlotColor=${rawSlotColor.matches('^#[0-9a-fA-F]{3,8}$') ? rawSlotColor : '#3b82f6'},
+                     slotTitle=${!#strings.isEmpty(slot.title) ? slot.title : '日程'},
+                     slotStart=${slot.start ?: ''},
+                     slotEnd=${slot.end ?: ''},
+                     slotTimeRange=${!#strings.isEmpty(slotStart) or !#strings.isEmpty(slotEnd) ? (slotStart + (!#strings.isEmpty(slotEnd) ? '–' + slotEnd : '')) : ''}"
+                   th:style="'--slot-color:' + ${safeSlotColor} + ';'">
+                <p class="sky-cal7-slot-title" th:text="${slotTitle}">日程</p>
+                <p class="sky-cal7-slot-time"
+                   th:if="${!#strings.isEmpty(slotTimeRange) or !#strings.isEmpty(slot.durationLabel)}">
+                  <span th:if="${!#strings.isEmpty(slotTimeRange)}" th:text="${slotTimeRange}"></span>
+                  <span th:if="${!#strings.isEmpty(slot.durationLabel)}" th:text="${' · ' + slot.durationLabel}"></span>
+                </p>
+              </div>
+            </div>
+          </article>
+        </section>
       </div>
     </th:block>
   </html>

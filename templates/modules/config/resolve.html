@@ -202,7 +202,13 @@
       widgetsPhotos = ${widgetsNeedsPhotos and widgetsPhotosAvailable ? photoFinder.list(1, 12, widgetsPhotoGroupName) : null},
       widgetsPhotoGroups = ${widgetsNeedsPhotos and widgetsPhotosAvailable and !widgetsSourceRequest ? photoFinder.groupBy() : null},
       widgetsDoubanAvailable = ${(widgetsNeedsDouban or widgetsCatalogOptionsNeeded) and pluginFinder.available('plugin-douban')},
-      widgetsScheduleAvailable = ${widgetsEnabled and pluginFinder.available('schedule-calendar')},
+      ncmPlayerEnabled = ${v1Plugins?.music?.enabled != false},
+      rawNcmPlayerMode = ${#strings.trim(v1Plugins?.music?.player_mode ?: '')},
+      ncmPlayerMode = ${rawNcmPlayerMode == 'menubar' or rawNcmPlayerMode == 'floating' ? rawNcmPlayerMode : 'both'},
+      ncmMenubarVisible = ${ncmPlayerEnabled and ncmPlayerMode != 'floating'},
+      ncmThemeOwnsFloating = ${ncmPlayerEnabled and ncmPlayerMode == 'menubar'},
+      scheduleWidgetIntegration = ${v1Plugins?.schedule?.widget_integration != false},
+      widgetsScheduleAvailable = ${widgetsEnabled and scheduleWidgetIntegration and pluginFinder.available('schedule-calendar')},
       widgetsSteamAvailable = ${(widgetsNeedsSteam or widgetsCatalogOptionsNeeded) and pluginFinder.available('steam')},
       widgetsSteamProfile = ${widgetsNeedsSteam and widgetsSteamAvailable ? steamFinder.getProfile() : null},
       widgetsSteamProfileSummary = ${widgetsSteamProfile != null ? widgetsSteamProfile.summary : null},
@@ -225,7 +231,7 @@
   <body
     class="overflow-hidden m-0 p-0 text-white w-screen h-screen relative"
     th:classappend="${#strings.isEmpty(wallpaperClass) ? schemeClass : wallpaperClass + ' ' + schemeClass}"
-    th:attr="data-error-page=${isErrorPage},data-page-mode=${pageModeValue},data-page-app=${pageAppValue},data-app-id=${pageAppValue},data-window-variant=${windowVariant != null ? windowVariant : 'none'},data-window-metrics-key=${windowMetricsKey != null ? windowMetricsKey : ''},data-debug=${debugMode},data-glass-refraction=${glassEdgeRefraction},data-cjk-autospace=${cjkAutospace},data-tabular-nums=${tabularNums}"
+    th:attr="data-error-page=${isErrorPage},data-page-mode=${pageModeValue},data-page-app=${pageAppValue},data-app-id=${pageAppValue},data-window-variant=${windowVariant != null ? windowVariant : 'none'},data-window-metrics-key=${windowMetricsKey != null ? windowMetricsKey : ''},data-debug=${debugMode},data-glass-refraction=${glassEdgeRefraction},data-cjk-autospace=${cjkAutospace},data-tabular-nums=${tabularNums},data-ncm-floating-owner=${ncmThemeOwnsFloating ? 'theme' : null}"
     th:style="${(schemeMode == 'custom' ? '--mac-accent:' + macAccent + ';--mac-accent-rgb:' + macAccentRgb + ';--mac-selection:' + macSelection + ';--mac-folder1:' + macFolder1 + ';--mac-folder2:' + macFolder2 + ';--mac-folder3:' + macFolder3 + ';' : '') + '--mac-header-dropdown-light-bg:' + headerDropdownLightBg + ';--mac-header-dropdown-dark-bg:' + headerDropdownDarkBg + ';--sky-glass-clarity:' + glassClarityRatio + ';--sky-glass-tint-light:' + glassTintLightClamped + ';--sky-glass-tint-dark:' + glassTintDarkClamped + ';'}"
     th:styleappend="${bgMode == 'image' and bgImageUrl != null ? 'background:url(' + bgImageUrl + ') center/cover no-repeat; background-color:#0f172a;' : (bgMode == 'solid' ? 'background-color:' + bgSolidColor + ';' : '')}"
   >
@@ -255,7 +261,8 @@
       iconSearch=${headerIconSearch},
       iconAuth=${headerIconAuth},
       iconThemeLight=${headerIconThemeLight},
-      iconThemeDark=${headerIconThemeDark}
+      iconThemeDark=${headerIconThemeDark},
+      ncmMenubarVisible=${ncmMenubarVisible}
     )}"></th:block>
     <th:block th:replace="~{modules/shell/theme-settings :: host(
       authenticated=${notificationCenterAuthenticated},

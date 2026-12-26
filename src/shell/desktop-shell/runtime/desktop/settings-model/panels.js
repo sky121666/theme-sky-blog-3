@@ -3,9 +3,11 @@ import { CATEGORY_ICON_OPTIONS } from './category-appearances.js';
 const CONTENT_FIELDS = { categories: 'categories', tags: 'tags', posts: 'posts', singlepages: 'single_pages' };
 const normalize = (value) => String(value || '').trim().toLocaleLowerCase('zh-CN');
 const selectionName = (value) => typeof value === 'string' ? value : value?.name ?? value?.metadata?.name ?? value?.value;
-const APP_LABELS = Object.freeze({ reader: '阅读', archives: '归档', auth: '登录', photos: '图库', docsme: '文档', bangumis: '追番', moments: '瞬间', douban: '豆瓣', links: '友链', steam: 'Steam', equipments: '装备', shop: '商店' });
-const APP_ALIASES = Object.freeze({ ...APP_LABELS, douban: '豆瓣 书影音', shop: '商店 商城' });
+const APP_LABELS = Object.freeze({ reader: '阅读', archives: '归档', auth: '登录', photos: '图库', docsme: '文档', bangumis: '追番', moments: '瞬间', douban: '豆瓣', links: '友链', steam: 'Steam', equipments: '装备', shop: '商店', music: '音乐', schedule: '日程' });
+const APP_ALIASES = Object.freeze({ ...APP_LABELS, douban: '豆瓣 书影音', shop: '商店 商城', music: '音乐 播放器 ncm', schedule: '日程 日历 周历' });
 const SEARCH_ALIASES = {
+  'plugins.music.player_mode': '顶栏 悬浮 黑胶 音乐播放器',
+  'plugins.schedule.view_style': '遥测 控制舱 周历 日程视图',
   'visual.typography.cjk_autospace': '排版细节',
   'visual.typography.tabular_nums': '排版细节',
   'plugins.equipments.default_card_finish': '卡面材质',

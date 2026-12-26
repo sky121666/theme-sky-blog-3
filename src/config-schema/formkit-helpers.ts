@@ -9,8 +9,12 @@ const CONSOLE_SEGMENTS_INLINE_CSS = [
   '.sky-setting-segments .formkit-input { position: absolute; width: 1px; height: 1px; margin: 0; clip-path: inset(50%); }', '.sky-setting-segments .formkit-wrapper:hover { background: var(--sky-ui-selected); }',
   '.sky-setting-segments .formkit-wrapper:has(input:checked) { background: var(--sky-ui-surface); color: var(--sky-ui-accent); box-shadow: var(--sky-ui-shadow); font-weight: 500; }',
   '.sky-setting-segments .formkit-wrapper:has(input:focus-visible) { outline: 2px solid var(--sky-ui-accent); outline-offset: 1px; }',
-  '.sky-settings-note { max-width: 36rem; margin: 0; padding: 6px 0 10px; color: var(--sky-ui-muted); font-size: 13px; line-height: 1.55; }', '.sky-settings-details { max-width: 36rem; margin-block: 14px; padding-inline: 14px; background: var(--sky-ui-surface); color: var(--sky-ui-text); border: 1px solid var(--sky-ui-border); border-radius: 13px; }',
-  '.sky-settings-details > summary { display: flex; align-items: center; justify-content: space-between; min-height: 38px; padding: 10px 16px; margin-inline: -14px; border-radius: 12px; cursor: pointer; font-size: 13px; font-weight: 500; list-style: none; }',
+  '.sky-settings-note { max-width: 36rem; margin: 0; padding: 6px 0 10px; color: var(--sky-ui-muted); font-size: 13px; line-height: 1.55; }',
+  '.sky-settings-details { max-width: 36rem; margin: 14px 0; padding: 0 14px; overflow: hidden; background: var(--sky-ui-surface); color: var(--sky-ui-text); border: 1px solid var(--sky-ui-border); border-radius: 13px; }',
+  '.sky-settings-details[open] { padding: 0 14px 12px; }',
+  '.sky-settings-details > summary { display: flex; align-items: center; justify-content: space-between; min-height: 38px; padding: 10px 16px; margin: 0 -14px; border: 0; border-radius: 0; background: transparent; cursor: pointer; font-size: 13px; font-weight: 500; list-style: none; transition: background-color .16s ease, color .16s ease; }',
+  '.sky-settings-details > summary:hover { background: var(--sky-ui-track); }',
+  '.sky-settings-details[open] > summary { margin: 0 -14px 12px; border-bottom: 1px solid var(--sky-ui-border); }',
   '.sky-settings-details > summary::-webkit-details-marker { display: none; }'
 ].join('\n');
 export function settingDetails(label: string, fields: FormKitNode[]): FormKitNode {

@@ -424,6 +424,10 @@ test('one application switcher filters options and reveals display management fo
   const schema = pluginsGroup.buildFormSchema();
   assert.equal(JSON.stringify(schema).match(/"\$formkit":"radio"/g).length, 1);
   assert.equal(schema.at(-1).$el, 'details');
+  assert.ok(pluginsGroup.segments.some((item) => item.value === 'music'), 'pluginsGroup must include music tab');
+  assert.ok(pluginsGroup.segments.some((item) => item.value === 'schedule'), 'pluginsGroup must include schedule tab');
+  const shopPanel = schema.find((node) => node?.attrs?.['data-sky-settings-reveal'] === 'sky_plugin_section:shop');
+  assert.ok(shopPanel?.attrs, 'shop panel must exist in pluginsGroup schema');
   const { doc } = createMiniDom();
   const form = doc.createElement('form');
   doc.body.append(form);
@@ -441,7 +445,7 @@ test('one application switcher filters options and reveals display management fo
   checkbox.setAttribute('id', 'sky_enabled_plugin_tabs');
   details.append(checkbox);
   const branch = doc.createElement('div');
-  for (const [name, value] of Object.entries(schema.at(-2).attrs)) branch.setAttribute(name, value);
+  for (const [name, value] of Object.entries(shopPanel.attrs)) branch.setAttribute(name, value);
   const invalid = doc.createElement('input');
   invalid.setAttribute('id', 'plugins_shop_cat_appearance_id');
   branch.append(invalid);

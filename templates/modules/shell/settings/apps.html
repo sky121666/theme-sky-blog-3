@@ -14,6 +14,8 @@
       <button type="button" class="theme-settings-link-row theme-settings-app-entry" data-settings-app-entry="links" :class="{ 'is-unavailable': !$store.themeSettings.appAvailable('links') }" @click="$store.themeSettings.openApp('links')"><span class="theme-settings-navigation-icon" data-icon-color="blue" aria-hidden="true"><span class="icon-[lucide--link]"></span></span><span class="theme-settings-copy"><strong>友链</strong></span><span class="theme-settings-app-status" :class="{ 'is-available': $store.themeSettings.appAvailable('links') }" x-text="$store.themeSettings.appAvailable('links') ? '已启用' : '未启用'"></span><span class="icon-[lucide--chevron-right]" aria-hidden="true"></span></button>
       <button type="button" class="theme-settings-link-row theme-settings-app-entry" data-settings-app-entry="steam" :class="{ 'is-unavailable': !$store.themeSettings.appAvailable('steam') }" @click="$store.themeSettings.openApp('steam')"><span class="theme-settings-navigation-icon" data-icon-color="orange" aria-hidden="true"><span class="icon-[lucide--gamepad-2]"></span></span><span class="theme-settings-copy"><strong>Steam</strong></span><span class="theme-settings-app-status" :class="{ 'is-available': $store.themeSettings.appAvailable('steam') }" x-text="$store.themeSettings.appAvailable('steam') ? '已启用' : '未启用'"></span><span class="icon-[lucide--chevron-right]" aria-hidden="true"></span></button>
       <button type="button" class="theme-settings-link-row theme-settings-app-entry" data-settings-app-entry="equipments" :class="{ 'is-unavailable': !$store.themeSettings.appAvailable('equipments') }" @click="$store.themeSettings.openApp('equipments')"><span class="theme-settings-navigation-icon" data-icon-color="gray" aria-hidden="true"><span class="icon-[lucide--headphones]"></span></span><span class="theme-settings-copy"><strong>装备</strong></span><span class="theme-settings-app-status" :class="{ 'is-available': $store.themeSettings.appAvailable('equipments') }" x-text="$store.themeSettings.appAvailable('equipments') ? '已启用' : '未启用'"></span><span class="icon-[lucide--chevron-right]" aria-hidden="true"></span></button>
+      <button type="button" class="theme-settings-link-row theme-settings-app-entry" data-settings-app-entry="music" :class="{ 'is-unavailable': !$store.themeSettings.appAvailable('music') }" @click="$store.themeSettings.openApp('music')"><span class="theme-settings-navigation-icon" data-icon-color="purple" aria-hidden="true"><span class="icon-[lucide--music]"></span></span><span class="theme-settings-copy"><strong>音乐</strong></span><span class="theme-settings-app-status" :class="{ 'is-available': $store.themeSettings.appAvailable('music') }" x-text="$store.themeSettings.appAvailable('music') ? '已启用' : '未启用'"></span><span class="icon-[lucide--chevron-right]" aria-hidden="true"></span></button>
+      <button type="button" class="theme-settings-link-row theme-settings-app-entry" data-settings-app-entry="schedule" :class="{ 'is-unavailable': !$store.themeSettings.appAvailable('schedule') }" @click="$store.themeSettings.openApp('schedule')"><span class="theme-settings-navigation-icon" data-icon-color="blue" aria-hidden="true"><span class="icon-[lucide--calendar-clock]"></span></span><span class="theme-settings-copy"><strong>日程</strong></span><span class="theme-settings-app-status" :class="{ 'is-available': $store.themeSettings.appAvailable('schedule') }" x-text="$store.themeSettings.appAvailable('schedule') ? '已启用' : '未启用'"></span><span class="icon-[lucide--chevron-right]" aria-hidden="true"></span></button>
       <button type="button" class="theme-settings-link-row theme-settings-app-entry" data-settings-app-entry="shop" :class="{ 'is-unavailable': !$store.themeSettings.value('plugins.shop.display.dock_entry_enabled') }" @click="$store.themeSettings.openApp('shop')"><span class="theme-settings-navigation-icon" data-icon-color="blue" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 7h14l1 14H4L5 7Z"></path><path d="M9 8V6a3 3 0 0 1 6 0v2"></path></svg></span><span class="theme-settings-copy"><strong>商店</strong></span><span class="theme-settings-app-status" :class="{ 'is-available': $store.themeSettings.value('plugins.shop.display.dock_entry_enabled') }" x-text="$store.themeSettings.value('plugins.shop.display.dock_entry_enabled') ? '入口已开启' : '入口未开启'"></span><span class="icon-[lucide--chevron-right]" aria-hidden="true"></span></button>
     </div>
   </section>
@@ -346,6 +348,41 @@
           <option value="watching">在看</option>
           <option value="wish">想看</option>
           <option value="done">已看</option>
+        </select>
+      </label>
+    </div>
+  </section>
+  <section class="theme-settings-section theme-settings-app-section" data-settings-app="music" x-show="$store.themeSettings.activeApp === 'music'">
+    <div class="theme-settings-section-heading"><h3 class="theme-settings-section-title"><span class="sky-sidebar-icon--purple icon-[lucide--music]" aria-hidden="true"></span>音乐</h3><span class="ts-title-with-tip"><span class="theme-settings-app-status" :class="{ 'is-available': $store.themeSettings.appAvailable('music') }" x-text="$store.themeSettings.appAvailable('music') ? '已启用' : '未启用'"></span><span class="ts-help-tip is-end" x-show="!$store.themeSettings.appAvailable('music')" tabindex="0" role="note" data-tip="安装并启用 plugin-ncm 后自动生效，可预先配置">?</span></span></div>
+    <div class="theme-settings-group" :class="{ 'is-preconfig': !$store.themeSettings.appAvailable('music') }">
+      <label class="theme-settings-group-row" data-setting-path="plugins.music.enabled">
+        <span class="theme-settings-copy"><strong>音乐播放器集成</strong></span>
+        <input type="checkbox" class="theme-settings-switch-input" :checked="$store.themeSettings.value('plugins.music.enabled')" @change="$store.themeSettings.update('plugins.music.enabled', $event.target.checked)" />
+        <span class="theme-settings-switch" aria-hidden="true"></span>
+      </label>
+      <label class="theme-settings-input-row" data-setting-path="plugins.music.player_mode" :class="{ 'is-disabled': !$store.themeSettings.value('plugins.music.enabled') }">
+        <span class="theme-settings-copy"><strong>播放器形态</strong></span>
+        <select :value="$store.themeSettings.value('plugins.music.player_mode')" :disabled="!$store.themeSettings.value('plugins.music.enabled')" @change="$store.themeSettings.update('plugins.music.player_mode', $event.target.value)">
+          <option value="both">同时显示</option>
+          <option value="menubar">仅顶栏</option>
+          <option value="floating">仅悬浮黑胶</option>
+        </select>
+      </label>
+    </div>
+  </section>
+  <section class="theme-settings-section theme-settings-app-section" data-settings-app="schedule" x-show="$store.themeSettings.activeApp === 'schedule'">
+    <div class="theme-settings-section-heading"><h3 class="theme-settings-section-title"><span class="sky-sidebar-icon--blue icon-[lucide--calendar-clock]" aria-hidden="true"></span>日程</h3><span class="ts-title-with-tip"><span class="theme-settings-app-status" :class="{ 'is-available': $store.themeSettings.appAvailable('schedule') }" x-text="$store.themeSettings.appAvailable('schedule') ? '已启用' : '未启用'"></span><span class="ts-help-tip is-end" x-show="!$store.themeSettings.appAvailable('schedule')" tabindex="0" role="note" data-tip="安装并启用 schedule-calendar 后自动生效，可预先配置">?</span></span></div>
+    <div class="theme-settings-group" :class="{ 'is-preconfig': !$store.themeSettings.appAvailable('schedule') }">
+      <label class="theme-settings-group-row" data-setting-path="plugins.schedule.widget_integration">
+        <span class="theme-settings-copy"><strong title="在桌面日历小组件显示忙碌状态与日程圆点">日历小组件联动</strong></span>
+        <input type="checkbox" class="theme-settings-switch-input" :checked="$store.themeSettings.value('plugins.schedule.widget_integration')" @change="$store.themeSettings.update('plugins.schedule.widget_integration', $event.target.checked)" />
+        <span class="theme-settings-switch" aria-hidden="true"></span>
+      </label>
+      <label class="theme-settings-input-row" data-setting-path="plugins.schedule.view_style">
+        <span class="theme-settings-copy"><span class="ts-title-with-tip"><strong>周历视图风格</strong><span class="ts-help-tip" tabindex="0" role="note" data-tip="时间轴按 24 小时横向展示日程与占用率，周历网格按周一至周日分列展示">?</span></span></span>
+        <select :value="$store.themeSettings.value('plugins.schedule.view_style')" @change="$store.themeSettings.update('plugins.schedule.view_style', $event.target.value)">
+          <option value="cockpit">时间轴风格</option>
+          <option value="calendar">周历网格风格</option>
         </select>
       </label>
     </div>

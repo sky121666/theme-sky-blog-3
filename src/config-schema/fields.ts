@@ -10,7 +10,8 @@ export const ALL_PLUGIN_TABS: ReadonlyArray<{
   icon: string;
 }> = Object.freeze([{ id: 'moments', label: '瞬间', icon: 'lucide:aperture' }, { id: 'photos', label: '图库', icon: 'lucide:images' },
 { id: 'links', label: '友链', icon: 'lucide:link-2' }, { id: 'docsme', label: '文档', icon: 'lucide:book-open-text' }, { id: 'douban', label: '豆瓣', icon: 'lucide:clapperboard' }, { id: 'bangumis', label: '追番', icon: 'lucide:tv' },
-{ id: 'steam', label: 'Steam', icon: 'lucide:gamepad-2' }, { id: 'equipments', label: '装备', icon: 'lucide:cpu' }, { id: 'shop', label: '商城', icon: 'lucide:shopping-bag' }]);
+{ id: 'steam', label: 'Steam', icon: 'lucide:gamepad-2' }, { id: 'equipments', label: '装备', icon: 'lucide:cpu' }, { id: 'shop', label: '商城', icon: 'lucide:shopping-bag' },
+{ id: 'music', label: '音乐', icon: 'lucide:music' }, { id: 'schedule', label: '日程', icon: 'lucide:calendar-clock' }]);
 export const DEFAULT_ENABLED_PLUGIN_TABS: PluginTabId[] = ALL_PLUGIN_TABS.map((t) => t.id);
 export const TIME_FORMAT_OPTIONS = Object.freeze([{ value: 'time-only', label: '仅时间', description: '例如 14:30', icon: 'lucide:clock' },
 { value: 'time-seconds', label: '时间含秒', description: '例如 14:30:05', icon: 'lucide:timer' }, { value: 'date-time', label: '日期 + 时间', description: '例如 12月7日 14:30', icon: 'lucide:calendar-clock' },
@@ -148,7 +149,24 @@ export const PLUGINS_FIELDS = Object.freeze([
   f('plugins.shop.home.featured_products', 'apps', '首页双推荐', 'content-list', [], { app: 'shop', source: 'shopProducts', maxCount: 2 }),
   f('plugins.shop.home.compact_products', 'apps', '首页商品行', 'content-list', [], { app: 'shop', source: 'shopProducts' }),
   f('plugins.shop.home.preview_products', 'apps', '首页预览图集', 'content-list', [], { app: 'shop', source: 'shopProducts' }),
-  f('plugins.shop.enable_coverflow', 'apps', '启用商城探索页精选专题 CoverFlow 展廊', 'boolean', true, { app: 'shop' })
+  f('plugins.shop.enable_coverflow', 'apps', '启用商城探索页精选专题 CoverFlow 展廊', 'boolean', true, { app: 'shop' }),
+  f('plugins.music.enabled', 'apps', '音乐播放器集成', 'boolean', true, { app: 'music' }),
+  f('plugins.music.player_mode', 'apps', '播放器形态', 'select', 'both', {
+    app: 'music',
+    options: opts([
+      ['menubar', '仅顶栏'],
+      ['floating', '仅悬浮黑胶'],
+      ['both', '同时显示']
+    ])
+  }),
+  f('plugins.schedule.widget_integration', 'apps', '日历小组件联动', 'boolean', true, { app: 'schedule' }),
+  f('plugins.schedule.view_style', 'apps', '周历视图风格', 'select', 'cockpit', {
+    app: 'schedule',
+    options: opts([
+      ['cockpit', '时间轴风格'],
+      ['calendar', '周历网格风格']
+    ])
+  })
 ]);
 export const ALL_CONFIG_FIELDS: ReadonlyArray<ConfigFieldDescriptor> = Object.freeze([...GENERAL_FIELDS,
 ...VISUAL_FIELDS, ...DESKTOP_FIELDS, ...WIDGETS_FIELDS, ...PAGES_FIELDS, ...PLUGINS_FIELDS]);

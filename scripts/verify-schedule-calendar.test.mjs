@@ -35,6 +35,10 @@ test('schedule-calendar.html and schedule-calendar-card.html satisfy template co
   for (const hudAttr of ['data-schedule-cockpit', 'data-sc-donut-ring', 'data-sc-donut-value', 'data-sc-event-count', 'data-sc-sparkbar', 'data-sc-now-cursor', 'data-sc-span']) {
     assert.ok(pageHtml.includes(hudAttr), `schedule-calendar.html missing Telemetry HUD hook: ${hudAttr}`);
   }
+  assert.match(pageHtml, /scheduleViewStyle\s*=\s*\$\{theme\.config\.plugins\?\.schedule\?\.view_style\s*==\s*'calendar'\s*\?\s*'calendar'\s*:\s*'cockpit'\}/, 'schedule-calendar.html must resolve dual view_style (cockpit default / calendar)');
+  assert.match(pageHtml, /data-schedule-view-style\s*=\s*\$\{scheduleViewStyle\}/, 'schedule-calendar.html must expose data-schedule-view-style attribute');
+  assert.match(pageHtml, /class="sky-trace-board"[\s\S]*?th:if="\$\{scheduleViewStyle == 'cockpit'/, 'cockpit view must render .sky-trace-board when scheduleViewStyle == cockpit');
+  assert.match(pageHtml, /class="sky-cal7-board"[\s\S]*?th:if="\$\{scheduleViewStyle == 'calendar'/, 'calendar view must render .sky-cal7-board when scheduleViewStyle == calendar');
 
   assert.match(cardHtml, /plugin-contract:\s*schedule-calendar;\s*surface:\s*schedule-card;\s*contract-version:\s*3\.6\.0;/);
   assert.match(cardHtml, /class="[^"]*\bschedule-card\b/, 'schedule-calendar-card.html must keep .schedule-card root for iframe height auto-resize');
@@ -50,7 +54,8 @@ test('schedule-calendar.html and schedule-calendar-card.html satisfy template co
 
 test('resolve.html guards schedule-calendar availability without calling scheduleCalendarFinder on home SSR', () => {
   const resolveHtml = read('templates/modules/config/resolve.html');
-  assert.match(resolveHtml, /pluginFinder\.available\('schedule-calendar'\)/, 'resolve.html must guard schedule-calendar via pluginFinder.available');
+  assert.match(resolveHtml, /scheduleWidgetIntegration\s*=\s*\$\{v1Plugins\?\.schedule\?\.widget_integration\s*!=\s*false\}/, 'resolve.html must read plugins.schedule.widget_integration with default true');
+  assert.match(resolveHtml, /widgetsScheduleAvailable\s*=\s*\$\{widgetsEnabled\s+and\s+scheduleWidgetIntegration\s+and\s+pluginFinder\.available\('schedule-calendar'\)\}/, 'resolve.html must gate widgetsScheduleAvailable on widgetsEnabled, scheduleWidgetIntegration, and pluginFinder.available');
   assert.doesNotMatch(resolveHtml, /scheduleCalendarFinder/, 'resolve.html must not query scheduleCalendarFinder during home SSR');
 
   const normalized = normalizeDesktopWidgetSources({ scheduleAvailable: true, scheduleUrl: '/schedule-calendar' });
