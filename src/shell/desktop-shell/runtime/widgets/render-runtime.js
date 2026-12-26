@@ -287,7 +287,13 @@ export function renderWidgetBodyWithHost(host, widget, options = {}) {
   const cached = host._widgetHtmlCache.get(cacheKey);
   if (cached !== undefined) return cached;
 
-  const context = { ...createWidgetRendererContext(host, renderOptions), sources };
+  const context = {
+    ...createWidgetRendererContext(host, renderOptions),
+    sources,
+    notifyDataChanged: () => {
+      if (host.widgetsDisposed !== true) notifyWidgetDataChanged(host, widgetType);
+    }
+  };
   const html = renderer(context, widget, renderOptions);
   host._widgetHtmlCache.set(cacheKey, html);
   return html;

@@ -1,4 +1,17 @@
-function renderCalendarMarkup(date) {
+function formatDateKey(year, month, day) {
+  return `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
+function sanitizeScheduleUrl(raw) {
+  const value = String(raw || '').trim();
+  if (!value) return '/schedule-calendar';
+  if ((value.startsWith('/') && !value.startsWith('//')) || /^https?:\/\//i.test(value)) {
+    return value;
+  }
+  return '/schedule-calendar';
+}
+
+function renderCalendarMarkup(date, occupiedDates = null) {
   const now = date instanceof Date ? date : new Date();
   const year = now.getFullYear();
   const month = now.getMonth();
@@ -19,10 +32,21 @@ function renderCalendarMarkup(date) {
 
   for (let day = 1; day <= daysInMonth; day += 1) {
     const activeClass = day === today ? ' is-today' : '';
-    cells.push(`<span class="desktop-widget-calendar-day${activeClass}">${day}</span>`);
+    const dateKey = formatDateKey(year, month, day);
+    const scheduleInfo = occupiedDates && typeof occupiedDates === 'object' ? occupiedDates[dateKey] : null;
+    const scheduleClass = scheduleInfo ? ' is-has-schedule' : '';
+    const styleAttr = scheduleInfo?.color ? ` style="--cal-schedule-dot:${scheduleInfo.color}"` : '';
+    cells.push(`<span class="desktop-widget-calendar-day${activeClass}${scheduleClass}"${styleAttr}>${day}</span>`);
   }
 
   return cells.join('');
+}
+
+function renderSchedulePill(schedule, scheduleUrl, escapeHtml) {
+  if (!schedule) return '';
+  const stateClass = schedule.busy ? 'is-busy' : 'is-free';
+  const label = schedule.pillLabel || (schedule.busy ? (schedule.titles?.[0] || schedule.text || '日程进行中') : (schedule.text || '当前空闲'));
+  return `<a class="wg-cal-schedule-link wg-cal-schedule-pill ${stateClass}" href="${escapeHtml(scheduleUrl)}" title="${escapeHtml(label)}"><span class="wg-cal-schedule-dot" aria-hidden="true"></span><span class="wg-cal-schedule-text">${escapeHtml(label)}</span></a>`;
 }
 
 export function renderClockWidget({ now }) {
@@ -72,50 +96,64 @@ export function renderClockWidget({ now }) {
   `;
 }
 
-export function renderCalendarWidget({ now, escapeHtml }, widget, options = {}) {
+export function renderCalendarWidget({ now, escapeHtml, sources, scheduleData }, widget, options = {}) {
   const mini = widget?.size === 'small';
   const compact = widget?.size === 'medium';
-  const previewClass = options.mode === 'preview' || options.preview === true ? ' is-preview' : '';
+  const isPreview = options.mode === 'preview' || options.preview === true;
+  const previewClass = isPreview ? ' is-preview' : '';
   const monthShort = `${now.getMonth() + 1}月`;
   const yearStr = `${now.getFullYear()}年`;
   const weekday = now.toLocaleDateString('zh-CN', { weekday: 'long' });
   const day = now.toLocaleDateString('zh-CN', { day: 'numeric' });
   const dayNumber = String(day).replace(/[^\d]/g, '') || day;
+  const schedule = !isPreview && sources?.scheduleAvailable === true
+    ? (options.scheduleData ?? scheduleData ?? null)
+    : null;
+  const scheduleUrl = sanitizeScheduleUrl(sources?.scheduleUrl);
+  const schedulePill = renderSchedulePill(schedule, scheduleUrl, escapeHtml);
+  const scheduleHeaderLink = schedule
+    ? `<a class="wg-cal-schedule-link wg-cal-schedule-header-link" href="${escapeHtml(scheduleUrl)}" aria-label="打开日程日历">日程</a>`
+    : '';
+  const occupiedDates = schedule?.occupiedDates || null;
 
   if (mini) {
     return `
-      <div class="desktop-widget-calendar desktop-widget-calendar--mini${previewClass}">
+      <div class="desktop-widget-calendar desktop-widget-calendar--mini${previewClass}${schedule ? ' has-schedule' : ''}">
         <div class="desktop-widget-calendar-weekday-label">${escapeHtml(weekday)}</div>
         <div class="desktop-widget-calendar-day-number">${escapeHtml(dayNumber)}</div>
+        ${schedulePill}
       </div>
     `;
   }
 
   if (compact) {
     return `
-      <div class="desktop-widget-calendar desktop-widget-calendar--compact${previewClass}">
+      <div class="desktop-widget-calendar desktop-widget-calendar--compact${previewClass}${schedule ? ' has-schedule' : ''}">
         <div class="desktop-widget-calendar-left">
           <div class="desktop-widget-calendar-weekday-label">${escapeHtml(weekday)}</div>
           <div class="desktop-widget-calendar-day-number">${escapeHtml(dayNumber)}</div>
+          ${schedulePill}
         </div>
         <div class="desktop-widget-calendar-right">
           <div class="desktop-widget-calendar-header">
             <span class="desktop-widget-calendar-header-month">${escapeHtml(monthShort)}</span>
             <span class="desktop-widget-calendar-header-year">${escapeHtml(yearStr)}</span>
+            ${scheduleHeaderLink}
           </div>
-          <div class="desktop-widget-calendar-grid">${renderCalendarMarkup(now)}</div>
+          <div class="desktop-widget-calendar-grid">${renderCalendarMarkup(now, occupiedDates)}</div>
         </div>
       </div>
     `;
   }
 
   return `
-    <div class="desktop-widget-calendar desktop-widget-calendar--large${previewClass}">
+    <div class="desktop-widget-calendar desktop-widget-calendar--large${previewClass}${schedule ? ' has-schedule' : ''}">
       <div class="desktop-widget-calendar-header">
         <span class="desktop-widget-calendar-header-month">${escapeHtml(monthShort)}</span>
         <span class="desktop-widget-calendar-header-year">${escapeHtml(yearStr)}</span>
+        ${scheduleHeaderLink}
       </div>
-      <div class="desktop-widget-calendar-grid is-large">${renderCalendarMarkup(now)}</div>
+      <div class="desktop-widget-calendar-grid is-large">${renderCalendarMarkup(now, occupiedDates)}</div>
     </div>
   `;
 }

@@ -67,7 +67,8 @@ const EXTRA_COMMANDS = [
   'node --test scripts/verify-opt-in-showcases.test.mjs',
   'node --test scripts/verify-halo-228-auth-and-acl.test.mjs',
   'node --test scripts/verify-rich-text-lazy-media.test.mjs',
-  'node --test scripts/verify-vite-import-versioning.test.mjs'
+  'node --test scripts/verify-vite-import-versioning.test.mjs',
+  'node --test scripts/verify-schedule-calendar.test.mjs'
 ];
 
 function expandGroup(name, seen = new Set()) {

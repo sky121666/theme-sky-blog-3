@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html xmlns:th="https://www.thymeleaf.org">
-  <th:block th:fragment="layer(enabled, isHome, hideOnMobile, editEnabled, iconArrangeDirection, columns, gap, layoutVersion, serverLayoutJson, themeName, themeJsonConfigEndpoint, weatherCityName, weatherRefreshMinutes, latestPosts, loadedSources, popularPosts, categoryTree, siteStats, randomTags, momentsAvailable, recentMoments, bangumisAvailable, friendsAvailable, recentFriends, docsmeAvailable, docsmeProjects, photosAvailable, photos, photoTotal, photoGroups, photoGroupName, doubanAvailable, steamAvailable, steamPlaying, steamStatusText, steamPersonaName, steamAvatarFull, steamProfileUrl, steamLevel, steamStatsTotalGames, steamStatsRecentPlaytimeFormatted, steamStatsRecentPlaytimeMinutes, steamRecentGames, steamOwnedGames, siteUrl, siteTitle, siteSubtitle, siteLogo, siteDarkLogo, authenticated, currentUserName, currentUserDisplayName, currentUserAvatar, currentUserBio, archivesUrl, fallbackCover)">
+  <th:block th:fragment="layer(enabled, isHome, hideOnMobile, editEnabled, iconArrangeDirection, columns, gap, layoutVersion, serverLayoutJson, themeName, themeJsonConfigEndpoint, weatherCityName, weatherRefreshMinutes, latestPosts, loadedSources, popularPosts, categoryTree, siteStats, randomTags, momentsAvailable, recentMoments, bangumisAvailable, friendsAvailable, recentFriends, docsmeAvailable, docsmeProjects, photosAvailable, photos, photoTotal, photoGroups, photoGroupName, doubanAvailable, scheduleAvailable, steamAvailable, steamPlaying, steamStatusText, steamPersonaName, steamAvatarFull, steamProfileUrl, steamLevel, steamStatsTotalGames, steamStatsRecentPlaytimeFormatted, steamStatsRecentPlaytimeMinutes, steamRecentGames, steamOwnedGames, siteUrl, siteTitle, siteSubtitle, siteLogo, siteDarkLogo, authenticated, currentUserName, currentUserDisplayName, currentUserAvatar, currentUserBio, archivesUrl, fallbackCover)">
     <!-- Inert, JSON-only response contract. Thymeleaf's JavaScript serializer
          escapes embedded strings before they enter this raw-text element. -->
     <script id="theme-desktop-widget-protocol"
@@ -126,6 +126,8 @@
           "doubanAvailable": [[${doubanAvailable}]],
           "doubanUrl": "/douban",
           "doubanApiBase": "/apis/api.douban.moony.la/v1alpha1/doubanmovies",
+          "scheduleAvailable": [[${scheduleAvailable == true}]],
+          "scheduleUrl": "/schedule-calendar",
           "steamAvailable": [[${steamAvailable}]],
           "steamUrl": "/steam",
           "steamProfile": {

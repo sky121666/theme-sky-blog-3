@@ -1069,6 +1069,29 @@
       "checks": [
         "20261225-halo-228-parity"
       ]
+    },
+    {
+      "plugin": "schedule-calendar",
+      "surface": "schedule-page",
+      "interfaces": [
+        "route",
+        "template",
+        "rest-api"
+      ],
+      "checks": [
+        "20261225-schedule-calendar"
+      ]
+    },
+    {
+      "plugin": "schedule-calendar",
+      "surface": "schedule-card",
+      "interfaces": [
+        "template",
+        "css-vars"
+      ],
+      "checks": [
+        "20261225-schedule-calendar"
+      ]
     }
   ],
   "checks": {
@@ -1562,6 +1585,14 @@
       "scope": "Halo 2.28.1 配色变量对齐、editor-hyperlink-card 1.10.0、maintenance 1.1.0 与 plugin-oauth2 1.7.2 契约登记与离线单测",
       "evidence": "verify-plugin-contract-markers（27 插件 / 55 切面 / 57 印章，errors: []，self-test 30/30）、verify-plugin-inventory、verify-swup-plugin-lifecycle、verify-auth-passkey-contract、verify-halo-228-auth-and-acl、verify-steam-adaptation、verify-theme-settings 全部通过。见 docs/插件适配契约.md#halo-228-parity-20261225。",
       "exclusions": "不含停用插件真实启用态或真实第三方 OAuth2 回调登录写入；不推进历史 Tested version。"
+    },
+    "20261225-schedule-calendar": {
+      "date": "2026-12-25",
+      "kind": "static",
+      "result": "passed",
+      "scope": "schedule-calendar 3.6.0 公开周历页、文章日程卡片、桌面日历小组件守卫与离线行为单测",
+      "evidence": "verify-plugin-contract-markers（28 插件 / 57 切面 / 59 印章，errors: []，self-test 30/30）、verify-plugin-inventory（28 插件）与 verify-schedule-calendar.test.mjs 全部通过。见 docs/插件适配契约.md#schedule-calendar-20261225。",
+      "exclusions": "不含后台日程写操作或私有事件权限矩阵；不推进历史 Tested version。"
     }
   }
 }

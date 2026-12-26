@@ -658,3 +658,173 @@
 .desktop-widget-calendar--large.is-preview .desktop-widget-calendar-day {
   font-size: 8px;
 }
+
+/* ── Schedule Calendar Integration (schedule-calendar@3.6.0) ── */
+@keyframes wgCalBusyPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--cal-pill-dot, #ff453a) 42%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--cal-pill-dot, #ff453a) 0%, transparent);
+  }
+}
+
+.desktop-widget-calendar--mini:has(.wg-cal-schedule-pill) .desktop-widget-calendar-day-number {
+  font-size: 46px;
+}
+
+.desktop-widget-calendar-left:has(.wg-cal-schedule-pill) {
+  max-width: 84px;
+}
+
+.desktop-widget-calendar-left:has(.wg-cal-schedule-pill) .desktop-widget-calendar-day-number {
+  font-size: 32px;
+}
+
+.wg-cal-schedule-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  min-width: 0;
+  margin-top: 5px;
+  padding: 2.5px 8px;
+  border-radius: 999px;
+  border: 0.5px solid color-mix(in srgb, var(--widget-calendar-main) 14%, transparent);
+  background: color-mix(in srgb, var(--widget-calendar-main) 9%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 1px 2px rgba(0, 0, 0, 0.06);
+  color: var(--widget-calendar-main);
+  font-size: 10px;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+  letter-spacing: -0.005em;
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease, opacity 150ms ease;
+}
+
+.wg-cal-schedule-pill.is-busy {
+  --cal-pill-dot: #ff453a;
+  background: color-mix(in srgb, #ff453a 13%, transparent);
+  border-color: color-mix(in srgb, #ff453a 26%, transparent);
+}
+
+.wg-cal-schedule-pill.is-free {
+  --cal-pill-dot: #30d158;
+  background: color-mix(in srgb, #30d158 12%, transparent);
+  border-color: color-mix(in srgb, #30d158 24%, transparent);
+}
+
+.wg-cal-schedule-pill:is(.is-busy, .is-free):not(:has(.wg-cal-schedule-dot))::before,
+.wg-cal-schedule-dot {
+  content: "";
+  flex: 0 0 5px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--cal-pill-dot, var(--theme-accent, #3b82f6));
+}
+
+.wg-cal-schedule-pill.is-busy:not(:has(.wg-cal-schedule-dot))::before,
+.wg-cal-schedule-pill.is-busy .wg-cal-schedule-dot {
+  animation: wgCalBusyPulse 2.4s ease-in-out infinite;
+}
+
+.wg-cal-schedule-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.desktop-widget-calendar-day.is-has-schedule {
+  position: relative;
+  padding-bottom: 3px;
+}
+
+.desktop-widget-calendar-day.is-has-schedule::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 1.5px;
+  width: 3.5px;
+  height: 3.5px;
+  border-radius: 50%;
+  transform: translateX(-50%);
+  background: var(--cal-schedule-dot, var(--theme-accent, #3b82f6));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--widget-calendar-main) 10%, transparent);
+  pointer-events: none;
+}
+
+.desktop-widget-calendar-day.is-today.is-has-schedule::after {
+  background: var(--widget-calendar-main);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--widget-calendar-today-bg) 78%, transparent);
+}
+
+.wg-cal-schedule-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+  padding: 1px 5px;
+  border-radius: 6px;
+  color: var(--widget-calendar-muted);
+  font-size: 10px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 150ms ease, background-color 150ms ease;
+}
+
+.wg-cal-schedule-link:hover,
+.wg-cal-schedule-pill:is(a):hover {
+  color: var(--widget-calendar-main);
+  background: color-mix(in srgb, var(--widget-calendar-main) 14%, transparent);
+}
+
+.wg-cal-schedule-link:focus-visible,
+.wg-cal-schedule-pill:is(a):focus-visible {
+  outline: 2px solid var(--theme-accent, #3b82f6);
+  outline-offset: 1px;
+}
+
+:is(.dark, [data-color-scheme='dark'], [data-theme='dark'], .color-scheme-dark) .wg-cal-schedule-pill {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 1px 3px rgba(0, 0, 0, 0.24);
+}
+
+:is(.dark, [data-color-scheme='dark'], [data-theme='dark'], .color-scheme-dark) .wg-cal-schedule-pill.is-busy {
+  --cal-pill-dot: #ff6961;
+  background: color-mix(in srgb, #ff6961 18%, transparent);
+  border-color: color-mix(in srgb, #ff6961 32%, transparent);
+}
+
+:is(.dark, [data-color-scheme='dark'], [data-theme='dark'], .color-scheme-dark) .wg-cal-schedule-pill.is-free {
+  --cal-pill-dot: #32d74b;
+  background: color-mix(in srgb, #32d74b 16%, transparent);
+  border-color: color-mix(in srgb, #32d74b 28%, transparent);
+}
+
+:is(.dark, [data-color-scheme='dark'], [data-theme='dark'], .color-scheme-dark) .desktop-widget-calendar-day.is-has-schedule::after {
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.32);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wg-cal-schedule-pill,
+  .wg-cal-schedule-link {
+    transition: none;
+  }
+
+  .wg-cal-schedule-pill.is-busy:not(:has(.wg-cal-schedule-dot))::before,
+  .wg-cal-schedule-pill.is-busy .wg-cal-schedule-dot {
+    animation: none;
+  }
+}

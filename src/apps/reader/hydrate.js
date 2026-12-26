@@ -4,6 +4,7 @@ import { bindRichContentPlugins } from '../../shared/rich-content-plugins.js';
 import { cleanupPostOutline, initPostOutline } from './runtime/post-outline.js';
 import { registerPostComponents } from './runtime/upvote.js';
 import { resolveReaderAppProtocol } from './protocol.js';
+import { hydrateScheduleCockpit } from './schedule-cockpit.js';
 import { bindCopyMorphFeedback, bindInlineUpvoteFeedback } from '../../core/motion/inline-feedback.ts';
 import { scrollCommentContainer, watchCommentPermalink } from '../../shared/comment-permalink.js';
 import {
@@ -77,6 +78,7 @@ registerPageAppLifecycle('reader', {
   resolveProtocol: resolveReaderAppProtocol,
   hydrate(root, context) {
     initPostOutline(root);
+    hydrateScheduleCockpit(root);
     const feedbackController = new AbortController();
     bindRichContentPlugins(root?.querySelector?.('#article-content'), feedbackController.signal);
     const likeButton = root?.querySelector?.('.post-action-chip--like');

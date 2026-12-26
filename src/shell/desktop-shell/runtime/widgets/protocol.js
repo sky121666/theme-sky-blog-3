@@ -28,7 +28,9 @@ export function normalizeDesktopWidgetSources(rawSources, siteUrl = '') {
     docsmeProjects: asArray(sources.docsmeProjects), archivesUrl: asString(sources.archivesUrl, '/archives') || '/archives', fallbackCover: asString(sources.fallbackCover), photosAvailable: sources.photosAvailable === true,
     photos: asArray(sources.photos), photoTotal: asFiniteNumber(sources.photoTotal), photoGroups: asArray(sources.photoGroups), photoGroupName: asString(sources.photoGroupName), photosUrl: asString(sources.photosUrl, '/photos') || '/photos',
     doubanAvailable: sources.doubanAvailable === true, doubanUrl: asString(sources.doubanUrl, '/douban') || '/douban', doubanApiBase: asString(sources.doubanApiBase, DEFAULT_DOUBAN_API_BASE) || DEFAULT_DOUBAN_API_BASE,
-    steamAvailable: sources.steamAvailable === true, steamUrl: asString(sources.steamUrl, '/steam') || '/steam', steamProfile: {
+    steamAvailable: sources.steamAvailable === true, steamUrl: asString(sources.steamUrl, '/steam') || '/steam',
+    scheduleAvailable: sources.scheduleAvailable === true, scheduleUrl: asString(sources.scheduleUrl, '/schedule-calendar') || '/schedule-calendar',
+    steamProfile: {
       playing: steamProfile.playing === true, statusText: asString(steamProfile.statusText),
       personaName: asString(steamProfile.personaName), avatarFull: asString(steamProfile.avatarFull), profileUrl: asString(steamProfile.profileUrl), steamLevel: asFiniteNumber(steamProfile.steamLevel),
       currentGameName: asString(steamProfile.currentGameName)

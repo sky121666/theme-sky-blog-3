@@ -202,6 +202,7 @@
       widgetsPhotos = ${widgetsNeedsPhotos and widgetsPhotosAvailable ? photoFinder.list(1, 12, widgetsPhotoGroupName) : null},
       widgetsPhotoGroups = ${widgetsNeedsPhotos and widgetsPhotosAvailable and !widgetsSourceRequest ? photoFinder.groupBy() : null},
       widgetsDoubanAvailable = ${(widgetsNeedsDouban or widgetsCatalogOptionsNeeded) and pluginFinder.available('plugin-douban')},
+      widgetsScheduleAvailable = ${widgetsEnabled and pluginFinder.available('schedule-calendar')},
       widgetsSteamAvailable = ${(widgetsNeedsSteam or widgetsCatalogOptionsNeeded) and pluginFinder.available('steam')},
       widgetsSteamProfile = ${widgetsNeedsSteam and widgetsSteamAvailable ? steamFinder.getProfile() : null},
       widgetsSteamProfileSummary = ${widgetsSteamProfile != null ? widgetsSteamProfile.summary : null},

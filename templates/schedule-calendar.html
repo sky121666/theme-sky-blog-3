@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<!--/* @halo-contract plugin=schedule-calendar version=3.6.0 surface=schedule-page */-->
+<!-- plugin-contract: schedule-calendar; surface: schedule-page; contract-version: 3.6.0; status: confirmed; source: docs/插件适配契约.md#pc-schedule-page -->
+<th:block xmlns:th="https://www.thymeleaf.org"
+          th:with="
+            resolvedWindowTitle=${!#strings.isEmpty(title) ? title : '日程安排'},
+            resolvedDocumentTitle=${resolvedWindowTitle + ' - ' + site.title},
+            resolvedDescription=${!#strings.isEmpty(view?.summary?.current?.text) ? view.summary.current.text : (resolvedWindowTitle + '周历与日程安排')}">
+  <html th:replace="~{modules/shell/layout :: html(
+          title = ${resolvedDocumentTitle},
+          description = ${resolvedDescription},
+          ssrContent = ~{schedule-calendar :: content},
+          canonical = '/schedule-calendar',
+          image = ${site.logo},
+          type = 'website',
+          seoFallback = 'meta',
+          robots = '',
+          serverDescription = true,
+          serverSocialIdentity = true,
+          pageMode = 'browser-reader',
+          pageApp = 'reader',
+          windowVariant = 'browser',
+          windowScene = 'none',
+          windowTitle = ${resolvedWindowTitle},
+          windowResizable = true,
+          windowMaximizable = true,
+          windowMetricsKey = 'browser'
+        )}">
+    <th:block th:fragment="content">
+      <div class="schedule-calendar-view"
+           data-app-root="reader"
+           data-schedule-cockpit
+           th:with="
+             pageTitle=${!#strings.isEmpty(title) ? title : '日程安排'},
+             currentSummary=${view != null and view.summary != null ? view.summary.current : null},
+             isBusy=${currentSummary != null and currentSummary.busy == true},
+             statusText=${currentSummary != null and !#strings.isEmpty(currentSummary.text) ? currentSummary.text : (isBusy ? '忙碌' : '空闲')},
+             currentTitles=${currentSummary != null and currentSummary.titles != null ? currentSummary.titles : {}},
+             rawServerTime=${view != null and view.serverTime != null ? #strings.toString(view.serverTime) : ''},
+             todayDate=${#strings.length(rawServerTime) &gt;= 10 ? #strings.substring(rawServerTime, 0, 10) : ''},
+             daysList=${view != null and view.days != null ? view.days : {}}"
+           th:attr="data-server-time=${rawServerTime},data-today=${todayDate}">
+        <script type="application/json" data-app-props="reader">{"version":1,"appId":"reader","data":{"contentType":"schedule-calendar"}}</script>
+        <style>
+          .schedule-calendar-view {
+            --sc-surface: var(--content-body-bg, #ffffff);
+            --sc-panel-bg: color-mix(in srgb, var(--content-body-bg, #ffffff) 96%, rgba(15, 23, 42, .03));
+            --sc-hud-bg: color-mix(in srgb, var(--content-body-bg, #ffffff) 92%, rgba(15, 23, 42, .045));
+            --sc-seg-bg: rgba(15, 23, 42, .055);
+            --sc-seg-hover: rgba(15, 23, 42, .09);
+            --sc-border: var(--content-window-border, rgba(15, 23, 42, .10));
+            --sc-divider: color-mix(in srgb, var(--content-window-border, rgba(15, 23, 42, .10)) 68%, transparent);
+            --sc-grid-line: rgba(15, 23, 42, .06);
+            --sc-text: var(--content-chrome-text, #1d1d1f);
+            --sc-muted: var(--content-chrome-muted, rgba(29, 29, 31, .56));
+            --sc-accent: var(--theme-accent, var(--mac-accent, #2e5fbd));
+            --sc-today-tint: color-mix(in srgb, var(--sc-accent) 6%, transparent);
+            --sc-busy-bg: rgba(239, 68, 68, .12);
+            --sc-busy-text: #dc2626;
+            --sc-busy-ring: rgba(239, 68, 68, .38);
+            --sc-free-bg: rgba(34, 197, 94, .12);
+            --sc-free-text: #15803d;
+            --sc-day-col: 108px;
+            max-width: 1080px;
+            margin: 0 auto;
+            padding: clamp(1rem, 2.6vw, 1.75rem) clamp(.85rem, 2.6vw, 1.75rem) 2.25rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            color: var(--sc-text);
+            text-autospace: normal;
+            overflow-x: hidden;
+          }
+          html.dark .schedule-calendar-view,
+          html[data-theme="dark"] .schedule-calendar-view,
+          html.color-scheme-dark .schedule-calendar-view {
+            --sc-panel-bg: color-mix(in srgb, var(--content-body-bg, #1c1c1e) 94%, rgba(255, 255, 255, .035));
+            --sc-hud-bg: color-mix(in srgb, var(--content-body-bg, #1c1c1e) 89%, rgba(255, 255, 255, .05));
+            --sc-seg-bg: rgba(255, 255, 255, .07);
+            --sc-seg-hover: rgba(255, 255, 255, .13);
+            --sc-border: var(--content-window-border, rgba(255, 255, 255, .11));
+            --sc-divider: color-mix(in srgb, var(--content-window-border, rgba(255, 255, 255, .11)) 72%, transparent);
+            --sc-grid-line: rgba(255, 255, 255, .06);
+            --sc-today-tint: color-mix(in srgb, var(--sc-accent) 9%, transparent);
+            --sc-busy-bg: rgba(248, 113, 113, .16);
+            --sc-busy-text: #fca5a5;
+            --sc-busy-ring: rgba(248, 113, 113, .44);
+            --sc-free-bg: rgba(74, 222, 128, .15);
+            --sc-free-text: #86efac;
+          }
+          @keyframes skyCockpitPulse {
+            0%, 100% { box-shadow: 0 0 0 0 var(--sc-busy-ring); }
+            50% { box-shadow: 0 0 0 4px transparent; }
+          }
+
+          /* ── 顶部 Telemetry HUD 遥测控制舱 ── */
+          .schedule-calendar-view .sky-cockpit-hud {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: .85rem 1.25rem;
+            padding: .85rem 1.1rem;
+            border: 1px solid var(--sc-border);
+            border-radius: 16px;
+            background: var(--sc-hud-bg);
+          }
+          .schedule-calendar-view .sky-cockpit-identity {
+            display: flex;
+            flex-direction: column;
+            gap: .3rem;
+            min-width: 0;
+          }
+          .schedule-calendar-view .sky-cockpit-title-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: .55rem;
+          }
+          .schedule-calendar-view .sky-cockpit-identity h1 {
+            margin: 0;
+            font-size: clamp(1.15rem, 2.2vw, 1.4rem);
+            font-weight: 700;
+            line-height: 1.2;
+            letter-spacing: -.018em;
+            color: var(--sc-text);
+            text-wrap: balance;
+          }
+          .schedule-calendar-view .sky-cockpit-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 2px 9px;
+            border-radius: 999px;
+            font-size: .74rem;
+            font-weight: 600;
+            line-height: 1.45;
+          }
+          .schedule-calendar-view .sky-cockpit-status--busy {
+            background: var(--sc-busy-bg);
+            color: var(--sc-busy-text);
+          }
+          .schedule-calendar-view .sky-cockpit-status--free {
+            background: var(--sc-free-bg);
+            color: var(--sc-free-text);
+          }
+          .schedule-calendar-view .sky-cockpit-status-dot {
+            width: 6.5px;
+            height: 6.5px;
+            border-radius: 50%;
+            background: currentColor;
+          }
+          .schedule-calendar-view .sky-cockpit-status--busy .sky-cockpit-status-dot {
+            animation: skyCockpitPulse 2.2s ease-in-out infinite;
+          }
+          .schedule-calendar-view .sky-cockpit-meta {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: .3rem .75rem;
+            color: var(--sc-muted);
+            font-size: .76rem;
+            line-height: 1.4;
+            font-variant-numeric: tabular-nums;
+          }
+          .schedule-calendar-view .sky-cockpit-meta-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            min-width: 0;
+          }
+          .schedule-calendar-view .sky-cockpit-meta-item svg {
+            width: 12px;
+            height: 12px;
+            flex: 0 0 12px;
+            opacity: .72;
+          }
+
+          /* ── 中部 3 枚图形微指标 ── */
+          .schedule-calendar-view .sky-cockpit-metrics {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+          }
+          .schedule-calendar-view .sky-metric-cell {
+            display: inline-flex;
+            align-items: center;
+            gap: .5rem;
+          }
+          .schedule-calendar-view .sky-metric-sep {
+            width: 1px;
+            height: 24px;
+            background: var(--sc-divider);
+            flex: 0 0 1px;
+          }
+          .schedule-calendar-view .sky-donut-wrap {
+            position: relative;
+            width: 36px;
+            height: 36px;
+            flex: 0 0 36px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+          }
+          .schedule-calendar-view .sky-donut-svg {
+            width: 36px;
+            height: 36px;
+            transform: rotate(-90deg);
+          }
+          .schedule-calendar-view .sky-donut-track {
+            fill: none;
+            stroke: var(--sc-seg-bg);
+            stroke-width: 3.2;
+          }
+          .schedule-calendar-view .sky-donut-ring {
+            fill: none;
+            stroke: var(--sc-accent);
+            stroke-width: 3.2;
+            stroke-linecap: round;
+            transition: stroke-dashoffset .35s ease;
+          }
+          .schedule-calendar-view .sky-metric-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 1px;
+            line-height: 1.15;
+          }
+          .schedule-calendar-view .sky-metric-val {
+            font-size: .88rem;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            color: var(--sc-text);
+          }
+          .schedule-calendar-view .sky-metric-label {
+            font-size: .64rem;
+            font-weight: 600;
+            letter-spacing: .06em;
+            text-transform: uppercase;
+            color: var(--sc-muted);
+          }
+          .schedule-calendar-view .sky-metric-icon {
+            width: 16px;
+            height: 16px;
+            color: var(--sc-muted);
+            flex: 0 0 16px;
+          }
+          .schedule-calendar-view .sky-sparkbars {
+            display: inline-flex;
+            align-items: flex-end;
+            gap: 3px;
+            height: 26px;
+            padding: 2px 0;
+          }
+          .schedule-calendar-view .sky-sparkbar {
+            width: 5px;
+            min-height: 4px;
+            height: 4px;
+            border-radius: 3px;
+            background: color-mix(in srgb, var(--sc-muted) 32%, transparent);
+            transition: height .28s ease, background-color .2s ease;
+          }
+          .schedule-calendar-view .sky-sparkbar[data-count]:not([data-count="0"]) {
+            background: color-mix(in srgb, var(--sc-accent) 55%, transparent);
+          }
+          .schedule-calendar-view .sky-sparkbar.is-today {
+            background: var(--sc-accent);
+          }
+
+          /* ── 右侧控件（Segmented + ICS） ── */
+          .schedule-calendar-view .sky-cockpit-controls {
+            display: inline-flex;
+            align-items: center;
+            gap: .5rem;
+          }
+          .schedule-calendar-view .sky-segmented {
+            display: inline-flex;
+            align-items: center;
+            padding: 2.5px;
+            border: 1px solid var(--sc-border);
+            border-radius: 9px;
+            background: var(--sc-seg-bg);
+          }
+          .schedule-calendar-view .sky-seg-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 28px;
+            height: 26px;
+            padding: 0 8px;
+            border-radius: 6.5px;
+            color: var(--sc-text);
+            font-size: .78rem;
+            font-weight: 600;
+            line-height: 1;
+            text-decoration: none;
+            transition: background-color .15s ease, color .15s ease;
+          }
+          .schedule-calendar-view .sky-seg-btn:hover {
+            background: var(--sc-seg-hover);
+            color: var(--sc-text);
+            text-decoration: none;
+          }
+          .schedule-calendar-view .sky-seg-sep {
+            width: 1px;
+            height: 13px;
+            background: var(--sc-divider);
+            flex: 0 0 1px;
+          }
+          .schedule-calendar-view .sky-ics-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            height: 31px;
+            padding: 0 11px;
+            border: 1px solid transparent;
+            border-radius: 9px;
+            background: var(--sc-accent);
+            color: #fff;
+            font-size: .76rem;
+            font-weight: 650;
+            letter-spacing: .03em;
+            line-height: 1;
+            text-decoration: none;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22);
+            transition: opacity .15s ease;
+          }
+          .schedule-calendar-view .sky-ics-btn:hover {
+            opacity: .9;
+            color: #fff;
+            text-decoration: none;
+          }
+          .schedule-calendar-view .sky-seg-btn:focus-visible,
+          .schedule-calendar-view .sky-ics-btn:focus-visible {
+            outline: 2px solid var(--sc-accent);
+            outline-offset: 2px;
+          }
+
+          /* ── 主体：7 行 × 24h Observability Trace 时间轨道面板 ── */
+          .schedule-calendar-view .sky-trace-board {
+            overflow: hidden;
+            border: 1px solid var(--sc-border);
+            border-radius: 16px;
+            background: var(--sc-panel-bg);
+          }
+          .schedule-calendar-view .sky-trace-ruler {
+            display: grid;
+            grid-template-columns: var(--sc-day-col) minmax(0, 1fr);
+            align-items: center;
+            height: 32px;
+            border-bottom: 1px solid var(--sc-divider);
+            background: var(--sc-hud-bg);
+          }
+          .schedule-calendar-view .sky-trace-ruler-corner {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--sc-muted);
+            height: 100%;
+            border-right: 1px solid var(--sc-divider);
+          }
+          .schedule-calendar-view .sky-trace-ruler-scale {
+            position: relative;
+            height: 100%;
+            margin: 0 10px;
+          }
+          .schedule-calendar-view .sky-trace-tick {
+            position: absolute;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            font-size: .68rem;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+            color: var(--sc-muted);
+            letter-spacing: .02em;
+            user-select: none;
+          }
+          .schedule-calendar-view .sky-trace-tick--0 { left: 0%; transform: translate(0, -50%); }
+          .schedule-calendar-view .sky-trace-tick--6 { left: 25%; }
+          .schedule-calendar-view .sky-trace-tick--12 { left: 50%; }
+          .schedule-calendar-view .sky-trace-tick--18 { left: 75%; }
+          .schedule-calendar-view .sky-trace-tick--24 { left: 100%; transform: translate(-100%, -50%); }
+
+          .schedule-calendar-view .sky-trace-row {
+            display: grid;
+            grid-template-columns: var(--sc-day-col) minmax(0, 1fr);
+            border-top: 1px solid var(--sc-divider);
+            min-height: 52px;
+          }
+          .schedule-calendar-view .sky-trace-row:first-of-type {
+            border-top: 0;
+          }
+          .schedule-calendar-view .sky-trace-row.is-today {
+            background: var(--sc-today-tint);
+          }
+          .schedule-calendar-view .sky-trace-day-col {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: .35rem;
+            padding: .55rem .75rem;
+            border-right: 1px solid var(--sc-divider);
+            min-width: 0;
+          }
+          .schedule-calendar-view .sky-trace-day-main {
+            display: inline-flex;
+            align-items: center;
+            gap: .45rem;
+            min-width: 0;
+          }
+          .schedule-calendar-view .sky-trace-day-num {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 26px;
+            height: 26px;
+            padding: 0 4px;
+            border-radius: 999px;
+            font-size: .9rem;
+            font-weight: 650;
+            line-height: 1;
+            font-variant-numeric: tabular-nums;
+            color: var(--sc-text);
+            flex: 0 0 auto;
+          }
+          .schedule-calendar-view .sky-trace-row.is-today .sky-trace-day-num {
+            background: var(--sc-accent);
+            color: #fff;
+          }
+          .schedule-calendar-view .sky-trace-day-label {
+            font-size: .76rem;
+            font-weight: 550;
+            color: var(--sc-muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+          }
+          .schedule-calendar-view .sky-trace-row.is-today .sky-trace-day-label {
+            color: var(--sc-accent);
+            font-weight: 650;
+          }
+          .schedule-calendar-view .sky-trace-day-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 17px;
+            height: 17px;
+            padding: 0 4px;
+            border-radius: 999px;
+            background: color-mix(in srgb, var(--sc-accent) 14%, transparent);
+            color: var(--sc-accent);
+            font-size: .66rem;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            flex: 0 0 auto;
+          }
+
+          /* ── 24h Trace 轨道 ── */
+          .schedule-calendar-view .sky-trace-track-wrap {
+            position: relative;
+            padding: 8px 10px;
+            min-width: 0;
+            display: flex;
+            align-items: center;
+          }
+          .schedule-calendar-view .sky-trace-track {
+            position: relative;
+            width: 100%;
+            min-height: 36px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+            background-image:
+              linear-gradient(to right, var(--sc-grid-line) 1px, transparent 1px),
+              linear-gradient(to right, var(--sc-grid-line) 1px, transparent 1px),
+              linear-gradient(to right, var(--sc-grid-line) 1px, transparent 1px),
+              linear-gradient(to right, var(--sc-grid-line) 1px, transparent 1px);
+            background-size: 100% 100%;
+            background-position: 0% 0, 25% 0, 50% 0, 75% 0;
+            background-repeat: no-repeat;
+          }
+          .schedule-calendar-view .sky-trace-track[data-sc-hydrated="true"] {
+            display: block;
+          }
+          .schedule-calendar-view .sky-trace-span {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            height: 28px;
+            padding: 0 8px 0 9px;
+            border-radius: 7px;
+            background: color-mix(in srgb, var(--slot-color, var(--sc-accent)) 16%, transparent);
+            border: 1px solid color-mix(in srgb, var(--slot-color, var(--sc-accent)) 28%, transparent);
+            color: var(--sc-text);
+            overflow: hidden;
+            min-width: 0;
+            transition: background-color .15s ease, border-color .15s ease;
+          }
+          .schedule-calendar-view .sky-trace-span::before {
+            content: "";
+            position: absolute;
+            inset: 4px auto 4px 0;
+            width: 3px;
+            border-radius: 0 3px 3px 0;
+            background: var(--slot-color, var(--sc-accent));
+          }
+          .schedule-calendar-view .sky-trace-span:hover {
+            background: color-mix(in srgb, var(--slot-color, var(--sc-accent)) 24%, transparent);
+            border-color: color-mix(in srgb, var(--slot-color, var(--sc-accent)) 45%, transparent);
+            z-index: 3;
+          }
+          .schedule-calendar-view .sky-trace-span-title {
+            font-size: .76rem;
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            min-width: 0;
+          }
+          .schedule-calendar-view .sky-trace-span-time {
+            font-size: .68rem;
+            font-variant-numeric: tabular-nums;
+            color: var(--sc-muted);
+            white-space: nowrap;
+            flex: 0 0 auto;
+          }
+
+          /* ── 今日实时游标 ── */
+          .schedule-calendar-view .sky-trace-now {
+            position: absolute;
+            top: -4px;
+            bottom: -4px;
+            width: 1.5px;
+            background: var(--sc-accent);
+            pointer-events: none;
+            z-index: 4;
+          }
+          .schedule-calendar-view .sky-trace-now-dot {
+            position: absolute;
+            top: -3px;
+            left: 50%;
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            transform: translateX(-50%);
+            background: var(--sc-accent);
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--sc-accent) 26%, transparent);
+          }
+          .schedule-calendar-view .sky-trace-now-label {
+            position: absolute;
+            top: -18px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 1px 5px;
+            border-radius: 4px;
+            background: var(--sc-accent);
+            color: #fff;
+            font-size: .62rem;
+            font-weight: 700;
+            line-height: 1.2;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+          }
+          .schedule-calendar-view .sky-schedule-empty {
+            padding: 2.5rem 1.25rem;
+            border: 1px dashed var(--sc-border);
+            border-radius: 16px;
+            text-align: center;
+            color: var(--sc-muted);
+            font-size: .88rem;
+          }
+
+          @media (max-width: 639px) {
+            .schedule-calendar-view {
+              --sc-day-col: 76px;
+              padding: .85rem .75rem 1.75rem;
+            }
+            .schedule-calendar-view .sky-cockpit-hud {
+              padding: .75rem .85rem;
+              gap: .7rem;
+            }
+            .schedule-calendar-view .sky-cockpit-metrics {
+              width: 100%;
+              justify-content: space-between;
+              gap: .6rem;
+              padding-top: .55rem;
+              border-top: 1px solid var(--sc-divider);
+            }
+            .schedule-calendar-view .sky-metric-sep {
+              display: none;
+            }
+            .schedule-calendar-view .sky-trace-day-col {
+              padding: .45rem .45rem;
+              gap: .25rem;
+            }
+            .schedule-calendar-view .sky-trace-day-main {
+              flex-direction: column;
+              align-items: flex-start;
+              gap: 2px;
+            }
+            .schedule-calendar-view .sky-trace-day-num {
+              min-width: 22px;
+              height: 22px;
+              font-size: .8rem;
+            }
+            .schedule-calendar-view .sky-trace-day-label {
+              font-size: .68rem;
+            }
+            .schedule-calendar-view .sky-trace-span-time {
+              display: none;
+            }
+          }
+          @media (prefers-reduced-motion: reduce) {
+            .schedule-calendar-view .sky-cockpit-status--busy .sky-cockpit-status-dot {
+              animation: none;
+            }
+            .schedule-calendar-view .sky-donut-ring,
+            .schedule-calendar-view .sky-sparkbar,
+            .schedule-calendar-view .sky-seg-btn,
+            .schedule-calendar-view .sky-ics-btn,
+            .schedule-calendar-view .sky-trace-span {
+              transition: none;
+            }
+          }
+        </style>
+
+        <!-- ── 顶部 Telemetry HUD ── -->
+        <header class="sky-cockpit-hud">
+          <div class="sky-cockpit-identity">
+            <div class="sky-cockpit-title-row">
+              <h1 th:text="${pageTitle}">日程安排</h1>
+              <span class="sky-cockpit-status"
+                    th:classappend="${isBusy ? ' sky-cockpit-status--busy' : ' sky-cockpit-status--free'}"
+                    th:title="${!#lists.isEmpty(currentTitles) ? #strings.listJoin(currentTitles, ' / ') : statusText}">
+                <span class="sky-cockpit-status-dot" aria-hidden="true"></span>
+                <span th:text="${statusText}">空闲</span>
+              </span>
+            </div>
+            <div class="sky-cockpit-meta"
+                 th:if="${view != null and (!#strings.isEmpty(view.weekStart) or !#strings.isEmpty(view.weekEnd) or !#strings.isEmpty(view.zoneId))}">
+              <span class="sky-cockpit-meta-item"
+                    th:if="${!#strings.isEmpty(view.weekStart) and !#strings.isEmpty(view.weekEnd)}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+                <span th:text="${view.weekStart + ' – ' + view.weekEnd}"></span>
+              </span>
+              <span class="sky-cockpit-meta-item" th:if="${!#strings.isEmpty(view.zoneId)}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                <span th:text="${view.zoneId}"></span>
+              </span>
+            </div>
+          </div>
+
+          <div class="sky-cockpit-metrics" aria-label="本周日程指标">
+            <div class="sky-metric-cell" title="本周空闲可用率">
+              <div class="sky-donut-wrap">
+                <svg class="sky-donut-svg" viewBox="0 0 36 36" aria-hidden="true">
+                  <circle class="sky-donut-track" cx="18" cy="18" r="14"></circle>
+                  <circle class="sky-donut-ring"
+                          data-sc-donut-ring
+                          cx="18"
+                          cy="18"
+                          r="14"
+                          stroke-dasharray="87.96"
+                          stroke-dashoffset="0"></circle>
+                </svg>
+              </div>
+              <div class="sky-metric-stack">
+                <strong class="sky-metric-val" data-sc-donut-value>100%</strong>
+                <span class="sky-metric-label">FREE</span>
+              </div>
+            </div>
+
+            <span class="sky-metric-sep" aria-hidden="true"></span>
+
+            <div class="sky-metric-cell" title="本周日程数">
+              <svg class="sky-metric-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/></svg>
+              <div class="sky-metric-stack">
+                <strong class="sky-metric-val" data-sc-event-count>0</strong>
+                <span class="sky-metric-label">EVENTS</span>
+              </div>
+            </div>
+
+            <span class="sky-metric-sep" aria-hidden="true"></span>
+
+            <div class="sky-metric-cell" title="7 天密度分布" th:if="${!#lists.isEmpty(daysList)}">
+              <div class="sky-sparkbars" aria-hidden="true">
+                <span class="sky-sparkbar"
+                      th:each="day : ${daysList}"
+                      data-sc-sparkbar
+                      th:with="
+                        dayDateStr=${day.date != null ? #strings.toString(day.date) : ''},
+                        isToday=${!#strings.isEmpty(todayDate) and dayDateStr == todayDate},
+                        dayOccCount=${day.occupied != null ? #lists.size(day.occupied) : 0}"
+                      th:classappend="${isToday ? ' is-today' : ''}"
+                      th:attr="data-date=${dayDateStr},data-count=${dayOccCount},title=${(!#strings.isEmpty(day.dayLabel) ? day.dayLabel : dayDateStr) + ' · ' + dayOccCount}"></span>
+              </div>
+            </div>
+          </div>
+
+          <nav class="sky-cockpit-controls" aria-label="周视图导航">
+            <div class="sky-segmented" role="group" aria-label="切换周次">
+              <a class="sky-seg-btn"
+                 th:if="${view != null and !#strings.isEmpty(view.previousWeekStart)}"
+                 th:href="@{/schedule-calendar(start=${view.previousWeekStart})}"
+                 aria-label="上一周"
+                 title="上一周">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+              </a>
+              <span class="sky-seg-sep"
+                    th:if="${view != null and !#strings.isEmpty(view.previousWeekStart)}"
+                    aria-hidden="true"></span>
+              <a class="sky-seg-btn"
+                 th:href="@{/schedule-calendar}"
+                 aria-label="本周"
+                 title="本周">今</a>
+              <span class="sky-seg-sep"
+                    th:if="${view != null and !#strings.isEmpty(view.nextWeekStart)}"
+                    aria-hidden="true"></span>
+              <a class="sky-seg-btn"
+                 th:if="${view != null and !#strings.isEmpty(view.nextWeekStart)}"
+                 th:href="@{/schedule-calendar(start=${view.nextWeekStart})}"
+                 aria-label="下一周"
+                 title="下一周">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+              </a>
+            </div>
+            <a class="sky-ics-btn"
+               th:href="@{/schedule-calendar.ics}"
+               data-no-swup
+               aria-label="订阅 ICS 日历"
+               title="订阅 ICS 日历">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+              <span>ICS</span>
+            </a>
+          </nav>
+        </header>
+
+        <!-- ── 主体：7 行 × 24h Observability Trace 时间轨道面板 ── -->
+        <section class="sky-trace-board"
+                 aria-label="24 小时周日程轨道"
+                 th:if="${!#lists.isEmpty(daysList)}">
+          <div class="sky-trace-ruler" aria-hidden="true">
+            <div class="sky-trace-ruler-corner">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            </div>
+            <div class="sky-trace-ruler-scale">
+              <span class="sky-trace-tick sky-trace-tick--0">00</span>
+              <span class="sky-trace-tick sky-trace-tick--6">06</span>
+              <span class="sky-trace-tick sky-trace-tick--12">12</span>
+              <span class="sky-trace-tick sky-trace-tick--18">18</span>
+              <span class="sky-trace-tick sky-trace-tick--24">24</span>
+            </div>
+          </div>
+
+          <div class="sky-trace-row"
+               th:each="day : ${daysList}"
+               data-sc-day-row
+               th:with="
+                 dayDateStr=${day.date != null ? #strings.toString(day.date) : ''},
+                 dayNumber=${#strings.length(dayDateStr) &gt;= 10 ? #strings.substring(dayDateStr, 8, 10) : dayDateStr},
+                 isToday=${!#strings.isEmpty(todayDate) and dayDateStr == todayDate},
+                 dayOccCount=${day.occupied != null ? #lists.size(day.occupied) : 0},
+                 hasOccupied=${dayOccCount &gt; 0},
+                 freeCount=${day.free != null ? #lists.size(day.free) : 0}"
+               th:classappend="${isToday ? ' is-today' : ''}"
+               th:attr="data-date=${dayDateStr},data-free-slots=${freeCount},aria-current=${isToday ? 'date' : null}">
+            <div class="sky-trace-day-col">
+              <div class="sky-trace-day-main">
+                <span class="sky-trace-day-num"
+                      th:text="${!#strings.isEmpty(dayNumber) ? dayNumber : '—'}">01</span>
+                <span class="sky-trace-day-label"
+                      th:text="${!#strings.isEmpty(day.dayLabel) ? day.dayLabel : dayDateStr}">日期</span>
+              </div>
+              <span class="sky-trace-day-badge"
+                    th:if="${hasOccupied}"
+                    th:text="${dayOccCount}">1</span>
+            </div>
+
+            <div class="sky-trace-track-wrap">
+              <div class="sky-trace-track" data-sc-track>
+                <div class="sky-trace-now"
+                     data-sc-now-cursor
+                     th:if="${isToday}"
+                     hidden>
+                  <span class="sky-trace-now-dot" aria-hidden="true"></span>
+                  <span class="sky-trace-now-label" data-sc-now-label></span>
+                </div>
+
+                <div class="sky-trace-span"
+                     th:if="${hasOccupied}"
+                     th:each="slot : ${day.occupied}"
+                     data-sc-span
+                     th:with="
+                       rawSlotColor=${!#strings.isEmpty(slot.color) ? #strings.trim(slot.color) : '#3b82f6'},
+                       safeSlotColor=${rawSlotColor.matches('^#[0-9a-fA-F]{3,8}$') ? rawSlotColor : '#3b82f6'},
+                       slotTitle=${!#strings.isEmpty(slot.title) ? slot.title : '日程'},
+                       slotStart=${slot.start ?: ''},
+                       slotEnd=${slot.end ?: ''},
+                       slotTimeRange=${!#strings.isEmpty(slotStart) or !#strings.isEmpty(slotEnd) ? (slotStart + (!#strings.isEmpty(slotEnd) ? '–' + slotEnd : '')) : ''},
+                       slotTip=${slotTitle + (!#strings.isEmpty(slotTimeRange) ? ' · ' + slotTimeRange : '') + (!#strings.isEmpty(slot.durationLabel) ? ' (' + slot.durationLabel + ')' : '')}"
+                     th:style="'--slot-color:' + ${safeSlotColor} + ';'"
+                     th:attr="data-start=${slotStart},data-end=${slotEnd},title=${slotTip}">
+                  <span class="sky-trace-span-title" th:text="${slotTitle}">日程</span>
+                  <span class="sky-trace-span-time"
+                        th:if="${!#strings.isEmpty(slotTimeRange)}"
+                        th:text="${slotTimeRange}"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <div class="sky-schedule-empty" th:if="${#lists.isEmpty(daysList)}">
+          暂无周日程数据
+        </div>
+      </div>
+    </th:block>
+  </html>
+</th:block>

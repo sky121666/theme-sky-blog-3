@@ -34,7 +34,8 @@ export const THEME_PLUGIN_MANIFEST = Object.freeze([
   { id: 'ai-assistant', expectedVersion: '3.1.0', aliases: ['plugin-ai-assistant'] },
   { id: 'plugin-ncm', expectedVersion: '1.0.9', aliases: ['halo-plugin-ncm'] },
   { id: 'maintenance', expectedVersion: '1.1.0', aliases: ['plugin-maintenance'] },
-  { id: 'plugin-oauth2', expectedVersion: '1.7.2', aliases: [] }
+  { id: 'plugin-oauth2', expectedVersion: '1.7.2', aliases: [] },
+  { id: 'schedule-calendar', expectedVersion: '3.6.0', aliases: ['plugin-schedule-calendar'] }
 ].map((entry) => Object.freeze({
   ...entry,
   aliases: Object.freeze([...entry.aliases])

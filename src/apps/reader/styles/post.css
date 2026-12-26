@@ -1604,3 +1604,18 @@ body[data-page-app="reader"] .macos-window[data-window-narrow="true"] .post-outl
     transition: none;
   }
 }
+
+/* @halo-contract plugin=schedule-calendar surface=custom:schedule-card contract=3.6.0 */
+#article-content div[data-type="schedule-card"] {
+  margin: 1.35em 0;
+  border-radius: 14px;
+  overflow: hidden;
+  background: transparent;
+}
+
+#article-content div[data-type="schedule-card"] iframe {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: transparent;
+}
