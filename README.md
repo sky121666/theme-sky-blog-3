@@ -5,7 +5,7 @@ macOS 桌面风格的 Halo Pro `2.28.1+` 博客主题。桌面小组件、Dock�
 [![Halo Pro](https://img.shields.io/badge/Halo_Pro-2.28.1%2B-007aff)](https://halo.run)
 [![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 
-[在线演示](https://www.5ee.net/?preview-theme=theme-sky-blog-3) · [在线手册](https://www.5ee.net/docs/theme-sky-blog-3/jianjie) · [Halo 应用市场](https://www.halo.run/store/apps/app-gqnoxtpt) · [Releases](https://github.com/sky121666/theme-sky-blog-3/releases) · [v1.1.1 更新说明](docs/发布说明.md#v111) · [文档总览](docs/文档索引.md)
+[在线演示](https://www.5ee.net/?preview-theme=theme-sky-blog-3) · [在线手册](https://www.5ee.net/docs/theme-sky-blog-3/jianjie) · [Halo 应用市场](https://www.halo.run/store/apps/app-gqnoxtpt) · [Releases](https://github.com/sky121666/theme-sky-blog-3/releases) · [v1.1.2 更新说明](docs/发布说明.md#v112) · [文档总览](docs/文档索引.md)
 
 [![Sky Blog 3 桌面上的小组件、应用图标与 Dock](screenshots/showcase/v1.1.0/desktop.jpg)](https://www.5ee.net/?preview-theme=theme-sky-blog-3)
 
@@ -39,11 +39,11 @@ macOS 桌面风格的 Halo Pro `2.28.1+` 博客主题。桌面小组件、Dock�
 | 模块 | 能力 | 文档 |
 | --- | --- | --- |
 | 商城（Halo 商城版 `2.28+`） | 探索首页、目录、分类外观、CoverFlow、配送费动态重算、订单成功页、物流轨迹与官方交易组件 | [商城指南](docs/商城/README.md) |
-| 内容插件 | 瞬间（`1.19.0`）、图库（`2.1.2` CoverFlow）、Docsme（`1.11.0` 书架与文档树） | [瞬间](docs/功能/瞬间.md) · [图库](docs/功能/图库.md) · [Docsme](docs/功能/Docsme.md) |
+| 内容插件 | 瞬间（`1.19.0`）、图库（`2.2.0` CoverFlow）、Docsme（`1.12.0` 书架与文档树） | [瞬间](docs/功能/瞬间.md) · [图库](docs/功能/图库.md) · [Docsme](docs/功能/Docsme.md) |
 | 友链与朋友圈 | `PluginLinks 2.6.0` 分组友链、RSS 动态与访客自助申请 | [链接页](docs/功能/链接页.md) |
-| 收藏展馆 | 豆瓣（`1.2.7` 3D 书脊）、装备（`1.1.1` 材质卡）、追番（`1.4.1`）、Steam（`1.0.0`） | [豆瓣](docs/功能/豆瓣.md) · [装备](docs/功能/装备.md) · [追番](docs/功能/追番.md) · [Steam](docs/功能/Steam.md) |
-| 音乐、日程与在线 | 网抑云（`1.0.9` 顶栏/悬浮双端配置与 Swup 跨页续播）、日程安排（`3.6.0` 时间轴/周历双视图、卡片与日历小组件联动）、在线统计（`1.0.5`） | [插件适配契约](docs/插件适配契约.md) |
-| 正文、认证与组件 | 搜索 `1.8.0`、评论 `3.6.0`、Shiki `1.5.2`、KaTeX `3.0.0`、Mermaid `1.5.2`、超链接卡片 `1.10.0`、表单 `2.1.3`、投票 `1.1.3`、抽奖 `1.1.0`、限制阅读 `1.9.4`、AI 助手 `3.1.0`、Passkey `2.0.0`、OAuth2 `1.7.2`、维护模式 `1.1.0`、SEO `1.12.0`、灯箱 `1.2.1` | [插件适配状态](docs/插件适配状态.md) |
+| 收藏展馆 | 豆瓣（`1.2.7` 3D 书脊）、装备（`1.1.1` 材质卡）、追番（`1.5.1`）、Steam（`1.0.0`） | [豆瓣](docs/功能/豆瓣.md) · [装备](docs/功能/装备.md) · [追番](docs/功能/追番.md) · [Steam](docs/功能/Steam.md) |
+| 音乐、日程与在线 | 网抑云（`1.0.10` 顶栏/悬浮双端配置与 Swup 跨页续播）、日程安排（`3.6.0` 时间轴/周历双视图、卡片与日历小组件联动）、在线统计（`1.0.5`） | [插件适配契约](docs/插件适配契约.md) |
+| 正文、认证与组件 | 搜索 `1.8.0`、评论 `3.6.0`、Shiki `1.5.2`、KaTeX `3.1.0`、Mermaid `1.6.0`、超链接卡片 `1.10.0`、表单 `2.1.3`、投票 `1.1.3`、抽奖 `1.1.1`、限制阅读 `1.10.0`、AI 助手 `3.1.0`、Passkey `3.0.0`、OAuth2 `1.7.2`、维护模式 `1.1.0`、SEO `1.12.0`、灯箱 `1.2.1` | [插件适配状态](docs/插件适配状态.md) |
 
 ## 开发
 

@@ -132,7 +132,7 @@ async function inspectDocsPage(page, target) {
         '.katex-block'
       ].join(', ')));
       const mermaidNodes = Array.from(
-        richContentRoot.querySelectorAll('text-diagram[data-type="mermaid"], .mermaid')
+        richContentRoot.querySelectorAll('text-diagram[data-type="mermaid"], .mermaid:not(svg)')
       );
       return {
         url: window.location.href,
@@ -163,7 +163,10 @@ async function inspectDocsPage(page, target) {
         katexFallback: katexNodes.filter((node) => node.hasAttribute('data-docsme-render-error')).length,
         katexStates: katexNodes.map((node) => node.dataset.docsmeKatexState || ''),
         mermaidSource: mermaidNodes.length,
-        mermaidRendered: mermaidNodes.filter((node) => node.querySelector(':scope > svg') && !node.querySelector('svg .error-icon, svg .error-text')).length,
+        mermaidRendered: mermaidNodes.filter((node) => {
+          const svg = node.querySelector(':scope > svg');
+          return svg && svg.getAttribute('aria-roledescription') !== 'error' && !svg.querySelector('.error-icon, .error-text');
+        }).length,
         mermaidFallback: mermaidNodes.filter((node) => node.hasAttribute('data-docsme-render-error')).length,
         mermaidSvgCounts: mermaidNodes.map((node) => node.querySelectorAll('svg').length),
         mermaidStates: mermaidNodes.map((node) => node.dataset.docsmeMermaidState || ''),
@@ -269,7 +272,7 @@ function diagnosticsForCheck(check) {
       katexStates: result.katexStates || [],
       articleTextLength: result.articleTextLength ?? 0,
       consoleErrors: result.consoleErrors || [],
-      hint: '若 KaTeX 失败，检查 3.0.0 输出的 .katex-inline / .katex-block 或 math-* 源节点、KaTeX 资源和回退状态。'
+      hint: '若 KaTeX 失败，检查 3.1.0 输出的 .katex-inline / .katex-block 或 math-* 源节点、KaTeX 资源和回退状态。'
     };
   }
   if (check.name === 'mermaid-sample') {
@@ -283,7 +286,7 @@ function diagnosticsForCheck(check) {
       mermaidThemes: result.mermaidThemes || [],
       articleTextLength: result.articleTextLength ?? 0,
       consoleErrors: result.consoleErrors || [],
-      hint: '若 Mermaid 失败，检查 text-diagram 1.5.2 的 data-content、资源懒加载、html[data-theme] 和 PJAX 后重绘。'
+      hint: '若 Mermaid 失败，检查 text-diagram 1.6.0 的 data-content、资源懒加载、html[data-theme] 和 PJAX 后重绘。'
     };
   }
   if (check.name === 'rich-content-runtime') {
@@ -899,16 +902,16 @@ async function main() {
       checkFailures.push('runtime fixture: unavailable plugin state remained pending');
     }
     if (!result.actualPluginRuntime?.katexVersion) {
-      checkFailures.push('runtime fixture: KaTeX 3.0.0 browser runtime did not expose a version');
+      checkFailures.push('runtime fixture: KaTeX 3.1.0 browser runtime did not expose a version');
     }
     if (!result.actualPluginRuntime?.mermaidAvailable) {
-      checkFailures.push('runtime fixture: Text Diagram 1.5.2 Mermaid runtime was unavailable');
+      checkFailures.push('runtime fixture: Text Diagram 1.6.0 Mermaid runtime was unavailable');
     }
-    if (!result.actualPluginRuntime?.runtimeSources?.some((src) => src.includes('/plugins/plugin-katex/assets/static/katex.min.js?version=3.0.0'))) {
-      checkFailures.push('runtime fixture: cold KaTeX load did not use the versioned 3.0.0 asset');
+    if (!result.actualPluginRuntime?.runtimeSources?.some((src) => src.includes('/plugins/plugin-katex/assets/static/katex.min.js?version=3.1.0'))) {
+      checkFailures.push('runtime fixture: cold KaTeX load did not use the versioned 3.1.0 asset');
     }
-    if (!result.actualPluginRuntime?.runtimeSources?.some((src) => src.includes('/plugins/text-diagram/assets/static/mermaid.min.js?version=1.5.2'))) {
-      checkFailures.push('runtime fixture: cold Mermaid load did not use the versioned 1.5.2 asset');
+    if (!result.actualPluginRuntime?.runtimeSources?.some((src) => src.includes('/plugins/text-diagram/assets/static/mermaid.min.js?version=1.6.0'))) {
+      checkFailures.push('runtime fixture: cold Mermaid load did not use the versioned 1.6.0 asset');
     }
     if (result.actualPluginRuntime?.first?.katex?.rendered !== 2
       || result.actualPluginRuntime?.light?.katex < 2

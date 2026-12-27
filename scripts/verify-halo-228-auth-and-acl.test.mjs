@@ -228,6 +228,70 @@ test('oauth2_select.html preserves Halo 2.28 agreementPages and agreedToTerms co
   assert.match(oauth2, /@halo-contract\s+plugin=plugin-oauth2/, 'oauth2_select.html must carry plugin-oauth2 contract stamp');
 });
 
+test('login.html and passkey.js satisfy auth-passkey 3.0.0 DOM hooks, @layer precedence, and 2.0.0 fallback', () => {
+  const login = read('templates/gateway_fragments/login.html');
+  assert.match(login, /contract-version:\s*3\.0\.0/, 'login.html must declare auth-passkey 3.0.0 contract-version');
+  assert.match(login, /@halo-contract\s+plugin=auth-passkey\s+surface=login-template,auth-flow\s+contract=3\.0\.0/);
+  assert.match(login, /class=["'][^"']*\bhalo-form\b/);
+  assert.match(login, /class=["'][^"']*\bpill-items\b/);
+  const form = login.match(/<form class="halo-form[\s\S]*?<\/form>/)?.[0] || '';
+  assert.match(form, /th:unless="\$\{#strings\.endsWith\(fragmentTemplateName \?: '', 'login_passkey'\) or authProvider\?\.metadata\?\.name == 'passkey'\}"[^>]*id=["']passkey-error["']/);
+  assert.match(form, /th:unless="\$\{#strings\.endsWith\(fragmentTemplateName \?: '', 'login_passkey'\) or authProvider\?\.metadata\?\.name == 'passkey'\}"[^>]*id=["']passkey-warn["']/);
+
+  const authCss = readCssBundleSync(new URL('../src/entries/auth.css', import.meta.url));
+  assert.match(authCss, /\.auth-btn,\s*\.halo-form button\[type="submit"\]\s*\{[\s\S]*?align-items:\s*center;[\s\S]*?display:\s*inline-flex;[\s\S]*?gap:\s*8px;[\s\S]*?justify-content:\s*center;/);
+
+  const adapter = read('src/apps/auth/passkey.js').replace(/^export /, '');
+  const runAdapter = ({ hasLayeredStyle = false, scriptSrc = null } = {}) => {
+    let replaced = false;
+    const button = { className: 'auth-btn', replaceWith() { replaced = true; } };
+    const document = {
+      querySelector: (selector) => selector === '#login-form button[type="submit"]' ? button : null,
+      querySelectorAll: (selector) => {
+        if (selector === '#login-form style') {
+          return hasLayeredStyle ? [{ textContent: '@layer halo-plugins.auth-passkey { form:has(#passkey-error) button[type="submit"] { gap: 0.5rem; } }' }] : [];
+        }
+        if (selector === 'script[src*="/plugins/auth-passkey/"]') {
+          return scriptSrc ? [{ getAttribute: (name) => name === 'src' ? scriptSrc : null }] : [];
+        }
+        return [];
+      }
+    };
+    const fakeDoc = { createElement: () => ({ dataset: {} }) };
+    vm.runInNewContext(adapter + '\ninitAuthPasskeyAdapter();', {
+      document: Object.assign(fakeDoc, document),
+      window: { location: { href: 'https://example.org/login?method=passkey' }, PublicKeyCredential: function () {} },
+      URL
+    });
+    return replaced;
+  };
+  assert.equal(runAdapter({ hasLayeredStyle: true, scriptSrc: '/plugins/auth-passkey/assets/static/login-context.js?v=3.0.0' }), false, 'auth-passkey 3.0.0 with @layer style must preserve the native submit button');
+  assert.equal(runAdapter({ hasLayeredStyle: false, scriptSrc: '/plugins/auth-passkey/assets/static/login-context.js?v=3.0.0' }), false, 'auth-passkey 3.0.0 without inline @layer style (strict CSP) must preserve the native submit button');
+  assert.equal(runAdapter({ hasLayeredStyle: false, scriptSrc: '/plugins/auth-passkey/assets/static/login-context.js' }), false, 'unversioned auth-passkey script must default to preserving the native submit button');
+  assert.equal(runAdapter({ hasLayeredStyle: false, scriptSrc: '/plugins/auth-passkey/assets/static/login-context.js?v=2.0.0' }), true, 'auth-passkey 2.0.0 without @layer style must keep the delegated link workaround');
+  assert.equal(runAdapter({ hasLayeredStyle: true, scriptSrc: '/plugins/auth-passkey/assets/static/login-context.js?v=2.0.0' }), false, '@layer style presence must also keep the native submit button');
+
+  let subtreeReplaced = false;
+  const subtreeButton = { className: 'auth-btn', replaceWith() { subtreeReplaced = true; } };
+  const ownerDoc = {
+    querySelectorAll: (selector) => selector === 'script[src*="/plugins/auth-passkey/"]'
+      ? [{ getAttribute: (name) => name === 'src' ? '/plugins/auth-passkey/assets/static/login-context.js?v=2.0.0' : null }]
+      : []
+  };
+  const subtreeRoot = {
+    ownerDocument: ownerDoc,
+    querySelector: (selector) => selector === '#login-form button[type="submit"]' ? subtreeButton : null,
+    querySelectorAll: () => []
+  };
+  vm.runInNewContext(adapter + '\ninitAuthPasskeyAdapter(subtreeRoot);', {
+    subtreeRoot,
+    document: { createElement: () => ({ dataset: {} }) },
+    window: { location: { href: 'https://example.org/login?method=passkey' }, PublicKeyCredential: function () {} },
+    URL
+  });
+  assert.equal(subtreeReplaced, true, 'passkey adapter must inspect ownerDocument scripts when passed a subtree root');
+});
+
 test('maintenance.html renders title, description, theme tokens, and contract stamp', () => {
   const maintenance = read('templates/maintenance.html');
   assert.match(maintenance, /\$\{[^}]*title[^}]*\}/, 'maintenance.html must consume title context variable');

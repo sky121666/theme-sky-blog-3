@@ -475,7 +475,7 @@ export async function validateBangumiInvalidPage(ctx) {
     maxRedirects: 0
   });
   if (invalidResponse.status() !== 404) {
-    throw new Error(`Bangumi 1.4.1 非法页码应返回 404，实际 ${invalidResponse.status()}`);
+    throw new Error(`Bangumi 1.5.1 非法页码应返回 404，实际 ${invalidResponse.status()}`);
   }
 
   return {

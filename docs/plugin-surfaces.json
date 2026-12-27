@@ -12,9 +12,10 @@
         "20261213-markers",
         "20261213-bangumis",
         "20261221-contracts-markers",
-        "20261221-dual-viewport-qa"
+        "20261221-dual-viewport-qa",
+        "20261228-bangumi-photos-upgrade"
       ],
-      "checkedDigest": "d7390ddff4ae78332d74b68d3b52db1e642704b34cea43b4e1f023dd1701ef6c"
+      "checkedDigest": "45d54ec821d5cc8ee5c4d6399029d361e40508156c99118531dd427d534967d6"
     },
     {
       "plugin": "plugin-docsme",
@@ -30,9 +31,12 @@
         "20261213-shared-stamps",
         "20261213-upgrade-hosts",
         "20261221-contracts-markers",
-        "20261221-dual-viewport-qa"
+        "20261221-dual-viewport-qa",
+        "20261227-shared-stamp-hosts",
+        "20261227-three-plugins-upgrade",
+        "20261227-rc3-live-all7"
       ],
-      "checkedDigest": "2af3e0dd23fb5c13196f8efbc32603fde971c9f452ce41b0541a328520563306"
+      "checkedDigest": "2ac08d42dab22aeb1316c56b977dff5ebe922a963e10d7fe550d45ff63462a3e"
     },
     {
       "plugin": "plugin-docsme",
@@ -48,9 +52,12 @@
         "20261213-shared-stamps",
         "20261213-upgrade-hosts",
         "20261221-contracts-markers",
-        "20261221-dual-viewport-qa"
+        "20261221-dual-viewport-qa",
+        "20261227-shared-stamp-hosts",
+        "20261227-three-plugins-upgrade",
+        "20261227-rc3-live-all7"
       ],
-      "checkedDigest": "6b07f096a15f231f206a57dea19966a8b07dcadee4d480f66d731e3007a06226"
+      "checkedDigest": "46d57a574a606e0fba326f7f372113e0124f1a30a5b1875d1f233f253c06fa0d"
     },
     {
       "plugin": "plugin-docsme",
@@ -63,9 +70,12 @@
         "20261213-markers",
         "20261213-shared-stamps",
         "20261213-upgrade-hosts",
-        "20261221-contracts-markers"
+        "20261221-contracts-markers",
+        "20261227-shared-stamp-hosts",
+        "20261227-three-plugins-upgrade",
+        "20261227-rc3-live-all7"
       ],
-      "checkedDigest": "6125aaaa0b67608b4779f0eb92986f0a78bedecc9d50ec1aaf6407c37bc0e72d"
+      "checkedDigest": "1a5952f7651da978b880c3e09d4bf27aac1849d086bcdf13d5c405e3d92b3770"
     },
     {
       "plugin": "plugin-docsme",
@@ -78,9 +88,12 @@
         "20261213-markers",
         "20261213-shared-stamps",
         "20261213-upgrade-hosts",
-        "20261221-contracts-markers"
+        "20261221-contracts-markers",
+        "20261227-shared-stamp-hosts",
+        "20261227-three-plugins-upgrade",
+        "20261227-rc3-live-all7"
       ],
-      "checkedDigest": "d7df8654b5875dabd61f3c186f5b195f854cf1562c73631a76a4e4f25553fa87"
+      "checkedDigest": "2fbdf8f2f359e3b45ad732cc34d992bcb39dddfafd13c839a402cfe5b8d41a91"
     },
     {
       "plugin": "PluginPhotos",
@@ -95,9 +108,11 @@
         "20261213-markers",
         "20261213-photos",
         "20261221-contracts-markers",
-        "20261221-dual-viewport-qa"
+        "20261221-dual-viewport-qa",
+        "20261227-smoke-playwright-recheck",
+        "20261228-bangumi-photos-upgrade"
       ],
-      "checkedDigest": "8ce74b69ceceef6e180a2b61adf2984c9ae4461dbfae0ec0a8facd81c02b4071"
+      "checkedDigest": "1c4b6ad09702a5cab7797c4370d8dca1f0811930d4edf72ea0619f260138ccf6"
     },
     {
       "plugin": "PluginPhotos",
@@ -112,9 +127,11 @@
         "20261213-photos-detail",
         "20261213-upgrade-hosts",
         "20261221-contracts-markers",
-        "20261221-dual-viewport-qa"
+        "20261221-dual-viewport-qa",
+        "20261227-smoke-playwright-recheck",
+        "20261228-bangumi-photos-upgrade"
       ],
-      "checkedDigest": "5456fb0c380f8f34eeb76d680e788c71cc37a22ed65c3564b070de835056a6af"
+      "checkedDigest": "df346af1f8e0bc467d96ad548661b1af4e4a5834d9ccff6c03c394cd675b9b8d"
     },
     {
       "plugin": "PluginMoments",
@@ -237,9 +254,10 @@
         "20261213-markers",
         "20261213-steam",
         "20261221-contracts-markers",
-        "20261221-dual-viewport-qa"
+        "20261221-dual-viewport-qa",
+        "20261227-smoke-playwright-recheck"
       ],
-      "checkedDigest": "ed375a2c9a3afb5bc42507db191adf3a4de5b2b91daa0ed07ba1fd5d88c4e73e"
+      "checkedDigest": "e642570d27d065efe227f6bdc548812d4de97c1d0c0b821f80ffa135341c17e0"
     },
     {
       "plugin": "equipment",
@@ -284,9 +302,10 @@
         "20261221-contracts-markers",
         "20261221-dual-viewport-qa",
         "20261221-offline-fixtures",
-        "20261223-shared-stamp-hosts"
+        "20261223-shared-stamp-hosts",
+        "20261227-shared-stamp-hosts"
       ],
-      "checkedDigest": "7cacad6cfc48b890b2c74be47ab0aaca6f63e52a0f215d37795e2ceca51ffe9a"
+      "checkedDigest": "0531a296a051d7c9a8768171e17eeec252ad9ad0abcb57d479732f06edb7c21f"
     },
     {
       "plugin": "PluginCommentWidget",
@@ -314,9 +333,10 @@
         "20261221-contracts-markers",
         "20261221-dual-viewport-qa",
         "20261221-offline-fixtures",
-        "20261223-shared-stamp-hosts"
+        "20261223-shared-stamp-hosts",
+        "20261227-shared-stamp-hosts"
       ],
-      "checkedDigest": "7380874250f9e6a25e9b0a7860da5f4411e79fac420c2a4b6fccd66f298706d1"
+      "checkedDigest": "5fc0e72e511379d3ccb7166d7b9f5eb74e81e4953d9748df35cc51e30d20b523"
     },
     {
       "plugin": "PluginCommentWidget",
@@ -344,9 +364,10 @@
         "20261221-contracts-markers",
         "20261221-dual-viewport-qa",
         "20261221-offline-fixtures",
-        "20261223-shared-stamp-hosts"
+        "20261223-shared-stamp-hosts",
+        "20261227-shared-stamp-hosts"
       ],
-      "checkedDigest": "8e639b01b7024efcd24c14056ecc43f10aab0e7191eb602d5659dadc049479b9"
+      "checkedDigest": "49753bde4f8e085aea6cb4d19c5c61ba455862fa165e33a88b6b667983f74a05"
     },
     {
       "plugin": "PluginCommentWidget",
@@ -374,9 +395,11 @@
         "20261221-contracts-markers",
         "20261221-dual-viewport-qa",
         "20261221-offline-fixtures",
-        "20261223-shared-stamp-hosts"
+        "20261223-shared-stamp-hosts",
+        "20261227-shared-stamp-hosts",
+        "20261228-shared-stamp-hosts"
       ],
-      "checkedDigest": "0f55b28e3b242fabf3e76699d3422078375ec8abd15447f891ac4f5643b872db"
+      "checkedDigest": "695f8d80f5dd552e6973468dc1c62f1d44fe6bb6f078fe196a4283ca732642ee"
     },
     {
       "plugin": "PluginCommentWidget",
@@ -406,9 +429,10 @@
         "20261221-contracts-markers",
         "20261221-dual-viewport-qa",
         "20261221-offline-fixtures",
-        "20261223-shared-stamp-hosts"
+        "20261223-shared-stamp-hosts",
+        "20261227-shared-stamp-hosts"
       ],
-      "checkedDigest": "74a0bd28f729add922878ae97b265cf20af703dcfad0f377c84bee8eac964252"
+      "checkedDigest": "5222d05e6c06f633fcce0d394c3753947f0fd14c3b11591d52bce4fc18413bc0"
     },
     {
       "plugin": "PluginCommentWidget",
@@ -436,9 +460,10 @@
         "20261221-contracts-markers",
         "20261221-dual-viewport-qa",
         "20261221-offline-fixtures",
-        "20261223-shared-stamp-hosts"
+        "20261223-shared-stamp-hosts",
+        "20261227-shared-stamp-hosts"
       ],
-      "checkedDigest": "612a8b40eac48a72166864b027306fabf59f26f73a326141579db9a542001f7f"
+      "checkedDigest": "69a7eae9beba3f4448df258bc1b3615483199ec05634e79f6e3f8041ac61c087"
     },
     {
       "plugin": "PluginSearchWidget",
@@ -459,9 +484,10 @@
         "20261213-upgrade-hosts",
         "20261213-review-search",
         "20261221-contracts-markers",
-        "20261223-shared-stamp-hosts"
+        "20261223-shared-stamp-hosts",
+        "20261227-smoke-playwright-recheck"
       ],
-      "checkedDigest": "5989bddb27568daa84bc1f8a535680774f928640e8c39582cb878e9c2e3d9e06"
+      "checkedDigest": "4ae9275606bd27b9c417cf8d5556ff0bf9c7c6e426b6c40f096a9bae75bbcd45"
     },
     {
       "plugin": "auth-passkey",
@@ -473,9 +499,14 @@
       "checks": [
         "20261213-markers",
         "20261221-contracts-markers",
-        "20261221-dual-viewport-qa"
+        "20261221-dual-viewport-qa",
+        "20261227-three-plugins-upgrade",
+        "20261227-rc3-live-all7"
       ],
-      "checkedDigest": "2edd4cc5082c0f2358b3845762b29fe62f73eb49afb0e230de62757c0ec22f8c"
+      "checkedDigest": "b8e6e0d11dd3cb518435521908792ac2432e39666deb45e6e3f7a2c99e2aa003",
+      "sources": {
+        "src/apps/auth/passkey.js": "initAuthPasskeyAdapter"
+      }
     },
     {
       "plugin": "shiki",
@@ -492,9 +523,10 @@
         "20261213-shared-stamps",
         "20261213-upgrade-hosts",
         "20261221-contracts-markers",
-        "20261223-shared-stamp-hosts"
+        "20261223-shared-stamp-hosts",
+        "20261227-shared-stamp-hosts"
       ],
-      "checkedDigest": "1b0838f3858e82e31e9fbb0b87e1456da7edaddd2f2bb6a392161828232c6243"
+      "checkedDigest": "fa88039144d5585613e38014854f87caab6825dd10bf48c09c2bf05dc2b7a93d"
     },
     {
       "plugin": "shiki",
@@ -508,9 +540,10 @@
         "20261213-markers",
         "20261213-upgrade-hosts",
         "20261221-contracts-markers",
-        "20261223-shared-stamp-hosts"
+        "20261223-shared-stamp-hosts",
+        "20261227-shared-stamp-hosts"
       ],
-      "checkedDigest": "a3e7492b51212ee034476c2dc52cc0920d6fb6c6da05d73010d62dfc40187f5d"
+      "checkedDigest": "ce08e41918b78313d488b7bf9573abbe94c0579b4ad76918b06ef7f45e653e11"
     },
     {
       "plugin": "shiki",
@@ -524,9 +557,10 @@
         "20261213-markers",
         "20261213-shared-stamps",
         "20261213-upgrade-hosts",
-        "20261221-contracts-markers"
+        "20261221-contracts-markers",
+        "20261227-shared-stamp-hosts"
       ],
-      "checkedDigest": "6cb9138de6cfc374e4341b0c740b941dc821d48bd4737b86898b5e3accb1559f"
+      "checkedDigest": "c31386121cd77887722d4b4e240736b1521ba1f6eb144e9bf9c56e044085c960"
     },
     {
       "plugin": "shiki",
@@ -552,7 +586,8 @@
       ],
       "sources": {
         "templates/modules/docsme-app/content.html": "katex.min.css",
-        "src/shared/rich-content-plugins.js": "DOCSME_KATEX_SELECTOR"
+        "src/shared/rich-content-plugins.js": "DOCSME_KATEX_SELECTOR",
+        "src/shared/pjax-plugin-scripts.js": "katex.min.js"
       },
       "checks": [
         "20261213-markers",
@@ -560,9 +595,13 @@
         "20261213-docs-rich",
         "20261213-upgrade-hosts",
         "20261221-contracts-markers",
-        "20261221-offline-fixtures"
+        "20261221-offline-fixtures",
+        "20261227-shared-stamp-hosts",
+        "20261227-three-plugins-upgrade",
+        "20261227-rc3-live-all7",
+        "20261227-rc4-hardening"
       ],
-      "checkedDigest": "1e2bf8343dd1530f9cc5d36b9da587e60be3ed8d8b0a182d3c336368ec94a133"
+      "checkedDigest": "6da831267f49809a8d0b638b3e0eb90714f7e6f39c5b80eff5e4ba42b330627a"
     },
     {
       "plugin": "text-diagram",
@@ -573,7 +612,11 @@
         "color-scheme"
       ],
       "sources": {
-        "src/shared/rich-content-plugins.js": "DOCSME_MERMAID_ASSET"
+        "src/shared/rich-content-plugins.js": "DOCSME_MERMAID_ASSET",
+        "src/apps/reader/styles/post.css": "text-diagram[data-type=\"mermaid\"]",
+        "src/apps/docsme/styles/index.css": ".mermaid:not(svg)",
+        "src/shared/pjax-plugin-scripts.js": "markInertPjaxPluginScripts",
+        "src/shell-core/entry.js": "captureColdMermaidSources"
       },
       "checks": [
         "20261213-markers",
@@ -581,9 +624,12 @@
         "20261213-docs-rich",
         "20261213-upgrade-hosts",
         "20261221-contracts-markers",
-        "20261221-offline-fixtures"
+        "20261221-offline-fixtures",
+        "20261227-three-plugins-upgrade",
+        "20261227-rc3-live-all7",
+        "20261227-rc4-hardening"
       ],
-      "checkedDigest": "c285adee533a657c07178069e45ec33df55382aa01b53482cae455d0919558bc"
+      "checkedDigest": "e052fc3a6889b4e9890a07deacf076a6cab3241c1428b7da326f2c89c2dff376"
     },
     {
       "plugin": "seo-tools",
@@ -604,9 +650,12 @@
         "20261213-upgrade-seo1111",
         "20261213-review-seo",
         "20261221-contracts-markers",
-        "20261223-shared-stamp-hosts"
+        "20261223-shared-stamp-hosts",
+        "20261227-shared-stamp-hosts",
+        "20261227-rc4-hardening",
+        "20261228-shared-stamp-hosts"
       ],
-      "checkedDigest": "a4126a28767dfeb85a450e34e7398d27dbb98e39eb7a8e4ace78c60a0332cf5f"
+      "checkedDigest": "34fe394743e00b0a50ac26d1d044c73f848b85b67ea22bb6cb834f520854c476"
     },
     {
       "plugin": "PluginLightGallery",
@@ -621,9 +670,11 @@
         "20261213-upgrade-hosts",
         "20261221-contracts-markers",
         "20261221-dual-viewport-qa",
-        "20261223-shared-stamp-hosts"
+        "20261223-shared-stamp-hosts",
+        "20261227-shared-stamp-hosts",
+        "20261228-shared-stamp-hosts"
       ],
-      "checkedDigest": "c8194d9b4790de1d707c95c0f73eec8c44dd7d7f1f0bfe8575bc255e9a313a4e"
+      "checkedDigest": "c7634db0d01fef7548a69b40ed196a5f030eca6b2aa8dce926670e72872b6f76"
     },
     {
       "plugin": "online",
@@ -639,9 +690,11 @@
         "20261213-upgrade-hosts",
         "20261221-contracts-markers",
         "20261221-dual-viewport-qa",
-        "20261223-shared-stamp-hosts"
+        "20261223-shared-stamp-hosts",
+        "20261227-shared-stamp-hosts",
+        "20261228-shared-stamp-hosts"
       ],
-      "checkedDigest": "dab8f363745f4af109e1d490b01f81d4d9b8c46ab8b4d33125ace3fe303e38ec"
+      "checkedDigest": "273330ab7db0ea71058beb3332c4f6cea68d556417dbf847ac37a5362d80e6b3"
     },
     {
       "plugin": "plugin-douban",
@@ -678,9 +731,11 @@
         "20261213-upgrade-hosts",
         "20261221-contracts-markers",
         "20261221-dual-viewport-qa",
-        "20261223-shared-stamp-hosts"
+        "20261223-shared-stamp-hosts",
+        "20261227-shared-stamp-hosts",
+        "20261228-shared-stamp-hosts"
       ],
-      "checkedDigest": "fcc63796289bbfc4128a215d2cd66cfb5f5fa94ed5c59662f179e20d9449c651"
+      "checkedDigest": "a07841647a6d5e0dc559981b4ead36e50cd645577c1664b15633d0e40bee8d70"
     },
     {
       "plugin": "PluginContactForm",
@@ -702,9 +757,11 @@
         "20261213-review-form",
         "20261221-contracts-markers",
         "20261221-offline-fixtures",
-        "20261223-contact-form-213-fixture"
+        "20261223-contact-form-213-fixture",
+        "20261227-shared-stamp-hosts",
+        "20261228-shared-stamp-hosts"
       ],
-      "checkedDigest": "5547c5ba2719d3f83b76d1835eeb41ed9e80f2feade12637b90a58bcd49e8fa4"
+      "checkedDigest": "985edd4203b3673792947e9055b7f8e9d7ef1f8ea99b195b574c7605c3900c29"
     },
     {
       "plugin": "editor-hyperlink-card",
@@ -719,15 +776,17 @@
         "20261213-injected-scripts",
         "20261213-upgrade-hosts",
         "20261221-contracts-markers",
-        "20261223-shared-stamp-hosts"
+        "20261223-shared-stamp-hosts",
+        "20261227-shared-stamp-hosts",
+        "20261228-shared-stamp-hosts"
       ],
-      "checkedDigest": "39a5ce9eeb9f80da1054ef6aff3c591e689f7a8be11436256f446d01a1a0eeff"
+      "checkedDigest": "51ec2cd22086de2ba0168d807e2f8033305ff77b1c11e286bbab99cc3fa67585"
     },
     {
       "plugin": "lottery",
       "surface": "global-resources",
       "interfaces": [
-        "custom:script-injection"
+        "script-injection"
       ],
       "checks": [
         "20261213-markers",
@@ -735,9 +794,13 @@
         "20261213-injected-scripts",
         "20261213-upgrade-hosts",
         "20261221-contracts-markers",
-        "20261223-shared-stamp-hosts"
+        "20261223-shared-stamp-hosts",
+        "20261227-three-plugins-upgrade",
+        "20261227-lottery-110-live",
+        "20261227-rc3-live-all7",
+        "20261228-shared-stamp-hosts"
       ],
-      "checkedDigest": "596ffb2ee6fac83f2954a79799b81128aa1263cf808f553f45a18ccac61890f6"
+      "checkedDigest": "aa98c369c89b738d67d12a41864fab68e1657ace164135bffbd9699f58b21ac3"
     },
     {
       "plugin": "restricted-reading",
@@ -758,9 +821,14 @@
         "20261213-review-restricted",
         "20261221-contracts-markers",
         "20261221-offline-fixtures",
-        "20261223-shared-stamp-hosts"
+        "20261223-shared-stamp-hosts",
+        "20261227-shared-stamp-hosts",
+        "20261227-three-plugins-upgrade",
+        "20261227-rc3-live-all7",
+        "20261227-rc4-hardening",
+        "20261228-shared-stamp-hosts"
       ],
-      "checkedDigest": "9274ea9964ea64e24aba4c1f9d08d5e99962fc763f638b4c3a4c00c43826f5a3"
+      "checkedDigest": "4bff6bc7fa607627daed86b45840f873ce131f9edc9219a7e263acda0bf4c965"
     },
     {
       "plugin": "vote",
@@ -776,9 +844,12 @@
         "20261213-upgrade-hosts",
         "20261221-contracts-markers",
         "20261221-offline-fixtures",
-        "20261223-shared-stamp-hosts"
+        "20261223-shared-stamp-hosts",
+        "20261227-shared-stamp-hosts",
+        "20261227-rc4-hardening",
+        "20261228-shared-stamp-hosts"
       ],
-      "checkedDigest": "c9cdb1aca4c2bfa095c0c0416f2e4f844b8a34d82219d3529d0bee3122ce34ca",
+      "checkedDigest": "f68d91d9d64845856f9cf1fba1083029a71ba4c3a215548e47f00e1de858b95a",
       "sources": {
         "src/core/navigation/plugin-lifecycle.ts": "cleanupTransientPluginHosts"
       }
@@ -800,9 +871,11 @@
         "20261213-upgrade-conditional",
         "20261213-review-ai",
         "20261221-contracts-markers",
-        "20261223-shared-stamp-hosts"
+        "20261223-shared-stamp-hosts",
+        "20261227-shared-stamp-hosts",
+        "20261228-shared-stamp-hosts"
       ],
-      "checkedDigest": "ef9fd6117e88c25d8e4f9caac02bdd2f2588af633c15fe26d51a5c8ca9b6222b"
+      "checkedDigest": "5f930b01075b89f4fd42d48e5af055b5399adcb73bad67388e19e5561a15687a"
     },
     {
       "plugin": "editor-hyperlink-card",
@@ -818,14 +891,17 @@
         "20261213-post-elements",
         "20261213-upgrade-hosts",
         "20261221-contracts-markers",
-        "20261223-shared-stamp-hosts"
+        "20261223-shared-stamp-hosts",
+        "20261227-shared-stamp-hosts"
       ],
-      "checkedDigest": "8ed5f9a79dedecf2ea90323f6adb7ca51590e42be03ea788ea78b22fdd0f1f90"
+      "checkedDigest": "44e2aa591c99557a759007053dc7813e667a563ea17d78b062fc47fd4e44ea80"
     },
     {
       "plugin": "lottery",
       "surface": "post-content-elements",
       "interfaces": [
+        "css-vars",
+        "color-scheme",
         "custom:dom-upgrade"
       ],
       "checks": [
@@ -834,9 +910,15 @@
         "20261213-post-elements",
         "20261213-upgrade-hosts",
         "20261221-contracts-markers",
-        "20261223-shared-stamp-hosts"
+        "20261223-shared-stamp-hosts",
+        "20261227-three-plugins-upgrade",
+        "20261227-lottery-110-live",
+        "20261227-rc3-live-all7"
       ],
-      "checkedDigest": "070a1d03df6ddad65587b1deccb62e1347a6146b089538e956ce5b4185a431de"
+      "checkedDigest": "eb9d69248aa1d0e430e915d5447ccf6a912ea0b22461f74973f197385685df96",
+      "sources": {
+        "src/shell/desktop-shell/styles/desktop/surface.css": "--lottery-bg"
+      }
     },
     {
       "plugin": "vote",
@@ -852,9 +934,10 @@
         "20261213-upgrade-hosts",
         "20261221-contracts-markers",
         "20261221-offline-fixtures",
-        "20261223-shared-stamp-hosts"
+        "20261223-shared-stamp-hosts",
+        "20261227-shared-stamp-hosts"
       ],
-      "checkedDigest": "cd0f69e0cb34586e494ffde4576e22b1b776692a94447f12758fa1329ce455ae"
+      "checkedDigest": "b1e3a19c1ad18a99dad3d227088dc14edd162ada06f064283da2c4217c8a9384"
     },
     {
       "plugin": "plugin-bilibili-bangumi",
@@ -871,9 +954,11 @@
         "20261213-shared-stamps",
         "20261213-upgrade-hosts",
         "20261221-contracts-markers",
-        "20261223-shared-stamp-hosts"
+        "20261223-shared-stamp-hosts",
+        "20261227-shared-stamp-hosts",
+        "20261228-bangumi-photos-upgrade"
       ],
-      "checkedDigest": "8124571c0adaefc13ce21cf63f92e8f374aafa1c2bd13d8a3c593f57b59a4e97"
+      "checkedDigest": "f35a77625758b32b5110dfc4b023889004f39b09bc3759e8dd17676bf2964596"
     },
     {
       "plugin": "plugin-docsme",
@@ -890,9 +975,13 @@
         "20261213-shared-stamps",
         "20261213-upgrade-hosts",
         "20261221-contracts-markers",
-        "20261223-shared-stamp-hosts"
+        "20261223-shared-stamp-hosts",
+        "20261227-shared-stamp-hosts",
+        "20261227-three-plugins-upgrade",
+        "20261227-rc3-live-all7",
+        "20261228-shared-stamp-hosts"
       ],
-      "checkedDigest": "facef5f704fb57c94ded089f9bc8a16bb74685d27b05fbfd8f28bbc269bfc9b7"
+      "checkedDigest": "6e49f28eab01b79f37558ff29ead4ea3b346149be0d6db37720c3b9e06a4e62f"
     },
     {
       "plugin": "PluginPhotos",
@@ -909,9 +998,11 @@
         "20261213-shared-stamps",
         "20261213-upgrade-hosts",
         "20261221-contracts-markers",
-        "20261223-shared-stamp-hosts"
+        "20261223-shared-stamp-hosts",
+        "20261227-shared-stamp-hosts",
+        "20261228-bangumi-photos-upgrade"
       ],
-      "checkedDigest": "bce30503100780d1e6a47507e4831b333255abf62b4f1fec32da9d6415384092"
+      "checkedDigest": "af9bef8ce1311c73c201d469382ab70d3c4733d9030de6af110649ab0d31695a"
     },
     {
       "plugin": "PluginMoments",
@@ -929,9 +1020,11 @@
         "20261213-shared-stamps",
         "20261213-upgrade-hosts",
         "20261221-contracts-markers",
-        "20261223-shared-stamp-hosts"
+        "20261223-shared-stamp-hosts",
+        "20261227-shared-stamp-hosts",
+        "20261228-shared-stamp-hosts"
       ],
-      "checkedDigest": "6b93294ecd99625b7541e6ea17bf44507fcdb3df244f06e7bcc1dd96ecfeca2b"
+      "checkedDigest": "f54e0bdd23f42efa3c326cd8912577e9ded9b7ddaf1925843e8bf055289954a8"
     },
     {
       "plugin": "PluginLinks",
@@ -950,9 +1043,11 @@
         "20261213-upgrade-hosts",
         "20261213-review-feed",
         "20261221-contracts-markers",
-        "20261223-shared-stamp-hosts"
+        "20261223-shared-stamp-hosts",
+        "20261227-shared-stamp-hosts",
+        "20261228-shared-stamp-hosts"
       ],
-      "checkedDigest": "7dd24a8623cda5cc88102809a7984e2acdc54d151769f25f50c4efc46f4e87bf"
+      "checkedDigest": "74e52fdcf0f0eae034fa7024426f591d03b66f0b6172f2d54272b14fb043b939"
     },
     {
       "plugin": "steam",
@@ -970,9 +1065,11 @@
         "20261213-shared-stamps",
         "20261213-upgrade-hosts",
         "20261221-contracts-markers",
-        "20261223-shared-stamp-hosts"
+        "20261223-shared-stamp-hosts",
+        "20261227-shared-stamp-hosts",
+        "20261228-shared-stamp-hosts"
       ],
-      "checkedDigest": "fdab41d77a707abce34a9300cf86c64c9895c04a85c0f3d17c8fa83bc5eaf280"
+      "checkedDigest": "1506e7c1fe4b5dd82953505a5467a6dac9b410834ee9875f4c11c1183ab5e791"
     },
     {
       "plugin": "plugin-douban",
@@ -990,9 +1087,11 @@
         "20261213-shared-stamps",
         "20261213-upgrade-hosts",
         "20261221-contracts-markers",
-        "20261223-shared-stamp-hosts"
+        "20261223-shared-stamp-hosts",
+        "20261227-shared-stamp-hosts",
+        "20261228-shared-stamp-hosts"
       ],
-      "checkedDigest": "c71929de758d6c18204675326a26d0ee44914294c5e400bf49fd30d96212c70e"
+      "checkedDigest": "745f3a28aafde81d822c12791e7fd7269c7d03bbb0380ef0f4d39ab8a4d68fdc"
     },
     {
       "plugin": "plugin-ncm",
@@ -1019,9 +1118,13 @@
         "20261213-review-bridge",
         "20261221-contracts-markers",
         "20261221-offline-fixtures",
-        "20261223-ncm-109-live"
+        "20261223-ncm-109-live",
+        "20261227-shared-stamp-hosts",
+        "20261227-three-plugins-upgrade",
+        "20261227-rc3-live-all7",
+        "20261228-shared-stamp-hosts"
       ],
-      "checkedDigest": "55a9f0406771694b623fda7af0af69ffc6975b8dd01bd291ada7fa7b09c04e72"
+      "checkedDigest": "b21b79bfcaf346786138dc21e37066a368cb014de8e4f509905a44d8bea45e32"
     },
     {
       "plugin": "plugin-ncm",
@@ -1044,9 +1147,13 @@
         "20261213-review-cards",
         "20261221-contracts-markers",
         "20261221-offline-fixtures",
-        "20261223-ncm-109-live"
+        "20261223-ncm-109-live",
+        "20261227-shared-stamp-hosts",
+        "20261227-three-plugins-upgrade",
+        "20261227-rc3-live-all7",
+        "20261227-rc4-hardening"
       ],
-      "checkedDigest": "8ee2770752f79cf23c9da7473df219b1631898ab7769cfcfdddab4201f52c39e"
+      "checkedDigest": "899153574d0feb9a721d986ed1f0836160ca9ad925883ee8c8ee437e8bc04945"
     },
     {
       "plugin": "maintenance",
@@ -1057,7 +1164,8 @@
       ],
       "checks": [
         "20261225-halo-228-parity"
-      ]
+      ],
+      "checkedDigest": "3a4acc54e13bfa48d39c8919449ae1ac5b2d5c95277173011ce0de450d85d80f"
     },
     {
       "plugin": "plugin-oauth2",
@@ -1068,7 +1176,8 @@
       ],
       "checks": [
         "20261225-halo-228-parity"
-      ]
+      ],
+      "checkedDigest": "d6d44e69c0fab7387216b7ba6a1a04599f5b4e89556deaf05aac76b7b164bb03"
     },
     {
       "plugin": "schedule-calendar",
@@ -1080,18 +1189,20 @@
       ],
       "checks": [
         "20261225-schedule-calendar"
-      ]
+      ],
+      "checkedDigest": "8ccf125d77e4c96164551f3499f21f06b9d99af60515b301d8f5c72c74578dbd"
     },
     {
       "plugin": "schedule-calendar",
       "surface": "schedule-card",
       "interfaces": [
         "template",
-        "css-vars"
+        "custom:css-vars"
       ],
       "checks": [
         "20261225-schedule-calendar"
-      ]
+      ],
+      "checkedDigest": "8a4dd387314f4c39064c91f15d50b2a3fb4ccc2266f642c0e8c41ea191ba0d56"
     }
   ],
   "checks": {
@@ -1593,6 +1704,70 @@
       "scope": "schedule-calendar 3.6.0 公开周历页、文章日程卡片、桌面日历小组件守卫与离线行为单测",
       "evidence": "verify-plugin-contract-markers（28 插件 / 57 切面 / 59 印章，errors: []，self-test 30/30）、verify-plugin-inventory（28 插件）与 verify-schedule-calendar.test.mjs 全部通过。见 docs/插件适配契约.md#schedule-calendar-20261225。",
       "exclusions": "不含后台日程写操作或私有事件权限矩阵；不推进历史 Tested version。"
+    },
+    "20261227-three-plugins-upgrade": {
+      "date": "2026-12-27",
+      "kind": "fixture",
+      "result": "passed",
+      "scope": "7 插件（auth-passkey 3.0.0、lottery 1.1.1、text-diagram 1.6.0、plugin-docsme 1.12.0、plugin-katex 3.1.0、plugin-ncm 1.0.10、restricted-reading 1.10.0）契约适配、真包缺陷修复与回归夹具",
+      "evidence": "1.1.2-rc.3 / 3dfb395489a6。verify-auth-passkey-contract（切换实装 auth-passkey-3.0.0.jar，含 ?v=2.0.0 + @layer 真包仿真、严格 CSP 无内联样式与 2.0.0 回退）、verify-halo-228-auth-and-acl（13/13，含子树 ownerDocument 检测）、verify-swup-plugin-lifecycle（10/10，含 Mermaid 13.x svg.mermaid-flowchart 回归）、verify-ncm-and-plugin-parity（14/14，含未水合 .music-card[data-music-card]）、verify-search-widget-contrast（10/10）、verify-docsme-rich-content-lifecycle（13/13）与 verify:plugin-inventory（28/28）均通过。见 docs/插件适配契约.md#contract-upgrade-20261227。",
+      "exclusions": "不含 auth-passkey WebAuthn 真凭据签名/绑定、lottery 验证码找回/参与/开奖、restricted-reading 解锁/支付、plugin-katex Docsme 真公式样本或 plugin-ncm 静音 WAV 音频续播重测；PluginContactForm 与 ai-assistant 在 8090 当前为 DISABLED。"
+    },
+    "20261227-lottery-110-live": {
+      "date": "2026-12-27",
+      "kind": "browser",
+      "result": "passed",
+      "scope": "Halo Pro 2.28.1 / lottery 1.1.1 只读预览 /archives/ijhJxHtw 资源注入、元素升级与明暗配色变量",
+      "evidence": "1.1.2-rc.3 / 3dfb395489a6。Chromium 1440×900 只读访问（拦截全部非 GET 请求），HTTP 200；单份 lottery-card.js?version=1.1.1 与 lottery-card.css?version=1.1.1；1 个 lottery-card 已注册且 :defined；亮色 --lottery-bg/#fff、--lottery-text/#1f2937，暗色 #1c1c1e/#f5f5f7，均与宿主 --content-body-bg/--content-chrome-text 一致。见 docs/插件适配契约.md#contract-upgrade-20261227。",
+      "exclusions": "仅只读渲染检查，不触发验证码、参与或开奖。"
+    },
+    "20261227-shared-stamp-hosts": {
+      "date": "2026-12-27",
+      "kind": "static",
+      "result": "passed",
+      "scope": "7 插件升级波及的共享宿主模板与源码（layout.html、post.html、page.html、header.html、content.html、surface.css、menubar.css、post.css、docsme/styles/index.css、rich-content-plugins.js、navigation/*）静态复核",
+      "evidence": "1.1.2-rc.3 / 3dfb395489a6。核对非目标插件业务逻辑零改动，仅同步共享宿主上已升级插件的契约印章与样式/选择器修复。见 docs/插件适配契约.md#contract-upgrade-20261227。",
+      "exclusions": "仅静态核对与摘要刷新，不扩大非目标插件实测版本或业务写入结论。"
+    },
+    "20261227-rc3-live-all7": {
+      "date": "2026-12-27",
+      "kind": "browser",
+      "result": "passed",
+      "scope": "本机 8090 实装 7 插件（auth-passkey 3.0.0、lottery 1.1.1、text-diagram 1.6.0、plugin-docsme 1.12.0、plugin-katex 3.1.0、plugin-ncm 1.0.10、restricted-reading 1.10.0）只读实测与 smoke:playwright 24/24",
+      "evidence": "1.1.2-rc.3 / 3dfb395489a6。verify:reload 13/13 HTTP 200；smoke:playwright 24/24（0 失败/0 跳过）；/login 与 /login?method=passkey 表单内 DOM 钩子唯一、@layer 存在且保留原生提交按钮；/docs/halo-theme-sky-blog-1/test1 渲染前后 hostCount=1、无双层边框/内边距、亮暗重绘单有效 SVG；/docs 200 + /sitemaps/docsme-1.xml 含 36 条 /docs/ URL；/archives/ijhJxHtw 注入 katex 3.1.0 与 restricted-reading 1.10.0；首页加载 ncm 1.0.10 mini-player 与双全局 API，/music 200 单 description。见 docs/插件适配契约.md#contract-upgrade-20261227。",
+      "exclusions": "全部只读拦截非 GET 请求；不触发 WebAuthn、抽奖、解锁/支付或音频续播全套夹具。"
+    },
+    "20261227-smoke-playwright-recheck": {
+      "date": "2026-12-27",
+      "kind": "browser",
+      "result": "passed",
+      "scope": "4 项历史 stale 共享绑定（PluginPhotos/library、PluginPhotos/detail、steam/library、PluginSearchWidget/search-entry）本机 8090 回归核验",
+      "evidence": "1.1.2-rc.3 / 3dfb395489a6。SMOKE_BASE_URL=http://localhost:8090 pnpm run smoke:playwright 24/24 通过（覆盖 photos、photos-albums、photos-group、photo-detail、steam、search-interaction）且 verify-search-widget-contrast.test.mjs 10/10 通过。见 docs/插件适配契约.md#contract-upgrade-20261227。",
+      "exclusions": "不含后台上传/删除、Steam 同步或索引构建。"
+    },
+    "20261227-rc4-hardening": {
+      "date": "2026-12-27",
+      "kind": "fixture",
+      "result": "passed",
+      "scope": "1.1.2-rc.4 三项架构加固：统一 PJAX 惰性正文脚本升格（text-diagram + plugin-katex）、冷启动 Mermaid 源文预采集（shell-core/entry.js）与契约校验左移/增量摘要 CLI",
+      "evidence": "1.1.2-rc.4 / 271833a10960。verify-swup-plugin-lifecycle（12/12，新增统一 PJAX 惰性 mermaid+katex 升格与冷启动源文预采集用例）、verify-docsme-rich-content-lifecycle（13/13）、verify-plugin-contract-markers（28/57/59，self-test 33/33）、verify:asset-budget（shell 3 files, 147124 gzip B, failures: []）与 sync-plugin-surface-digests.mjs 增量刷新均通过。见 docs/插件适配契约.md#contract-upgrade-20261227。",
+      "exclusions": "不含真实业务写操作；冷启动预采集与惰性脚本升格由浏览器夹具与 8090 smoke:playwright 联合验收。"
+    },
+    "20261228-bangumi-photos-upgrade": {
+      "date": "2026-12-28",
+      "kind": "static",
+      "result": "passed",
+      "scope": "plugin-bilibili-bangumi 1.5.1 与 PluginPhotos 2.2.0 模板层、前端运行时与契约印章对齐核查",
+      "evidence": "核查 templates/modules/bangumis-app/list.html、templates/modules/photos-app/list.html（优先消费 2.2.0 group 上下文）、templates/photos.html、templates/photo.html、templates/modules/shell/layout.html 与 src/apps/{bangumis,photos}、src/widgets/plugin/{bangumis-recent,photos}，确认 B 站封面防盗链、无 .block()、EXIF/GPS 判空与 REST API 向后兼容；verify-plugin-contract-markers 与 scan-theme-stamps.py 零错误。见 docs/插件适配契约.md#bangumi-photos-20261228。",
+      "exclusions": "仅静态源码/模板核查与离线测试，不推进历史 Tested version 或实站运行结论。"
+    },
+    "20261228-shared-stamp-hosts": {
+      "date": "2026-12-28",
+      "kind": "static",
+      "result": "passed",
+      "scope": "因 plugin-bilibili-bangumi 1.5.1 与 PluginPhotos 2.2.0 同步 layout.html / photo.html 契约印章而波及的共享宿主绑定静态复核",
+      "evidence": "核对非目标插件业务逻辑零改动，仅共享宿主（templates/modules/shell/layout.html、templates/photo.html）上更新了上述两款插件的契约声明注释。见 docs/插件适配契约.md#bangumi-photos-20261228。",
+      "exclusions": "仅静态核对与摘要刷新，不扩大非目标插件实测版本或业务写入结论。"
     }
   }
 }

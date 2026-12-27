@@ -235,6 +235,83 @@ export function validateContract(provider, { matrixOnly = false, expectedTargetC
   }
   let markerCount = 0;
   if (!matrixOnly) {
+    // Validate @halo-contract inline stamps across src/ and templates/ (excluding built assets).
+    const stampFiles = [...new Set([
+      ...provider.files('src/').filter((file) => /\.(?:js|ts|mjs|css|svelte)$/.test(file)),
+      ...templateFiles
+    ])];
+    const stampPattern = /<!--\/?\*?\s*@halo-contract\s+([\s\S]*?)\s*(?:\*\/)?-->|\/\*\s*@halo-contract\s+([\s\S]*?)\s*\*\//g;
+    for (const file of stampFiles) {
+      const source = provider.read(file);
+      if (!source || !source.includes('@halo-contract')) continue;
+      for (const match of source.matchAll(stampPattern)) {
+        const body = (match[1] ?? match[2] ?? '').trim();
+        const location = `${file}:${source.slice(0, match.index).split('\n').length}`;
+        const fields = {};
+        for (const token of body.split(/\s+/).filter(Boolean)) {
+          const eq = token.indexOf('=');
+          if (eq <= 0) { report('STAMP_SYNTAX', location, token); continue; }
+          fields[token.slice(0, eq)] = token.slice(eq + 1);
+        }
+        if (fields.version !== undefined) report('STAMP_SYNTAX', location, 'use contract= instead of version=');
+        if (!fields.plugin || !fields.surface || !fields.contract || !VERSION.test(fields.contract)) {
+          report('STAMP_SYNTAX', location, body);
+          continue;
+        }
+        if (!targetById.has(targetId(fields.plugin))) report('STAMP_UNKNOWN_PLUGIN', location, fields.plugin);
+      }
+    }
+
+    // Validate docs/plugin-surfaces.json structure when present.
+    const surfacesRaw = provider.read('docs/plugin-surfaces.json');
+    if (surfacesRaw !== undefined) {
+      let surfacesJson = null;
+      try {
+        surfacesJson = JSON.parse(surfacesRaw);
+      } catch (error) {
+        report('SURFACE_SCHEMA', 'docs/plugin-surfaces.json', `invalid JSON: ${error.message}`);
+      }
+      if (surfacesJson) {
+        const bindings = surfacesJson.bindings;
+        const checks = surfacesJson.checks;
+        if (!Array.isArray(bindings) || !checks || typeof checks !== 'object' || Array.isArray(checks)) {
+          report('SURFACE_SCHEMA', 'docs/plugin-surfaces.json', 'expected bindings[] and checks{}');
+        } else {
+          const seenBindings = new Map();
+          for (const binding of bindings) {
+            const loc = `docs/plugin-surfaces.json:${binding?.plugin || '?'}/${binding?.surface || '?'}`;
+            const id = key(binding?.plugin || '', binding?.surface || '');
+            if (!binding?.plugin || !binding?.surface) { report('SURFACE_SCHEMA', loc, 'missing plugin or surface'); continue; }
+            seenBindings.set(id, (seenBindings.get(id) || 0) + 1);
+            if (!Array.isArray(binding.interfaces) || binding.interfaces.length === 0) report('SURFACE_SCHEMA', loc, 'interfaces must be non-empty array');
+            if (!Array.isArray(binding.checks) || binding.checks.length === 0) {
+              report('SURFACE_SCHEMA', loc, 'checks must be non-empty array');
+            } else {
+              for (const checkId of binding.checks) {
+                if (!Object.hasOwn(checks, checkId)) report('SURFACE_CHECK_REF', loc, checkId);
+              }
+            }
+            if (!/^[a-f0-9]{64}$/.test(String(binding.checkedDigest || ''))) report('SURFACE_DIGEST', loc, String(binding.checkedDigest || '(missing)'));
+            if (binding.sources !== undefined) {
+              if (!binding.sources || typeof binding.sources !== 'object' || Array.isArray(binding.sources)) {
+                report('SURFACE_SCHEMA', loc, 'sources must be object');
+              } else {
+                for (const [srcFile, anchor] of Object.entries(binding.sources)) {
+                  const content = provider.read(srcFile);
+                  if (content === undefined) report('SURFACE_SOURCE', loc, `missing file: ${srcFile}`);
+                  else if (!anchor || !content.includes(String(anchor))) report('SURFACE_SOURCE', loc, `missing anchor in ${srcFile}: ${anchor}`);
+                }
+              }
+            }
+          }
+          for (const row of rows) {
+            const count = seenBindings.get(key(row.Plugin, row.Surface)) || 0;
+            if (count !== 1) report('SURFACE_MISSING', `docs/plugin-surfaces.json`, `${row.Plugin}/${row.Surface}: ${count}`);
+          }
+        }
+      }
+    }
+
     const found = new Map();
     for (const template of templateFiles) {
       const source = provider.read(template);
@@ -405,6 +482,22 @@ export function selfTest() {
     .some((error) => error.code === 'NONPORTABLE_EVIDENCE'),
   'contract evidence must be committed, not merely present in the local workspace');
   count += 1;
+  // Negative tests for shifted-left @halo-contract stamp & docs/plugin-surfaces.json checks
+  rejected('stamp uses version= instead of contract=', (files) => {
+    files['templates/demo.html'] += '\n<!--/* @halo-contract plugin=Demo surface=widget:demo.card version=1.0.0 */-->';
+  }, 'STAMP_SYNTAX');
+  rejected('plugin-surfaces.json missing checkedDigest', (files) => {
+    files['docs/plugin-surfaces.json'] = JSON.stringify({
+      checks: { c1: { date: '2026-12-27' } },
+      bindings: [{ plugin: 'Demo', surface: 'widget:demo.card', interfaces: ['template'], checks: ['c1'] }]
+    });
+  }, 'SURFACE_DIGEST');
+  rejected('plugin-surfaces.json dangling check reference', (files) => {
+    files['docs/plugin-surfaces.json'] = JSON.stringify({
+      checks: { c1: { date: '2026-12-27' } },
+      bindings: [{ plugin: 'Demo', surface: 'widget:demo.card', interfaces: ['template'], checks: ['missing-check'], checkedDigest: 'a'.repeat(64) }]
+    });
+  }, 'SURFACE_CHECK_REF');
   return { ok: true, cases: count, boundary: 'validator consistency only; no plugin runtime or business verification' };
 }
 

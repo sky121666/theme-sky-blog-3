@@ -172,7 +172,7 @@ body {
   --mac-wallpaper-overlay: rgba(0, 0, 0, 0.12);
   /* @halo-contract plugin=PluginSearchWidget surface=css-vars,color-scheme contract=1.8.0 */
   /* @halo-contract plugin=PluginCommentWidget surface=css-vars,color-scheme contract=3.6.0 */
-  /* @halo-contract plugin=plugin-ncm surface=css-vars,color-scheme contract=1.0.9 */
+  /* @halo-contract plugin=plugin-ncm surface=css-vars,color-scheme contract=1.0.10 */
   --halo-search-widget-base-font-size: 14.5px;
   --halo-search-widget-base-font-family: var(--font-sans);
   --halo-search-widget-base-rounded: 14px;
@@ -244,7 +244,7 @@ body {
   --halo-contact-form-primary: var(--theme-accent);
   --halo-contact-form-on-primary: var(--mac-comment-primary-text);
   --halo-contact-form-focus: var(--theme-accent);
-  /* @halo-contract plugin=restricted-reading surface=custom:css-vars,custom:color-scheme contract=1.9.4 */
+  /* @halo-contract plugin=restricted-reading surface=custom:css-vars,custom:color-scheme contract=1.10.0 */
   --halo-restrict-widget-primary-color: var(--theme-accent);
   --halo-restrict-widget-modal-bg-color: var(--content-body-bg);
   --halo-restrict-widget-title-color: var(--content-chrome-text);
@@ -264,7 +264,7 @@ body {
   --halo-asw-muted-color: var(--content-chrome-muted);
   --halo-asw-primary-color: var(--theme-accent);
   --halo-asw-accent-color: var(--theme-accent);
-  /* @halo-contract plugin=lottery surface=css-vars,color-scheme contract=1.1.0 */
+  /* @halo-contract plugin=lottery surface=css-vars,color-scheme contract=1.1.1 */
   --lottery-bg: var(--content-body-bg);
   --lottery-text: var(--content-chrome-text);
 }

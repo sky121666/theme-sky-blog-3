@@ -1572,14 +1572,32 @@ body[data-page-app="reader"] .macos-window[data-window-narrow="true"] .post-outl
   color: var(--sky-canvas-muted);
 }
 
-/* @halo-contract plugin=plugin-katex surface=dom-selector contract=3.0.0 */
+/* @halo-contract plugin=plugin-katex surface=dom-selector contract=3.1.0 */
 #article-content :is(.katex-block, .katex-display) {
   max-width: 100%;
   overflow-x: auto;
   overflow-y: hidden;
 }
 
-/* @halo-contract plugin=plugin-ncm surface=css-vars,custom:music-card contract=1.0.9 */
+/* @halo-contract plugin=text-diagram surface=dom-selector contract=1.6.0 */
+#article-content :is(text-diagram[data-type="mermaid"], .mermaid:not(svg)) {
+  display: block;
+  max-width: 100%;
+  margin: var(--post-gap-lg) 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+}
+
+#article-content :is(text-diagram[data-type="mermaid"], .mermaid:not(svg)) > svg {
+  display: block;
+  width: auto;
+  max-width: none;
+  height: auto;
+  margin-inline: auto;
+}
+
+/* @halo-contract plugin=plugin-ncm surface=css-vars,custom:music-card contract=1.0.10 */
 #article-content :is(.ncm-card[data-music-card], .music-card[data-music-card], .ncm-card[data-ncm-card]) {
   --ncm-card-accent: var(--theme-accent);
   --ncm-card-radius: 14px;

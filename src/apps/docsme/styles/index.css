@@ -1623,7 +1623,7 @@
   padding: 12px 14px;
 }
 
-.docsme-article .math-display.docsme-rich-content-fallback::before, .docsme-article [math-display].docsme-rich-content-fallback::before, .docsme-article .katex-block.docsme-rich-content-fallback::before, .docsme-article text-diagram[data-type="mermaid"].docsme-rich-content-fallback::before, .docsme-article .mermaid.docsme-rich-content-fallback::before {
+.docsme-article .math-display.docsme-rich-content-fallback::before, .docsme-article [math-display].docsme-rich-content-fallback::before, .docsme-article .katex-block.docsme-rich-content-fallback::before, .docsme-article text-diagram[data-type="mermaid"].docsme-rich-content-fallback::before, .docsme-article .mermaid:not(svg).docsme-rich-content-fallback::before {
   display: block;
   margin-bottom: 6px;
   color: var(--docsme-muted);
@@ -1634,7 +1634,7 @@
   letter-spacing: 0.02em;
 }
 
-.docsme-article text-diagram[data-type="mermaid"], .docsme-article .mermaid {
+.docsme-article text-diagram[data-type="mermaid"], .docsme-article .mermaid:not(svg) {
   display: block;
   max-width: 100%;
   margin: 20px 0;
@@ -1646,12 +1646,15 @@
   text-align: center;
 }
 
-.docsme-article text-diagram[data-type="mermaid"] svg, .docsme-article .mermaid svg {
-  max-width: 100%;
+.docsme-article text-diagram[data-type="mermaid"] > svg, .docsme-article .mermaid:not(svg) > svg {
+  display: block;
+  width: auto;
+  max-width: none;
   height: auto;
+  margin-inline: auto;
 }
 
-.docsme-article text-diagram[data-type="mermaid"].docsme-rich-content-fallback, .docsme-article .mermaid.docsme-rich-content-fallback {
+.docsme-article text-diagram[data-type="mermaid"].docsme-rich-content-fallback, .docsme-article .mermaid:not(svg).docsme-rich-content-fallback {
   text-align: left;
 }
 

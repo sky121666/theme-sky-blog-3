@@ -80,7 +80,7 @@ registerPageAppLifecycle('reader', {
     initPostOutline(root);
     hydrateScheduleCockpit(root);
     const feedbackController = new AbortController();
-    bindRichContentPlugins(root?.querySelector?.('#article-content'), feedbackController.signal);
+    bindRichContentPlugins(root?.querySelector?.('#article-content'), feedbackController.signal, { isPjax: context?.reason !== 'initial-load' });
     const likeButton = root?.querySelector?.('.post-action-chip--like');
     if (likeButton) {
       bindInlineUpvoteFeedback(likeButton, feedbackController.signal);

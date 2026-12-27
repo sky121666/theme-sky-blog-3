@@ -4,9 +4,9 @@
           th:with="
             baseTitle=${title ?: '图库'},
             isAlbumsView=${param.view != null and !#lists.isEmpty(param.view) and param.view[0] == 'albums'},
-            isGroupView=${param.group != null and !#lists.isEmpty(param.group)},
+            activeGroup=${!#strings.isEmpty(group) ? group : (param.group != null and !#lists.isEmpty(param.group) ? param.group[0] : '')},
+            isGroupView=${!#strings.isEmpty(activeGroup)},
             isFirstPhotoPage=${param.page == null or #lists.isEmpty(param.page) or param.page[0] == '1'},
-            activeGroup=${isGroupView ? param.group[0] : ''},
             photosViewValue=${isAlbumsView ? 'albums' : (isGroupView ? 'group' : 'library')},
             groupNameIndex=${groups != null ? groups.![metadata.name].indexOf(activeGroup) : -1},
             resolvedWindowTitle=${isAlbumsView ? '精选集' : (isGroupView ? (groupNameIndex >= 0 ? groups[groupNameIndex].spec.displayName : activeGroup) : baseTitle)},

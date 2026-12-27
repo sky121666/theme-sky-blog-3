@@ -213,6 +213,155 @@ test('Reader swaps skip rendered math and commit only current, valid Mermaid red
   });
 });
 
+test('text-diagram 1.6.0 honors root data-theme precedence, rejects Mermaid 13 error SVGs, serializes WeakMap redraws, and ignores inert PJAX scripts', async t => {
+  const { chromium } = await import('playwright');
+  const { build } = await import('esbuild');
+  const { outputFiles } = await build({
+    entryPoints: ['src/shared/rich-content-plugins.js'], bundle: true, format: 'iife', globalName: 'rich', write: false
+  });
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ offline: true });
+  await page.route('https://theme.test/**', async route => {
+    const url = route.request().url();
+    if (url.includes('/plugins/text-diagram/assets/static/mermaid.min.js')) {
+      return route.fulfill({ contentType: 'text/javascript', body: 'window.mermaid = { initialize() {}, async run({ nodes: [n] }) { n.innerHTML = "<svg></svg>"; n.setAttribute("data-processed", "true"); } };' });
+    }
+    return route.fulfill({ contentType: 'text/html', body: '<!doctype html><html><head></head><body></body></html>' });
+  });
+  await page.goto('https://theme.test/');
+  await page.addScriptTag({ content: outputFiles[0].text });
+  const result = await page.evaluate(async () => {
+    const html = document.documentElement;
+    const body = document.body;
+    const selectorHasQuote = rich.DOCSME_MERMAID_SELECTOR.includes("'");
+
+    html.classList.add('dark');
+    body.classList.add('dark');
+    html.dataset.colorScheme = 'dark';
+    html.dataset.theme = 'light';
+    const lightOverridesDark = rich.resolveDocsmeRichContentTheme(document);
+    html.dataset.theme = 'dark';
+    html.classList.remove('dark');
+    body.classList.remove('dark');
+    html.dataset.colorScheme = 'light';
+    const darkOverridesLight = rich.resolveDocsmeRichContentTheme(document);
+    delete html.dataset.theme;
+    html.classList.add('dark');
+    const fallbackDark = rich.resolveDocsmeRichContentTheme(document);
+
+    const errHost = document.createElement('div');
+    errHost.innerHTML = '<svg aria-roledescription="error"></svg>';
+    const rejectsV13ErrorSvg = !rich.hasUsableMermaidSvg(errHost);
+
+    // Rapid theme toggles with WeakMap source cache + data-processed clearing + serialized runs
+    html.dataset.theme = 'light';
+    html.classList.remove('dark');
+    const article = document.createElement('article');
+    const diagram = document.createElement('text-diagram');
+    diagram.setAttribute('data-type', 'mermaid');
+    diagram.textContent = 'flowchart LR;A-->B';
+    article.appendChild(diagram);
+    body.appendChild(article);
+
+    let active = 0;
+    let maxConcurrent = 0;
+    const seenThemes = [];
+    const seenProcessed = [];
+    let currentTheme = '';
+    const runtime = {
+      initialize({ theme }) { currentTheme = theme; },
+      async run({ nodes: [target] }) {
+        active += 1;
+        maxConcurrent = Math.max(maxConcurrent, active);
+        seenProcessed.push(target.hasAttribute('data-processed'));
+        seenThemes.push(currentTheme);
+        await new Promise(resolve => setTimeout(resolve, 10));
+        target.innerHTML = `<svg id="mermaid-0" class="mermaid mermaid-flowchart" data-theme="${currentTheme}"><text>flowchart label</text></svg>`;
+        target.setAttribute('data-processed', 'true');
+        active -= 1;
+      }
+    };
+    const first = rich.renderMermaidNodes(article, runtime, 'default');
+    await first;
+    const fingerprintAfterRender = rich.docsmeRichContentFingerprint(article);
+    // Remove data-content and dataset fallback to prove WeakMap cache holds source
+    delete diagram.dataset.docsmeMermaidSource;
+    diagram.removeAttribute('data-content');
+    const second = rich.renderMermaidNodes(article, runtime, 'dark');
+    html.dataset.theme = 'dark';
+    const third = rich.renderMermaidNodes(article, runtime, 'default');
+    const fourth = rich.renderMermaidNodes(article, runtime, 'dark');
+    const [, , fourthRes] = await Promise.all([second, third, fourth]);
+    const redrawFailed = fourthRes.result.failed;
+    const finalTheme = diagram.dataset.skyMermaidTheme;
+    const finalProcessed = diagram.getAttribute('data-processed');
+    const finalSvgCount = diagram.querySelectorAll('svg').length;
+    article.remove();
+
+    // PJAX inert script handling
+    window.mermaid = undefined;
+    const pjaxArticle = document.createElement('article');
+    pjaxArticle.innerHTML = '<script defer src="/plugins/text-diagram/assets/static/mermaid.min.js"></script><text-diagram data-type="mermaid">graph TD;X-->Y</text-diagram>';
+    body.appendChild(pjaxArticle);
+    const inertTag = pjaxArticle.querySelector('script');
+    const pjaxCtrl = new AbortController();
+    rich.bindRichContentPlugins(pjaxArticle, pjaxCtrl.signal, { isPjax: true });
+    await new Promise(resolve => setTimeout(resolve, 80));
+    const headScripts = Array.from(document.head.querySelectorAll('script[data-docsme-plugin-runtime="mermaid"]'), s => s.src);
+    const inertMarked = inertTag.dataset.skyInertPluginScript === 'true';
+    pjaxCtrl.abort();
+    pjaxArticle.remove();
+
+    return {
+      selectorHasQuote, lightOverridesDark, darkOverridesLight, fallbackDark,
+      rejectsV13ErrorSvg, maxConcurrent, seenThemes, seenProcessed,
+      fingerprintAfterRender, redrawFailed,
+      finalTheme, finalProcessed, finalSvgCount,
+      inertMarked, headScripts
+    };
+  });
+
+  // Cold load reuse in a fresh page (fresh module cache)
+  const coldPage = await browser.newPage({ offline: true });
+  await coldPage.route('https://theme.test/**', async route => route.fulfill({ contentType: 'text/html', body: '<!doctype html><html><head></head><body></body></html>' }));
+  await coldPage.goto('https://theme.test/');
+  await coldPage.addScriptTag({ content: outputFiles[0].text });
+  const coldResult = await coldPage.evaluate(async () => {
+    window.mermaid = undefined;
+    const coldArticle = document.createElement('article');
+    coldArticle.innerHTML = '<script defer src="/plugins/text-diagram/assets/static/mermaid.min.js"></script><text-diagram data-type="mermaid">graph TD;C-->D</text-diagram>';
+    document.body.appendChild(coldArticle);
+    const coldTag = coldArticle.querySelector('script');
+    const coldCtrl = new AbortController();
+    rich.bindRichContentPlugins(coldArticle, coldCtrl.signal, { isPjax: false });
+    await new Promise(resolve => setTimeout(resolve, 20));
+    const coldInjected = document.head.querySelectorAll('script[data-docsme-plugin-runtime="mermaid"]').length;
+    const coldNotInert = coldTag.dataset.skyInertPluginScript !== 'true';
+    coldCtrl.abort();
+    coldArticle.remove();
+    return { coldInjected, coldNotInert };
+  });
+
+  assert.equal(result.selectorHasQuote, false);
+  assert.equal(result.lightOverridesDark, 'default');
+  assert.equal(result.darkOverridesLight, 'dark');
+  assert.equal(result.fallbackDark, 'dark');
+  assert.equal(result.rejectsV13ErrorSvg, true);
+  assert.equal(result.maxConcurrent, 1);
+  assert.ok(result.seenProcessed.every(v => v === false));
+  assert.equal(result.fingerprintAfterRender, 'default:0:1');
+  assert.equal(result.redrawFailed, 0);
+  assert.equal(result.finalTheme, 'dark');
+  assert.equal(result.finalProcessed, 'true');
+  assert.equal(result.finalSvgCount, 1);
+  assert.equal(result.inertMarked, true);
+  assert.equal(result.headScripts.length, 1);
+  assert.ok(result.headScripts[0].includes('mermaid.min.js?version=1.6.0'));
+  assert.equal(coldResult.coldInjected, 0);
+  assert.equal(coldResult.coldNotInert, true);
+});
+
 test('Online 1.0.5 associates privatePage with the target history entry and discards cancelled visits', async t => {
   const compat = await import('../src/shell/desktop-shell/runtime/shared/plugin-compat.js?online');
   const original = { window: globalThis.window, document: globalThis.document };
@@ -330,4 +479,128 @@ test('createShikiIncrementalBridge unwraps nested shiki-code elements before re-
   assert.equal(result.nestedCount, 0, 'nested shiki-code elements must be unwrapped');
   assert.equal(result.singleCount, 1, 'exactly one top-level shiki-code wrapper should remain');
   assert.equal(result.codeText, 'const x = 1;', 'inner code content must be preserved after unwrap');
+});
+
+test('beginPageSession and bindRichContentPlugins uniformly mark inert PJAX mermaid & katex scripts without touching head runtimes', async (t) => {
+  const { chromium } = await import('playwright');
+  const { build } = await import('esbuild');
+  const [lifecycleBundle, richBundle] = await Promise.all([
+    build({ entryPoints: ['src/core/navigation/plugin-lifecycle.ts'], bundle: true, write: false, format: 'iife', globalName: 'pluginLifecycle' }),
+    build({ entryPoints: ['src/shared/rich-content-plugins.js'], bundle: true, write: false, format: 'iife', globalName: 'rich' })
+  ]);
+  const browser = await chromium.launch({ headless: true });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ offline: true });
+  await page.route('https://theme.test/**', async (route) => {
+    const url = route.request().url();
+    if (url.includes('/plugins/plugin-katex/assets/static/katex.min.js')) {
+      return route.fulfill({ contentType: 'text/javascript', body: 'window.katex = { render(_src, el) { el.innerHTML = "<span class=\\"katex\\"><math></math></span>"; } };' });
+    }
+    return route.fulfill({ contentType: 'text/html', body: '<!doctype html><html><head></head><body></body></html>' });
+  });
+  await page.goto('https://theme.test/');
+  await page.addScriptTag({ content: lifecycleBundle.outputFiles[0].text });
+  await page.addScriptTag({ content: richBundle.outputFiles[0].text });
+
+  const result = await page.evaluate(async () => {
+    const headKatex = document.createElement('script');
+    headKatex.src = '/plugins/plugin-katex/assets/static/katex.min.js?version=3.1.0';
+    headKatex.type = 'text/plain';
+    document.head.appendChild(headKatex);
+
+    const dynamicTag = document.createElement('script');
+    dynamicTag.src = '/plugins/text-diagram/assets/static/mermaid.min.js?version=1.6.0';
+    dynamicTag.type = 'text/plain';
+    dynamicTag.dataset.docsmePluginRuntime = 'mermaid';
+    document.body.appendChild(dynamicTag);
+
+    document.body.insertAdjacentHTML('beforeend', '<main id="window-frame-root"><article><script defer src="/plugins/text-diagram/assets/static/mermaid.min.js"></script><script defer src="/plugins/plugin-katex/assets/static/katex.min.js"></script><span class="math-inline">x+1</span></article></main>');
+    const swapMermaid = document.querySelector('#window-frame-root script[src*="mermaid"]');
+    const swapKatex = document.querySelector('#window-frame-root script[src*="katex"]');
+
+    const manager = pluginLifecycle.createPluginLifecycleManager();
+    // Cold start must not mark body scripts inert
+    manager.beginPageSession(document, document);
+    const coldMarked = [swapMermaid.dataset.skyInertPluginScript, swapKatex.dataset.skyInertPluginScript];
+
+    // Real Swup navigation (incomingDoc !== document) must mark both, leaving head & runtime tags untouched
+    const incoming = document.implementation.createHTMLDocument('next');
+    manager.beginPageSession(incoming, document);
+    const pjaxMarked = [
+      swapMermaid.dataset.skyInertPluginScript === 'true',
+      swapKatex.dataset.skyInertPluginScript === 'true',
+      headKatex.dataset.skyInertPluginScript === 'true',
+      dynamicTag.dataset.skyInertPluginScript === 'true'
+    ];
+
+    // Remove headKatex so bindRichContentPlugins must inject a fresh runtime script ignoring the inert body tag
+    headKatex.remove();
+    window.katex = undefined;
+    const ctrl = new AbortController();
+    rich.bindRichContentPlugins(document.querySelector('#window-frame-root article'), ctrl.signal, { isPjax: true });
+    await new Promise((resolve) => setTimeout(resolve, 120));
+    const injectedKatex = Array.from(document.head.querySelectorAll('script[data-docsme-plugin-runtime="katex"]'), (s) => s.src);
+    const katexState = document.querySelector('.math-inline')?.dataset.docsmeKatexState || '';
+    ctrl.abort();
+    return { coldMarked, pjaxMarked, injectedKatex, katexState };
+  });
+
+  assert.deepEqual(result.coldMarked, [undefined, undefined], 'cold start must not mark scripts inert');
+  assert.deepEqual(result.pjaxMarked, [true, true, false, false], 'PJAX swap marks mermaid & katex body tags only');
+  assert.equal(result.injectedKatex.length, 1, 'inert katex script must trigger fresh head injection');
+  assert.ok(result.injectedKatex[0].includes('/plugins/plugin-katex/assets/static/katex.min.js?version=3.1.0'));
+  assert.equal(result.katexState, 'rendered');
+});
+
+test('captureColdMermaidSources preserves source before DOMContentLoaded so late reader hydrate still redraws on theme switch', async (t) => {
+  const { chromium } = await import('playwright');
+  const { build } = await import('esbuild');
+  const { readFileSync } = await import('node:fs');
+  const richBundle = await build({ entryPoints: ['src/shared/rich-content-plugins.js'], bundle: true, write: false, format: 'iife', globalName: 'rich' });
+  const browser = await chromium.launch({ headless: true });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ offline: true });
+  const entrySource = readFileSync('src/shell-core/entry.js', 'utf8');
+  const fnMatch = entrySource.match(/export function captureColdMermaidSources[\s\S]*?\n\}/)?.[0];
+  assert.ok(fnMatch, 'src/shell-core/entry.js must export captureColdMermaidSources');
+  await page.addScriptTag({ content: `${fnMatch.replace(/^export /, '')}\nwindow.captureColdMermaidSources = captureColdMermaidSources;` });
+  await page.addScriptTag({ content: richBundle.outputFiles[0].text });
+
+  const result = await page.evaluate(async () => {
+    document.documentElement.dataset.theme = 'light';
+    document.body.innerHTML = '<article id="article-content"><text-diagram data-type="mermaid">flowchart LR;A-->B</text-diagram></article>';
+    const captured = window.captureColdMermaidSources(document);
+    const node = document.querySelector('text-diagram');
+    // Simulate upstream JSInjector replacing text with Mermaid 13.x SVG before reader hydrates
+    node.innerHTML = '<svg id="mermaid-0" class="mermaid mermaid-flowchart" data-theme="default"></svg>';
+    node.setAttribute('data-processed', 'true');
+    const seenThemes = [];
+    window.mermaid = {
+      initialize({ theme }) { this._theme = theme; },
+      async run({ nodes: [target] }) {
+        seenThemes.push(this._theme);
+        target.innerHTML = `<svg id="mermaid-0" class="mermaid mermaid-flowchart" data-theme="${this._theme}"></svg>`;
+      }
+    };
+    const ctrl = new AbortController();
+    rich.bindRichContentPlugins(document.querySelector('#article-content'), ctrl.signal, { isPjax: false });
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    document.documentElement.dataset.theme = 'dark';
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    const after = {
+      captured,
+      redrawSkip: node.dataset.skyMermaidRedraw || null,
+      theme: node.dataset.skyMermaidTheme || null,
+      seenThemes,
+      svgCount: node.querySelectorAll('svg').length
+    };
+    ctrl.abort();
+    return after;
+  });
+
+  assert.equal(result.captured, 1);
+  assert.equal(result.redrawSkip, null);
+  assert.equal(result.theme, 'dark');
+  assert.deepEqual(result.seenThemes, ['dark']);
+  assert.equal(result.svgCount, 1);
 });

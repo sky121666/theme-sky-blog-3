@@ -1,5 +1,7 @@
 /* @halo-contract plugin=shiki surface=code-dom,script-injection contract=1.5.2 */
-/* @halo-contract plugin=plugin-ncm surface=script-injection,custom:music-card contract=1.0.9 */
+/* @halo-contract plugin=plugin-ncm surface=script-injection,custom:music-card contract=1.0.10 */
+import { PJAX_INERT_PLUGIN_SCRIPT_PREFIXES, markInertPjaxPluginScripts } from '../../shared/pjax-plugin-scripts.js';
+export { PJAX_INERT_PLUGIN_SCRIPT_PREFIXES, markInertPjaxPluginScripts };
 const WECHAT_SDK_URL = 'https://res.wx.qq.com/open/js/jweixin-1.6.0.js';
 const WECHAT_DATA_SLOT = '__SIGNED_SHARE_DATA__';
 const WECHAT_SHARE_ENVELOPE = `(function () {
@@ -402,6 +404,12 @@ export function createPluginLifecycleManager(): PluginLifecycleManager {
       currentController = new AbortController();
       const { signal } = currentController;
       if (incomingDoc && typeof document !== 'undefined') {
+        if (incomingDoc !== document) {
+          const swapRoot = root && root !== document
+            ? root
+            : (document.querySelector('#window-frame-root') || document.body);
+          markInertPjaxPluginScripts(swapRoot);
+        }
         ensureMomentsFeedShikiListener();
         renderShikiForDocument(incomingDoc, root || document);
         ensureNcmCardAssets(options?.ncmCardAssets ?? readNcmCardAssets(incomingDoc), document);
@@ -430,7 +438,7 @@ export function createPluginLifecycleManager(): PluginLifecycleManager {
 }
 
 /* @halo-contract plugin=vote surface=script-injection contract=1.1.3 */
-/* @halo-contract plugin=restricted-reading surface=script-injection contract=1.9.4 */
+/* @halo-contract plugin=restricted-reading surface=script-injection contract=1.10.0 */
 export function cleanupTransientPluginHosts(doc: Document = document): void {
   const body = doc.body;
   if (!body?.querySelectorAll) return;

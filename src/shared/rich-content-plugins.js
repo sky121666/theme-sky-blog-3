@@ -1,5 +1,6 @@
-/* @halo-contract plugin=plugin-katex surface=dom-selector,script-injection contract=3.0.0 */
-/* @halo-contract plugin=text-diagram surface=dom-selector,script-injection,color-scheme contract=1.5.2 */
+/* @halo-contract plugin=plugin-katex surface=dom-selector,script-injection contract=3.1.0 */
+/* @halo-contract plugin=text-diagram surface=dom-selector,script-injection,color-scheme contract=1.6.0 */
+import { isInertPjaxPluginScript, markInertPjaxPluginScripts } from './pjax-plugin-scripts.js';
 function isDocsmeDebugEnabled() { return document.body?.dataset?.debug === 'true'; }
 function warnDocsmeRender(label, payload = {}) {
   if (!isDocsmeDebugEnabled())
@@ -7,15 +8,34 @@ function warnDocsmeRender(label, payload = {}) {
   console.warn(`[docsme] ${label}`, payload);
 }
 const DOCSME_KATEX_SELECTOR = ['.math-inline', '.math-display', '[math-inline]', '[math-display]', '.katex-inline', '.katex-block'].join(', ');
-const DOCSME_MERMAID_SELECTOR = 'text-diagram[data-type="mermaid"], .mermaid';
-const DOCSME_KATEX_ASSET = '/plugins/plugin-katex/assets/static/katex.min.js?version=3.0.0';
-const DOCSME_MERMAID_ASSET = '/plugins/text-diagram/assets/static/mermaid.min.js?version=1.5.2';
+const DOCSME_MERMAID_SELECTOR = 'text-diagram[data-type="mermaid"], .mermaid:not(svg)';
+const DOCSME_KATEX_ASSET = '/plugins/plugin-katex/assets/static/katex.min.js?version=3.1.0';
+const DOCSME_MERMAID_ASSET = '/plugins/text-diagram/assets/static/mermaid.min.js?version=1.6.0';
+function selectMermaidHosts(root) {
+  if (!root?.querySelectorAll) return [];
+  return Array.from(root.querySelectorAll(DOCSME_MERMAID_SELECTOR)).filter((node) => (
+    String(node?.tagName || '').toLowerCase() !== 'svg'
+    && !node?.parentElement?.closest?.(DOCSME_MERMAID_SELECTOR)
+  ));
+}
 const docsmeResourceLoads = new Map();
+const mermaidSourceCache = new WeakMap();
+const lastMermaidThemeByRuntime = new WeakMap();
+let mermaidRenderQueue = Promise.resolve();
+function runMermaidSerialized(task) {
+  const next = mermaidRenderQueue.then(task, task);
+  mermaidRenderQueue = next.then(() => undefined, () => undefined);
+  return next;
+}
 export function resolveDocsmeRichContentTheme(doc = document) {
   const html = doc?.documentElement;
   const body = doc?.body;
-  const isDark = html?.dataset?.theme === 'dark'
-    || html?.dataset?.colorScheme === 'dark'
+  const dataTheme = html?.dataset?.theme;
+  if (dataTheme === 'dark')
+    return 'dark';
+  if (dataTheme === 'light')
+    return 'default';
+  const isDark = html?.dataset?.colorScheme === 'dark'
     || html?.classList?.contains('dark')
     || body?.dataset?.theme === 'dark'
     || body?.dataset?.colorScheme === 'dark'
@@ -40,21 +60,31 @@ function readKatexSource(node) {
   return normalized;
 }
 function hasUsableMermaidSvg(node) {
-  // Text Diagram 1.5.2's bundled Mermaid renderer leaves an error SVG before rejecting. Its temporary
-  // render container is also not a completed diagram: run() commits a direct SVG.
+  // Text Diagram 1.6.0 bundles Mermaid ^13.0.0, which may leave an error SVG
+  // (aria-roledescription="error" or .error-icon/.error-text) before rejecting.
+  // Its temporary render container is also not a completed diagram: run() commits a direct SVG.
   const svg = node.querySelector(':scope > svg');
-  return Boolean(svg && !svg.querySelector('.error-icon, .error-text'));
+  return Boolean(svg
+    && svg.getAttribute?.('aria-roledescription') !== 'error'
+    && !svg.querySelector('.error-icon, .error-text'));
 }
 function readMermaidSource(node) {
+  const cached = mermaidSourceCache.get(node);
+  if (cached)
+    return cached;
   const saved = node.dataset.docsmeMermaidSource;
-  if (saved)
+  if (saved) {
+    mermaidSourceCache.set(node, saved);
     return saved;
+  }
   const source = node.getAttribute('data-content')
     || (node.querySelector('svg') ? '' : node.textContent)
     || '';
   const normalized = source.trim();
-  if (normalized)
+  if (normalized) {
+    mermaidSourceCache.set(node, normalized);
     node.dataset.docsmeMermaidSource = normalized;
+  }
   return normalized;
 }
 function clearRichContentFallback(node) {
@@ -130,6 +160,7 @@ function renderKatexNodes(root, katexRuntime) {
 }
 function resolvePluginScriptSource(fragment, fallback) {
   const existing = Array.from(document.querySelectorAll('script[src]')).find((script) => {
+    if (isInertPjaxPluginScript(script)) return false;
     if (!script.src || !URL.canParse(script.src, window.location.origin)) return false;
     const url = new URL(script.src, window.location.origin);
     return url.origin === window.location.origin && url.pathname === fragment;
@@ -143,7 +174,10 @@ function loadPluginRuntime(key, src, isReady) {
     return docsmeResourceLoads.get(key);
   const promise = new Promise((resolve, reject) => {
     const absoluteSrc = new URL(src, window.location.origin).href;
-    const existing = Array.from(document.querySelectorAll('script[src]')).find((script) => new URL(script.src, window.location.origin).href === absoluteSrc);
+    const existing = Array.from(document.querySelectorAll('script[src]')).find((script) => {
+      if (isInertPjaxPluginScript(script) || !script.src || !URL.canParse(script.src, window.location.origin)) return false;
+      return new URL(script.src, window.location.origin).href === absoluteSrc;
+    });
     const script = existing || document.createElement('script');
     let settled = false;
     let timeout;
@@ -200,9 +234,8 @@ async function ensureMermaidRuntime() {
   return window.mermaid;
 }
 async function renderMermaidNodes(root, mermaidRuntime, theme, signal) {
-  const nodes = Array.from(root.querySelectorAll(DOCSME_MERMAID_SELECTOR));
+  const nodes = selectMermaidHosts(root);
   const result = { total: nodes.length, preRendered: 0, rendered: 0, pending: 0, failed: 0 };
-  let initialized = false;
   // One run per source preserves error attribution when only one of several
   // diagrams fails. Mermaid's batch run rejects with only its first error.
   for (const node of nodes) {
@@ -245,20 +278,27 @@ async function renderMermaidNodes(root, mermaidRuntime, theme, signal) {
       clearRichContentFallback(node);
     }
     try {
-      target.textContent = source;
-      target.removeAttribute('data-processed');
-      if (!initialized) {
-        mermaidRuntime.initialize?.({ startOnLoad: false, theme });
-        initialized = true;
-      }
-      await mermaidRuntime.run({ nodes: [target] });
-      if (signal?.aborted)
+      const outcome = await runMermaidSerialized(async () => {
+        if (signal?.aborted)
+          return { aborted: true };
+        target.textContent = source;
+        target.removeAttribute('data-processed');
+        if (lastMermaidThemeByRuntime.get(mermaidRuntime) !== theme) {
+          mermaidRuntime.initialize?.({ startOnLoad: false, theme });
+          lastMermaidThemeByRuntime.set(mermaidRuntime, theme);
+        }
+        await mermaidRuntime.run({ nodes: [target] });
+        return { aborted: false };
+      });
+      if (outcome?.aborted || signal?.aborted)
         break;
       if (!hasUsableMermaidSvg(target))
         throw new Error('Mermaid 未生成有效图表');
       if (redraw) {
         if (resolveDocsmeRichContentTheme(doc) !== theme || !node.isConnected) continue;
+        node.removeAttribute('data-processed');
         node.replaceChildren(target.querySelector(':scope > svg'));
+        node.setAttribute('data-processed', 'true');
       }
       node.dataset.skyMermaidTheme = node.dataset.docsmeMermaidTheme = theme;
       node.dataset.docsmeMermaidState = 'rendered';
@@ -368,9 +408,9 @@ async function performDocsmeRichContentRender(app, options = {}, signal) {
     return null;
   return { katex: katex.result, mermaid: mermaid.result, mermaidTheme };
 }
-function docsmeRichContentFingerprint(app) { return [resolveDocsmeRichContentTheme(app.ownerDocument || document), app.querySelectorAll(DOCSME_KATEX_SELECTOR).length, app.querySelectorAll(DOCSME_MERMAID_SELECTOR).length].join(':'); }
+function docsmeRichContentFingerprint(app) { return [resolveDocsmeRichContentTheme(app.ownerDocument || document), app.querySelectorAll(DOCSME_KATEX_SELECTOR).length, selectMermaidHosts(app).length].join(':'); }
 function markDocsmeLayoutFailure(app) {
-  app.querySelectorAll(DOCSME_MERMAID_SELECTOR).forEach((node) => {
+  selectMermaidHosts(app).forEach((node) => {
     if (hasUsableMermaidSvg(node))
       return;
     node.dataset.docsmeMermaidState = 'layout-timeout';
@@ -390,10 +430,13 @@ export {
   hasUsableMermaidSvg, renderMermaidNodes, loadPluginRuntime
 };
 
-export function bindRichContentPlugins(root, signal) {
+export function bindRichContentPlugins(root, signal, options = {}) {
   if (!root?.querySelectorAll || signal?.aborted) return;
   const doc = root.ownerDocument || document;
-  root.querySelectorAll(DOCSME_MERMAID_SELECTOR).forEach(readMermaidSource);
+  if (options?.isPjax) {
+    markInertPjaxPluginScripts(root);
+  }
+  selectMermaidHosts(root).forEach(readMermaidSource);
   let pending = Promise.resolve();
   const render = () => {
     pending = pending.then(() => {
@@ -402,7 +445,7 @@ export function bindRichContentPlugins(root, signal) {
     }).catch(error => warnDocsmeRender('富内容增强失败。', { message: error.message }));
   };
   render();
-  if (!root.querySelector(DOCSME_MERMAID_SELECTOR)) return;
+  if (!selectMermaidHosts(root).length) return;
   const observer = observeRichContentTheme(doc, render);
   signal.addEventListener('abort', () => observer.disconnect(), { once: true });
 }
