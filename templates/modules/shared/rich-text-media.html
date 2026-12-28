@@ -42,5 +42,6 @@
            eligible=${!#strings.isEmpty(tag) and tag.replaceAll(real, '').isEmpty()},
            eager=${pos.index == firstBlock and image.count == firstPart},
            loading=${!eligible or tag.matches(prefix + 'loading' + endName + '.*') ? '' : (eager ? ' loading=&quot;eager&quot;' : ' loading=&quot;lazy&quot;')},
+           fetchpriority=${!eligible or !eager or tag.matches(prefix + 'fetchpriority' + endName + '.*') ? '' : ' fetchpriority=&quot;high&quot;'},
            decoding=${!eligible or tag.matches(prefix + 'decoding' + endName + '.*') ? '' : ' decoding=&quot;async&quot;'}"
-  th:utext="${eligible ? part.substring(0, 4) + loading + decoding + part.substring(4) : part}"></th:block></th:block></th:block></th:block></th:block></th:block>
+  th:utext="${eligible ? part.substring(0, 4) + loading + fetchpriority + decoding + part.substring(4) : part}"></th:block></th:block></th:block></th:block></th:block></th:block>

@@ -66,8 +66,8 @@
                  decoding="async"
                  th:alt="${headerAppName}" />
         </div>
-        <h2 class="auth-view-title"
-            th:text="${!#strings.isEmpty(headerAppName) ? headerAppName : site.title}">标题</h2>
+        <h1 class="auth-view-title"
+            th:text="${!#strings.isEmpty(headerAppName) ? headerAppName : site.title}">标题</h1>
     </div>
 
     <!-- 错误提示 -->

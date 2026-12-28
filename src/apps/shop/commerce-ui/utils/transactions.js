@@ -1,8 +1,8 @@
-import ky from 'ky';
+import httpClient from './http.js';
 
 export const PAYMENT_POLL_TIMEOUT_MS = 5 * 60 * 1000;
 
-export function createTransactionApi({ authenticated, contextId, orderCode, csrfToken, currentPath = '', http = ky }) {
+export function createTransactionApi({ authenticated, contextId, orderCode, csrfToken, currentPath = '', http = httpClient }) {
   const signedIn = authenticated === 'true';
   const context = encodeURIComponent(contextId ?? '');
   const order = encodeURIComponent(orderCode ?? '');

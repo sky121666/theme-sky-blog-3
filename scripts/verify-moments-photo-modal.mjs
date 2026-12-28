@@ -6,11 +6,12 @@ import { readCssBundle } from './lib/read-css-bundle.mjs';
 const root = new URL('../', import.meta.url);
 const read = (name) => fs.readFile(new URL(name, root), 'utf8');
 const moduleUrl = (source) => `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`;
-const [interactions, navClient, deadline, permalink, pageUrl, styles] = await Promise.all([read('src/apps/moments/interactions.js'), read('src/core/navigation/client.js'),
-read('src/shared/request-deadline.js'), read('src/shared/comment-permalink.js'), read('src/shared/comment-page-url.js'), readCssBundle(new URL('src/apps/moments/styles/moment.css', root))]);
+const [interactions, navClient, deadline, permalink, pageUrl, utils, styles] = await Promise.all([read('src/apps/moments/interactions.js'), read('src/core/navigation/client.js'),
+read('src/shared/request-deadline.js'), read('src/shared/comment-permalink.js'), read('src/shared/comment-page-url.js'), read('src/shared/utils.js'), readCssBundle(new URL('src/apps/moments/styles/moment.css', root))]);
 const source = interactions
   .replace("from '../../core/navigation/client.js'", `from '${moduleUrl(navClient)}'`)
   .replace("from '../../shared/request-deadline.js'", `from '${moduleUrl(deadline)}'`)
+  .replace("from '../../shared/utils.js'", `from '${moduleUrl(utils)}'`)
   .replace("from '../../shared/comment-permalink.js'", `from '${moduleUrl(permalink.replace("from './comment-page-url.js'", `from '${moduleUrl(pageUrl)}'`))}'`);
 const browser = await chromium.launch({ headless: true });
 const failures = [];

@@ -15,7 +15,7 @@ import {
   ProductResponseProductTypeEnum
 } from "../api-contract.js";
 import { createQuery, QueryClient } from "@tanstack/svelte-query";
-import ky from "ky";
+import http from "../utils/http.js";
 import { plusIcon as MingcuteAddLine } from "../icons.js";
 import { minusIcon as MingcuteMinimizeLine } from "../icons.js";
 import { formatPrice } from "../utils/price";
@@ -31,7 +31,7 @@ const productQuery = createQuery(
   () => ({
     queryKey: ["shop:product", id],
     queryFn: async ({ signal }) => {
-      return await ky.get(
+      return await http.get(
         `/apis/uc.api.ecommerce.halo.run/v1alpha1/products/${id}?includeVariants=true`, { signal }).json();
     }
   }),
@@ -41,7 +41,7 @@ const shopConfigQuery = createQuery(
   () => ({
     queryKey: ["shop:config"],
     queryFn: async ({ signal }) => {
-      return await ky.get("/apis/uc.api.ecommerce.halo.run/v1alpha1/ecommerceconfigs/shop", { signal }).json();
+      return await http.get("/apis/uc.api.ecommerce.halo.run/v1alpha1/ecommerceconfigs/shop", { signal }).json();
     }
   }),
   () => queryClient
@@ -50,7 +50,7 @@ const isSubscription = $derived(productQuery.data?.productType === ProductRespon
 const subscriptionQuery = createQuery(
   () => ({
     queryKey: ["shop:subscription-product", id],
-    queryFn: async ({ signal }) => ky.get(
+    queryFn: async ({ signal }) => http.get(
       `/apis/uc.api.ecommerce.halo.run/v1alpha1/subscription-products/${id}`, { signal }
     ).json(),
     enabled: isSubscription,
@@ -260,7 +260,7 @@ function handleContactSales() {
               <div class="buy-box__contact-item">
                 <span class="buy-box__contact-label">
                   {#if contact.icon}
-                    <iconify-icon icon={contact.icon}></iconify-icon>
+                    <span class="icon-[lucide--message-circle]" aria-hidden="true"></span>
                   {/if}
                   {contact.label}
                 </span>

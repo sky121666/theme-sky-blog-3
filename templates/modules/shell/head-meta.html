@@ -3,7 +3,9 @@
   xmlns:th="https://www.thymeleaf.org"
   th:fragment="head (title, description, canonical, image, type, seoFallback, robots, serverDescription, serverSocialIdentity, pageMode, pageApp)"
   th:with="
-    pageDescription = ${!#strings.isEmpty(description) ? description : (!#strings.isEmpty(site.seo?.description) ? site.seo.description : site.subtitle)},
+    rawPageDescription = ${!#strings.isEmpty(description) ? description.toString() : (!#strings.isEmpty(site.seo?.description) ? site.seo.description.toString() : (site.subtitle != null ? site.subtitle.toString() : ''))},
+    normalizedPageDescription = ${!#strings.isEmpty(rawPageDescription) ? #strings.trim(rawPageDescription.replaceAll('[\r\n\t]+', ' ').replaceAll(' {2,}', ' ')) : ''},
+    pageDescription = ${#strings.length(normalizedPageDescription) &gt; 160 ? #strings.substring(normalizedPageDescription, 0, 159) + '…' : normalizedPageDescription},
     pageType = ${!#strings.isEmpty(type) ? type : 'website'},
     pageModeValue = ${pageMode != null ? pageMode.toString() : ''},
     pageAppValue = ${pageApp != null ? pageApp.toString() : ''},
@@ -13,14 +15,21 @@
     shouldEmitMetaFallback = ${serverDescription == true or (!seoPluginAvailable and (seoFallbackMode == 'meta' or seoFallbackMode == 'full'))},
     faviconHref = ${site.favicon != null ? site.favicon.toString() : ''},
     touchIconHref = ${site.logo != null ? site.logo : ''},
-    rawCanonical = ${canonical != null and !(pageAppValue == 'docsme' and seoPluginAvailable) ? canonical.toString() : ''},
-    rawImage = ${image != null ? image.toString() : ''},
-    siteBaseUrl = ${site.url != null ? site.url.toString() : ''},
-    absoluteCanonical = ${!#strings.isEmpty(rawCanonical) ? ((rawCanonical.startsWith('http://') or rawCanonical.startsWith('https://')) ? rawCanonical : (!#strings.isEmpty(siteBaseUrl) ? ((siteBaseUrl.endsWith('/') and rawCanonical.startsWith('/')) ? siteBaseUrl + rawCanonical.substring(1) : ((!siteBaseUrl.endsWith('/')) and (!rawCanonical.startsWith('/')) ? siteBaseUrl + '/' + rawCanonical : siteBaseUrl + rawCanonical)) : rawCanonical)) : ''},
-    absoluteImage = ${!#strings.isEmpty(rawImage) ? ((rawImage.startsWith('http://') or rawImage.startsWith('https://')) ? rawImage : (!#strings.isEmpty(siteBaseUrl) ? ((siteBaseUrl.endsWith('/') and rawImage.startsWith('/')) ? siteBaseUrl + rawImage.substring(1) : ((!siteBaseUrl.endsWith('/')) and (!rawImage.startsWith('/')) ? siteBaseUrl + '/' + rawImage : siteBaseUrl + rawImage)) : rawImage)) : ''},
-    shouldEmitCanonicalFallback = ${!seoPluginAvailable and !#strings.isEmpty(absoluteCanonical)},
-    shouldEmitSocialIdentity = ${serverSocialIdentity == true and !#strings.isEmpty(absoluteCanonical)},
+    rawCanonical = ${canonical != null and !(pageAppValue == 'docsme' and seoPluginAvailable) ? #strings.trim(canonical.toString()) : ''},
+    rawImage = ${image != null ? #strings.trim(image.toString()) : ''},
+    siteBaseUrl = ${site.url != null ? #strings.trim(site.url.toString()) : ''},
+    siteScheme = ${siteBaseUrl.startsWith('http://') ? 'http:' : 'https:'},
+    absoluteCanonical = ${!#strings.isEmpty(rawCanonical) ? ((rawCanonical.startsWith('http://') or rawCanonical.startsWith('https://')) ? rawCanonical : (rawCanonical.startsWith('//') ? siteScheme + rawCanonical : (!#strings.isEmpty(siteBaseUrl) ? ((siteBaseUrl.endsWith('/') and rawCanonical.startsWith('/')) ? siteBaseUrl + rawCanonical.substring(1) : ((!siteBaseUrl.endsWith('/')) and (!rawCanonical.startsWith('/')) ? siteBaseUrl + '/' + rawCanonical : siteBaseUrl + rawCanonical)) : rawCanonical))) : ''},
+    absoluteImage = ${!#strings.isEmpty(rawImage) ? ((rawImage.startsWith('http://') or rawImage.startsWith('https://')) ? rawImage : (rawImage.startsWith('//') ? siteScheme + rawImage : (!#strings.isEmpty(siteBaseUrl) ? ((siteBaseUrl.endsWith('/') and rawImage.startsWith('/')) ? siteBaseUrl + rawImage.substring(1) : ((!siteBaseUrl.endsWith('/')) and (!rawImage.startsWith('/')) ? siteBaseUrl + '/' + rawImage : siteBaseUrl + rawImage)) : rawImage))) : ''},
+    canonicalIsHttpUrl = ${!#strings.isEmpty(absoluteCanonical) and (absoluteCanonical.startsWith('http://') or absoluteCanonical.startsWith('https://'))},
+    shouldEmitCanonicalFallback = ${!seoPluginAvailable and canonicalIsHttpUrl},
+    shouldEmitSocialIdentity = ${serverSocialIdentity == true and canonicalIsHttpUrl},
     shouldEmitSocialFallback = ${!seoPluginAvailable and seoFallbackMode == 'full'},
+    activePager = ${posts != null ? posts : (moments != null ? moments : (photos != null and !(param.view != null and !#lists.isEmpty(param.view) and param.view[0] == 'albums') ? photos : (archives != null ? archives : (equipments != null ? equipments : (bangumis != null ? bangumis : (games != null ? games : (douban != null ? douban : null)))))))},
+    rawPrevUrl = ${activePager != null and activePager.hasPrevious() and !#strings.isEmpty(activePager.prevUrl) ? #strings.trim(activePager.prevUrl.toString()) : (productPage != null and productPage.hasPrevious() ? ('/shop/products?page=' + (productPage.page - 1)) : '')},
+    rawNextUrl = ${activePager != null and activePager.hasNext() and !#strings.isEmpty(activePager.nextUrl) ? #strings.trim(activePager.nextUrl.toString()) : (productPage != null and productPage.hasNext() ? ('/shop/products?page=' + (productPage.page + 1)) : '')},
+    absolutePrevUrl = ${!#strings.isEmpty(rawPrevUrl) ? ((rawPrevUrl.startsWith('http://') or rawPrevUrl.startsWith('https://')) ? rawPrevUrl : (rawPrevUrl.startsWith('//') ? siteScheme + rawPrevUrl : (!#strings.isEmpty(siteBaseUrl) ? ((siteBaseUrl.endsWith('/') and rawPrevUrl.startsWith('/')) ? siteBaseUrl + rawPrevUrl.substring(1) : ((!siteBaseUrl.endsWith('/')) and (!rawPrevUrl.startsWith('/')) ? siteBaseUrl + '/' + rawPrevUrl : siteBaseUrl + rawPrevUrl)) : rawPrevUrl))) : ''},
+    absoluteNextUrl = ${!#strings.isEmpty(rawNextUrl) ? ((rawNextUrl.startsWith('http://') or rawNextUrl.startsWith('https://')) ? rawNextUrl : (rawNextUrl.startsWith('//') ? siteScheme + rawNextUrl : (!#strings.isEmpty(siteBaseUrl) ? ((siteBaseUrl.endsWith('/') and rawNextUrl.startsWith('/')) ? siteBaseUrl + rawNextUrl.substring(1) : ((!siteBaseUrl.endsWith('/')) and (!rawNextUrl.startsWith('/')) ? siteBaseUrl + '/' + rawNextUrl : siteBaseUrl + rawNextUrl)) : rawNextUrl))) : ''},
     themeAssetVersion = ${theme.spec.version ?: 'dev'},
     themeAssetRevision = ${theme.metadata.version ?: themeAssetVersion},
     themeFallbackIcon = ${#theme.assets('/favicon.svg')}">
@@ -40,6 +49,19 @@
         th:if="${shouldEmitCanonicalFallback}"
         data-theme-seo-fallback="canonical"
         th:href="${absoluteCanonical}" />
+  <link rel="prev"
+        th:if="${!#strings.isEmpty(absolutePrevUrl) and (absolutePrevUrl.startsWith('http://') or absolutePrevUrl.startsWith('https://'))}"
+        th:href="${absolutePrevUrl}" />
+  <link rel="next"
+        th:if="${!#strings.isEmpty(absoluteNextUrl) and (absoluteNextUrl.startsWith('http://') or absoluteNextUrl.startsWith('https://'))}"
+        th:href="${absoluteNextUrl}" />
+  <link rel="alternate"
+        th:if="${pageAppValue == 'docsme' and languages != null and #lists.size(languages) gt 1}"
+        th:each="langItem : ${languages}"
+        th:with="rawLangHref=${!#strings.isEmpty(langItem.link) ? #strings.trim(langItem.link.toString()) : ''},
+                 absLangHref=${!#strings.isEmpty(rawLangHref) ? ((rawLangHref.startsWith('http://') or rawLangHref.startsWith('https://')) ? rawLangHref : (!#strings.isEmpty(siteBaseUrl) ? ((siteBaseUrl.endsWith('/') and rawLangHref.startsWith('/')) ? siteBaseUrl + rawLangHref.substring(1) : ((!siteBaseUrl.endsWith('/')) and (!rawLangHref.startsWith('/')) ? siteBaseUrl + '/' + rawLangHref : siteBaseUrl + rawLangHref)) : rawLangHref)) : ''}"
+        th:hreflang="${langItem.language}"
+        th:href="${absLangHref}" />
   <meta property="og:url"
         th:if="${shouldEmitSocialIdentity}"
         data-theme-seo-fallback="og:url"
@@ -90,6 +112,16 @@
           th:data-image="${absoluteImage}"
           th:data-page-type="${pageType}"
           th:data-site-name="${site.title}"></script>
+  <th:block th:replace="~{modules/shell/json-ld :: scripts(
+    title=${title},
+    description=${pageDescription},
+    canonical=${absoluteCanonical},
+    image=${absoluteImage},
+    pageMode=${pageModeValue},
+    pageApp=${pageAppValue},
+    seoPluginAvailable=${seoPluginAvailable},
+    siteBaseUrl=${siteBaseUrl}
+  )}" />
   <link rel="alternate"
         type="application/rss+xml"
         title="RSS"

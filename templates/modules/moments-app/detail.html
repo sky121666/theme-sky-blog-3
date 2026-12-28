@@ -17,7 +17,7 @@
   <div class="moments-app moments-app--detail" data-app-root="moments">
     <h1 class="sr-only" th:text="${momentLabel}">瞬间详情</h1>
     <script type="application/json" data-app-props="moments">{"version":1,"appId":"moments","data":{"scene":"detail"}}</script>
-    <div class="moment-reader-shell">
+    <main class="moment-reader-shell">
       <div class="moment-reader-frame">
         <!-- 主帖 -->
         <div class="moment-detail-post">
@@ -38,12 +38,12 @@
             <!-- 正文 -->
             <article id="moment-content"
                      class="moment-content"
-                     th:if="${moment.spec.content != null and !#strings.isEmpty(moment.spec.content.html)}"><th:block th:replace="~{modules/shared/rich-text-media :: render(html=${moment.spec.content.html}, preserveFirstImage=${false})}"></th:block></article>
+                     th:if="${moment.spec.content != null and !#strings.isEmpty(moment.spec.content.html)}"><th:block th:replace="~{modules/shared/rich-text-media :: render(html=${moment.spec.content.html}, preserveFirstImage=${true})}"></th:block></article>
             <!-- 媒体 -->
             <section class="moment-media-grid"
                      th:if="${moment.spec.content != null and !#lists.isEmpty(moment.spec.content.medium)}"
                      th:data-count="${mediaCount}">
-              <th:block th:each="medium : ${moment.spec.content.medium}">
+              <th:block th:each="medium, mediaIter : ${moment.spec.content.medium}">
                 <figure class="moment-media-card"
                         th:if="${medium.type.name() == 'PHOTO'}"
                         data-moment-photo
@@ -52,7 +52,10 @@
                         aria-label="预览图片"
                         th:attr="data-moment-photo-url=${medium.url},
                                  data-moment-photo-type=${medium.originType}">
-                  <img th:src="${medium.url}" loading="lazy" decoding="async" alt="" />
+                  <img th:src="${medium.url}"
+                       th:attr="loading=${mediaIter.first ? 'eager' : 'lazy'},fetchpriority=${mediaIter.first ? 'high' : null}"
+                       decoding="async"
+                       alt="" />
                 </figure>
                 <figure class="moment-media-card moment-media-card--video" th:if="${medium.type.name() == 'VIDEO'}">
                   <video th:src="${medium.url}" controls="controls" preload="none"></video>
@@ -67,7 +70,8 @@
             </section>
             <!-- 时间 -->
             <div class="moment-detail-time">
-              <time th:text="${moment.spec.releaseTime != null ? #dates.format(moment.spec.releaseTime, 'yyyy年MM月dd日 HH:mm') : ''}"></time>
+              <time th:datetime="${moment.spec.releaseTime != null ? #dates.format(moment.spec.releaseTime, 'yyyy-MM-dd''T''HH:mm:ssXXX') : null}"
+                    th:text="${moment.spec.releaseTime != null ? #dates.format(moment.spec.releaseTime, 'yyyy年MM月dd日 HH:mm') : ''}"></time>
             </div>
           </div>
         </div>
@@ -155,6 +159,6 @@
           <p class="moment-feed-comments-empty" th:unless="${haloCommentEnabled}" role="status">评论已关闭或评论组件不可用。</p>
         </section>
       </div>
-    </div>
+    </main>
   </div>
 </th:block>

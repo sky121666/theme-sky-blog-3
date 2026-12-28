@@ -238,6 +238,25 @@
     <th:block th:replace="~{modules/shell/css-vars :: rootVars(${glassClarityRatio}, ${glassEdgeRefraction}, ${headerDropdownLightBg}, ${headerDropdownDarkBg}, ${glassTintLightClamped}, ${glassTintDarkClamped})}" />
     <th:block th:replace="~{assets/build-startup :: startup(${isErrorPage or readingDocument ? 'none' : (pageModeValue == 'browser-home' ? 'desktop' : 'app')})}" />
     <div class="desktop-wallpaper" aria-hidden="true"></div>
+    <script th:inline="javascript">
+      window.__SKY_THEME_ROUTES__ = Object.freeze({
+        categoriesUri: [[${themeCategoriesUri}]],
+        tagsUri: [[${themeTagsUri}]],
+        archivesUri: [[${themeArchivesUri}]]
+      });
+    </script>
+    <th:block th:if="${pageModeValue == 'browser-home'}">
+      <th:block th:replace="${ssrContent}" />
+    </th:block>
+    <th:block th:replace="~{modules/shell/window-host :: host(
+      ssrContent=${ssrContent},
+      windowVariant=${windowVariant},
+      windowScene=${windowScene},
+      windowTitle=${windowTitle},
+      windowResizable=${windowResizable},
+      windowMaximizable=${windowMaximizable},
+      windowMetricsKey=${windowMetricsKey}
+    )}" />
     <th:block th:replace="~{modules/shell/header :: bar(
       siteTitle=${headerAppName},
       siteFallbackTitle=${site.title ?: ''},
@@ -270,15 +289,7 @@
       configEndpoint=@{/apis/api.console.halo.run/v1alpha1/themes/{name}/json-config(name=${desktopThemeName})}
     )}"></th:block>
     <th:block th:replace="~{modules/shell/desktop-stage :: stage(${ssrContent})}" />
-    <th:block th:replace="~{modules/shell/window-host :: host(
-      ssrContent=${ssrContent},
-      windowVariant=${windowVariant},
-      windowScene=${windowScene},
-      windowTitle=${windowTitle},
-      windowResizable=${windowResizable},
-      windowMaximizable=${windowMaximizable},
-      windowMetricsKey=${windowMetricsKey}
-    )}" />
+    <halo:footer />
   </body>
   </th:block>
   </th:block>

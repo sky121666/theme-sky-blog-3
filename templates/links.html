@@ -15,15 +15,16 @@
             configuredLinksTitle=${!#strings.isEmpty(linksConf?.profile?.display_name) ? linksConf.profile.display_name : ''},
             baseTitle=${!#strings.isEmpty(configuredLinksTitle) ? configuredLinksTitle : (!#strings.isEmpty(linksTitle) ? linksTitle : '全部友链')},
             resolvedWindowTitle=${currentView == 'friends' ? (currentFeedScope == 'favorite' ? '收藏' : (currentFeedScope == 'later' ? '稍后阅读' : (currentFeedScope == 'unread' ? '未读动态' : '朋友圈'))) : (currentView == 'apply' ? '添加友链' : (currentView == 'board' ? '留言板' : (groupNameIndex >= 0 ? groups[groupNameIndex].spec.displayName : baseTitle)))},
-            resolvedDocumentTitle=${resolvedWindowTitle + ' - ' + site.title}">
+            resolvedDocumentTitle=${resolvedWindowTitle + ' - ' + site.title},
+            resolvedLinksDescription=${currentView == 'friends' ? (site.title + ' 友链朋友圈最新订阅文章动态。') : (currentView == 'apply' ? ('向 ' + site.title + ' 提交友情链接申请。') : (currentView == 'board' ? (site.title + ' 友链留言板与互动交流。') : (groupNameIndex >= 0 ? (site.title + ' 友情链接 · ' + resolvedWindowTitle + ' 分组站点导航。') : (site.title + ' 的友情链接与推荐站点集合。'))))}">
   <html th:replace="~{modules/shell/layout :: html(
           title = ${resolvedDocumentTitle},
-          description = ${site.seo?.description ?: site.subtitle},
+          description = ${resolvedLinksDescription},
           ssrContent = ~{modules/links-app/list :: content},
           canonical = '/links',
           image = ${site.logo},
           type = 'website',
-          seoFallback = 'meta',
+          seoFallback = 'full',
           robots = '',
           serverDescription = true,
           serverSocialIdentity = true,

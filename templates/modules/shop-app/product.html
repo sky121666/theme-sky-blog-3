@@ -19,6 +19,7 @@
         <div class="shop-main-header">
           <a href="/shop/products" class="shop-back-link" data-shop-return><span aria-hidden="true">‹</span> 返回商店</a>
         </div>
+        <article class="shop-product-article">
         <div class="shop-product-layout">
           <div th:if="${isVirtual}" class="shop-product-identity" aria-label="商品身份图片">
             <img th:if="${!#strings.isEmpty(identityImage)}" class="shop-product-identity-image" th:src="${identityImage}" th:alt="${product.title}" sizes="(max-width: 767px) 80px, 128px" loading="eager" decoding="async" fetchpriority="high" />
@@ -43,7 +44,14 @@
           <div class="shop-product-purchase">
             <h1 id="shop-product-title" class="shop-product-title" th:text="${product.title}">商品名称</h1>
             <p class="shop-product-description" th:if="${showDescription and !#strings.isEmpty(product.description)}" th:text="${product.description}">商品简介</p>
-            <shop-buy-box th:id="${product.id}" th:csrfToken="${_csrf.token}"></shop-buy-box>
+            <shop-buy-box th:id="${product.id}" th:csrfToken="${_csrf.token}">
+              <div class="sr-only" data-shop-buy-box-ssr>
+                <p th:if="${product.minPrice != null}"
+                   th:text="${product.minPrice == 0 ? (product.maxPrice != null and product.maxPrice > product.minPrice ? '免费起' : '免费') : '¥' + #numbers.formatDecimal(product.minPrice, 1, 2) + (product.maxPrice != null and product.maxPrice > product.minPrice ? ' 起' : '')}">价格</p>
+                <p th:if="${product.minOriginalPrice != null and product.minPrice != null and product.minOriginalPrice > product.minPrice}"
+                   th:text="${'原价 ¥' + #numbers.formatDecimal(product.minOriginalPrice, 1, 2)}"></p>
+              </div>
+            </shop-buy-box>
           </div>
         </div>
         <section class="shop-product-previews" th:if="${isVirtual and hasImages and (#lists.size(product.images) > 1 or product.images[0] != identityImage)}" aria-label="商品预览">
@@ -62,6 +70,7 @@
             </tbody>
           </table>
         </div>
+        </article>
       </main>
     </div>
   </div>

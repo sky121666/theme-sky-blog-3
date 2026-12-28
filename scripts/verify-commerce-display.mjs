@@ -20,12 +20,11 @@ for (const asset of manifest.shop.css) {
   assert.ok(local.startsWith(path.join(root, 'templates/assets') + path.sep));
   css += await readFile(local, 'utf8');
 }
-// The existing build supplies daisyUI. Keep it below source rules so a deleted
-// or narrowed selector in source cannot survive from an older generated asset.
+// Keep compiled rules below source rules so a deleted or narrowed selector in
+// source cannot survive from an older generated asset.
 css = `@layer commerce-compiled {${css}}\n`;
 css += (await readFile(path.join(root, 'src/apps/shop/styles/index.css'), 'utf8'))
-  .replace(/@(?:import|source)\s+[^;]+;/g, '')
-  .replace(/@plugin\s+"daisyui"\s*\{[^}]*\}/g, '');
+  .replace(/@(?:import|source)\s+[^;]+;/g, '');
 const displayModule = '/src/apps/shop/display-runtime.js';
 const image = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="160" height="120"><rect width="160" height="120" fill="#7298be"/></svg>')}`;
 

@@ -12,7 +12,7 @@
                    })}">
   <html th:replace="~{modules/shell/layout :: html(
           title = ${'所有标签' + (allPosts != null and allPosts.page > 1 ? ' · 第 ' + allPosts.page + ' 页' : '') + ' - ' + site.title},
-          description = ${site.seo?.description ?: site.subtitle},
+          description = ${'按标签浏览 ' + site.title + ' 的全部文章，共 ' + (tags != null ? #lists.size(tags) : 0) + ' 个标签' + (allPosts != null and allPosts.total != null ? '、' + allPosts.total + ' 篇文章' : '') + '。'},
           ssrContent = ~{modules/browser-explorer/tags :: content(
             tagsRootUri=${tagsRootUri},
             tagList=${tags},
@@ -22,7 +22,7 @@
           canonical = ${tagsRootUri + (allPosts != null and allPosts.page > 1 ? '?p=' + allPosts.page : '')},
           image = ${site.logo},
           type = 'website',
-          seoFallback = 'meta',
+          seoFallback = 'full',
           robots = ${allPosts != null and allPosts.page > 1 and #lists.isEmpty(allPosts.items) ? 'noindex,follow' : ''},
           serverDescription = true,
           serverSocialIdentity = true,
@@ -38,7 +38,7 @@
 </th:block>
 <th:block xmlns:th="https://www.thymeleaf.org"
           th:fragment="content(tagsRootUri, tagList, tagPageSize, allPosts)">
-    <div class="tags-shell" data-app-root="explorer-tags">
+    <main class="tags-shell" data-app-root="explorer-tags">
       <h1 class="sr-only">所有标签与文章</h1>
       <script type="application/json" data-app-props="explorer-tags">{"version":1,"appId":"explorer-tags","data":{"view":"collection"}}</script>
       <div class="tag-workspace tag-workspace--all"
@@ -125,5 +125,5 @@
         </section>
         <th:block th:replace="~{modules/browser-explorer/tag :: previewPane}"></th:block>
       </div>
-    </div>
+    </main>
 </th:block>

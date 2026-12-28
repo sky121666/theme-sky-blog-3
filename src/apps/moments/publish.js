@@ -1,4 +1,5 @@
 import { isNavigationReady, navigate } from '../../core/navigation/client.js';
+import { escapeHtml } from '../../shared/utils.js';
 const BLOCKED_EXTENSIONS = ['.svg', '.html', '.htm', '.js', '.exe', '.bat', '.sh', '.php'];
 const MEDIA_EXTENSIONS = {
   image: ['.jpg', '.jpeg', '.png', '.gif', '.webp'], video: ['.mp4', '.webm', '.ogg', '.ogv', '.mov'],
@@ -10,10 +11,6 @@ const MEDIA_ACCEPTS = {
 };
 const MEDIA_TYPE_MAP = { image: 'PHOTO', video: 'VIDEO', audio: 'AUDIO' };
 const EMOJI_PRESETS = ['😀', '😄', '😂', '🤣', '😊', '😍', '😘', '😎', '🥳', '😭', '🥺', '😅', '👍', '👏', '🙏', '❤️', '🔥', '✨', '🎉', '🤔', '😴', '😋', '😤', '🙈'];
-function escapeHtml(value = '') {
-  return String(value || '')
-    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-}
 function isSafeUrl(value = '') { const raw = String(value || '').trim().toLowerCase(); return !!raw && !raw.startsWith('javascript:') && !raw.startsWith('data:'); }
 function sanitizeTag(value = '') { return String(value || '').replace(/[<>'"&]/g, '').trim(); }
 function createMomentName() { return 'moment-' + (globalThis.crypto?.randomUUID?.() || Date.now() + '-' + Math.random().toString(36).slice(2)); }

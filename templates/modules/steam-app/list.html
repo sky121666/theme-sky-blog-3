@@ -136,7 +136,7 @@
                   </div>
                   <div class="steam-recent-list" th:if="${hasRecent}">
                     <a class="steam-recent-card"
-                       th:each="game : ${recentGames}"
+                       th:each="game, recentIter : ${recentGames}"
                        th:with="gameUnavailable=${game.delisted == true},
                                 gameHeaderImage=${!#strings.isEmpty(game.headerImageUrl) ? game.headerImageUrl : ''},
                                 gameRealImage=${!#strings.isEmpty(game.realHeaderImage) ? game.realHeaderImage : ''},
@@ -153,8 +153,7 @@
                       <img th:if="${!#strings.isEmpty(gameImage)}"
                            th:src="${gameImage}"
                            th:alt="${game.name}"
-                           th:attr="data-fallback-src=${gameFallbackImage}"
-                           loading="lazy"
+                           th:attr="data-fallback-src=${gameFallbackImage},loading=${recentIter.first ? 'eager' : 'lazy'},fetchpriority=${recentIter.first ? 'high' : null}"
                            decoding="async"
                            referrerpolicy="no-referrer"
                            data-load-class="is-loaded"
@@ -310,8 +309,7 @@
                   <img th:if="${!#strings.isEmpty(gameImage)}"
                        th:src="${gameImage}"
                        th:alt="${game.name}"
-                       th:attr="data-fallback-src=${gameFallbackImage}"
-                       loading="lazy"
+                       th:attr="data-fallback-src=${gameFallbackImage},loading=${iter.first ? 'eager' : 'lazy'},fetchpriority=${iter.first ? 'high' : null}"
                        decoding="async"
                        referrerpolicy="no-referrer"
                        data-load-class="is-loaded"
@@ -360,7 +358,7 @@
               <div class="steam-loadmore-indicator"
                    x-show="!loading && hasMore && !loadError"
                    data-steam-scroll-sentinel>
-                <button type="button" class="steam-loadmore-button" @click="loadNext()">加载更多游戏</button>
+                <a th:href="${games != null and games.hasNext() ? games.nextUrl : '#'}" rel="next" class="steam-loadmore-button" @click.prevent="loadNext()">加载更多游戏</a>
               </div>
               <div class="steam-loadmore-error" x-show="loadError" x-cloak>
                 <span class="icon-[lucide--circle-alert]" aria-hidden="true"></span>

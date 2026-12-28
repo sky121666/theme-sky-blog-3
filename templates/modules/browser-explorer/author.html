@@ -7,10 +7,10 @@
         title = ${author.spec.displayName + ' - 作者' + (posts != null and posts.page > 1 ? ' · 第 ' + posts.page + ' 页' : '') + ' - ' + site.title},
         description = ${!#strings.isEmpty(author.spec.bio) ? author.spec.bio : author.spec.displayName + ' 发布的 ' + posts.total + ' 篇内容'},
         ssrContent = ~{modules/browser-explorer/author :: content},
-        canonical = ${'/authors/' + author.metadata.name + (posts != null and posts.page > 1 ? '/page/' + posts.page : '')},
+        canonical = ${(!#strings.isEmpty(author.permalink) ? author.permalink : ('/authors/' + author.metadata.name)) + (posts != null and posts.page > 1 ? '/page/' + posts.page : '')},
         image = ${!#strings.isEmpty(author.spec.avatar) ? author.spec.avatar : site.logo},
         type = 'website',
-        seoFallback = 'meta',
+        seoFallback = 'full',
         robots = ${posts != null and posts.page > 1 and #lists.isEmpty(posts.items) ? 'noindex,follow' : ''},
         serverDescription = true,
         serverSocialIdentity = true,
@@ -34,7 +34,7 @@
                        postTotal=${posts != null ? posts.total : 0},
                        momentTotal=${authorMoments != null ? authorMoments.total : 0},
                        defaultSource=${posts != null and (posts.total > 0 or posts.page > 1) ? 'posts' : (authorMoments != null and !#lists.isEmpty(authorMoments.items) ? 'moments' : 'posts')}">
-      <div class="author-shell tag-shell" data-app-root="explorer-author">
+      <main class="author-shell tag-shell" data-app-root="explorer-author">
         <script type="application/json" data-app-props="explorer-author">{"version":1,"appId":"explorer-author","data":{"view":"author"}}</script>
         <div class="author-workspace tag-workspace author-workspace--finder"
              x-data="authorPostsExplorer"
@@ -147,7 +147,8 @@
                       <span class="author-post-row-title tag-post-row-title" th:text="${post.spec.title}">文章标题</span>
                     </div>
                     <span class="author-post-row-meta tag-post-row-meta">
-                      <time th:text="${#dates.format(post.spec.publishTime, 'yyyy.MM.dd')}">2026.03.27</time>
+                      <time th:datetime="${#dates.format(post.spec.publishTime, 'yyyy-MM-dd''T''HH:mm:ssXXX')}"
+                            th:text="${#dates.format(post.spec.publishTime, 'yyyy.MM.dd')}">2026.03.27</time>
                       <span th:text="${post.stats.comment + ' 评论'}">0 评论</span>
                     </span>
                   </a>
@@ -194,7 +195,9 @@
                         </span>
                       </div>
                       <span class="author-moment-row-meta">
-                        <span class="author-moment-row-date" th:text="${#dates.format(moment.spec.releaseTime, 'MM.dd HH:mm')}">03.27 19:30</span>
+                        <time class="author-moment-row-date"
+                              th:datetime="${#dates.format(moment.spec.releaseTime, 'yyyy-MM-dd''T''HH:mm:ssXXX')}"
+                              th:text="${#dates.format(moment.spec.releaseTime, 'MM.dd HH:mm')}">03.27 19:30</time>
                         <span class="author-moment-row-badge" th:text="${mediaCount > 0 ? (mediaCount + ' 项媒体') : '文本'}">文本</span>
                       </span>
                     </a>
@@ -394,7 +397,7 @@
             </div>
           </aside>
         </div>
-      </div>
+      </main>
     </th:block>
   </th:block>
 </html>

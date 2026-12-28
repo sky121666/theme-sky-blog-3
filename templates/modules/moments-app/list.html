@@ -7,7 +7,7 @@
   <div class="moments-app moments-app--feed" data-app-root="moments">
     <h1 class="sr-only">瞬间</h1>
     <script type="application/json" data-app-props="moments">{"version":1,"appId":"moments","data":{"scene":"feed"}}</script>
-    <div class="moments-feed-shell">
+    <main class="moments-feed-shell">
       <!-- 封面区 -->
       <div class="moments-cover-wrapper"
            th:with="momentsConf=${theme.config.plugins?.moments},coverImage=${momentsConf?.cover?.image_url}"
@@ -161,6 +161,7 @@
                        th:attr="data-moment-photo-url=${media.url},
                                 data-moment-photo-type=${media.originType}">
                     <img class="moment-feed-gallery-item"
+                         th:src="${thumbnail.gen(media.url, 's')}"
                          th:data-src="${thumbnail.gen(media.url, 's')}"
                          th:data-srcset="|${thumbnail.gen(media.url, 's')} 400w,
                                           ${thumbnail.gen(media.url, 'm')} 800w|"
@@ -200,9 +201,11 @@
                 <a class="moment-feed-time-link"
                    th:if="${moment.spec != null and moment.spec.releaseTime != null and !#strings.isEmpty(momentName)}"
                    th:href="${momentDetailUrl}">
-                  <time th:text="${#dates.format(moment.spec.releaseTime, 'yyyy年MM月dd日 HH:mm')}"></time>
+                  <time th:datetime="${#dates.format(moment.spec.releaseTime, 'yyyy-MM-dd''T''HH:mm:ssXXX')}"
+                        th:text="${#dates.format(moment.spec.releaseTime, 'yyyy年MM月dd日 HH:mm')}"></time>
                 </a>
                 <time th:if="${moment.spec != null and moment.spec.releaseTime != null and #strings.isEmpty(momentName)}"
+                      th:datetime="${#dates.format(moment.spec.releaseTime, 'yyyy-MM-dd''T''HH:mm:ssXXX')}"
                       th:text="${#dates.format(moment.spec.releaseTime, 'yyyy年MM月dd日 HH:mm')}"></time>
               </div>
               <div class="moment-feed-actions">
@@ -534,6 +537,11 @@
            th:data-next-url="${moments.nextUrl}">
         <!-- 探针区域 -->
         <div x-intersect.full.margin.200px="loadNext()" class="w-full py-8 flex items-center justify-center text-[13px] text-white/50 tracking-widest">
+            <a th:if="${moments.hasNext()}"
+               th:href="@{${moments.nextUrl}}"
+               rel="next"
+               class="sr-only"
+               @click.prevent="loadNext()">下一页</a>
             <template x-if="hasMore && loading">
                 <span class="flex items-center gap-2">
                     <span class="icon-[lucide--loader-circle] animate-spin h-4 w-4" aria-hidden="true"></span>
@@ -553,6 +561,6 @@
       </div>
         </div>
       </div>
-    </div>
+    </main>
   </div>
 </th:block>

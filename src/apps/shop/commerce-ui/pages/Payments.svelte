@@ -21,7 +21,8 @@ import {
   PaymentInitiateResponsePaymentProviderEnum
 } from "../api-contract.js";
 import PaymentOrderItem from "./components/PaymentOrderItem.svelte";
-import { toast, Toaster } from "svelte-sonner";
+import Toaster from "../components/Toaster.svelte";
+import { toast } from "../utils/toast.js";
 import { get } from "svelte/store";
 import Manual from "./components/payment-methods/Manual.svelte";
 import Alipay from "./components/payment-methods/Alipay.svelte";

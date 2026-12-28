@@ -42,8 +42,8 @@
         </th:block>
         <th:block th:if="${isCatalog and hasProducts}">
           <div class="shop-catalog-grid" data-shop-catalog th:if="${isCatalog}" aria-label="商品列表">
-            <th:block th:each="item : ${productPage.items}">
-              <th:block th:replace="~{::catalogCard(item=${item},showDescription=${showDescription})}"></th:block>
+            <th:block th:each="item, itemIter : ${productPage.items}">
+              <th:block th:replace="~{::catalogCard(item=${item},showDescription=${showDescription},isFirst=${itemIter.first})}"></th:block>
             </th:block>
           </div>
           <nav class="shop-pagination" th:if="${isCatalog and productPage.totalPages > 1}" aria-label="商品分页">
@@ -58,9 +58,10 @@
     </div>
   </div>
 </th:block>
-<a th:fragment="catalogCard (item, showDescription)" class="shop-catalog-card" th:href="${item.permalink != null and (item.permalink matches '(/(?!/)|(?i:https?://)[a-zA-Z0-9])[^\x00-\x20\x7f\\]*') ? item.permalink : null}">
+<a th:fragment="catalogCard (item, showDescription, isFirst)" class="shop-catalog-card" th:href="${item.permalink != null and (item.permalink matches '(/(?!/)|(?i:https?://)[a-zA-Z0-9])[^\x00-\x20\x7f\\]*') ? item.permalink : null}">
   <!-- Halo supplies candidates only for supported attachments. Native auto sizes follows the grid/list slot. -->
-  <img th:if="${!#strings.isEmpty(item.coverImageUrl)}" th:src="${item.coverImageUrl}" alt="" loading="lazy" decoding="async"
+  <img th:if="${!#strings.isEmpty(item.coverImageUrl)}" th:src="${item.coverImageUrl}" alt=""
+       th:attr="loading=${isFirst == true ? 'eager' : 'lazy'},fetchpriority=${isFirst == true ? 'high' : null}" decoding="async"
        sizes="auto, (max-width: 767px) calc((100vw - 54px) / 2), 280px" />
   <th:block th:if="${#strings.isEmpty(item.coverImageUrl)}">
     <th:block th:replace="~{::imagePlaceholder(imageTitle=${item.title})}"></th:block>

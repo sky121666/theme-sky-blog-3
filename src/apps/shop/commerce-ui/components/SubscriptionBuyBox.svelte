@@ -1,5 +1,5 @@
 <script>
-import Decimal from "decimal.js";
+import { toCents, multiplyCents, multiplyMoney } from "../utils/money.js";
 import { plusIcon as MingcuteAddLine, minusIcon as MingcuteMinimizeLine } from "../icons.js";
 
 import { createCommerceScope } from "../lifecycle.js";
@@ -107,9 +107,10 @@ function yearlySavePercent(plan, all) {
     (candidate) => candidate.id !== plan.id && candidate.billingPeriod === "MONTHLY" && candidate.billingMode === plan.billingMode && tierGroupKey(candidate) === tierGroupKey(plan)
   );
   if (monthly?.price == null) return null;
-  const yearFromMonthly = new Decimal(monthly.price).times(12);
-  if (yearFromMonthly.lte(0) || yearFromMonthly.lte(plan.price)) return null;
-  const percent = yearFromMonthly.minus(plan.price).div(yearFromMonthly).times(100).toDecimalPlaces(0, Decimal.ROUND_HALF_UP).toNumber();
+  const yearFromMonthlyCents = multiplyCents(monthly.price, 12);
+  const yearlyCents = toCents(plan.price);
+  if (yearFromMonthlyCents <= 0 || yearFromMonthlyCents <= yearlyCents) return null;
+  const percent = Math.round(((yearFromMonthlyCents - yearlyCents) / yearFromMonthlyCents) * 100);
   return percent > 0 ? percent : null;
 }
 const isSwitch = $derived(subscriptionState.isSwitch);
@@ -246,9 +247,9 @@ const cartLines = $derived.by(() => {
 const summaryRows = $derived.by(() => {
   if (isSwitch || !selectedPlan) return null;
   const qty = normalizePurchaseQuantity(quantity, { min: planMin, max: planMax });
-  const planAmount = new Decimal(selectedPlan.price ?? 0).times(qty);
+  const planAmount = multiplyMoney(selectedPlan.price ?? 0, qty);
   const trial = !!selectedPlan.trialEnabled && trialOffered;
-  const nowPlanAmount = trial ? new Decimal(selectedPlan.trialPrice ?? 0).times(qty) : planAmount;
+  const nowPlanAmount = trial ? multiplyMoney(selectedPlan.trialPrice ?? 0, qty) : planAmount;
   const rows = [];
   const nowTotal = nowPlanAmount;
   const laterTotal = planAmount;
@@ -256,26 +257,26 @@ const summaryRows = $derived.by(() => {
   if (trial) {
     rows.push({
       label: $i18n.t("subscription.summaryTrialNow", { days: selectedPlan.trialDays ?? "" }),
-      amount: formatPrice(nowTotal.toNumber()),
+      amount: formatPrice(nowTotal),
       total: true
     });
     if (recurring) {
       rows.push({
         label: $i18n.t("subscription.summaryAfterTrial"),
-        amount: formatPrice(laterTotal.toNumber()),
+        amount: formatPrice(laterTotal),
         muted: true
       });
     }
   } else {
     rows.push({
       label: $i18n.t("subscription.summaryDueNow"),
-      amount: formatPrice(nowTotal.toNumber()),
+      amount: formatPrice(nowTotal),
       total: true
     });
     if (recurring) {
       rows.push({
         label: $i18n.t("subscription.summaryAfterEach"),
-        amount: formatPrice(laterTotal.toNumber()),
+        amount: formatPrice(laterTotal),
         muted: true
       });
     }

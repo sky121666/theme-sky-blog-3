@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <th:block xmlns:th="https://www.thymeleaf.org"
           th:with="
-            currentGroup=${param.group != null and !#lists.isEmpty(param.group) ? param.group[0] : ''},
+            currentGroup=${param.group != null and !#lists.isEmpty(param.group) ? #strings.trim(param.group[0]) : ''},
+            equipmentPageNum=${equipments != null and equipments.page != null and equipments.page > 1 ? equipments.page : 1},
             totalCount=${equipments != null and equipments.total != null ? equipments.total : 0},
             rawEquipmentTitle=${!#strings.isEmpty(title) ? title : '装备'},
             baseEquipmentTitle=${!#strings.isEmpty(site.title) ? #strings.replace(rawEquipmentTitle, ' - ' + site.title, '') : rawEquipmentTitle},
@@ -10,20 +11,24 @@
             configuredEquipmentDescription=${equipmentsConf?.profile?.subtitle},
             defaultEquipmentTitle=${!#strings.isEmpty(configuredEquipmentTitle) ? configuredEquipmentTitle : baseEquipmentTitle},
             defaultEquipmentDescription=${!#strings.isEmpty(configuredEquipmentDescription) ? configuredEquipmentDescription : '展示所有已收录的设备、工具与生活物件。'},
-            activeGroupTitle=${defaultEquipmentTitle},
-            activeGroupDescription=${defaultEquipmentDescription},
+            groupIdx=${groups != null and !#strings.isEmpty(currentGroup) ? groups.![metadata.name].indexOf(currentGroup) : -1},
+            matchedGroup=${groupIdx >= 0 ? groups[groupIdx] : null},
+            activeGroupTitle=${matchedGroup != null and matchedGroup.spec != null and !#strings.isEmpty(matchedGroup.spec.displayName) ? matchedGroup.spec.displayName : (!#strings.isEmpty(currentGroup) ? currentGroup : defaultEquipmentTitle)},
+            activeGroupDescription=${matchedGroup != null ? (activeGroupTitle + ' 装备清单，共收录 ' + totalCount + ' 件设备与好物。') : defaultEquipmentDescription},
             resolvedWindowTitle=${activeGroupTitle},
             resolvedWindowSubtitle=${'共 ' + totalCount + ' 件装备'},
-            resolvedDocumentTitle=${!#strings.isEmpty(site.title) ? resolvedWindowTitle + ' - ' + site.title : resolvedWindowTitle}">
+            resolvedDocumentTitle=${resolvedWindowTitle + (equipmentPageNum > 1 ? ' · 第 ' + equipmentPageNum + ' 页' : '') + (!#strings.isEmpty(site.title) ? ' - ' + site.title : '')},
+            resolvedCanonical=${'/equipments' + (equipmentPageNum > 1 ? '/page/' + equipmentPageNum : '') + (!#strings.isEmpty(currentGroup) ? '?group=' + currentGroup : '')},
+            resolvedRobots=${equipmentPageNum > 1 and (equipments == null or #lists.isEmpty(equipments.items)) ? 'noindex,follow' : ''}">
   <html th:replace="~{modules/shell/layout :: html(
           title = ${resolvedDocumentTitle},
           description = ${activeGroupDescription},
           ssrContent = ~{modules/equipments-app/list :: content},
-          canonical = '/equipments',
+          canonical = ${resolvedCanonical},
           image = ${site.logo},
           type = 'website',
-          seoFallback = 'meta',
-          robots = '',
+          seoFallback = 'full',
+          robots = ${resolvedRobots},
           serverDescription = true,
           serverSocialIdentity = true,
           pageMode = 'browser-equipments',

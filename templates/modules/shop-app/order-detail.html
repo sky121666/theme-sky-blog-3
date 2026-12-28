@@ -41,8 +41,7 @@
             <p
               class="shop-order-header__date"
               th:if="${order.createdAt != null}"
-              th:text="|下单时间：${#temporals.format(order.createdAt, 'yyyy-MM-dd HH:mm')}|"
-            ></p>
+            >下单时间：<time th:datetime="${order.createdAt}" th:text="${#temporals.format(order.createdAt, 'yyyy-MM-dd HH:mm')}"></time></p>
           </div>
           <div class="shop-order-header__badges">
             <span
@@ -246,7 +245,7 @@
               <summary>查看物流</summary>
               <ol>
                 <li th:each="event : ${shipment.events}">
-                  <time th:text="${#temporals.format(event.occurredAt, 'yyyy-MM-dd HH:mm')}"></time>
+                  <time th:datetime="${event.occurredAt}" th:text="${#temporals.format(event.occurredAt, 'yyyy-MM-dd HH:mm')}"></time>
                   <span th:text="${event.description}"></span>
                 </li>
               </ol>

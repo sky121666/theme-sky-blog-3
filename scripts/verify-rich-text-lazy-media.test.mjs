@@ -133,7 +133,7 @@ test('SSR fragment respects Thymeleaf ACL, bounded raw text and block-start offs
   for (const [path, policy] of [
     ['browser-reader/post', '#strings.isEmpty(post.spec.cover)'],
     ['browser-reader/page', 'true'], ['docsme-app/content', 'true'],
-    ['moments-app/list', 'false'], ['moments-app/detail', 'false'],
+    ['moments-app/list', 'false'], ['moments-app/detail', 'true'],
     ['browser-explorer/author', 'false'], ['shop-app/product', 'false']
   ]) {
     const template = read(path);

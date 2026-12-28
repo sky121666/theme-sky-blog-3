@@ -183,7 +183,7 @@ function validateWriteResponse(response) {
   }
 }
 
-export function readCookie(name) {
+function readCookie(name) {
   const prefix = `${name}=`;
   const item = String(globalThis.document?.cookie || '')
     .split(';')

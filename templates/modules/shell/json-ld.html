@@ -1,0 +1,256 @@
+<th:block xmlns:th="https://www.thymeleaf.org"
+          th:fragment="scripts (title, description, canonical, image, pageMode, pageApp, seoPluginAvailable, siteBaseUrl)"
+          th:with="
+            ldSiteUrl=${!#strings.isEmpty(siteBaseUrl) ? siteBaseUrl : '/'},
+            ldSiteName=${!#strings.isEmpty(site.title) ? site.title : ''},
+            ldPageUrl=${!#strings.isEmpty(canonical) ? canonical : ldSiteUrl},
+            ldImage=${!#strings.isEmpty(image) ? image : ''}">
+  <!-- Fallback WebSite JSON-LD (home, when seo-tools is unavailable) -->
+  <script th:if="${!seoPluginAvailable and pageMode == 'browser-home'}"
+          type="application/ld+json"
+          data-theme-json-ld="true"
+          th:inline="javascript">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      "name": [[${ldSiteName}]],
+      "url": [[${ldSiteUrl}]],
+      "description": [[${description ?: ''}]]
+    }
+  </script>
+
+  <!-- Fallback BlogPosting JSON-LD (post, when seo-tools is unavailable) -->
+  <script th:if="${!seoPluginAvailable and post != null and post.spec != null}"
+          type="application/ld+json"
+          data-theme-json-ld="true"
+          th:inline="javascript">
+    {
+      "@context": "https://schema.org",
+      "@type": "BlogPosting",
+      "headline": [[${post.spec.title ?: title}]],
+      "description": [[${description ?: ''}]],
+      "url": [[${ldPageUrl}]],
+      "image": [[${ldImage}]],
+      "datePublished": [[${post.spec.publishTime != null ? #dates.format(post.spec.publishTime, 'yyyy-MM-dd''T''HH:mm:ssXXX') : ''}]],
+      "dateModified": [[${post.status?.lastModifyTime != null ? #dates.format(post.status.lastModifyTime, 'yyyy-MM-dd''T''HH:mm:ssXXX') : (post.spec.publishTime != null ? #dates.format(post.spec.publishTime, 'yyyy-MM-dd''T''HH:mm:ssXXX') : '')}]],
+      "author": {
+        "@type": "Person",
+        "name": [[${post.owner != null and !#strings.isEmpty(post.owner.displayName) ? post.owner.displayName : ldSiteName}]]
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": [[${ldSiteName}]]
+      }
+    }
+  </script>
+
+  <!-- Fallback CollectionPage JSON-LD (list pages, when seo-tools is unavailable) -->
+  <script th:if="${!seoPluginAvailable and pageMode == 'browser-list' and post == null and photo == null and author == null}"
+          type="application/ld+json"
+          data-theme-json-ld="true"
+          th:inline="javascript">
+    {
+      "@context": "https://schema.org",
+      "@type": "CollectionPage",
+      "name": [[${title ?: ldSiteName}]],
+      "description": [[${description ?: ''}]],
+      "url": [[${ldPageUrl}]]
+    }
+  </script>
+
+  <!-- Always-on BreadcrumbList for Post (with category) -->
+  <script th:if="${post != null and post.spec != null and post.categories != null and !#lists.isEmpty(post.categories)}"
+          type="application/ld+json"
+          data-theme-json-ld="true"
+          th:inline="javascript"
+          th:with="firstCat=${post.categories[0]},
+                   catUrl=${firstCat.status != null and !#strings.isEmpty(firstCat.status.permalink) ? ((firstCat.status.permalink.startsWith('http://') or firstCat.status.permalink.startsWith('https://')) ? firstCat.status.permalink : (ldSiteUrl.endsWith('/') and firstCat.status.permalink.startsWith('/') ? ldSiteUrl + firstCat.status.permalink.substring(1) : ldSiteUrl + firstCat.status.permalink)) : ldSiteUrl}">
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": [[${ldSiteName}]],
+          "item": [[${ldSiteUrl}]]
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": [[${firstCat.spec.displayName}]],
+          "item": [[${catUrl}]]
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": [[${post.spec.title}]],
+          "item": [[${ldPageUrl}]]
+        }
+      ]
+    }
+  </script>
+
+  <!-- Always-on BreadcrumbList for Post (without category) -->
+  <script th:if="${post != null and post.spec != null and (post.categories == null or #lists.isEmpty(post.categories))}"
+          type="application/ld+json"
+          data-theme-json-ld="true"
+          th:inline="javascript">
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": [[${ldSiteName}]],
+          "item": [[${ldSiteUrl}]]
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": [[${post.spec.title}]],
+          "item": [[${ldPageUrl}]]
+        }
+      ]
+    }
+  </script>
+
+  <!-- Always-on Product + Offer JSON-LD (Shop product detail) -->
+  <script th:if="${pageApp == 'shop' and product != null and product.minPrice != null}"
+          type="application/ld+json"
+          data-theme-json-ld="true"
+          th:inline="javascript">
+    {
+      "@context": "https://schema.org",
+      "@type": "Product",
+      "name": [[${product.title ?: title}]],
+      "description": [[${!#strings.isEmpty(product.description) ? product.description : (description ?: '')}]],
+      "image": [[${ldImage}]],
+      "url": [[${ldPageUrl}]],
+      "offers": {
+        "@type": "Offer",
+        "priceCurrency": "CNY",
+        "price": [[${#numbers.formatDecimal(product.minPrice, 1, 2)}]],
+        "url": [[${ldPageUrl}]],
+        "availability": "https://schema.org/InStock"
+      }
+    }
+  </script>
+  <script th:if="${pageApp == 'shop' and product != null and product.minPrice == null}"
+          type="application/ld+json"
+          data-theme-json-ld="true"
+          th:inline="javascript">
+    {
+      "@context": "https://schema.org",
+      "@type": "Product",
+      "name": [[${product.title ?: title}]],
+      "description": [[${!#strings.isEmpty(product.description) ? product.description : (description ?: '')}]],
+      "image": [[${ldImage}]],
+      "url": [[${ldPageUrl}]]
+    }
+  </script>
+
+  <!-- Always-on ImageObject JSON-LD (Photo detail) -->
+  <script th:if="${pageApp == 'photos' and photo != null and photo.spec != null}"
+          type="application/ld+json"
+          data-theme-json-ld="true"
+          th:inline="javascript">
+    {
+      "@context": "https://schema.org",
+      "@type": "ImageObject",
+      "name": [[${!#strings.isEmpty(photo.spec.displayName) ? photo.spec.displayName : title}]],
+      "description": [[${!#strings.isEmpty(photo.spec.description) ? photo.spec.description : (description ?: '')}]],
+      "contentUrl": [[${!#strings.isEmpty(photo.spec.url) ? photo.spec.url : ldImage}]],
+      "url": [[${ldPageUrl}]]
+    }
+  </script>
+
+  <!-- Always-on TechArticle + BreadcrumbList JSON-LD (Docsme document) -->
+  <script th:if="${pageApp == 'docsme' and docTree != null and docTree.spec != null and docInfo != null}"
+          type="application/ld+json"
+          data-theme-json-ld="true"
+          th:inline="javascript"
+          th:with="docProjectName=${project != null and project.spec != null and !#strings.isEmpty(project.spec.displayName) ? project.spec.displayName : 'Docsme'},
+                   rawProjectUrl=${project != null and project.status != null and !#strings.isEmpty(project.status.permalink) ? project.status.permalink : '/docs'},
+                   docProjectUrl=${(rawProjectUrl.startsWith('http://') or rawProjectUrl.startsWith('https://')) ? rawProjectUrl : (ldSiteUrl.endsWith('/') and rawProjectUrl.startsWith('/') ? ldSiteUrl + rawProjectUrl.substring(1) : ldSiteUrl + rawProjectUrl)}">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "TechArticle",
+          "headline": [[${!#strings.isEmpty(docTree.spec.title) ? docTree.spec.title : title}]],
+          "description": [[${description ?: ''}]],
+          "url": [[${ldPageUrl}]],
+          "isPartOf": {
+            "@type": "CreativeWorkSeries",
+            "name": [[${docProjectName}]],
+            "url": [[${docProjectUrl}]]
+          }
+        },
+        {
+          "@type": "BreadcrumbList",
+          "itemListElement": [
+            {
+              "@type": "ListItem",
+              "position": 1,
+              "name": [[${ldSiteName}]],
+              "item": [[${ldSiteUrl}]]
+            },
+            {
+              "@type": "ListItem",
+              "position": 2,
+              "name": [[${docProjectName}]],
+              "item": [[${docProjectUrl}]]
+            },
+            {
+              "@type": "ListItem",
+              "position": 3,
+              "name": [[${!#strings.isEmpty(docTree.spec.title) ? docTree.spec.title : title}]],
+              "item": [[${ldPageUrl}]]
+            }
+          ]
+        }
+      ]
+    }
+  </script>
+
+  <!-- Always-on SocialMediaPosting JSON-LD (Moment detail) -->
+  <script th:if="${pageApp == 'moments' and moment != null and moment.spec != null}"
+          type="application/ld+json"
+          data-theme-json-ld="true"
+          th:inline="javascript">
+    {
+      "@context": "https://schema.org",
+      "@type": "SocialMediaPosting",
+      "headline": [[${title ?: ldSiteName}]],
+      "description": [[${description ?: ''}]],
+      "url": [[${ldPageUrl}]],
+      "datePublished": [[${moment.spec.releaseTime != null ? #dates.format(moment.spec.releaseTime, 'yyyy-MM-dd''T''HH:mm:ssXXX') : ''}]],
+      "author": {
+        "@type": "Person",
+        "name": [[${moment.owner != null and !#strings.isEmpty(moment.owner.displayName) ? moment.owner.displayName : ldSiteName}]]
+      }
+    }
+  </script>
+
+  <!-- Always-on ProfilePage + Person JSON-LD (Author page) -->
+  <script th:if="${pageApp == 'explorer-author' and author != null and author.spec != null}"
+          type="application/ld+json"
+          data-theme-json-ld="true"
+          th:inline="javascript">
+    {
+      "@context": "https://schema.org",
+      "@type": "ProfilePage",
+      "url": [[${ldPageUrl}]],
+      "mainEntity": {
+        "@type": "Person",
+        "name": [[${!#strings.isEmpty(author.spec.displayName) ? author.spec.displayName : author.metadata.name}]],
+        "alternateName": [[${author.metadata.name}]],
+        "description": [[${!#strings.isEmpty(author.spec.bio) ? author.spec.bio : (description ?: '')}]],
+        "image": [[${!#strings.isEmpty(author.spec.avatar) ? author.spec.avatar : ldImage}]],
+        "url": [[${ldPageUrl}]]
+      }
+    }
+  </script>
+</th:block>

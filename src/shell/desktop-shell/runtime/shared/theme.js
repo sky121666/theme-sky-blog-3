@@ -8,19 +8,16 @@ import {
   persistThemeMode,
   applyRootThemeMode
 } from '../../../../shared/theme-mode.js';
+import { prefersReducedMotion } from '../../../../shared/utils.js';
 
 export { normalizeThemeMode, resolveThemeMode, persistThemeMode };
-
-export function prefersReducedThemeMotion() {
-  return window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches === true;
-}
 
 let themeTransitionCleanupTimer = 0;
 
 export function runThemeTransition(apply) {
   const root = document.documentElement;
 
-  if (typeof apply !== 'function' || prefersReducedThemeMotion()) {
+  if (typeof apply !== 'function' || prefersReducedMotion()) {
     apply?.();
     return;
   }

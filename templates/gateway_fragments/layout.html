@@ -2,6 +2,7 @@
 <html
   class="auth-gateway-html"
   lang="zh-CN"
+  th:lang="${#locale != null ? #locale.toLanguageTag() : 'zh-CN'}"
   xmlns:th="https://www.thymeleaf.org"
   th:fragment="layout (title, head, body)"
   th:data-default-theme="${theme.config.visual?.color_scheme ?: 'system'}"

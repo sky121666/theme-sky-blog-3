@@ -8,7 +8,7 @@ export interface ContainerStateInput {
   hasContentRoot: boolean;
   hasMomentsFeed: boolean;
 }
-export function isMomentsTagFeedUrl(url: URL): boolean { return (url.pathname === '/moments' && !url.hash && [...url.searchParams.keys()].every((key) => key === 'tag') && url.searchParams.getAll('tag').length <= 1); }
+function isMomentsTagFeedUrl(url: URL): boolean { return (url.pathname === '/moments' && !url.hash && [...url.searchParams.keys()].every((key) => key === 'tag') && url.searchParams.getAll('tag').length <= 1); }
 export function readWindowProtocol(doc: Document): WindowProtocolSnapshot {
   const body = doc?.body;
   const dataset = (body?.dataset || {}) as Record<string, string | undefined>;

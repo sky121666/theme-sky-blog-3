@@ -1,4 +1,5 @@
 import { withRequestDeadline } from '../../shared/request-deadline.js';
+import { escapeHtml } from '../../shared/utils.js';
 import { registerPageAppLifecycle } from '../../shared/page-app-bridge.js';
 import { warnApiCall } from '../../shell/desktop-shell/runtime/shared/debug.js';
 import { isNavigationReady, navigate, SKY_VISIT_START_EVENT } from '../../core/navigation/client.js';
@@ -107,7 +108,6 @@ function stripHtml(value = '') {
   template.innerHTML = String(value || '');
   return (template.content.textContent || '').replace(/\s+/g, ' ').trim();
 }
-function escapeHtml(value = '') { return String(value || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 function timeAgo(value) {
   const timestamp = Date.parse(value || '');
   if (!Number.isFinite(timestamp))

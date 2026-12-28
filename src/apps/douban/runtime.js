@@ -1,4 +1,5 @@
 import { withRequestDeadline } from '../../shared/request-deadline.js';
+import { escapeHtml } from '../../shared/utils.js';
 import { warnApiCall } from '../../shell/desktop-shell/runtime/shared/debug.js';
 
 const API_BASE = '/apis/api.douban.moony.la/v1alpha1/doubanmovies';
@@ -133,15 +134,6 @@ const STATUS_LABELS = {
   game: { mark: '想玩', doing: '在玩', done: '玩过' },
   drama: { mark: '想看', doing: '在看', done: '看过' }
 };
-
-function escapeHtml(value) {
-  return String(value ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#039;');
-}
 
 function decodeHtml(value) {
   const textarea = document.createElement('textarea');

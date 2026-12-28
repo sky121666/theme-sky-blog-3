@@ -124,7 +124,7 @@
   <th:block th:fragment="content"
             th:with="categoriesRootUri=${!#strings.isEmpty(site.routes?.categoriesUri) ? site.routes.categoriesUri : '/categories'},
                      categoryTree=${categoryFinder.listAsTree()}">
-    <div class="category-shell" data-app-root="explorer-categories">
+    <main class="category-shell" data-app-root="explorer-categories">
       <h1 class="sr-only" th:text="${category.spec.displayName}">分类</h1>
       <script type="application/json" data-app-props="explorer-categories">{"version":1,"appId":"explorer-categories","data":{"view":"detail"}}</script>
       <div class="category-workspace"
@@ -211,6 +211,6 @@
         </section>
         <th:block th:replace="~{::previewPane}"></th:block>
       </div>
-    </div>
+    </main>
   </th:block>
 </html>

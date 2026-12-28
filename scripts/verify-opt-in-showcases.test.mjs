@@ -577,9 +577,9 @@ test('douban Quick Look guards shared-element View Transition cleanly with reduc
   assert.match(runtimeJs, /startViewTransition/, 'douban runtime should feature-detect startViewTransition');
   assert.match(runtimeJs, /prefers-reduced-motion:\s*reduce/, 'douban View Transition must respect prefers-reduced-motion');
   assert.match(runtimeJs, /clearDoubanViewTransitionName/, 'douban runtime must unconditionally clear viewTransitionName');
-  // Keep import list frozen at 2 lines for legacy vm.runInContext tests
+  // Keep import list frozen at 3 lines (request-deadline, catalog, shared/utils) for legacy vm.runInContext tests
   const importCount = (runtimeJs.match(/^import\s+/gm) || []).length;
-  assert.equal(importCount, 2, 'douban/runtime.js must not add new static imports');
+  assert.equal(importCount, 3, 'douban/runtime.js must not add unexpected static imports');
 
   const doubanCss = fs.readFileSync('src/apps/douban/styles/index.css', 'utf8');
   assert.match(doubanCss, /::view-transition-group\(sky-douban-quicklook-card\)/, 'douban CSS must define view-transition-group styling');

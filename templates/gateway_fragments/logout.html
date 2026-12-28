@@ -26,7 +26,7 @@
                   th:text="${#strings.substring((userName ?: 'U'), 0, 1)}">U</span>
         </div>
 
-        <h2 class="auth-logout-name" th:text="${userName}">账户名称</h2>
+        <h1 class="auth-logout-name" th:text="${userName}">账户名称</h1>
         <p class="auth-logout-handle"
            th:if="${!#strings.isEmpty(userHandle)}"
            th:text="'@' + ${userHandle}">@user</p>

@@ -1,4 +1,5 @@
 import { withRequestDeadline } from '../../shared/request-deadline.js';
+import { escapeHtml } from '../../shared/utils.js';
 import { parseCommentPermalink, scrollCommentContainer, watchCommentPermalink } from '../../shared/comment-permalink.js';
 import { isNavigationReady, navigate } from '../../core/navigation/client.js';
 const activeUpvotePulses = new WeakMap();
@@ -43,9 +44,6 @@ let autoCommentActive = 0;
 let photoViewer = null;
 let photoViewerRefCount = 0;
 let officialCommentModuleRetry = 0;
-function escapeHtml(value = '') {
-  return String(value || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-}
 function stripHtml(value = '') { const template = document.createElement('template'); template.innerHTML = String(value || ''); return (template.content.textContent || '').replace(/\s+/g, ' ').trim(); }
 function formatTime(value = '') {
   const time = Date.parse(value || '');

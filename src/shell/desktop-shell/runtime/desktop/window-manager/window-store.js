@@ -29,6 +29,9 @@ export function createWindowManagerStore(Alpine, { wmLog }) {
         this.show = true;
         this.minimized = false;
       }
+      else if (document.body?.dataset.errorPage !== 'true' && !this.minimized) {
+        this.show = true;
+      }
       if (this.desktopFocusResizeHandler)
         window.removeEventListener('resize', this.desktopFocusResizeHandler);
       this.desktopFocusResizeHandler = () => this.syncDesktopFocus();

@@ -20,7 +20,7 @@
             feedPageData=${feedPublicSources ? initialFeedPage : null},
             linksConf=${theme.config.plugins?.links},
             allLinksTitle=${!#strings.isEmpty(linksConf?.profile?.display_name) ? linksConf.profile.display_name : (!#strings.isEmpty(linksTitle) ? linksTitle : '全部友链')}">
-  <div class="links-app" data-app-root="links">
+  <main class="links-app" data-app-root="links">
     <h1 class="sr-only"
         th:text="${currentView == 'friends' ? '朋友圈' : (currentView == 'apply' ? '添加友链' : (currentView == 'board' ? '留言板' : allLinksTitle))}">友链</h1>
     <script type="application/json"
@@ -134,7 +134,7 @@
         </div>
         <div class="links-list-scroll">
           <div class="links-chat-list" x-show="activeView !== 'friends'">
-            <th:block th:each="group : ${groupsData}"><button type="button" class="links-chat-row" th:each="link : ${group.links}" data-link-card x-show="shouldShowLink($el)" :class="{ 'is-active': isLinkActive($el.dataset.linkKey) }" :style="{ order: cardOrder($el) }" @click="selectLink($el.dataset.linkKey)" th:attr="data-link-key=${link.metadata.name},data-group-key=${group.metadata.name},data-link-name=${link.spec.displayName},data-has-desc=${!#strings.isEmpty(link.spec.description) ? '1' : null},data-link-url=${link.spec.url},data-link-priority=${link.spec.priority != null and link.spec.priority != 0 ? link.spec.priority : null},data-link-created=${link.metadata.creationTimestamp}"><span class="links-row-avatar" aria-hidden="true"><img th:if="${!#strings.isEmpty(link.spec.logo)}" th:src="${link.spec.logo}" alt="" loading="lazy" decoding="async" /><span class="links-row-avatar-fallback icon-[lucide--globe]" th:attr="hidden=${!#strings.isEmpty(link.spec.logo)}"></span></span><span class="links-row-copy"><span class="links-row-topline"><strong class="links-row-title" th:text="${link.spec.displayName}">站点</strong><time class="links-row-time" th:if="${link.metadata.creationTimestamp != null}" th:text="${#temporals.format(link.metadata.creationTimestamp, 'MM/dd')}">01/01</time></span><span class="link-card-desc links-row-preview" th:text="${!#strings.isEmpty(link.spec.description) ? link.spec.description : link.spec.url}">简介</span></span></button></th:block>
+            <th:block th:each="group : ${groupsData}"><a th:href="${link.spec.url}" target="_blank" rel="noopener noreferrer" class="links-chat-row" th:each="link : ${group.links}" data-link-card x-show="shouldShowLink($el)" :class="{ 'is-active': isLinkActive($el.dataset.linkKey) }" :style="{ order: cardOrder($el) }" @click.prevent="selectLink($el.dataset.linkKey)" th:attr="data-link-key=${link.metadata.name},data-group-key=${group.metadata.name},data-link-name=${link.spec.displayName},data-has-desc=${!#strings.isEmpty(link.spec.description) ? '1' : null},data-link-url=${link.spec.url},data-link-priority=${link.spec.priority != null and link.spec.priority != 0 ? link.spec.priority : null},data-link-created=${link.metadata.creationTimestamp}"><span class="links-row-avatar" aria-hidden="true"><img th:if="${!#strings.isEmpty(link.spec.logo)}" th:src="${link.spec.logo}" alt="" loading="lazy" decoding="async" /><span class="links-row-avatar-fallback icon-[lucide--globe]" th:attr="hidden=${!#strings.isEmpty(link.spec.logo)}"></span></span><span class="links-row-copy"><span class="links-row-topline"><strong class="links-row-title" th:text="${link.spec.displayName}">站点</strong><time class="links-row-time" th:if="${link.metadata.creationTimestamp != null}" th:datetime="${link.metadata.creationTimestamp}" th:text="${#temporals.format(link.metadata.creationTimestamp, 'MM/dd')}">01/01</time></span><span class="link-card-desc links-row-preview" th:text="${!#strings.isEmpty(link.spec.description) ? link.spec.description : link.spec.url}">简介</span></span></a></th:block>
             <section class="links-list-empty" th:if="${groupsData == null or #lists.isEmpty(groupsData)}">
               <span class="icon-[lucide--link-2-off]" aria-hidden="true"></span>
               <strong>还没有友情链接</strong>
@@ -532,5 +532,5 @@
         </div>
       </section>
     </div>
-  </div>
+  </main>
 </th:block>

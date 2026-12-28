@@ -3,14 +3,6 @@
 @source "../../../../templates/modules/shop-app/**/*.html";
 @source "../../../../templates/shop/**/*.html";
 @source "../**/*.js";
-@plugin "daisyui" {
-  themes: false;
-  root: ".shop-app";
-  include: button, input, select;
-  exclude: properties, rootcolor, scrollbar, rootscrolllock, rootscrollgutter, svg;
-  prefix: shop-ui-;
-  logs: false;
-}
 
 .shop-window {
   --shop-sidebar-width: 220px;
@@ -179,6 +171,125 @@
 
 .shop-app :is(img, video) {
   max-width: 100%;
+}
+
+.shop-ui-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--shop-border);
+  border-radius: var(--radius-selector, 0.5rem);
+  background: var(--shop-card-bg);
+  color: var(--shop-text);
+  font-size: 13px;
+  font-weight: 550;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, opacity 160ms ease;
+}
+
+.shop-ui-btn:hover:not(:disabled):not([aria-disabled="true"]) {
+  background: var(--shop-active-bg);
+  border-color: color-mix(in srgb, var(--shop-text) 18%, transparent);
+}
+
+.shop-ui-btn:disabled,
+.shop-ui-btn[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.shop-ui-input {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--shop-border);
+  border-radius: var(--radius-field, 0.5rem);
+  background: var(--shop-field-bg);
+  color: var(--shop-text);
+  font-size: 13px;
+  line-height: 1.4;
+  transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+}
+
+.shop-ui-input input {
+  min-width: 0;
+  width: 100%;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  outline: none;
+}
+
+.shop-ui-input:focus-within,
+.shop-ui-input:focus-visible {
+  border-color: var(--shop-accent);
+  outline: 2px solid color-mix(in srgb, var(--shop-accent) 26%, transparent);
+  outline-offset: 0;
+}
+
+.shop-ui-input::placeholder,
+.shop-ui-input input::placeholder {
+  color: var(--shop-muted);
+  opacity: 1;
+}
+
+.shop-ui-input:disabled,
+.shop-ui-input:has(input:disabled) {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.shop-ui-select {
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  min-height: 36px;
+  padding: 0 28px 0 10px;
+  border: 1px solid var(--shop-border);
+  border-radius: var(--radius-field, 0.5rem);
+  background-color: var(--shop-field-bg);
+  background-image:
+    linear-gradient(45deg, transparent 50%, currentColor 50%),
+    linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: calc(100% - 14px) 50%, calc(100% - 10px) 50%;
+  background-size: 4px 4px, 4px 4px;
+  background-repeat: no-repeat;
+  color: var(--shop-text);
+  font-size: 13px;
+  line-height: 1.4;
+  cursor: pointer;
+  appearance: none;
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+.shop-ui-select:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--shop-text) 20%, transparent);
+}
+
+.shop-ui-select:focus-visible {
+  border-color: var(--shop-accent);
+  outline: 2px solid color-mix(in srgb, var(--shop-accent) 26%, transparent);
+  outline-offset: 0;
+}
+
+.shop-ui-select:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .shop-app-shell {
@@ -2089,7 +2200,7 @@
   min-height: 32px;
   border-color: var(--shop-border);
   color: var(--shop-text);
-  background: var(--shop-field-bg);
+  background-color: var(--shop-field-bg);
   font-size: 12px;
 }
 

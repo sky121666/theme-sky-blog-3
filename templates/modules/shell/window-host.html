@@ -5,7 +5,7 @@
        th:if="${!isErrorPage}"
        th:with="readingEntry=${pageAppValue == 'reader' or pageAppValue == 'docsme'}"
        th:data-reading-entry="${readingEntry ? 'true' : null}"
-       th:style="${readingEntry ? null : 'display: none;'}"
+       th:style="${pageModeValue == 'browser-home' ? 'display: none;' : null}"
        x-data
        x-show="$store.windowManager.show"
        :inert="!$store.windowManager.show"
@@ -216,5 +216,4 @@
     </div>
   </div>
   <th:block th:replace="~{assets/build-desktop-preview :: surface}" />
-  <halo:footer />
 </th:block>

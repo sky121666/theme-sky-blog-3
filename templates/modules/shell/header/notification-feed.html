@@ -109,7 +109,7 @@
                         <div class="notification-center-stack-layer notification-center-stack-layer--1"
                              x-show="notificationGroupItems(group).length > 1"
                              aria-hidden="true"></div>
-                        <article class="notification-center-card"
+                        <div class="notification-center-card"
                                  :class="{ 'is-unread': notificationGroupItems(group)[0].unread }"
                                  :data-notification-type="notificationGroupItems(group)[0].typeKey"
                                  :data-notification-item-key="notificationGroupItems(group)[0].key"
@@ -135,14 +135,14 @@
                                    x-text="notificationGroupItems(group)[0].body"></div>
                             </div>
                           </div>
-                        </article>
+                        </div>
                       </div>
                     </template>
                   </div>
                   <div class="notification-center-list"
                        x-show="isNotificationGroupExpanded(group)">
                     <template x-for="item in notificationExpandedItems(group)" :key="item.key">
-                      <article class="notification-center-card"
+                      <div class="notification-center-card"
                                :class="{
                                  'is-unread': item.unread,
                                  'is-actionable': !!notificationItemHref(item)
@@ -183,7 +183,7 @@
                           <span :class="item.unread ? 'icon-[lucide--check]' : 'icon-[lucide--trash-2]'"
                                 aria-hidden="true"></span>
                         </button>
-                      </article>
+                      </div>
                     </template>
                     <button type="button"
                             class="notification-center-group-load-more"

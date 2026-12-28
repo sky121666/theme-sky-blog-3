@@ -1,7 +1,7 @@
 <script>
 import { createCommerceScope } from "../../lifecycle.js";
 import { createQuery, QueryClient } from "@tanstack/svelte-query";
-import ky from "ky";
+import http from "../../utils/http.js";
 import i18n, { getLocale } from "../../i18n";
 const queryClient = new QueryClient();
 const lifecycle = createCommerceScope(queryClient);
@@ -20,7 +20,7 @@ const provinceQuery = createQuery(
     queryKey: ["shop:address:provinces"],
     retry: false,
     queryFn: async ({ signal }) => {
-      return await ky.get("/apis/api.ecommerce.halo.run/v1alpha1/provinces", { signal }).json();
+      return await http.get("/apis/api.ecommerce.halo.run/v1alpha1/provinces", { signal }).json();
     }
   }),
   () => queryClient
@@ -30,7 +30,7 @@ const cityQuery = createQuery(
     queryKey: ["shop:address:cities", provinceCode],
     retry: false,
     queryFn: async ({ signal }) => {
-      return await ky.get(`/apis/api.ecommerce.halo.run/v1alpha1/provinces/${provinceCode}/cities`, { signal }).json();
+      return await http.get(`/apis/api.ecommerce.halo.run/v1alpha1/provinces/${provinceCode}/cities`, { signal }).json();
     },
     enabled: !!provinceCode
   }),
@@ -41,7 +41,7 @@ const areaQuery = createQuery(
     queryKey: ["shop:address:areas", cityCode],
     retry: false,
     queryFn: async ({ signal }) => {
-      return await ky.get(`/apis/api.ecommerce.halo.run/v1alpha1/cities/${cityCode}/areas`, { signal }).json();
+      return await http.get(`/apis/api.ecommerce.halo.run/v1alpha1/cities/${cityCode}/areas`, { signal }).json();
     },
     enabled: !!cityCode
   }),

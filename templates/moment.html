@@ -2,16 +2,19 @@
 <th:block xmlns:th="https://www.thymeleaf.org"
           xmlns:halo="https://halo.run/schema/thymeleaf"
           th:with="
-            rawMomentText=${moment.spec.content != null ? (!#strings.isEmpty(moment.spec.content.raw) ? moment.spec.content.raw : (moment.spec.content.html != null ? moment.spec.content.html : '')) : ''},
-            cleanMomentText=${!#strings.isEmpty(rawMomentText) ? rawMomentText.replaceAll('(?s)```.*$', ' ').replaceAll('&lt;[^&gt;]+&gt;', ' ').replaceAll('&amp;nbsp;', ' ').replaceAll('\s+', ' ').trim() : ''},
+            hasMomentHtml=${moment.spec.content != null and !#strings.isEmpty(moment.spec.content.html)},
+            rawMomentText=${hasMomentHtml ? moment.spec.content.html : (moment.spec.content != null and !#strings.isEmpty(moment.spec.content.raw) ? moment.spec.content.raw : '')},
+            cleanMomentText=${!#strings.isEmpty(rawMomentText) ? (hasMomentHtml ? rawMomentText.replaceAll('(?is)<(script|style)[^>]*>.*?</\\1>', ' ').replaceAll('<[^>]+>', ' ').replaceAll('&nbsp;', ' ').replaceAll('\\s+', ' ').trim() : rawMomentText.replaceAll('(?s)```.*?```', ' ').replaceAll('!\\[[^\\]]*\\]\\([^)]*\\)', ' ').replaceAll('\\[([^\\]]+)\\]\\([^)]*\\)', '$1').replaceAll('[#>*`_~]+', ' ').replaceAll('\\s+', ' ').trim()) : ''},
+            momentPhotos=${moment.spec.content != null and moment.spec.content.medium != null ? moment.spec.content.medium.?[type != null and type.name() == 'PHOTO' and !#strings.isEmpty(url)] : {}},
+            firstMomentPhoto=${!#lists.isEmpty(momentPhotos) ? momentPhotos[0].url : site.logo},
             resolvedMomentLabel=${!#strings.isEmpty(cleanMomentText) ? #strings.abbreviate(cleanMomentText, 42) : ((moment.spec.content != null and moment.spec.content.medium != null and !#lists.isEmpty(moment.spec.content.medium)) ? '图片瞬间' : '瞬间记录')},
-            resolvedMomentDescription=${!#strings.isEmpty(cleanMomentText) ? #strings.abbreviate(cleanMomentText, 140) : (site.seo?.description ?: site.subtitle)}">
+            resolvedMomentDescription=${!#strings.isEmpty(cleanMomentText) ? #strings.abbreviate(cleanMomentText, 140) : (resolvedMomentLabel + ' - ' + site.title)}">
   <html th:replace="~{modules/shell/layout :: html(
           title = ${resolvedMomentLabel + ' - ' + site.title},
           description = ${resolvedMomentDescription},
           ssrContent = ~{modules/moments-app/detail :: content},
           canonical = ${'/moments/' + moment.metadata.name},
-          image = ${(moment.spec.content != null and moment.spec.content.medium != null and !#lists.isEmpty(moment.spec.content.medium) and moment.spec.content.medium[0].type.name() == 'PHOTO') ? moment.spec.content.medium[0].url : site.logo},
+          image = ${firstMomentPhoto},
           type = 'article',
           seoFallback = 'full',
           robots = '',

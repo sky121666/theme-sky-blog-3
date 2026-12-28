@@ -13,12 +13,13 @@
 <script>
 import { createCommerceScope } from "../lifecycle.js";
 import { createQuery, createMutation, QueryClient, setQueryClientContext } from "@tanstack/svelte-query";
-import ky from "ky";
+import http from "../utils/http.js";
 import { formatPrice } from "../utils/price";
 import { fade } from "svelte/transition";
 import CheckoutOrderItem from "./components/CheckoutOrderItem.svelte";
 import AddressForm from "./components/AddressForm.svelte";
-import { toast, Toaster } from "svelte-sonner";
+import Toaster from "../components/Toaster.svelte";
+import { toast } from "../utils/toast.js";
 import { get } from "svelte/store";
 import i18n from "../i18n";
 import { createTransactionApi, readHttpErrorBody } from "../utils/transactions.js";
@@ -42,7 +43,7 @@ const addressQuery = createQuery(
   () => ({
     queryKey: ["shop:user:addresses"],
     queryFn: async ({ signal }) => {
-      return await ky.get("/apis/uc.api.ecommerce.halo.run/v1alpha1/user-addresses", { signal }).json();
+      return await http.get("/apis/uc.api.ecommerce.halo.run/v1alpha1/user-addresses", { signal }).json();
     },
     enabled: isAuthenticated
   }),
@@ -67,7 +68,7 @@ const myCouponsQuery = createQuery(
   () => ({
     queryKey: ["shop:coupons:mine"],
     queryFn: async ({ signal }) => {
-      return await ky.get("/shop/coupons/mine", { signal }).json();
+      return await http.get("/shop/coupons/mine", { signal }).json();
     },
     enabled: isAuthenticated,
     staleTime: 3e4
@@ -139,7 +140,7 @@ const applyCouponsMutation = createMutation(
   () => ({
     mutationFn: async (ids) => {
       const body = { customerCouponIds: ids };
-      return await ky.put(`/apis/uc.api.ecommerce.halo.run/v1alpha1/checkout/${contextId}/coupons`, {
+      return await http.put(`/apis/uc.api.ecommerce.halo.run/v1alpha1/checkout/${contextId}/coupons`, {
         signal: lifecycle.signal,
         json: body,
         headers: { "X-XSRF-TOKEN": csrfToken }
@@ -180,7 +181,7 @@ function applyCoupons() {
 const applyDiscountMutation = createMutation(
   () => ({
     mutationFn: async (code) => {
-      return await ky.post(`/shop/checkout/${contextId}/discount`, {
+      return await http.post(`/shop/checkout/${contextId}/discount`, {
         signal: lifecycle.signal,
         json: { code },
         headers: { "X-XSRF-TOKEN": csrfToken }
@@ -201,7 +202,7 @@ const applyDiscountMutation = createMutation(
 const removeDiscountMutation = createMutation(
   () => ({
     mutationFn: async () => {
-      return await ky.delete(`/shop/checkout/${contextId}/discount`, {
+      return await http.delete(`/shop/checkout/${contextId}/discount`, {
         signal: lifecycle.signal,
         headers: { "X-XSRF-TOKEN": csrfToken }
       }).json();

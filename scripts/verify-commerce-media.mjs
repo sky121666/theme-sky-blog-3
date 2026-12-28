@@ -8,7 +8,7 @@ import { chromium } from 'playwright';
 // or real account is loaded. Reload/real-page checks belong to integration.
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const sourceCss = await readFile(path.join(root, 'src/apps/shop/styles/index.css'), 'utf8');
-const css = sourceCss.replace(/@(?:import|source)\s+[^;]+;/g, '').replace(/@plugin\s+"daisyui"\s*\{[^}]*\}/g, '');
+const css = sourceCss.replace(/@(?:import|source)\s+[^;]+;/g, '');
 const product = await readFile(path.join(root, 'templates/modules/shop-app/product.html'), 'utf8');
 const categories = await readFile(path.join(root, 'templates/modules/shop-app/categories.html'), 'utf8');
 const categoryAppearance = await readFile(path.join(root, 'templates/modules/shop-app/category-appearance.html'), 'utf8');
@@ -30,7 +30,7 @@ await check('detail classifies only declared product types and keeps official pu
   assert.match(product, /'PHYSICAL'/);
   assert.match(product, /data-shop-product-kind/);
   assert.match(product, /data-shop-return/);
-  assert.match(product, /<shop-buy-box\s+th:id="\$\{product\.id\}"\s+th:csrfToken="\$\{_csrf\.token\}"><\/shop-buy-box>/);
+  assert.match(product, /<shop-buy-box\s+th:id="\$\{product\.id\}"\s+th:csrfToken="\$\{_csrf\.token\}">[\s\S]*?<\/shop-buy-box>/);
   assert.match(categories, /<details\b[^>]*class="shop-category-children"/);
   assert.match(categories, /category-appearance :: icon/);
   assert.doesNotMatch(categoryAppearance, /category\.(?:imageUrl|coverImageUrl)/);

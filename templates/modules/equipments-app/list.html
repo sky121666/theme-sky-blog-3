@@ -172,7 +172,7 @@
               <span class="icon-[lucide--loader-circle] equipments-loading-icon" aria-hidden="true"></span>
               加载中...
             </span>
-            <button type="button" class="equipments-loadmore-button" x-show="hasMore && !loading && !loadError" x-cloak @click="loadNext()">加载更多装备</button>
+            <a th:href="${equipments.hasNext() ? equipments.nextUrl : '#'}" rel="next" class="equipments-loadmore-button" x-show="hasMore && !loading && !loadError" x-cloak @click.prevent="loadNext()">加载更多装备</a>
             <button type="button" class="equipments-loadmore-error" x-show="loadError" x-cloak
                     @click="loadNext()">加载失败，点击重试</button>
             <span class="equipments-loadmore-done" x-show="!hasMore && !loading && !loadError" x-cloak>已全部加载</span>

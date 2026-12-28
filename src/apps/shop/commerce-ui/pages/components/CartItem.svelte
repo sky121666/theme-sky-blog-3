@@ -4,12 +4,12 @@ import { fade } from "svelte/transition";
 import { createCommerceScope } from "../../lifecycle.js";
 import { createMutation, getQueryClientContext, useIsFetching } from "@tanstack/svelte-query";
 import { getThumbnailUrl } from "../../utils/thumbnail";
-import Decimal from "decimal.js";
+import { multiplyMoney } from "../../utils/money.js";
 import { plusIcon as MingcuteAddLine } from "../../icons.js";
 import { minusIcon as MingcuteMinimizeLine } from "../../icons.js";
-import ky from "ky";
+import http from "../../utils/http.js";
 import { formatPrice } from "../../utils/price";
-import { toast } from "svelte-sonner";
+import { toast } from "../../utils/toast.js";
 import { get } from "svelte/store";
 import i18n from "../../i18n";
 import SubscriptionLineMeta from "./SubscriptionLineMeta.svelte";
@@ -24,11 +24,7 @@ let isInquiry = $derived(item.productVariant?.pricingType === 'INQUIRY');
 let specValueText = $derived(
   item.productVariant?.specValues?.map((specValue) => specValue.name + ": " + specValue.value).join(" / ")
 );
-let total = $derived.by(() => {
-  const price = new Decimal(item.productVariant?.price || 0);
-  const quantity = new Decimal(item.quantity || 1);
-  return price.times(quantity).toNumber();
-});
+let total = $derived(multiplyMoney(item.productVariant?.price || 0, item.quantity || 1));
 async function handleDelete() {
   if (isBusy || !lifecycle.isActive()) return;
   isDeleting = true;
@@ -38,7 +34,7 @@ async function handleDelete() {
     // failure can also mean the server removed the item; always reconcile first.
     if (removalReview !== 'check') {
       try {
-        await ky.delete(`/apis/uc.api.ecommerce.halo.run/v1alpha1/cart-items/${item.id}`, { signal: lifecycle.signal, retry: 0 });
+        await http.delete(`/apis/uc.api.ecommerce.halo.run/v1alpha1/cart-items/${item.id}`, { signal: lifecycle.signal, retry: 0 });
         if (lifecycle.isActive()) onRemovalReview(item.id, 'check');
       } catch {
         if (lifecycle.isActive()) onRemovalReview(item.id, 'retry');
@@ -53,7 +49,7 @@ const updateQuantityMutation = createMutation(
   () => ({
     mutationKey: ["shop:cart:items:update"],
     mutationFn: async (quantity) => {
-      return await ky.put(`/apis/uc.api.ecommerce.halo.run/v1alpha1/cart-items/${item.id}`, {
+      return await http.put(`/apis/uc.api.ecommerce.halo.run/v1alpha1/cart-items/${item.id}`, {
         signal: lifecycle.signal,
         json: { quantity }
       }).json();

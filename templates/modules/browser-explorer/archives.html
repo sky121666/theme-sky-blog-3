@@ -1,22 +1,31 @@
 <!DOCTYPE html>
-<html xmlns:th="https://www.thymeleaf.org"
-      th:fragment="page"
-      th:replace="~{modules/shell/layout :: html(
-        title = ${'文章归档 - ' + site.title},
-        description = ${site.seo?.description ?: site.subtitle},
+<th:block xmlns:th="https://www.thymeleaf.org"
+          th:fragment="page"
+          th:with="
+            archiveBase=${!#strings.isEmpty(site.routes?.archivesUri) ? site.routes.archivesUri : '/archives'},
+            archiveYear=${!#strings.isEmpty(year) ? year : ''},
+            archiveMonth=${!#strings.isEmpty(archiveYear) and !#strings.isEmpty(month) ? month : ''},
+            archivePage=${archives != null and archives.page != null and archives.page > 1 ? archives.page : 1},
+            archiveScopeLabel=${!#strings.isEmpty(archiveYear) ? (archiveYear + ' 年' + (!#strings.isEmpty(archiveMonth) ? ' ' + archiveMonth + ' 月' : '') + '归档') : '文章归档'},
+            archiveTitle=${archiveScopeLabel + (archivePage > 1 ? ' · 第 ' + archivePage + ' 页' : '') + ' - ' + site.title},
+            archivePath=${archiveBase + (!#strings.isEmpty(archiveYear) ? '/' + archiveYear + (!#strings.isEmpty(archiveMonth) ? '/' + archiveMonth : '') : '') + (archivePage > 1 ? '/page/' + archivePage : '')},
+            archiveDescription=${'按时间线浏览 ' + site.title + ' 的' + archiveScopeLabel + (archives != null and archives.total != null and archives.total > 0 ? '，共 ' + archives.total + ' 篇文章。' : '。')}">
+<html th:replace="~{modules/shell/layout :: html(
+        title = ${archiveTitle},
+        description = ${archiveDescription},
         ssrContent = ~{modules/browser-explorer/archives :: content},
-        canonical = ${!#strings.isEmpty(site.routes?.archivesUri) ? site.routes.archivesUri : '/archives'},
+        canonical = ${archivePath},
         image = ${site.logo},
         type = 'website',
         seoFallback = 'full',
         robots = ${archives == null or #lists.isEmpty(archives.items) ? 'noindex,follow' : ''},
         serverDescription = true,
-        serverSocialIdentity = false,
+        serverSocialIdentity = true,
         pageMode = 'browser-list',
         pageApp = 'explorer-archives',
         windowVariant = 'browser',
         windowScene = 'none',
-        windowTitle = '文章归档',
+        windowTitle = ${archiveScopeLabel},
         windowResizable = true,
         windowMaximizable = true,
         windowMetricsKey = 'browser'
@@ -30,7 +39,7 @@
                      activeMonthPage=${activeArchive != null and activeMonth != null ? postFinder.archives(1, archivePageSize * archives.page, activeArchive.year, activeMonth.month) : null},
                      enableTimeMachine=${theme.config.pages?.archives?.enable_time_machine == null or #strings.toLowerCase(#strings.toString(theme.config.pages.archives.enable_time_machine)) == 'true'},
                      defaultViewTimeMachine=${enableTimeMachine and #strings.equals(theme.config.pages?.archives?.default_view, 'time-machine')}">
-    <div class="archive-shell" data-app-root="explorer-archives">
+    <main class="archive-shell" data-app-root="explorer-archives">
       <h1 class="sr-only">文章归档</h1>
       <script type="application/json" data-app-props="explorer-archives">{"version":1,"appId":"explorer-archives","data":{"view":"archives"}}</script>
       <div class="archive-workspace"
@@ -152,7 +161,8 @@
                         </div>
                       </div>
                       <span class="archive-entry-trailing archive-entry-trailing--file">
-                        <time th:text="${#dates.format(post.spec.publishTime, 'yyyy.MM.dd')}">2026.03.26</time>
+                        <time th:datetime="${#dates.format(post.spec.publishTime, 'yyyy-MM-dd''T''HH:mm:ssXXX')}"
+                              th:text="${#dates.format(post.spec.publishTime, 'yyyy.MM.dd')}">2026.03.26</time>
                         <span th:text="${post.stats.comment} + ' 评论'">0 评论</span>
                       </span>
                     </a>
@@ -251,6 +261,7 @@
         <a class="archive-empty-action"
            th:href="${archiveBase}">返回最新归档</a>
       </div>
-    </div>
+    </main>
   </th:block>
 </html>
+</th:block>

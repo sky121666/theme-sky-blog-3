@@ -12,7 +12,7 @@ const optionalRead = (file) => readFile(path.join(root, file), 'utf8').catch((er
     return ''; throw error;
 });
 const rawCss = await readFile(path.join(root, 'src/apps/shop/styles/index.css'), 'utf8');
-const sourceCss = rawCss.replace(/^@import[^;]+;\s*/gm, '').replace(/^@source[^;]+;\s*/gm, '').replace(/@plugin\s+"daisyui"\s*\{[^}]*\}/, '');
+const sourceCss = rawCss.replace(/^@import[^;]+;\s*/gm, '').replace(/^@source[^;]+;\s*/gm, '');
 const chromeCss = await optionalRead('src/apps/shop/styles/chrome.css');
 const sidebar = await readFile(path.join(root, 'templates/modules/shop-app/sidebar.html'), 'utf8');
 const menu = sidebar.match(/<button th:fragment="menuToggle"[\s\S]*?<\/button>/)?.[0].replace(/ th:fragment="menuToggle"/, '') || '';

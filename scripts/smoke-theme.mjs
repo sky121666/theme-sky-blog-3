@@ -107,7 +107,7 @@ for (const [rel, patterns] of protocolChecks) {
 }
 const seoProtocolChecks = [['templates/modules/shell/layout.html', ["seoPluginAvailable = ${pluginFinder.available('seo-tools')}",
   "shouldEmitMetaFallback = ${serverDescription == true or (!seoPluginAvailable and (seoFallbackMode == 'meta' or seoFallbackMode == 'full'))}",
-  "shouldEmitCanonicalFallback = ${!seoPluginAvailable and !#strings.isEmpty(absoluteCanonical)}", "shouldEmitSocialFallback = ${!seoPluginAvailable and seoFallbackMode == 'full'}", '<meta name="robots"',
+  "shouldEmitCanonicalFallback = ${!seoPluginAvailable and canonicalIsHttpUrl}", "shouldEmitSocialFallback = ${!seoPluginAvailable and seoFallbackMode == 'full'}", '<meta name="robots"',
   'th:if="${error != null or !#strings.isEmpty(robotsDirective)}"', 'th:content="${error != null ? \'noindex,nofollow\' : robotsDirective}"', '<link rel="canonical"', 'th:if="${shouldEmitCanonicalFallback}"',
   'data-theme-seo-fallback="canonical"', '<meta property="og:url"', 'th:if="${shouldEmitSocialIdentity}"', '<meta property="og:site_name"', '<meta property="og:description"',
   'th:if="${shouldEmitSocialFallback and !#strings.isEmpty(pageDescription)}"', '<meta name="twitter:description"', 'data-theme-seo-fallback-config="true"', 'th:data-mode="${seoFallbackMode}"',
@@ -122,9 +122,10 @@ const seoProtocolChecks = [['templates/modules/shell/layout.html', ["seoPluginAv
   'templates/modules/browser-explorer/tags.html', ["tagsRootUri=${!#strings.isEmpty(site.routes?.tagsUri) ? site.routes.tagsUri : '/tags'}",
     "canonical = ${tagsRootUri + (allPosts != null and allPosts.page > 1 ? '?p=' + allPosts.page : '')}"]
 ], ['templates/modules/browser-explorer/archives.html', [
-  "canonical = ${!#strings.isEmpty(site.routes?.archivesUri) ? site.routes.archivesUri : '/archives'}"
+  "archiveBase=${!#strings.isEmpty(site.routes?.archivesUri) ? site.routes.archivesUri : '/archives'}",
+  "canonical = ${archivePath}"
 ]], ['templates/gateway_fragments/layout.html', ['<meta name="robots" content="noindex,nofollow" />']], ['templates/index.html',
-  ['<h1 class="sr-only" th:text="${site.title}"></h1>']], ['templates/modules/moments-app/list.html', ['<h1 class="sr-only">瞬间</h1>']], ['templates/photos.html', ['<h1 class="sr-only" th:text="${resolvedWindowTitle}">图库</h1>']], [
+  ['<main class="sr-only">', '<h1 th:text="${site.title}">站点首页</h1>']], ['templates/modules/moments-app/list.html', ['<h1 class="sr-only">瞬间</h1>']], ['templates/photos.html', ['<h1 class="sr-only" th:text="${resolvedWindowTitle}">图库</h1>']], [
   'templates/modules/browser-explorer/categories.html', ['<h1 class="sr-only">所有分类与文档</h1>']
 ], ['templates/modules/browser-explorer/tags.html', ['<h1 class="sr-only">所有标签与文章</h1>']], [
   'templates/modules/browser-explorer/archives.html', ['<h1 class="sr-only">文章归档</h1>']

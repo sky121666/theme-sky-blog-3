@@ -1,23 +1,34 @@
 <!DOCTYPE html>
-<html xmlns:th="https://www.thymeleaf.org"
-      th:replace="~{modules/shell/layout :: html(
-        title = ${'瞬间 - ' + site.title},
-        description = ${site.seo?.description ?: site.subtitle},
+<th:block xmlns:th="https://www.thymeleaf.org"
+          th:with="
+            momentsTag=${param.tag != null and !#lists.isEmpty(param.tag) ? #strings.trim(param.tag[0]) : ''},
+            momentsPageNum=${moments != null and moments.page != null and moments.page > 1 ? moments.page : 1},
+            momentsBaseTitle=${!#strings.isEmpty(title) ? title : '瞬间'},
+            momentsScopeTitle=${!#strings.isEmpty(momentsTag) ? momentsBaseTitle + ' · #' + momentsTag : momentsBaseTitle},
+            momentsDocTitle=${momentsScopeTitle + (momentsPageNum > 1 ? ' · 第 ' + momentsPageNum + ' 页' : '') + ' - ' + site.title},
+            momentsCover=${theme.config.plugins?.moments?.cover?.image_url},
+            momentsImage=${!#strings.isEmpty(momentsCover) ? momentsCover : site.logo},
+            momentsCanonical=${'/moments' + (momentsPageNum > 1 ? '/page/' + momentsPageNum : '') + (!#strings.isEmpty(momentsTag) ? '?tag=' + momentsTag : '')},
+            momentsDesc=${!#strings.isEmpty(momentsTag) ? ('浏览 ' + site.title + ' 标签 #' + momentsTag + ' 下的瞬间动态。') : (!#strings.isEmpty(theme.config.plugins?.moments?.profile?.subtitle) ? theme.config.plugins.moments.profile.subtitle : (site.title + ' 的生活片段与即时动态记录。'))},
+            momentsRobots=${momentsPageNum > 1 and (moments == null or #lists.isEmpty(moments.items)) ? 'noindex,follow' : ''}">
+  <html th:replace="~{modules/shell/layout :: html(
+        title = ${momentsDocTitle},
+        description = ${momentsDesc},
         ssrContent = ~{modules/moments-app/list :: content},
-        canonical = '/moments',
-        image = ${site.logo},
+        canonical = ${momentsCanonical},
+        image = ${momentsImage},
         type = 'website',
         seoFallback = 'full',
-        robots = '',
+        robots = ${momentsRobots},
         serverDescription = true,
         serverSocialIdentity = true,
         pageMode = 'browser-moments',
         pageApp = 'moments',
         windowVariant = 'moments',
-        windowTitle = ${title ?: '瞬间'},
+        windowTitle = ${momentsScopeTitle},
         windowScene = 'feed',
         windowResizable = 'y',
         windowMaximizable = false,
         windowMetricsKey = 'moments'
-      )}">
-</html>
+      )}"></html>
+</th:block>

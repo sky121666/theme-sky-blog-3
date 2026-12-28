@@ -2,7 +2,7 @@
 import { createCommerceScope } from "../../lifecycle.js";
 import "../../styles/subscription.css";
 import { createQuery, getQueryClientContext, QueryClient } from "@tanstack/svelte-query";
-import ky from "ky";
+import http from "../../utils/http.js";
 import i18n from "../../i18n";
 import { resolveSubscriptionLine } from "../../utils/subscription-line";
 let {
@@ -26,7 +26,7 @@ const query = createQuery(
   () => ({
     queryKey: ["shop:subscription-product", productId],
     queryFn: async ({ signal }) => {
-      return await ky.get(
+      return await http.get(
         `/apis/uc.api.ecommerce.halo.run/v1alpha1/subscription-products/${productId}`, { signal }
       ).json();
     },

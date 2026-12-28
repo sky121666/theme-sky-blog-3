@@ -368,7 +368,7 @@
                  :data-desktop-key="node.key"
                  @contextmenu="openDesktopNodeContextMenu(node, $event)">
               <template x-if="isWidgetNode(node)">
-                <article class="desktop-widget-card"
+                <div class="desktop-widget-card"
                          :tabindex="canOpenDesktopContextMenu ? 0 : null"
                          :aria-label="node.title"
                          :data-widget-appearance="widgetAppearanceValue(node)"
@@ -384,7 +384,7 @@
                            :data-widget-render-mode="widgetContentRenderMode(node)"
                            @click="retryWidgetData(node, $event)"
                            x-widget-content="renderWidgetBody(node)"></div>
-                      </article>
+                      </div>
                       </template>
               <!-- 悬浮删除按钮（放在 slot 层，不受 card overflow:hidden 影响） -->
               <button type="button"
@@ -432,11 +432,11 @@
            :style="dragGhostStyle"
            style="display: none;">
         <template x-if="dragState.active && dragState.hasMoved && dragState.kind === 'widget' && dragState.widgetMarkup">
-          <article class="desktop-widget-card is-drag-ghost"
+          <div class="desktop-widget-card is-drag-ghost"
                    :data-widget-appearance="dragState.widget?.appearance || 'follow'"
                    :class="dragState.widget ? widgetTypeClass(dragState.widget) : ''"
                    x-html="dragState.widgetMarkup">
-          </article>
+          </div>
         </template>
         <template x-if="dragState.active && dragState.hasMoved && dragState.kind === 'icon' && dragState.iconMarkup">
           <div class="desktop-icon desktop-icon--ghost" x-html="dragState.iconMarkup"></div>

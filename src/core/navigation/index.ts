@@ -2,7 +2,7 @@
 /* @halo-contract plugin=PluginCommentWidget surface=permalink contract=3.6.0 */
 import Swup, { Location as SwupLocation, type Visit } from 'swup';
 import SwupHeadPlugin from '@swup/head-plugin';
-import SwupA11yPlugin from '@swup/a11y-plugin';
+import { createSwupA11yPlugin } from './a11y.ts';
 import type { FetchPageRequestOptions, FetchPageResult, FormSubmitInput, LeaveGuard, NavigateOptions, NavigationAdapters, SkyVisitDetail, SkyVisitStartDetail, StructuredLeaveGuard, VisitScope, VisitTrigger } from './types.ts';
 import { resolveCanonicalVisitUrl, shouldIgnoreVisit } from './policy.ts';
 import { createLeaveGuardRegistry, createOfficialCommentDraftGuard, isCoveredNativeBeforeUnload, markNativeBeforeUnloadCovered } from './leave-guard.ts';
@@ -360,6 +360,9 @@ export async function submitFormVisit(form: HTMLFormElement, submitter?: HTMLEle
     runtimeAdapters.stageAppCssForNavigation?.(incomingProto.appId);
     await runtimeAdapters.ensureAppAssetsLoaded?.(incomingProto.appId);
   }
+  const seoHeadModule = incomingDoc.head && document.head
+    ? await import('./seo-head.ts').catch(() => null)
+    : null;
   if (stale()) return false;
   dispatchSkyEvent<SkyVisitStartDetail>(SKY_VISIT_START_EVENT, { fromUrl: fromUrl.href, toUrl: finalUrl.href, scope, trigger: 'form', sourceEl: form });
   const sync = (window as HistoryHost).__browserSyncUiHistoryState;
@@ -384,6 +387,7 @@ export async function submitFormVisit(form: HTMLFormElement, submitter?: HTMLEle
     }
   }
   const applied = syncIncomingProtocolToDom(document, incomingDoc, scope);
+  seoHeadModule?.syncDocumentSeoHead(incomingDoc.head, document.head);
   const alpineAfterForm = (window as Window & {
     Alpine?: {
       initTree?: (el: Element) => void;
@@ -630,7 +634,7 @@ export function initNavigation(adapters: NavigationAdapters = {}): Swup {
       awaitAssets: true, persistAssets: true, timeout: 3000, persistTags: (tag) => tag.tagName === 'STYLE' || (tag.tagName === 'SCRIPT' && tag.id !== 'theme-seo-fallback-config' &&
         tag.getAttribute('type') !== 'application/ld+json') || tag.id === 'shell-core-style' || tag.matches('link[rel="stylesheet"], link[rel="preload"], link[rel="modulepreload"]') || tag.hasAttribute('data-app-css') ||
         tag.hasAttribute('data-app-script') || tag.hasAttribute('data-shell-core-preload') || tag.hasAttribute('data-theme-plugin-compat')
-    }), new SwupA11yPlugin({ announcements: { visit: '已打开 {title}', url: '已进入 {url}' } }),
+    }), createSwupA11yPlugin({ announcements: { visit: '已打开 {title}', url: '已进入 {url}' } }),
     createSwupWindowScrollPlugin(browserScrollStore)]
   });
   swup.hooks.replace('fetch:request', async (visit, args, request) => {

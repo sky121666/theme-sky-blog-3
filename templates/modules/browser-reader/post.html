@@ -20,7 +20,7 @@
         canonical = ${post.status.permalink},
         image = ${!#strings.isEmpty(post.spec.cover) ? post.spec.cover : site.logo},
         type = 'article',
-        seoFallback = 'none',
+        seoFallback = 'full',
         robots = '',
         serverDescription = ${#strings.isEmpty(post.status.excerpt)},
         serverSocialIdentity = true,
@@ -34,7 +34,7 @@
         windowMetricsKey = 'browser'
       )}">
   <th:block th:fragment="content">
-    <div class="post-reader-shell" data-app-root="reader">
+    <main class="post-reader-shell" data-app-root="reader">
       <script type="application/json" data-app-props="reader">{"version":1,"appId":"reader","data":{"contentType":"post"}}</script>
       <div class="post-reader-frame"
            th:with="
@@ -74,10 +74,12 @@
               <span th:unless="${post.owner != null}" th:text="${site.title}">Author</span>
             </div>
             <div class="post-meta-item">
-              <time th:text="${#dates.format(post.spec.publishTime, 'yyyy年MM月dd日')}"></time>
+              <time th:datetime="${#dates.format(post.spec.publishTime, 'yyyy-MM-dd''T''HH:mm:ssXXX')}"
+                    th:text="${#dates.format(post.spec.publishTime, 'yyyy年MM月dd日')}"></time>
             </div>
             <div class="post-meta-item" th:if="${post.status.lastModifyTime != null}">
-              <span th:text="${'更新于 ' + #dates.format(post.status.lastModifyTime, 'yyyy年MM月dd日')}">更新于</span>
+              <span>更新于 <time th:datetime="${#dates.format(post.status.lastModifyTime, 'yyyy-MM-dd''T''HH:mm:ssXXX')}"
+                                th:text="${#dates.format(post.status.lastModifyTime, 'yyyy年MM月dd日')}"></time></span>
             </div>
           </div>
           <div class="post-actions-shell"
@@ -241,6 +243,6 @@
           </aside>
         </div>
       </div>
-    </div>
+    </main>
   </th:block>
 </html>

@@ -1,18 +1,14 @@
 <script>
 import { getThumbnailUrl } from "../../utils/thumbnail";
 import { formatPrice } from "../../utils/price";
-import Decimal from "decimal.js";
+import { multiplyMoney } from "../../utils/money.js";
 import SubscriptionLineMeta from "./SubscriptionLineMeta.svelte";
 import { productPermalink } from "../../utils/purchase.js";
 let { item } = $props();
 let specValueText = $derived(
   item.productVariantSnapshot?.specValues?.map((specValue) => specValue.name + ": " + specValue.value).join(" / ")
 );
-let total = $derived.by(() => {
-  const price = new Decimal(item.unitPrice || 0);
-  const quantity = new Decimal(item.quantity || 1);
-  return price.times(quantity).toNumber();
-});
+let total = $derived(multiplyMoney(item.unitPrice || 0, item.quantity || 1));
 const permalink = $derived(productPermalink(item));
 </script>
 

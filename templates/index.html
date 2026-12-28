@@ -7,7 +7,7 @@
         canonical = ${site.url},
         image = ${site.logo},
         type = 'website',
-        seoFallback = 'none',
+        seoFallback = 'full',
         robots = '',
         serverDescription = false,
         serverSocialIdentity = true,
@@ -20,8 +20,34 @@
         windowMaximizable = false,
         windowMetricsKey = 'none'
       )}">
-  <th:block th:fragment="ssrBlock">
-    <h1 class="sr-only" th:text="${site.title}"></h1>
-    <!-- 首页只保留桌面壳层，不向主窗口注入内容。 -->
+  <th:block th:fragment="ssrBlock"
+            th:with="
+              homeArchivesUri=${!#strings.isEmpty(site.routes?.archivesUri) ? site.routes.archivesUri : '/archives'},
+              homeCategoriesUri=${!#strings.isEmpty(site.routes?.categoriesUri) ? site.routes.categoriesUri : '/categories'},
+              homeTagsUri=${!#strings.isEmpty(site.routes?.tagsUri) ? site.routes.tagsUri : '/tags'},
+              homeRecentPosts=${postFinder.list(1, 10)}">
+    <main class="sr-only">
+      <h1 th:text="${site.title}">站点首页</h1>
+      <p th:if="${!#strings.isEmpty(site.seo?.description ?: site.subtitle)}"
+         th:text="${site.seo?.description ?: site.subtitle}"></p>
+      <nav aria-label="站点主要入口">
+        <ul>
+          <li><a th:href="${homeArchivesUri}">归档</a></li>
+          <li><a th:href="${homeCategoriesUri}">分类</a></li>
+          <li><a th:href="${homeTagsUri}">标签</a></li>
+        </ul>
+      </nav>
+      <section th:if="${homeRecentPosts != null and !#lists.isEmpty(homeRecentPosts.items)}" aria-label="最新文章">
+        <h2>最新文章</h2>
+        <ul>
+          <li th:each="recentPost : ${homeRecentPosts.items}">
+            <a th:href="${recentPost.status.permalink}" th:text="${recentPost.spec.title}">文章标题</a>
+            <time th:if="${recentPost.spec.publishTime != null}"
+                  th:datetime="${#dates.format(recentPost.spec.publishTime, 'yyyy-MM-dd''T''HH:mm:ssXXX')}"
+                  th:text="${#dates.format(recentPost.spec.publishTime, 'yyyy-MM-dd')}"></time>
+          </li>
+        </ul>
+      </section>
+    </main>
   </th:block>
 </html>

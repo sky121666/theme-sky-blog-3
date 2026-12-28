@@ -116,7 +116,47 @@
             <div class="douban-loading-card" aria-hidden="true"></div>
           </div>
         </section>
-        <section class="douban-grid" data-douban-grid></section>
+        <section class="douban-grid" data-douban-grid>
+          <article class="douban-card"
+                   th:if="${douban != null and !#lists.isEmpty(douban.items)}"
+                   th:each="item, itemIter : ${douban.items}"
+                   th:with="
+                     itemStatus=${!#strings.isEmpty(item.favesStatus) ? item.favesStatus : 'done'},
+                     itemStatusLabel=${itemStatus == 'mark' ? '想看' : (itemStatus == 'doing' ? '在看' : '看过')},
+                     itemGenres=${item.genres != null and !#lists.isEmpty(item.genres) ? #strings.listJoin(item.genres, ' · ') : ''}">
+            <div class="douban-card-poster sky-media-frame">
+              <img th:if="${!#strings.isEmpty(item.poster)}"
+                   th:src="${item.poster}"
+                   th:alt="${item.name}"
+                   th:attr="loading=${itemIter.first ? 'eager' : 'lazy'},fetchpriority=${itemIter.first ? 'high' : null}"
+                   decoding="async"
+                   referrerpolicy="no-referrer" />
+              <span class="douban-card-status"
+                    th:classappend="${' is-' + itemStatus}"
+                    th:text="${itemStatusLabel}">看过</span>
+              <span class="douban-card-score"
+                    th:if="${!#strings.isEmpty(item.score)}"
+                    th:text="${'★ ' + item.score}"></span>
+            </div>
+            <div class="douban-card-copy">
+              <h2>
+                <a th:if="${!#strings.isEmpty(item.link)}"
+                   th:href="${item.link}"
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   th:text="${item.name}">条目名称</a>
+                <span th:unless="${!#strings.isEmpty(item.link)}"
+                      th:text="${item.name}">条目名称</span>
+              </h2>
+              <p th:text="${!#strings.isEmpty(item.year) and !#strings.isEmpty(itemGenres) ? (item.year + ' · ' + itemGenres) : (!#strings.isEmpty(item.year) ? item.year : (!#strings.isEmpty(itemGenres) ? itemGenres : '暂无分类'))}">暂无分类</p>
+              <p class="sr-only" th:if="${!#strings.isEmpty(item.favesRemark)}" th:text="${item.favesRemark}"></p>
+              <time class="sr-only"
+                    th:if="${item.favesCreateTime != null}"
+                    th:datetime="${item.favesCreateTime}"
+                    th:text="${#temporals.format(item.favesCreateTime, 'yyyy-MM-dd')}"></time>
+            </div>
+          </article>
+        </section>
         <section class="douban-list-wrap" data-douban-list hidden>
           <table class="douban-table">
             <thead>
@@ -150,6 +190,10 @@
       </main>
       <footer class="douban-pagination">
         <span class="douban-result-count" data-douban-result-count role="status" aria-live="polite"></span>
+        <a th:if="${douban != null and douban.hasNext()}"
+           th:href="@{${douban.nextUrl}}"
+           rel="next"
+           class="sr-only">下一页</a>
         <button class="douban-load-more" type="button" data-douban-load-more hidden>
           <span>载入更多项目</span>
           <span class="icon-[lucide--chevron-down]" aria-hidden="true"></span>
@@ -161,7 +205,7 @@
          aria-hidden="true"
          inert>
       <button class="douban-quicklook-backdrop" type="button" data-douban-close-preview tabindex="-1" aria-label="关闭预览"></button>
-      <article class="douban-quicklook-card" role="dialog" aria-modal="true" aria-labelledby="douban-preview-title">
+      <div class="douban-quicklook-card" role="dialog" aria-modal="true" aria-labelledby="douban-preview-title">
         <div class="douban-quicklook-poster">
           <img data-douban-preview-poster alt="" loading="eager" decoding="async" referrerpolicy="no-referrer" hidden />
           <span class="douban-poster-fallback" data-douban-preview-placeholder role="img" aria-label="暂无封面">
@@ -190,7 +234,7 @@
             <span class="icon-[lucide--external-link]" aria-hidden="true"></span>
           </a>
         </div>
-      </article>
+      </div>
     </div>
   </div>
 </th:block>

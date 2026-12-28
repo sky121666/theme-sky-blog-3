@@ -1,14 +1,45 @@
 /* @halo-contract plugin=seo-tools surface=script-injection,custom:seo-head contract=1.12.0 */
+const SEO_HEAD_SELECTOR = [
+  'meta[name="description"]',
+  'meta[name="robots"]',
+  'link[rel="canonical"]',
+  'link[rel="prev"]',
+  'link[rel="next"]',
+  'link[rel="alternate"][hreflang]',
+  'meta[property^="og:"]',
+  'meta[name^="twitter:"]',
+  'script[type="application/ld+json"]',
+  '#theme-seo-fallback-config',
+].join(', ');
+
+function dedupeFallbackNodes(head: HTMLHeadElement, selector: string, readValue: (node: Element) => string, fallbackAttrValue?: string) {
+  const nodes = [...head.querySelectorAll(selector)];
+  if (nodes.length <= 1) return;
+  const fallbackSelector = fallbackAttrValue ? `${selector}[data-theme-seo-fallback="${fallbackAttrValue}"]` : `${selector}[data-theme-seo-fallback]`;
+  const hasServerValue = nodes.some(node => !node.hasAttribute('data-theme-seo-fallback') && readValue(node).trim());
+  if (hasServerValue) {
+    head.querySelectorAll(fallbackSelector).forEach(node => node.remove());
+    return;
+  }
+  let kept = false;
+  for (const node of head.querySelectorAll(fallbackSelector)) {
+    if (!kept && readValue(node).trim()) {
+      kept = true;
+    } else {
+      node.remove();
+    }
+  }
+}
+
 // Swup compares serialized tags. Remove only theme fallbacks shadowed by a
 // non-empty server value, never repeated plugin values or multi-image groups.
 export function normalizeSeoHead(head: HTMLHeadElement) {
   for (const key of ['description', 'og:url', 'og:site_name']) {
     const selector = key === 'description' ? 'meta[name="description"]' : `meta[property="${key}"]`;
-    if ([...head.querySelectorAll<HTMLMetaElement>(selector)].some(node =>
-      !node.hasAttribute('data-theme-seo-fallback') && node.content.trim())) {
-      head.querySelectorAll(`${selector}[data-theme-seo-fallback="${key}"]`).forEach(node => node.remove());
-    }
+    dedupeFallbackNodes(head, selector, node => (node as HTMLMetaElement).content || node.getAttribute('content') || '', key);
   }
+  dedupeFallbackNodes(head, 'meta[name="robots"]', node => (node as HTMLMetaElement).content || node.getAttribute('content') || '');
+  dedupeFallbackNodes(head, 'link[rel="canonical"]', node => node.getAttribute('href') || '');
   for (const node of head.querySelectorAll<HTMLMetaElement>('meta[name="twitter:creator"], meta[name="twitter:site"]')) {
     if (/^(?:@(?:null|undefined|none)$|https?:\/\/)/i.test(node.content.trim())) node.remove();
   }
@@ -51,5 +82,18 @@ export function normalizeSeoHead(head: HTMLHeadElement) {
       }
     }
     if (changed) script.textContent = JSON.stringify(data);
+  }
+}
+
+export function syncDocumentSeoHead(
+  incomingHead: HTMLHeadElement | null | undefined,
+  targetHead: HTMLHeadElement | null | undefined = typeof document !== 'undefined' ? document.head : null
+) {
+  if (!incomingHead || !targetHead) return;
+  normalizeSeoHead(incomingHead);
+  targetHead.querySelectorAll(SEO_HEAD_SELECTOR).forEach(node => node.remove());
+  const ownerDoc = targetHead.ownerDocument;
+  for (const node of incomingHead.querySelectorAll(SEO_HEAD_SELECTOR)) {
+    targetHead.appendChild(ownerDoc?.importNode ? ownerDoc.importNode(node, true) : node.cloneNode(true));
   }
 }

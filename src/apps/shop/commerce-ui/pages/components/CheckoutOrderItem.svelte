@@ -2,7 +2,7 @@
 import { fade } from "svelte/transition";
 import { getThumbnailUrl } from "../../utils/thumbnail";
 import { formatPrice } from "../../utils/price";
-import Decimal from "decimal.js";
+import { multiplyMoney } from "../../utils/money.js";
 import SubscriptionLineMeta from "./SubscriptionLineMeta.svelte";
 import { productPermalink } from "../../utils/purchase.js";
 let { item } = $props();
@@ -10,11 +10,7 @@ let imageUrl = $derived(item.productVariant?.imageUrl || item.product?.coverImag
 let specValueText = $derived(
   item.productVariant?.specValues?.map((specValue) => specValue.name + ": " + specValue.value).join(" / ")
 );
-let total = $derived.by(() => {
-  const price = new Decimal(item.price || 0);
-  const quantity = new Decimal(item.quantity || 1);
-  return price.times(quantity).toNumber();
-});
+let total = $derived(multiplyMoney(item.price || 0, item.quantity || 1));
 const permalink = $derived(productPermalink(item.product));
 </script>
 

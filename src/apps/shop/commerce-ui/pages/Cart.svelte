@@ -11,11 +11,11 @@
 <script>
 import { createCommerceScope } from "../lifecycle.js";
 import { createQuery, QueryClient, setQueryClientContext } from "@tanstack/svelte-query";
-import Decimal from "decimal.js";
-import ky from "ky";
+import { multiplyMoney, sumMoney } from "../utils/money.js";
+import http from "../utils/http.js";
 import CartItem from "./components/CartItem.svelte";
 import { formatPrice } from "../utils/price";
-import { Toaster } from "svelte-sonner";
+import Toaster from "../components/Toaster.svelte";
 import { fade } from "svelte/transition";
 import i18n from "../i18n";
 let { csrfToken } = $props();
@@ -39,7 +39,7 @@ const query = createQuery(
     queryKey: ["shop:cart:items"],
     retry: false,
     queryFn: async ({ signal }) => {
-      return await ky.get("/apis/uc.api.ecommerce.halo.run/v1alpha1/cart-items", { signal }).json();
+      return await http.get("/apis/uc.api.ecommerce.halo.run/v1alpha1/cart-items", { signal }).json();
     }
   }),
   () => queryClient
@@ -54,17 +54,9 @@ $effect(() => {
 });
 const excludedCount = $derived((query.data ?? []).length - checkoutableItems.length);
 function calculateItemTotal(item) {
-  const price = new Decimal(item.productVariant?.price || 0);
-  const quantity = new Decimal(item.quantity || 1);
-  return price.times(quantity).toNumber();
+  return multiplyMoney(item.productVariant?.price || 0, item.quantity || 1);
 }
-const total = $derived.by(() => {
-  let result = new Decimal(0);
-  for (const item of checkoutableItems) {
-    result = result.add(calculateItemTotal(item));
-  }
-  return result.toNumber();
-});
+const total = $derived(sumMoney(checkoutableItems.map(calculateItemTotal)));
 function entryDuration() {
   return typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 0 : 160;
 }

@@ -11,11 +11,8 @@ allowBuilds:
   esbuild: true
 
 overrides:
-  archiver: 8.0.0
   domutils: 4.1.2
   "vue@3.5.48>@vue/server-renderer": "-"
-patchedDependencies:
-  '@halo-dev/theme-package-cli@1.2.0': patches/@halo-dev__theme-package-cli@1.2.0.patch
 
 minimumReleaseAge: 10080
 minimumReleaseAgeStrict: true

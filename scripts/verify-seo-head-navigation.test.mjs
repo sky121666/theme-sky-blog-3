@@ -59,3 +59,57 @@ test('normalize the current collection on direct and Swup visits without rewriti
       [{ ...collection, url: id, mainEntityOfPage: { '@id': id } }, ...other], '{broken']);
   }
 });
+
+test('syncDocumentSeoHead deduplicates robots/canonical fallbacks and clears stale noindex across visits', async t => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ offline: true });
+  const seoBundle = (await build({
+    entryPoints: ['src/core/navigation/seo-head.ts'],
+    bundle: true,
+    write: false,
+    format: 'iife',
+    globalName: 'seoHead'
+  })).outputFiles[0].text;
+  await page.addScriptTag({ content: seoBundle });
+
+  const result = await page.evaluate(() => {
+    document.head.innerHTML = `
+      <link rel="stylesheet" href="/keep.css">
+      <meta name="robots" content="noindex,nofollow">
+      <link rel="canonical" href="https://theme.test/shop/cart">
+      <meta name="description" content="old private">
+      <meta property="og:title" content="Cart">
+    `;
+    const incoming = document.implementation.createHTMLDocument('Public');
+    incoming.head.innerHTML = `
+      <meta name="robots" data-theme-seo-fallback="robots" content="noindex,follow">
+      <meta name="robots" content="index,follow">
+      <link rel="canonical" data-theme-seo-fallback="canonical" href="https://theme.test/fallback">
+      <link rel="canonical" href="https://theme.test/posts/hello">
+      <meta name="description" data-theme-seo-fallback="description" content="Fallback desc">
+      <meta name="description" data-theme-seo-fallback="description" content="Dup fallback">
+      <meta property="og:title" content="Hello Post">
+      <meta name="twitter:card" content="summary_large_image">
+    `;
+    window.seoHead.syncDocumentSeoHead(incoming.head, document.head);
+    const read = (sel, attr = 'content') => Array.from(document.head.querySelectorAll(sel), n => n.getAttribute(attr));
+    return {
+      stylesheets: read('link[rel="stylesheet"]', 'href'),
+      robots: read('meta[name="robots"]'),
+      canonicals: read('link[rel="canonical"]', 'href'),
+      descriptions: read('meta[name="description"]'),
+      ogTitles: read('meta[property="og:title"]'),
+      twitterCards: read('meta[name="twitter:card"]')
+    };
+  });
+
+  assert.deepEqual(result, {
+    stylesheets: ['/keep.css'],
+    robots: ['index,follow'],
+    canonicals: ['https://theme.test/posts/hello'],
+    descriptions: ['Fallback desc'],
+    ogTitles: ['Hello Post'],
+    twitterCards: ['summary_large_image']
+  });
+});

@@ -37,3 +37,7 @@ export function cloneJsonValue(value) {
 export function sortByDistance(values, target) {
   return [...values].sort((left, right) => Math.abs(left - target) - Math.abs(right - target));
 }
+
+export function prefersReducedMotion() {
+  return Boolean(globalThis.window?.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+}

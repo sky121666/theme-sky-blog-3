@@ -6,23 +6,27 @@
             isAlbumsView=${param.view != null and !#lists.isEmpty(param.view) and param.view[0] == 'albums'},
             activeGroup=${!#strings.isEmpty(group) ? group : (param.group != null and !#lists.isEmpty(param.group) ? param.group[0] : '')},
             isGroupView=${!#strings.isEmpty(activeGroup)},
-            isFirstPhotoPage=${param.page == null or #lists.isEmpty(param.page) or param.page[0] == '1'},
+            photoPageNum=${photos != null and photos.page != null and photos.page > 1 ? photos.page : (param.page != null and !#lists.isEmpty(param.page) and param.page[0] matches '^[2-9][0-9]*$|^[1][0-9]+$' ? #conversions.convert(param.page[0], 'java.lang.Integer') : 1)},
+            isFirstPhotoPage=${photoPageNum == 1},
             photosViewValue=${isAlbumsView ? 'albums' : (isGroupView ? 'group' : 'library')},
             groupNameIndex=${groups != null ? groups.![metadata.name].indexOf(activeGroup) : -1},
             resolvedWindowTitle=${isAlbumsView ? '精选集' : (isGroupView ? (groupNameIndex >= 0 ? groups[groupNameIndex].spec.displayName : activeGroup) : baseTitle)},
             resolvedWindowSubtitle=${isAlbumsView ? ((groups != null ? #lists.size(groups) : 0) + ' 个相簿') : ((photos != null ? photos.total : 0) + ' 张照片')},
-            resolvedDocumentTitle=${resolvedWindowTitle + ' - ' + site.title},
+            resolvedDocumentTitle=${resolvedWindowTitle + (!isAlbumsView and photoPageNum > 1 ? ' · 第 ' + photoPageNum + ' 页' : '') + ' - ' + site.title},
+            resolvedPhotoDescription=${isAlbumsView ? (site.title + ' 精选相簿总览，共 ' + (groups != null ? #lists.size(groups) : 0) + ' 个相簿。') : (isGroupView ? (resolvedWindowTitle + ' 相簿，共 ' + (photos != null ? photos.total : 0) + ' 张照片。') : (site.title + ' 图库相册，共 ' + (photos != null ? photos.total : 0) + ' 张照片。'))},
+            resolvedPhotoCanonical=${isAlbumsView ? '/photos?view=albums' : (isGroupView ? ('/photos?group=' + activeGroup + (photoPageNum > 1 ? '&page=' + photoPageNum : '')) : ('/photos' + (photoPageNum > 1 ? '?page=' + photoPageNum : '')))},
+            resolvedPhotoRobots=${!isAlbumsView and photoPageNum > 1 and (photos == null or #lists.isEmpty(photos.items)) ? 'noindex,follow' : ''},
             enablePhotosCoverflow=${theme.config.plugins?.photos?.enable_coverflow == null or #strings.toLowerCase(#strings.toString(theme.config.plugins.photos.enable_coverflow)) == 'true'},
             defaultPhotosLayout=${theme.config.plugins?.photos?.default_layout != null and #strings.toLowerCase(#strings.toString(theme.config.plugins.photos.default_layout)) == 'grid' ? 'square' : (theme.config.plugins?.photos?.default_layout != null and #strings.toLowerCase(#strings.toString(theme.config.plugins.photos.default_layout)) == 'masonry' ? 'aspect' : '')}">
   <html th:replace="~{modules/shell/layout :: html(
           title = ${resolvedDocumentTitle},
-          description = '网站图库相册',
+          description = ${resolvedPhotoDescription},
           ssrContent = ~{modules/photos-app/list :: ssrBlock},
-          canonical = '/photos',
+          canonical = ${resolvedPhotoCanonical},
           image = ${site.logo},
           type = 'website',
-          seoFallback = 'meta',
-          robots = '',
+          seoFallback = 'full',
+          robots = ${resolvedPhotoRobots},
           serverDescription = true,
           serverSocialIdentity = true,
           pageMode = 'browser-list',
@@ -49,7 +53,7 @@
           photoUrl=${photoUrl}
         )}"></th:block>
       <!-- =============== 主内容区 =============== -->
-      <div class="photos-main">
+      <main class="photos-main">
         <!-- ── 视图A: 精选集 (Albums) ── -->
         <div class="photos-albums-view" th:if="${isAlbumsView}">
           <div th:if="${not #lists.isEmpty(groups)}">
@@ -130,7 +134,7 @@
                        decoding="async"
                        fetchpriority="high" />
                   <img th:unless="${isFirstPhotoPage and photoIter.first and !#strings.isEmpty(photoListImage)}"
-                       th:src="${#theme.assets('/images/transparent.svg')}"
+                       th:src="${!#strings.isEmpty(photoListImage) ? thumbnail.gen(photoListImage, 'm') : #theme.assets('/images/transparent.svg')}"
                        th:data-src="${!#strings.isEmpty(photoListImage) ? thumbnail.gen(photoListImage, 'm') : null}"
                        th:data-srcset="${!#strings.isEmpty(photoListImage) ? responsiveSet : null}"
                        data-sizes="(max-width: 600px) 50vw, (max-width: 1200px) 25vw, 280px"
@@ -157,7 +161,8 @@
               <a id="next-page-url"
                  th:if="${photos != null and photos.hasNext()}"
                  th:href="@{${photos.nextUrl}}"
-                 style="display:none;" aria-hidden="true"></a>
+                 rel="next"
+                 class="sr-only">下一页</a>
               <!-- Spinner -->
               <div id="photos-loading-spinner" class="photos-spinner hidden">
                 <span class="icon-[lucide--loader-circle]" aria-hidden="true"></span>
@@ -177,7 +182,7 @@
                    aria-label="Cover Flow 照片浏览"
                    tabindex="-1"></section>
         </div>
-      </div>
+      </main>
     </div>
     </th:block>
   </html>

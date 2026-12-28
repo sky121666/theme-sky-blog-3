@@ -24,7 +24,7 @@
             currentThumbIndex=${detailFilmstripCurrentIndex >= 0 ? detailFilmstripCurrentIndex : (neighbors != null ? neighbors.![metadata.name].indexOf(photo.metadata.name) : -1)}">
   <html th:replace="~{modules/shell/layout :: html(
           title = ${photoTitle + ' - ' + site.title},
-          description = ${!#strings.isEmpty(photoDescription) ? photoDescription : '图库照片'},
+          description = ${!#strings.isEmpty(photoDescription) ? photoDescription : (photoTitle + ' - ' + site.title + ' 图库照片')},
           ssrContent = ~{modules/photos-app/detail :: ssrBlock},
           canonical = ${photoCanonical},
           image = ${photoImage},
@@ -43,7 +43,7 @@
           windowMetricsKey = 'photos'
         )}">
     <th:block th:fragment="ssrBlock">
-      <article class="photos-shell photos-detail-shell"
+      <div class="photos-shell photos-detail-shell"
                data-app-root="photos"
                data-photos-view="detail"
                x-data="photosExplorer"
@@ -59,7 +59,7 @@
             photoUrl=${photoUrl}
           )}"></th:block>
         <main class="photos-main photos-detail-main">
-          <section class="photos-detail-stage"
+          <article class="photos-detail-stage"
                    tabindex="-1"
                    :class="{ 'is-pannable': photoCanPan, 'is-panning': photoPanning }">
             <figure class="photos-detail-figure"
@@ -69,6 +69,7 @@
                    th:srcset="${photo.spec.url + ' 1x'}"
                    th:alt="${photoTitle}"
                    loading="eager"
+                   fetchpriority="high"
                    decoding="async"
                    draggable="false" />
               <span class="photos-detail-loading" data-photos-detail-loading role="status" hidden>正在加载照片…</span>
@@ -101,7 +102,7 @@
                 <span class="icon-[lucide--chevron-right]" aria-hidden="true"></span>
               </a>
             </div>
-          </section>
+          </article>
           <nav class="photos-detail-filmstrip"
                th:if="${detailFilmstripPhotos != null and !#lists.isEmpty(detailFilmstripPhotos)}"
                th:attr="aria-label=${position != null and total != null ? ('照片切换列表，当前 ' + position + ' / ' + total) : '照片切换列表'}">
@@ -159,7 +160,7 @@
           </section>
           <p class="photos-detail-comment-empty" th:unless="${haloCommentEnabled}" role="status">评论已关闭或评论组件不可用。</p>
         </aside>
-      </article>
+      </div>
     </th:block>
   </html>
 </th:block>

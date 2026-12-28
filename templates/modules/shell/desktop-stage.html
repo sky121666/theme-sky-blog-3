@@ -1,15 +1,5 @@
 <th:block xmlns:th="https://www.thymeleaf.org" th:fragment="stage (ssrContent)">
   <script th:inline="javascript">
-    window.__SKY_THEME_ROUTES__ = Object.freeze({
-      categoriesUri: [[${themeCategoriesUri}]],
-      tagsUri: [[${themeTagsUri}]],
-      archivesUri: [[${themeArchivesUri}]]
-    });
-  </script>
-  <th:block th:if="${pageModeValue == 'browser-home'}">
-    <th:block th:replace="${ssrContent}" />
-  </th:block>
-  <script th:inline="javascript">
     (() => {
       const baseColumns = Math.max(Number([[${widgetsColumns}]]) || 12, 12);
       const rawIcons = [

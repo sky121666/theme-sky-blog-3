@@ -1,0 +1,689 @@
+.schedule-calendar-view {
+  --sc-surface: var(--content-body-bg, #ffffff);
+  --sc-panel-bg: color-mix(in srgb, var(--content-body-bg, #ffffff) 96%, rgba(15, 23, 42, .03));
+  --sc-hud-bg: color-mix(in srgb, var(--content-body-bg, #ffffff) 92%, rgba(15, 23, 42, .045));
+  --sc-seg-bg: rgba(15, 23, 42, .055);
+  --sc-seg-hover: rgba(15, 23, 42, .09);
+  --sc-border: var(--content-window-border, rgba(15, 23, 42, .10));
+  --sc-divider: color-mix(in srgb, var(--content-window-border, rgba(15, 23, 42, .10)) 68%, transparent);
+  --sc-grid-line: rgba(15, 23, 42, .06);
+  --sc-text: var(--content-chrome-text, #1d1d1f);
+  --sc-muted: var(--content-chrome-muted, rgba(29, 29, 31, .56));
+  --sc-accent: var(--theme-accent, var(--mac-accent, #2e5fbd));
+  --sc-today-tint: color-mix(in srgb, var(--sc-accent) 6%, transparent);
+  --sc-busy-bg: rgba(239, 68, 68, .12);
+  --sc-busy-text: #dc2626;
+  --sc-busy-ring: rgba(239, 68, 68, .38);
+  --sc-free-bg: rgba(34, 197, 94, .12);
+  --sc-free-text: #15803d;
+  --sc-day-col: 108px;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: clamp(1rem, 2.6vw, 1.75rem) clamp(.85rem, 2.6vw, 1.75rem) 2.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  color: var(--sc-text);
+  text-autospace: normal;
+  overflow-x: hidden;
+}
+html.dark .schedule-calendar-view,
+html[data-theme="dark"] .schedule-calendar-view,
+html.color-scheme-dark .schedule-calendar-view {
+  --sc-panel-bg: color-mix(in srgb, var(--content-body-bg, #1c1c1e) 94%, rgba(255, 255, 255, .035));
+  --sc-hud-bg: color-mix(in srgb, var(--content-body-bg, #1c1c1e) 89%, rgba(255, 255, 255, .05));
+  --sc-seg-bg: rgba(255, 255, 255, .07);
+  --sc-seg-hover: rgba(255, 255, 255, .13);
+  --sc-border: var(--content-window-border, rgba(255, 255, 255, .11));
+  --sc-divider: color-mix(in srgb, var(--content-window-border, rgba(255, 255, 255, .11)) 72%, transparent);
+  --sc-grid-line: rgba(255, 255, 255, .06);
+  --sc-today-tint: color-mix(in srgb, var(--sc-accent) 9%, transparent);
+  --sc-busy-bg: rgba(248, 113, 113, .16);
+  --sc-busy-text: #fca5a5;
+  --sc-busy-ring: rgba(248, 113, 113, .44);
+  --sc-free-bg: rgba(74, 222, 128, .15);
+  --sc-free-text: #86efac;
+}
+@keyframes skyCockpitPulse {
+  0%, 100% { box-shadow: 0 0 0 0 var(--sc-busy-ring); }
+  50% { box-shadow: 0 0 0 4px transparent; }
+}
+
+/* ── 顶部 Telemetry HUD 遥测控制舱 ── */
+.schedule-calendar-view .sky-cockpit-hud {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .85rem 1.25rem;
+  padding: .85rem 1.1rem;
+  border: 1px solid var(--sc-border);
+  border-radius: 16px;
+  background: var(--sc-hud-bg);
+}
+.schedule-calendar-view .sky-cockpit-identity {
+  display: flex;
+  flex-direction: column;
+  gap: .3rem;
+  min-width: 0;
+}
+.schedule-calendar-view .sky-cockpit-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .55rem;
+}
+.schedule-calendar-view .sky-cockpit-identity h1 {
+  margin: 0;
+  font-size: clamp(1.15rem, 2.2vw, 1.4rem);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -.018em;
+  color: var(--sc-text);
+  text-wrap: balance;
+}
+.schedule-calendar-view .sky-cockpit-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: .74rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.schedule-calendar-view .sky-cockpit-status--busy {
+  background: var(--sc-busy-bg);
+  color: var(--sc-busy-text);
+}
+.schedule-calendar-view .sky-cockpit-status--free {
+  background: var(--sc-free-bg);
+  color: var(--sc-free-text);
+}
+.schedule-calendar-view .sky-cockpit-status-dot {
+  width: 6.5px;
+  height: 6.5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.schedule-calendar-view .sky-cockpit-status--busy .sky-cockpit-status-dot {
+  animation: skyCockpitPulse 2.2s ease-in-out infinite;
+}
+.schedule-calendar-view .sky-cockpit-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .3rem .75rem;
+  color: var(--sc-muted);
+  font-size: .76rem;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+.schedule-calendar-view .sky-cockpit-meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.schedule-calendar-view .sky-cockpit-meta-item svg {
+  width: 12px;
+  height: 12px;
+  flex: 0 0 12px;
+  opacity: .72;
+}
+
+/* ── 中部 3 枚图形微指标 ── */
+.schedule-calendar-view .sky-cockpit-metrics {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.schedule-calendar-view .sky-metric-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+}
+.schedule-calendar-view .sky-metric-sep {
+  width: 1px;
+  height: 24px;
+  background: var(--sc-divider);
+  flex: 0 0 1px;
+}
+.schedule-calendar-view .sky-donut-wrap {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.schedule-calendar-view .sky-donut-svg {
+  width: 36px;
+  height: 36px;
+  transform: rotate(-90deg);
+}
+.schedule-calendar-view .sky-donut-track {
+  fill: none;
+  stroke: var(--sc-seg-bg);
+  stroke-width: 3.2;
+}
+.schedule-calendar-view .sky-donut-ring {
+  fill: none;
+  stroke: var(--sc-accent);
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  transition: stroke-dashoffset .35s ease;
+}
+.schedule-calendar-view .sky-metric-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  line-height: 1.15;
+}
+.schedule-calendar-view .sky-metric-val {
+  font-size: .88rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--sc-text);
+}
+.schedule-calendar-view .sky-metric-label {
+  font-size: .64rem;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--sc-muted);
+}
+.schedule-calendar-view .sky-metric-icon {
+  width: 16px;
+  height: 16px;
+  color: var(--sc-muted);
+  flex: 0 0 16px;
+}
+.schedule-calendar-view .sky-sparkbars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 26px;
+  padding: 2px 0;
+}
+.schedule-calendar-view .sky-sparkbar {
+  width: 5px;
+  min-height: 4px;
+  height: 4px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--sc-muted) 32%, transparent);
+  transition: height .28s ease, background-color .2s ease;
+}
+.schedule-calendar-view .sky-sparkbar[data-count]:not([data-count="0"]) {
+  background: color-mix(in srgb, var(--sc-accent) 55%, transparent);
+}
+.schedule-calendar-view .sky-sparkbar.is-today {
+  background: var(--sc-accent);
+}
+
+/* ── 右侧控件（Segmented + ICS） ── */
+.schedule-calendar-view .sky-cockpit-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+}
+.schedule-calendar-view .sky-segmented {
+  display: inline-flex;
+  align-items: center;
+  padding: 2.5px;
+  border: 1px solid var(--sc-border);
+  border-radius: 9px;
+  background: var(--sc-seg-bg);
+}
+.schedule-calendar-view .sky-seg-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 6.5px;
+  color: var(--sc-text);
+  font-size: .78rem;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  transition: background-color .15s ease, color .15s ease;
+}
+.schedule-calendar-view .sky-seg-btn:hover {
+  background: var(--sc-seg-hover);
+  color: var(--sc-text);
+  text-decoration: none;
+}
+.schedule-calendar-view .sky-seg-sep {
+  width: 1px;
+  height: 13px;
+  background: var(--sc-divider);
+  flex: 0 0 1px;
+}
+.schedule-calendar-view .sky-ics-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 31px;
+  padding: 0 11px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: var(--sc-accent);
+  color: #fff;
+  font-size: .76rem;
+  font-weight: 650;
+  letter-spacing: .03em;
+  line-height: 1;
+  text-decoration: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22);
+  transition: opacity .15s ease;
+}
+.schedule-calendar-view .sky-ics-btn:hover {
+  opacity: .9;
+  color: #fff;
+  text-decoration: none;
+}
+.schedule-calendar-view .sky-seg-btn:focus-visible,
+.schedule-calendar-view .sky-ics-btn:focus-visible {
+  outline: 2px solid var(--sc-accent);
+  outline-offset: 2px;
+}
+
+/* ── 主体：7 行 × 24h Observability Trace 时间轨道面板 ── */
+.schedule-calendar-view .sky-trace-board {
+  overflow: hidden;
+  border: 1px solid var(--sc-border);
+  border-radius: 16px;
+  background: var(--sc-panel-bg);
+}
+.schedule-calendar-view .sky-trace-ruler {
+  display: grid;
+  grid-template-columns: var(--sc-day-col) minmax(0, 1fr);
+  align-items: center;
+  height: 32px;
+  border-bottom: 1px solid var(--sc-divider);
+  background: var(--sc-hud-bg);
+}
+.schedule-calendar-view .sky-trace-ruler-corner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--sc-muted);
+  height: 100%;
+  border-right: 1px solid var(--sc-divider);
+}
+.schedule-calendar-view .sky-trace-ruler-scale {
+  position: relative;
+  height: 100%;
+  margin: 0 10px;
+}
+.schedule-calendar-view .sky-trace-tick {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  font-size: .68rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--sc-muted);
+  letter-spacing: .02em;
+  user-select: none;
+}
+.schedule-calendar-view .sky-trace-tick--0 { left: 0%; transform: translate(0, -50%); }
+.schedule-calendar-view .sky-trace-tick--6 { left: 25%; }
+.schedule-calendar-view .sky-trace-tick--12 { left: 50%; }
+.schedule-calendar-view .sky-trace-tick--18 { left: 75%; }
+.schedule-calendar-view .sky-trace-tick--24 { left: 100%; transform: translate(-100%, -50%); }
+
+.schedule-calendar-view .sky-trace-row {
+  display: grid;
+  grid-template-columns: var(--sc-day-col) minmax(0, 1fr);
+  border-top: 1px solid var(--sc-divider);
+  min-height: 52px;
+}
+.schedule-calendar-view .sky-trace-row:first-of-type {
+  border-top: 0;
+}
+.schedule-calendar-view .sky-trace-row.is-today {
+  background: var(--sc-today-tint);
+}
+.schedule-calendar-view .sky-trace-day-col {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .35rem;
+  padding: .55rem .75rem;
+  border-right: 1px solid var(--sc-divider);
+  min-width: 0;
+}
+.schedule-calendar-view .sky-trace-day-main {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  min-width: 0;
+}
+.schedule-calendar-view .sky-trace-day-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 4px;
+  border-radius: 999px;
+  font-size: .9rem;
+  font-weight: 650;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--sc-text);
+  flex: 0 0 auto;
+}
+.schedule-calendar-view .sky-trace-row.is-today .sky-trace-day-num {
+  background: var(--sc-accent);
+  color: #fff;
+}
+.schedule-calendar-view .sky-trace-day-label {
+  font-size: .76rem;
+  font-weight: 550;
+  color: var(--sc-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.schedule-calendar-view .sky-trace-row.is-today .sky-trace-day-label {
+  color: var(--sc-accent);
+  font-weight: 650;
+}
+.schedule-calendar-view .sky-trace-day-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--sc-accent) 14%, transparent);
+  color: var(--sc-accent);
+  font-size: .66rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  flex: 0 0 auto;
+}
+
+/* ── 24h Trace 轨道 ── */
+.schedule-calendar-view .sky-trace-track-wrap {
+  position: relative;
+  padding: 8px 10px;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+.schedule-calendar-view .sky-trace-track {
+  position: relative;
+  width: 100%;
+  min-height: 36px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  background-image:
+    linear-gradient(to right, var(--sc-grid-line) 1px, transparent 1px),
+    linear-gradient(to right, var(--sc-grid-line) 1px, transparent 1px),
+    linear-gradient(to right, var(--sc-grid-line) 1px, transparent 1px),
+    linear-gradient(to right, var(--sc-grid-line) 1px, transparent 1px);
+  background-size: 100% 100%;
+  background-position: 0% 0, 25% 0, 50% 0, 75% 0;
+  background-repeat: no-repeat;
+}
+.schedule-calendar-view .sky-trace-track[data-sc-hydrated="true"] {
+  display: block;
+}
+.schedule-calendar-view .sky-trace-span {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 8px 0 9px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--slot-color, var(--sc-accent)) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--slot-color, var(--sc-accent)) 28%, transparent);
+  color: var(--sc-text);
+  overflow: hidden;
+  min-width: 0;
+  transition: background-color .15s ease, border-color .15s ease;
+}
+.schedule-calendar-view .sky-trace-span::before {
+  content: "";
+  position: absolute;
+  inset: 4px auto 4px 0;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--slot-color, var(--sc-accent));
+}
+.schedule-calendar-view .sky-trace-span:hover {
+  background: color-mix(in srgb, var(--slot-color, var(--sc-accent)) 24%, transparent);
+  border-color: color-mix(in srgb, var(--slot-color, var(--sc-accent)) 45%, transparent);
+  z-index: 3;
+}
+.schedule-calendar-view .sky-trace-span-title {
+  font-size: .76rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.schedule-calendar-view .sky-trace-span-time {
+  font-size: .68rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--sc-muted);
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+
+/* ── 今日实时游标 ── */
+.schedule-calendar-view .sky-trace-now {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 1.5px;
+  background: var(--sc-accent);
+  pointer-events: none;
+  z-index: 4;
+}
+.schedule-calendar-view .sky-trace-now-dot {
+  position: absolute;
+  top: -3px;
+  left: 50%;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  transform: translateX(-50%);
+  background: var(--sc-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--sc-accent) 26%, transparent);
+}
+.schedule-calendar-view .sky-trace-now-label {
+  position: absolute;
+  top: -18px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--sc-accent);
+  color: #fff;
+  font-size: .62rem;
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.schedule-calendar-view .sky-schedule-empty {
+  padding: 2.5rem 1.25rem;
+  border: 1px dashed var(--sc-border);
+  border-radius: 16px;
+  text-align: center;
+  color: var(--sc-muted);
+  font-size: .88rem;
+}
+
+/* ── macOS 7 列一体化周历网格（view_style == 'calendar'） ── */
+.schedule-calendar-view .sky-cal7-board {
+  display: grid;
+  grid-template-columns: 1fr;
+  overflow: hidden;
+  border: 1px solid var(--sc-border);
+  border-radius: 16px;
+  background: var(--sc-panel-bg);
+}
+.schedule-calendar-view .sky-cal7-day {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-top: 1px solid var(--sc-divider);
+}
+.schedule-calendar-view .sky-cal7-day:first-child { border-top: 0; }
+.schedule-calendar-view .sky-cal7-day.is-today { background: var(--sc-today-tint); }
+.schedule-calendar-view .sky-cal7-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .4rem;
+  padding: .7rem .85rem;
+  border-bottom: 1px solid var(--sc-divider);
+  background: var(--sc-hud-bg);
+}
+.schedule-calendar-view .sky-cal7-day.is-today .sky-cal7-head {
+  background: color-mix(in srgb, var(--sc-accent) 10%, transparent);
+}
+.schedule-calendar-view .sky-cal7-label {
+  font-size: .76rem;
+  font-weight: 600;
+  color: var(--sc-muted);
+}
+.schedule-calendar-view .sky-cal7-day.is-today .sky-cal7-label { color: var(--sc-accent); }
+.schedule-calendar-view .sky-cal7-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 4px;
+  border-radius: 999px;
+  font-size: 1rem;
+  font-weight: 650;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--sc-text);
+}
+.schedule-calendar-view .sky-cal7-day.is-today .sky-cal7-num {
+  background: var(--sc-accent);
+  color: #fff;
+}
+.schedule-calendar-view .sky-cal7-body {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: .45rem;
+  padding: .6rem .55rem .7rem;
+}
+.schedule-calendar-view .sky-cal7-slot {
+  position: relative;
+  padding: .45rem .55rem .45rem .7rem;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--slot-color, var(--sc-accent)) 14%, transparent);
+  transition: background-color .15s ease;
+}
+.schedule-calendar-view .sky-cal7-slot:hover {
+  background: color-mix(in srgb, var(--slot-color, var(--sc-accent)) 21%, transparent);
+}
+.schedule-calendar-view .sky-cal7-slot::before {
+  content: "";
+  position: absolute;
+  inset: 5px auto 5px 0;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--slot-color, var(--sc-accent));
+}
+.schedule-calendar-view .sky-cal7-slot-title {
+  margin: 0;
+  font-size: .8rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--sc-text);
+  text-wrap: balance;
+  word-break: break-word;
+}
+.schedule-calendar-view .sky-cal7-slot-time {
+  margin: .18rem 0 0;
+  font-size: .71rem;
+  line-height: 1.3;
+  color: var(--sc-muted);
+  font-variant-numeric: tabular-nums;
+}
+@media (min-width: 560px) and (max-width: 859px) {
+  .schedule-calendar-view .sky-cal7-board { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .schedule-calendar-view .sky-cal7-day { border-top: 1px solid var(--sc-divider); border-right: 1px solid var(--sc-divider); }
+  .schedule-calendar-view .sky-cal7-day:nth-child(-n+2) { border-top: 0; }
+  .schedule-calendar-view .sky-cal7-day:nth-child(2n) { border-right: 0; }
+}
+@media (min-width: 860px) {
+  .schedule-calendar-view .sky-cal7-board { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .schedule-calendar-view .sky-cal7-day { border-top: 0; border-left: 1px solid var(--sc-divider); min-height: 270px; }
+  .schedule-calendar-view .sky-cal7-day:first-child { border-left: 0; }
+  .schedule-calendar-view .sky-cal7-head { flex-direction: column; justify-content: center; gap: .3rem; padding: .7rem .4rem .6rem; text-align: center; }
+}
+
+@media (max-width: 639px) {
+  .schedule-calendar-view {
+    --sc-day-col: 76px;
+    padding: .85rem .75rem 1.75rem;
+  }
+  .schedule-calendar-view .sky-cockpit-hud {
+    padding: .75rem .85rem;
+    gap: .7rem;
+  }
+  .schedule-calendar-view .sky-cockpit-metrics {
+    width: 100%;
+    justify-content: space-between;
+    gap: .6rem;
+    padding-top: .55rem;
+    border-top: 1px solid var(--sc-divider);
+  }
+  .schedule-calendar-view .sky-metric-sep {
+    display: none;
+  }
+  .schedule-calendar-view .sky-trace-day-col {
+    padding: .45rem .45rem;
+    gap: .25rem;
+  }
+  .schedule-calendar-view .sky-trace-day-main {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+  .schedule-calendar-view .sky-trace-day-num {
+    min-width: 22px;
+    height: 22px;
+    font-size: .8rem;
+  }
+  .schedule-calendar-view .sky-trace-day-label {
+    font-size: .68rem;
+  }
+  .schedule-calendar-view .sky-trace-span-time {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .schedule-calendar-view .sky-cockpit-status--busy .sky-cockpit-status-dot {
+    animation: none;
+  }
+  .schedule-calendar-view .sky-donut-ring,
+  .schedule-calendar-view .sky-sparkbar,
+  .schedule-calendar-view .sky-seg-btn,
+  .schedule-calendar-view .sky-ics-btn,
+  .schedule-calendar-view .sky-trace-span {
+    transition: none;
+  }
+}

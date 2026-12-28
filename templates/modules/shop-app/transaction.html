@@ -10,6 +10,7 @@
       <th:block th:replace="~{modules/shop-app/sidebar :: menuBackdrop}"></th:block>
       <th:block th:replace="~{modules/shop-app/chrome :: titlebar}"></th:block>
       <main class="shop-main" th:attr="aria-label=${chromeTitle}">
+        <h1 class="sr-only" th:text="${chromeTitle}"></h1>
         <shop-page-cart th:if="${scene == 'cart'}" th:csrfToken="${_csrf.token}"></shop-page-cart>
         <shop-page-checkout th:if="${scene == 'checkout'}" th:contextId="${context.id}" th:authenticated="${authenticated}" th:csrfToken="${_csrf.token}"></shop-page-checkout>
         <shop-page-payments th:if="${scene == 'payments'}" th:orderCode="${orderCode}" th:authenticated="${authenticated}" th:csrfToken="${_csrf.token}"></shop-page-payments>

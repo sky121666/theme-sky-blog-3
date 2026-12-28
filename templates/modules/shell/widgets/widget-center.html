@@ -89,7 +89,7 @@
                       <p class="desktop-widget-center-section-desc" x-show="entry.description" x-text="entry.description"></p>
                     </div>
                     <!-- Widget card -->
-                    <article class="desktop-widget-center-item"
+                    <div class="desktop-widget-center-item"
                              x-data="{ previewVisible: false }"
                              x-intersect:enter="previewVisible = true"
                              x-intersect:leave="previewVisible = false"
@@ -97,7 +97,7 @@
                              x-show="!entry._type">
                       <!-- 预览区 -->
                       <div class="desktop-widget-center-preview" :style="selectedWidgetVariantStyle(entry)">
-                        <article class="desktop-widget-card desktop-widget-card--preview"
+                        <div class="desktop-widget-card desktop-widget-card--preview"
                                  :data-widget-appearance="widgetAppearanceValue(selectedWidgetVariant(entry))"
                                  :class="widgetClassName(selectedWidgetVariant(entry))">
                           <header class="desktop-widget-header">
@@ -112,7 +112,7 @@
                                :data-widget-render-mode="widgetContentRenderMode(selectedWidgetVariant(entry))"
                                @click="retryWidgetData(selectedWidgetVariant(entry), $event)"
                                x-widget-content="renderWidgetBody(selectedWidgetVariant(entry), { preview: true, visible: showWidgetCenter && previewVisible && !entry._type })"></div>
-                        </article>
+                        </div>
                       </div>
                       <!-- 底栏 -->
                       <div class="desktop-widget-center-item-foot">
@@ -148,7 +148,7 @@
                                   @click="addWidgetFromCatalog(entry.widget, entry.size, entry.catalogKey)">添加</button>
                         </div>
                       </div>
-                    </article>
+                    </div>
                   </div>
                 </template>
               </div>

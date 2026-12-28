@@ -1,4 +1,5 @@
 import { createLogger } from '../../../shell/desktop-shell/runtime/shared/debug.js';
+import { escapeHtml } from '../../../shared/utils.js';
 
 const TYPE_LABELS = {
   movie: '电影',
@@ -17,15 +18,6 @@ const { warn: debugWarn } = createLogger('douban-widget');
 
 function storedCacheKey(cacheKey) {
   return `${CACHE_PREFIX}${cacheKey}`;
-}
-
-function escapeHtml(value) {
-  return String(value ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#039;');
 }
 
 function normalizeText(value) {

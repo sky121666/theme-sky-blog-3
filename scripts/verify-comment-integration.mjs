@@ -4,6 +4,7 @@ import vm from 'node:vm';
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';
 import { withRequestDeadline } from '../src/shared/request-deadline.js';
+import { escapeHtml } from '../src/shared/utils.js';
 import { readPhotosTemplateSource } from './lib/photos-template-source.mjs';
 const files = {
   post: 'templates/modules/browser-reader/post.html',
@@ -188,6 +189,7 @@ for (const name of ['moment', 'moments']) {
       URL, AbortController, Element: class Element {
       },
       ...commentPermalink,
+      escapeHtml,
       withRequestDeadline,
       isNavigationReady: () => false,
       navigate: async () => false,
@@ -202,6 +204,7 @@ for (const name of ['moment', 'moments']) {
     vm.runInContext(`${interactionsSource
       .replace(/^import .* from '\.\.\/\.\.\/core\/navigation\/client\.js';\n/m, '')
       .replace(/^import .* from '\.\.\/\.\.\/shared\/request-deadline\.js';\n/m, '')
+      .replace(/^import .* from '\.\.\/\.\.\/shared\/utils\.js';\n/m, '')
       .replace(/^import .* from '\.\.\/\.\.\/shared\/comment-permalink\.js';\n/m, '')
       .replace('export function setupMomentInteractions', 'function setupMomentInteractions')}
       renderCard = () => {};

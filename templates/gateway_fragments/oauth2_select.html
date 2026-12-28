@@ -7,7 +7,7 @@
 
 <div th:fragment="form" class="auth-form-stack" xmlns:th="https://www.thymeleaf.org" xmlns:halo="https://halo.run/schema/thymeleaf">
     <div class="auth-view-header">
-        <h2 class="auth-view-title">完善第三方账号信息</h2>
+        <h1 class="auth-view-title">完善第三方账号信息</h1>
         <p class="auth-view-subtitle"
            th:text="${!#strings.isEmpty(providerDisplayName) ? '通过 ' + providerDisplayName + ' 创建或关联本地账户' : '创建新账户或绑定已有账户以完成登录'}">
             创建新账户或绑定已有账户以完成登录

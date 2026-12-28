@@ -110,7 +110,7 @@
           </section>
         </div>
       </aside>
-      <section class="bangumis-main">
+      <main class="bangumis-main">
         <header class="bangumis-toolbar">
           <div class="bangumis-toolbar-heading">
             <h1 class="bangumis-toolbar-title" th:text="${headerTitle}">我的追番</h1>
@@ -153,7 +153,7 @@
             </div>
             <div class="bangumis-list">
               <a class="bangumi-card"
-                 th:each="bangumi : ${bangumis.items}"
+                 th:each="bangumi, bangumiIter : ${bangumis.items}"
                  th:with="
                    statusClass=${(currentStatus == 1 or currentStatus == '1') ? 'is-wish' : ((currentStatus == 2 or currentStatus == '2') ? 'is-watching' : ((currentStatus == 3 or currentStatus == '3') ? 'is-done' : 'is-all'))},
                    statusLabel=${(currentStatus == 1 or currentStatus == '1') ? '想看' : ((currentStatus == 2 or currentStatus == '2') ? '在看' : ((currentStatus == 3 or currentStatus == '3') ? '已看' : (isDrama ? '追剧' : '追番')))}"
@@ -170,7 +170,7 @@
                   <img th:if="${!#strings.isEmpty(bangumi.spec.cover)}"
                        th:src="${bangumi.spec.cover}"
                        th:alt="${bangumi.spec.title}"
-                       loading="lazy"
+                       th:attr="loading=${bangumiIter.first ? 'eager' : 'lazy'},fetchpriority=${bangumiIter.first ? 'high' : null}"
                        decoding="async"
                        referrerpolicy="no-referrer"
                        data-fallback-sibling="true" />
@@ -234,7 +234,7 @@
                 <span class="icon-[lucide--loader-circle] bangumis-loading-icon" aria-hidden="true"></span>
                 加载中...
               </span>
-              <button type="button" class="bangumis-loadmore-button" x-show="hasMore && !loading && !loadError" x-cloak @click="loadNext()">加载更多</button>
+              <a th:href="${bangumis.hasNext() ? bangumis.nextUrl : '#'}" rel="next" class="bangumis-loadmore-button" x-show="hasMore && !loading && !loadError" x-cloak @click.prevent="loadNext()">加载更多</a>
               <button type="button" class="bangumis-loadmore-error" x-show="loadError" x-cloak
                       @click="loadNext()">加载失败，点击重试</button>
               <span class="bangumis-loadmore-done" x-show="!hasMore && !loading && !loadError" x-cloak>已全部加载</span>
@@ -242,7 +242,7 @@
             </div>
           </section>
         </div>
-      </section>
+      </main>
     </div>
   </div>
 </th:block>

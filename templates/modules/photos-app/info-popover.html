@@ -21,7 +21,7 @@
                 </button>
               </div>
               <strong th:text="${photoTitle}">图片标题</strong>
-              <p th:if="${!#strings.isEmpty(photoTakenAt)}" th:text="${photoTakenAt}">拍摄时间</p>
+              <p th:if="${!#strings.isEmpty(photoTakenAt)}"><time th:datetime="${photoTakenAt}" th:text="${photoTakenAt}">拍摄时间</time></p>
             </div>
             <dl class="photos-detail-meta">
               <div><dt>名称</dt><dd th:text="${photo.metadata.name}">photo-name</dd></div>

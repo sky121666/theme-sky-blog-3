@@ -8,7 +8,7 @@
         canonical = ${tag.status.permalink + (posts != null and posts.page > 1 ? '/page/' + posts.page : '')},
         image = ${!#strings.isEmpty(tag.spec.cover) ? tag.spec.cover : site.logo},
         type = 'website',
-        seoFallback = 'meta',
+        seoFallback = 'full',
         robots = ${posts != null and posts.page > 1 and #lists.isEmpty(posts.items) ? 'noindex,follow' : ''},
         serverDescription = true,
         serverSocialIdentity = true,
@@ -119,7 +119,7 @@
   <th:block th:fragment="content"
             th:with="tagsRootUri=${!#strings.isEmpty(site.routes?.tagsUri) ? site.routes.tagsUri : '/tags'},
                      tagList=${tagFinder.listAll()}">
-    <div class="tag-shell" data-app-root="explorer-tags">
+    <main class="tag-shell" data-app-root="explorer-tags">
       <h1 class="sr-only" th:text="${tag.spec.displayName}">标签</h1>
       <script type="application/json" data-app-props="explorer-tags">{"version":1,"appId":"explorer-tags","data":{"view":"detail"}}</script>
       <div class="tag-workspace"
@@ -206,6 +206,6 @@
         </section>
         <th:block th:replace="~{::previewPane}"></th:block>
       </div>
-    </div>
+    </main>
   </th:block>
 </html>

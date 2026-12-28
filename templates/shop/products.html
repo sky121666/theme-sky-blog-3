@@ -1,21 +1,36 @@
 <!DOCTYPE html>
-<html xmlns:th="https://www.thymeleaf.org" th:replace="~{modules/shell/layout :: html(
-    title=${'商店 - ' + site.title},
-    description='浏览商店商品。',
+<th:block xmlns:th="https://www.thymeleaf.org"
+          th:with="
+            currentKeyword=${param.keyword != null and !#lists.isEmpty(param.keyword) ? #strings.trim(param.keyword[0]) : ''},
+            currentCategory=${param.categoryId != null and !#lists.isEmpty(param.categoryId) ? #strings.trim(param.categoryId[0]) : ''},
+            currentView=${param.view != null and !#lists.isEmpty(param.view) ? #strings.trim(param.view[0]) : ''},
+            isCategoryOverview=${currentView == 'categories'},
+            shopPageNum=${productPage != null and productPage.page != null and productPage.page > 1 ? productPage.page : 1},
+            matchedCategory=${categoryTree != null and !#strings.isEmpty(currentCategory) ? categoryTree.?[id != null and #strings.toString(id) == #vars.currentCategory] : {}},
+            activeCategoryName=${!#lists.isEmpty(matchedCategory) and !#strings.isEmpty(matchedCategory[0].name) ? matchedCategory[0].name : ''},
+            resolvedShopScope=${isCategoryOverview ? '商品类别' : (!#strings.isEmpty(currentKeyword) ? ('搜索：' + currentKeyword) : (!#strings.isEmpty(activeCategoryName) ? activeCategoryName : '商店'))},
+            resolvedShopTitle=${resolvedShopScope + (!isCategoryOverview and shopPageNum > 1 ? ' · 第 ' + shopPageNum + ' 页' : '') + ' - ' + site.title},
+            resolvedShopDesc=${isCategoryOverview ? ('浏览 ' + site.title + ' 商店全部商品分类。') : (!#strings.isEmpty(currentKeyword) ? ('在 ' + site.title + ' 商店搜索与“' + currentKeyword + '”相关的商品。') : (!#strings.isEmpty(activeCategoryName) ? ('浏览 ' + site.title + ' 商店 ' + activeCategoryName + ' 分类下的精选商品。') : ('浏览 ' + site.title + ' 商店全部商品' + (productPage != null and productPage.total != null ? '，共 ' + productPage.total + ' 件。' : '。'))))},
+            resolvedShopCanonical=${isCategoryOverview ? '/shop/products?view=categories' : (!#strings.isEmpty(currentCategory) ? ('/shop/products?categoryId=' + currentCategory + (shopPageNum > 1 ? '&page=' + shopPageNum : '')) : ('/shop/products' + (shopPageNum > 1 ? '?page=' + shopPageNum : '')))},
+            resolvedShopRobots=${!#strings.isEmpty(currentKeyword) or (!isCategoryOverview and shopPageNum > 1 and (productPage == null or #lists.isEmpty(productPage.items))) ? 'noindex,follow' : ''}">
+  <html th:replace="~{modules/shell/layout :: html(
+    title=${resolvedShopTitle},
+    description=${resolvedShopDesc},
     ssrContent=~{modules/shop-app/products :: content},
-    canonical='/shop/products',
+    canonical=${resolvedShopCanonical},
     image=${site.logo},
     type='website',
-    seoFallback='meta',
-    robots='',
+    seoFallback='full',
+    robots=${resolvedShopRobots},
     serverDescription=true,
     serverSocialIdentity=true,
     pageMode='browser-shop-products',
     pageApp='shop',
     windowVariant='shop',
     windowScene='products',
-    windowTitle='商店',
+    windowTitle=${resolvedShopScope},
     windowResizable=true,
     windowMaximizable=true,
     windowMetricsKey='shop'
   )}"></html>
+</th:block>

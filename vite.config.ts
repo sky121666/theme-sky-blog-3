@@ -429,9 +429,7 @@ export default defineConfig({
                   id.includes("/node_modules/swup/") ||
                   id.includes("/node_modules/delegate-it/") ||
                   id.includes("/node_modules/@swup/head-plugin/") ||
-                  id.includes("/node_modules/@swup/a11y-plugin/") ||
-                  id.includes("/node_modules/@swup/plugin/") ||
-                  id.includes("/node_modules/focus-options-polyfill/")
+                  id.includes("/node_modules/@swup/plugin/")
                 ) {
                   return "shared/core-shared";
                 }
