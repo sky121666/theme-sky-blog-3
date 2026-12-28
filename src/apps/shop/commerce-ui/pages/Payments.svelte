@@ -296,8 +296,10 @@ let PaymentMethodComponent = $derived(
             {:else}
               {#each paymentMethodsQuery.data ?? [] as paymentMethod}
                 <label
-                  class="shop-payment-method"
-                  class:shop-payment-method--active={selectedPaymentMethodId === paymentMethod.id}
+                  class={[
+                    'shop-payment-method',
+                    selectedPaymentMethodId === paymentMethod.id && 'shop-payment-method--active',
+                  ]}
                 >
                   <input
                     type="radio"

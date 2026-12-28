@@ -23,10 +23,12 @@ onDestroy(() => zoomDialog?.close());
 <div class="buy-box__spec-choice">
 <button
   type="button"
-  class="buy-box__spec-option"
-  class:buy-box__spec-option--selected={isSelected}
-  class:buy-box__spec-option--disabled={!isAvailable}
-  class:buy-box__spec-option--with-image={imageUrl}
+  class={[
+    'buy-box__spec-option',
+    isSelected && 'buy-box__spec-option--selected',
+    !isAvailable && 'buy-box__spec-option--disabled',
+    !!imageUrl && 'buy-box__spec-option--with-image',
+  ]}
   disabled={!isAvailable}
   aria-label={value}
   aria-pressed={!!isSelected}

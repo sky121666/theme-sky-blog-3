@@ -358,8 +358,8 @@ async function handleAddToCart() {
 </script>
 
 {#snippet planBody(plan)}
-  {@const savePercent = plan.id != null ? saveByPlanId.get(plan.id) : undefined}
-  {@const metaLabel = planMetaLabel(plan)}
+  {const savePercent = $derived(plan.id != null ? saveByPlanId.get(plan.id) : undefined)}
+  {const metaLabel = $derived(planMetaLabel(plan))}
   <span class="shop-subscription__plan-body">
     <span class="shop-subscription__plan-main">
       <span class="shop-subscription__plan-name">{planTitle(plan)}</span>
@@ -414,9 +414,12 @@ async function handleAddToCart() {
         <div class="shop-subscription-manage__item">
           <div class="shop-subscription-manage__head">
             <span
-              class="shop-subscription-status"
-              class:shop-subscription-status--warning={subscription.status === 'PAST_DUE'}
-              class:shop-subscription-status--success={subscription.status !== 'PAST_DUE'}
+              class={[
+                'shop-subscription-status',
+                subscription.status === 'PAST_DUE'
+                  ? 'shop-subscription-status--warning'
+                  : 'shop-subscription-status--success',
+              ]}
             >
               {$i18n.t('subscription.status.' + (subscription.status ?? ''), {
                 defaultValue: subscription.status ?? '',
@@ -464,8 +467,7 @@ async function handleAddToCart() {
               {#each tierGroups as tier (tier.key)}
                 <button
                   type="button"
-                  class="shop-subscription__tab"
-                  class:is-active={tier.key === selectedTierKey}
+                  class={['shop-subscription__tab', tier.key === selectedTierKey && 'is-active']}
                   role="tab"
                   aria-selected={tier.key === selectedTierKey}
                   onclick={() => selectTier(tier.key)}
@@ -488,8 +490,7 @@ async function handleAddToCart() {
               {#each periodGroups as period (period.key)}
                 <button
                   type="button"
-                  class="shop-subscription__tab"
-                  class:is-active={period.key === selectedPeriodKey}
+                  class={['shop-subscription__tab', period.key === selectedPeriodKey && 'is-active']}
                   role="tab"
                   aria-selected={period.key === selectedPeriodKey}
                   onclick={() => selectPeriod(period.key)}
@@ -518,7 +519,7 @@ async function handleAddToCart() {
               </div>
             {/if}
           {:else}
-            <label class="shop-subscription__plan" class:is-selected={selectedPlanId === plan.id}>
+            <label class={['shop-subscription__plan', selectedPlanId === plan.id && 'is-selected']}>
               <input type="radio" name="plan" value={plan.id} bind:group={selectedPlanId} />
               {@render planBody(plan)}
             </label>
@@ -587,9 +588,11 @@ async function handleAddToCart() {
       <div class="shop-subscription__summary">
         {#each summaryRows as row}
           <div
-            class="shop-subscription__summary-row"
-            class:shop-subscription__summary-row--muted={row.muted}
-            class:shop-subscription__summary-row--total={row.total}
+            class={[
+              'shop-subscription__summary-row',
+              row.muted && 'shop-subscription__summary-row--muted',
+              row.total && 'shop-subscription__summary-row--total',
+            ]}
           >
             <span>{row.label}</span>
             <span>{row.amount}</span>

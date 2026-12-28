@@ -47,7 +47,7 @@ macOS 桌面风格的 Halo Pro `2.28.1+` 博客主题。桌面小组件、Dock�
 
 ## 开发
 
-环境：Node.js `>=24.23.0 <25`、pnpm `12.25.1`。技术栈：Thymeleaf · Alpine.js · Swup 4 · Tailwind CSS 4 · Vite 8。
+环境：Node.js `>=24.23.0 <25`、pnpm `12.29.0`。技术栈：Thymeleaf · Alpine.js · Swup 4 · Tailwind CSS 4 · Vite 8。
 
 ```bash
 pnpm install --frozen-lockfile

@@ -227,10 +227,10 @@ function handleContactSales() {
           <div class="buy-box__spec-label">{spec.name}</div>
           <div class="buy-box__spec-options">
             {#each spec.values as specValueObj}
-              {@const value = specValueObj.value}
-              {@const imageUrl = specValueObj.imageUrl}
-              {@const isSelected = !!spec.name && selectedSpecs[spec.name] === value}
-              {@const isAvailable = isSpecValueAvailable(spec.name, value)}
+              {const value = $derived(specValueObj.value)}
+              {const imageUrl = $derived(specValueObj.imageUrl)}
+              {const isSelected = $derived(!!spec.name && selectedSpecs[spec.name] === value)}
+              {const isAvailable = $derived(isSpecValueAvailable(spec.name, value))}
 
               <SpecButton
                 {isSelected}

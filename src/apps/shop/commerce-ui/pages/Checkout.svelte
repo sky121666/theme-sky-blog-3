@@ -540,15 +540,17 @@ $effect(() => {
         {:else}
           <div class="shop-coupon-list">
             {#each availableCoupons as coupon (coupon.id)}
-              {@const isNonCombinable = coupon.combineWithCoupons === false}
-              {@const isNonCombinableWithDiscount = coupon.combineWithOrderDiscount === false}
-              {@const couponRejection = rejectedCouponMap.get(coupon.id)}
-              {@const willReplaceSelection = couponWillReplaceSelection(coupon)}
+              {const isNonCombinable = $derived(coupon.combineWithCoupons === false)}
+              {const isNonCombinableWithDiscount = $derived(coupon.combineWithOrderDiscount === false)}
+              {const couponRejection = $derived(rejectedCouponMap.get(coupon.id))}
+              {const willReplaceSelection = $derived(couponWillReplaceSelection(coupon))}
               <label
-                class="shop-coupon-item"
-                class:shop-coupon-item--selected={selectedCouponIds.includes(coupon.id)}
-                class:shop-coupon-item--non-combinable={isNonCombinable}
-                class:shop-coupon-item--rejected={!!couponRejection}
+                class={[
+                  'shop-coupon-item',
+                  selectedCouponIds.includes(coupon.id) && 'shop-coupon-item--selected',
+                  isNonCombinable && 'shop-coupon-item--non-combinable',
+                  !!couponRejection && 'shop-coupon-item--rejected',
+                ]}
               >
                 <input
                   type="checkbox"

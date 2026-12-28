@@ -7,24 +7,23 @@ Sky Blog 3 的浏览器产物包含或派生自下列第三方软件。清单从
 
 | 软件包 | 版本 | 许可证 | 作者 / 上游 |
 | --- | ---: | --- | --- |
-| `@alpinejs/intersect` | 3.17.5 | MIT | <https://alpinejs.dev/plugins/intersect> |
-| `@alpinejs/morph` | 3.17.5 | MIT | <https://alpinejs.dev/plugins/morph> |
-| `@iconify-json/lucide` | 1.2.162 | ISC | <https://icon-sets.iconify.design/lucide/> |
+| `@alpinejs/intersect` | 3.17.6 | MIT | <https://alpinejs.dev/plugins/intersect> |
+| `@alpinejs/morph` | 3.17.6 | MIT | <https://alpinejs.dev/plugins/morph> |
+| `@iconify-json/lucide` | 1.2.168 | ISC | <https://icon-sets.iconify.design/lucide/> |
 | `@iconify/types` | 2.0.0 | MIT | <https://github.com/iconify/iconify> |
-| `@swup/a11y-plugin` | 5.2.2 | MIT | <https://github.com/swup/a11y-plugin> |
+| `@swup/a11y-plugin` | 5.3.0 | MIT | <https://github.com/swup/a11y-plugin> |
 | `@swup/head-plugin` | 2.3.1 | MIT | <https://github.com/swup/head-plugin> |
 | `@swup/plugin` | 4.0.0 | MIT | <https://github.com/swup/plugin> |
 | `@swup/preload-plugin` | 3.2.12 | MIT | <https://github.com/swup/preload-plugin> |
-| `@tanstack/query-core` | 5.108.4 | MIT | <https://tanstack.com/query> |
-| `@tanstack/svelte-query` | 6.4.7 | MIT | <https://tanstack.com/query> |
-| `@vue/reactivity` | 3.5.43 | MIT | <https://github.com/vuejs/core/tree/main/packages/reactivity#readme> |
-| `@vue/shared` | 3.5.43 | MIT | <https://github.com/vuejs/core/tree/main/packages/shared#readme> |
-| `alpinejs` | 3.17.5 | MIT | <https://alpinejs.dev> |
+| `@tanstack/query-core` | 5.108.9 | MIT | <https://tanstack.com/query> |
+| `@tanstack/svelte-query` | 6.4.12 | MIT | <https://tanstack.com/query> |
+| `@vue/reactivity` | 3.5.48 | MIT | <https://github.com/vuejs/core/tree/main/packages/reactivity#readme> |
+| `@vue/shared` | 3.5.48 | MIT | <https://github.com/vuejs/core/tree/main/packages/shared#readme> |
+| `alpinejs` | 3.17.6 | MIT | <https://alpinejs.dev> |
 | `ansi-regex` | 5.0.1 | MIT | Sindre Sorhus |
 | `ansi-styles` | 4.3.0 | MIT | Sindre Sorhus |
 | `camelcase` | 5.3.1 | MIT | Sindre Sorhus |
 | `cliui` | 6.0.0 | ISC | <http://github.com/yargs/cliui> |
-| `clsx` | 2.1.1 | MIT | Luke Edwards |
 | `color-convert` | 2.0.1 | MIT | Heather Arthur <fayearthur@gmail.com> |
 | `color-name` | 1.1.4 | MIT | <https://github.com/colorjs/color-name> |
 | `daisyui` | 5.8.3 | MIT | <https://daisyui.com> |
@@ -37,10 +36,10 @@ Sky Blog 3 的浏览器产物包含或派生自下列第三方软件。清单从
 | `find-up` | 4.1.0 | MIT | Sindre Sorhus |
 | `focus-options-polyfill` | 1.6.0 | MIT | <https://github.com/calvellido/focus-options-polyfill#readme> |
 | `get-caller-file` | 2.0.5 | ISC | <https://github.com/stefanpenner/get-caller-file#readme> |
-| `i18next` | 27.2.10 | MIT | <https://www.i18next.com> |
+| `i18next` | 27.2.16 | MIT | <https://www.i18next.com> |
 | `iconify-icon` | 3.0.5 | MIT | <https://iconify.design/> |
 | `is-fullwidth-code-point` | 3.0.0 | MIT | Sindre Sorhus |
-| `ky` | 2.2.0 | MIT | Sindre Sorhus |
+| `ky` | 2.3.0 | MIT | Sindre Sorhus |
 | `locate-path` | 5.0.0 | MIT | Sindre Sorhus |
 | `p-limit` | 2.3.0 | MIT | Sindre Sorhus |
 | `p-locate` | 4.1.0 | MIT | Sindre Sorhus |
@@ -54,23 +53,23 @@ Sky Blog 3 的浏览器产物包含或派生自下列第三方软件。清单从
 | `set-blocking` | 2.0.0 | ISC | <https://github.com/yargs/set-blocking#readme> |
 | `string-width` | 4.2.3 | MIT | Sindre Sorhus |
 | `strip-ansi` | 6.0.1 | MIT | Sindre Sorhus |
-| `svelte` | 5.59.2 | MIT | <https://svelte.dev> |
+| `svelte` | 5.63.0 | MIT | <https://svelte.dev> |
 | `svelte-i18next` | 2.2.2 | MIT | <https://github.com/NishuGoel/svelte-i18next> |
 | `svelte-sonner` | 1.2.3 | MIT | <https://github.com/wobsoriano/svelte-sonner#readme> |
 | `swup` | 4.10.0 | MIT | <https://swup.js.org> |
-| `typed-query-selector` | 2.12.3 | MIT | Pig Fang <g-plane@hotmail.com> |
+| `typed-query-selector` | 2.12.4 | MIT | Pig Fang <g-plane@hotmail.com> |
 | `which-module` | 2.0.1 | ISC | <https://github.com/nexdrew/which-module#readme> |
 | `wrap-ansi` | 6.2.0 | MIT | Sindre Sorhus |
 | `y18n` | 4.0.3 | ISC | <https://github.com/yargs/y18n> |
 | `yargs` | 15.4.1 | MIT | <https://yargs.js.org/> |
 | `yargs-parser` | 18.1.3 | ISC | <https://github.com/yargs/yargs-parser> |
 
-共 57 个分发依赖记录。下列许可与版权声明保持原文；第三方软件仍分别受其自身许可证约束。
+共 56 个分发依赖记录。下列许可与版权声明保持原文；第三方软件仍分别受其自身许可证约束。
 
-## @alpinejs/intersect@3.17.5
+## @alpinejs/intersect@3.17.6
 
 - 许可证：MIT
-- 来源文件：security/licenses/alpinejs-3.17.5-LICENSE.md（上游：https://raw.githubusercontent.com/alpinejs/alpine/v3.17.5/LICENSE.md）
+- 来源文件：security/licenses/alpinejs-3.17.6-LICENSE.md（上游：https://raw.githubusercontent.com/alpinejs/alpine/v3.17.6/LICENSE.md）
 - npm 作者元数据：Caleb Porzio
 
 ```text
@@ -97,10 +96,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @alpinejs/morph@3.17.5
+## @alpinejs/morph@3.17.6
 
 - 许可证：MIT
-- 来源文件：security/licenses/alpinejs-3.17.5-LICENSE.md（上游：https://raw.githubusercontent.com/alpinejs/alpine/v3.17.5/LICENSE.md）
+- 来源文件：security/licenses/alpinejs-3.17.6-LICENSE.md（上游：https://raw.githubusercontent.com/alpinejs/alpine/v3.17.6/LICENSE.md）
 - npm 作者元数据：Caleb Porzio
 
 ```text
@@ -127,7 +126,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @iconify-json/lucide@1.2.162
+## @iconify-json/lucide@1.2.168
 
 - 许可证：ISC
 - 来源文件：security/licenses/lucide-LICENSE（上游：https://raw.githubusercontent.com/lucide-icons/lucide/main/LICENSE）
@@ -209,7 +208,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @swup/a11y-plugin@5.2.2
+## @swup/a11y-plugin@5.3.0
 
 - 许可证：MIT
 - 来源文件：LICENSE
@@ -329,7 +328,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @tanstack/query-core@5.108.4
+## @tanstack/query-core@5.108.9
 
 - 许可证：MIT
 - 来源文件：LICENSE
@@ -359,7 +358,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @tanstack/svelte-query@6.4.7
+## @tanstack/svelte-query@6.4.12
 
 - 许可证：MIT
 - 来源文件：LICENSE
@@ -389,7 +388,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @vue/reactivity@3.5.43
+## @vue/reactivity@3.5.48
 
 - 许可证：MIT
 - 来源文件：LICENSE
@@ -419,7 +418,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-## @vue/shared@3.5.43
+## @vue/shared@3.5.48
 
 - 许可证：MIT
 - 来源文件：LICENSE
@@ -449,10 +448,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-## alpinejs@3.17.5
+## alpinejs@3.17.6
 
 - 许可证：MIT
-- 来源文件：security/licenses/alpinejs-3.17.5-LICENSE.md（上游：https://raw.githubusercontent.com/alpinejs/alpine/v3.17.5/LICENSE.md）
+- 来源文件：security/licenses/alpinejs-3.17.6-LICENSE.md（上游：https://raw.githubusercontent.com/alpinejs/alpine/v3.17.6/LICENSE.md）
 - npm 作者元数据：Caleb Porzio
 
 ```text
@@ -554,24 +553,6 @@ LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES
 OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS,
 WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,
 ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
-```
-
-## clsx@2.1.1
-
-- 许可证：MIT
-- 来源文件：license
-- npm 作者元数据：Luke Edwards
-
-```text
-MIT License
-
-Copyright (c) Luke Edwards <luke.edwards05@gmail.com> (lukeed.com)
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
 ## color-convert@2.0.1
@@ -865,7 +846,7 @@ Permission to use, copy, modify, and/or distribute this software for any purpose
 THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ```
 
-## i18next@27.2.10
+## i18next@27.2.16
 
 - 许可证：MIT
 - 来源文件：LICENSE
@@ -943,7 +924,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-## ky@2.2.0
+## ky@2.3.0
 
 - 许可证：MIT
 - 来源文件：license
@@ -1241,7 +1222,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-## svelte@5.59.2
+## svelte@5.63.0
 
 - 许可证：MIT
 - 来源文件：LICENSE.md
@@ -1347,7 +1328,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## typed-query-selector@2.12.3
+## typed-query-selector@2.12.4
 
 - 许可证：MIT
 - 来源文件：LICENSE
