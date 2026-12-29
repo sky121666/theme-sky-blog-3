@@ -316,9 +316,10 @@
         "20261223-shared-stamp-hosts",
         "20261227-shared-stamp-hosts",
         "20261228-seo-full-fix",
-        "20261228-seo-geo-full"
+        "20261228-seo-geo-full",
+        "20261229-halo-tracker-swup"
       ],
-      "checkedDigest": "99e379f87056765aca0428f8a06dafe26c651b1a3b91e9fc921b0289a8eeae6b"
+      "checkedDigest": "a4f7976f69124a5fae9ebff26a7b8448ab502ef4cffc963031744bab64993bf0"
     },
     {
       "plugin": "PluginCommentWidget",
@@ -349,9 +350,10 @@
         "20261223-shared-stamp-hosts",
         "20261227-shared-stamp-hosts",
         "20261228-seo-full-fix",
-        "20261228-seo-geo-full"
+        "20261228-seo-geo-full",
+        "20261229-halo-tracker-swup"
       ],
-      "checkedDigest": "49c4cb29f8f850b2bcaac2abcb8c16e860cb36cd5b0e70868dbc13ac2ffe8884"
+      "checkedDigest": "9424ec2c2063b2c6e78011f050af1f5fa5a03cce0e1f5e37c78257072c0a2323"
     },
     {
       "plugin": "PluginCommentWidget",
@@ -382,9 +384,10 @@
         "20261223-shared-stamp-hosts",
         "20261227-shared-stamp-hosts",
         "20261228-seo-full-fix",
-        "20261228-seo-geo-full"
+        "20261228-seo-geo-full",
+        "20261229-halo-tracker-swup"
       ],
-      "checkedDigest": "160655431fb68cfde619bba209d99b5659a7062d6b10284e6591313582551af2"
+      "checkedDigest": "a401e89592ed477c76c2fbbe2e6a7ad50d9b5f36a35d8ac0cea19abddade38fd"
     },
     {
       "plugin": "PluginCommentWidget",
@@ -415,9 +418,10 @@
         "20261223-shared-stamp-hosts",
         "20261227-shared-stamp-hosts",
         "20261228-shared-stamp-hosts",
-        "20261228-seo-full-fix"
+        "20261228-seo-full-fix",
+        "20261229-halo-tracker-swup"
       ],
-      "checkedDigest": "1732dd32773f532aa9fb92225e119f3892ae002d7cb4d1044b5dbf2546555e68"
+      "checkedDigest": "eff83a0040c9df6e27e3faaf388e05f78225be0efffa8c1e2a46e8f352dd4211"
     },
     {
       "plugin": "PluginCommentWidget",
@@ -449,9 +453,10 @@
         "20261221-offline-fixtures",
         "20261223-shared-stamp-hosts",
         "20261227-shared-stamp-hosts",
-        "20261228-seo-full-fix"
+        "20261228-seo-full-fix",
+        "20261229-halo-tracker-swup"
       ],
-      "checkedDigest": "b9e77bd91e1da4253ebf1f9d6d3fd98b196e9509ee1a97ab89ca16f8eec0ecff"
+      "checkedDigest": "93667dfcd89b92c187bcb22a30c9a131a9ffa91efc6f300e218eba07ccb134ae"
     },
     {
       "plugin": "PluginCommentWidget",
@@ -482,9 +487,10 @@
         "20261223-shared-stamp-hosts",
         "20261227-shared-stamp-hosts",
         "20261228-seo-full-fix",
-        "20261228-seo-geo-full"
+        "20261228-seo-geo-full",
+        "20261229-halo-tracker-swup"
       ],
-      "checkedDigest": "80e933798996191b7b044823674204bd13ad48bb5934e78590ed088cbdc0db6d"
+      "checkedDigest": "67861691f36f87d035aecc8ac065074f5970a0c801811fbdeb143ee8d7a3aaa6"
     },
     {
       "plugin": "PluginSearchWidget",
@@ -682,9 +688,10 @@
         "20261227-rc4-hardening",
         "20261228-shared-stamp-hosts",
         "20261228-seo-full-fix",
-        "20261228-seo-geo-full"
+        "20261228-seo-geo-full",
+        "20261229-halo-tracker-swup"
       ],
-      "checkedDigest": "b3d49ac6e709e7d9ff10d5cd2507e934500025fa918832d6f203b2e7449cd639"
+      "checkedDigest": "6ca1e0a9b52d8743929ffc347cc3717a86870befdcc5a545b325c2cc98e1e1d4"
     },
     {
       "plugin": "PluginLightGallery",
@@ -792,9 +799,10 @@
         "20261223-contact-form-213-fixture",
         "20261227-shared-stamp-hosts",
         "20261228-shared-stamp-hosts",
-        "20261228-seo-full-fix"
+        "20261228-seo-full-fix",
+        "20261229-halo-tracker-swup"
       ],
-      "checkedDigest": "e53b8c8eb21648026d5062d3d2a30290ce90406d870c4ab9e02c27c6e42cb488"
+      "checkedDigest": "21547b2af31319691c4b1331d50e041d31216d0557b550b358adec5ef6f7dd64"
     },
     {
       "plugin": "editor-hyperlink-card",
@@ -860,9 +868,10 @@
         "20261227-rc3-live-all7",
         "20261227-rc4-hardening",
         "20261228-shared-stamp-hosts",
-        "20261228-seo-full-fix"
+        "20261228-seo-full-fix",
+        "20261229-halo-tracker-swup"
       ],
-      "checkedDigest": "0032d6dc5f202c6ad4c781f41dd422cea1dd23c0a3ea148a6322a0ae88d32f31"
+      "checkedDigest": "0d4feb9b886331b21003912b99a5049d6a5ba208dc03f3e0d71d97c2028bc73d"
     },
     {
       "plugin": "vote",
@@ -908,9 +917,10 @@
         "20261223-shared-stamp-hosts",
         "20261227-shared-stamp-hosts",
         "20261228-shared-stamp-hosts",
-        "20261228-seo-full-fix"
+        "20261228-seo-full-fix",
+        "20261229-halo-tracker-swup"
       ],
-      "checkedDigest": "5b0d833b07c7ce10c0db3f43a53c320077db64c6f1bd1f460793d091b5be94be"
+      "checkedDigest": "32920f65b92579c2f70c12d7501e52e90ad164260e01b2045ea37793e5e23d9e"
     },
     {
       "plugin": "editor-hyperlink-card",
@@ -1164,9 +1174,10 @@
         "20261227-three-plugins-upgrade",
         "20261227-rc3-live-all7",
         "20261228-shared-stamp-hosts",
-        "20261228-seo-full-fix"
+        "20261228-seo-full-fix",
+        "20261229-halo-tracker-swup"
       ],
-      "checkedDigest": "9e93913452f0088eba14039363cb90d5082644ce94adf813157e67a8ff88063d"
+      "checkedDigest": "955d4db20dc0a565cc23368cf7cbe849a901b253846cd92f2e9843f51dab47d0"
     },
     {
       "plugin": "plugin-ncm",
@@ -1831,6 +1842,14 @@
       "scope": "全站 SEO + GEO 深度重构（DOM 前置 window-host/main、非首页 window-layer SSR 可见、首页/豆瓣/商品 SSR 直出、真链接分页与真 src、单 main/article/time datetime、首屏 LCP eager/high、安全 JSON-LD 与 prev/next/hreflang、schedule-calendar.css 外链化）",
       "evidence": "verify-commerce-media.mjs、verify-plugin-contract-markers.mjs（28/57/59，0 errors）、sync-plugin-surface-digests.mjs --check（staleTotal: 0）与 scan-theme-stamps.py（88/88 upToDate，stale: 0）全部通过。",
       "exclusions": "仅同步主题侧 SEO/GEO 模板结构与宿主摘要，不改变插件业务契约或不推进历史 Tested version。"
+    },
+    "20261229-halo-tracker-swup": {
+      "date": "2026-12-29",
+      "kind": "fixture",
+      "result": "passed",
+      "scope": "Swup 无刷新切页下 Halo /halo-tracker.js 阅读量统计漏计与错记修复（src/core/navigation/index.ts 按需桥接 halo-tracker.ts 触及 11 项共享导航宿主绑定）",
+      "evidence": "verify-halo-tracker-navigation.test.mjs 与 Swup 导航/生命周期/SEO 单测 42/42 通过，8090 实机 Playwright 拦截验证首页→文章A→文章B→首页及冷启动文章A→文章B 精确单次上报且 0 错记、verify:contracts 62+76 全绿。",
+      "exclusions": "仅更新共享导航入口 src/core/navigation/index.ts 的 Halo Tracker 桥接，不改变插件业务契约或不推进历史 Tested version。"
     }
   }
 }

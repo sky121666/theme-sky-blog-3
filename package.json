@@ -1,6 +1,6 @@
 {
   "name": "sky-blog-3",
-  "version": "1.1.3",
+  "version": "1.1.4",
   "private": true,
   "license": "MIT",
   "engines": {
@@ -64,7 +64,7 @@
     "benchmark:100x": "node scripts/benchmark-100x.mjs",
     "verify:contracts": "node scripts/run-contracts-parallel.mjs",
     "verify:performance": "node scripts/verify-html-performance.mjs",
-    "verify:swup-navigation": "node --test scripts/verify-core-architecture-lint.test.mjs scripts/verify-theme-build-scripts.test.mjs scripts/verify-pure-swup-navigation.test.mjs scripts/verify-swup-plugin-lifecycle.test.mjs scripts/verify-app-asset-warmup.test.mjs",
+    "verify:swup-navigation": "node --test scripts/verify-core-architecture-lint.test.mjs scripts/verify-theme-build-scripts.test.mjs scripts/verify-pure-swup-navigation.test.mjs scripts/verify-swup-plugin-lifecycle.test.mjs scripts/verify-halo-tracker-navigation.test.mjs scripts/verify-app-asset-warmup.test.mjs",
     "verify:pjax-navigation": "pnpm run verify:swup-navigation",
     "verify:navigation-preload": "node --test scripts/verify-app-asset-warmup.test.mjs",
     "verify:release-package": "node scripts/verify-release-package.mjs",

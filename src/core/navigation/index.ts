@@ -14,6 +14,7 @@ import { bindNavigationEngine, SKY_VISIT_ABORT_EVENT, SKY_VISIT_END_EVENT, SKY_V
 import { applyPostSwapPhotosContinuity, cancelActivePhotosViewTransition, cleanupPhotosSharedTransition, preparePhotosSwapContext, runWithPhotosViewTransition, setDocumentNavigationBusyState, type PhotosSwapContext } from './transitions.ts';
 import { prepareDocumentRichTextMedia } from '../../shared/rich-text-media.js';
 import { cleanupTransientPluginHosts, createPluginLifecycleManager, readNcmCardAssets, type NcmCardAssets } from './plugin-lifecycle.ts';
+import type { HaloTrackerConfig } from './halo-tracker.ts';
 import { isCommentPageOnlyNavigation } from '../../shared/comment-page-url.js';
 export type { VisitScope, VisitTrigger, NavigateOptions, LeaveGuard, StructuredLeaveGuard, SkyVisitDetail, SkyVisitStartDetail, NavigationAdapters };
 export { shouldIgnoreVisit, resolveCanonicalVisitUrl, isCoveredNativeBeforeUnload, markNativeBeforeUnloadCovered, SKY_VISIT_START_EVENT, SKY_VISIT_READY_EVENT, SKY_VISIT_END_EVENT, SKY_VISIT_ABORT_EVENT };
@@ -360,9 +361,12 @@ export async function submitFormVisit(form: HTMLFormElement, submitter?: HTMLEle
     runtimeAdapters.stageAppCssForNavigation?.(incomingProto.appId);
     await runtimeAdapters.ensureAppAssetsLoaded?.(incomingProto.appId);
   }
-  const seoHeadModule = incomingDoc.head && document.head
-    ? await import('./seo-head.ts').catch(() => null)
-    : null;
+  const hasFormTracker = Boolean(incomingDoc.querySelector('script[src*="/halo-tracker.js"]'));
+  const [seoHeadModule, formTrackerModule] = await Promise.all([
+    incomingDoc.head && document.head ? import('./seo-head.ts').catch(() => null) : Promise.resolve(null),
+    hasFormTracker ? import('./halo-tracker.ts').catch(() => null) : Promise.resolve(null),
+  ]);
+  const formTrackerConfig = formTrackerModule?.readHaloTrackerConfig(incomingDoc) ?? null;
   if (stale()) return false;
   dispatchSkyEvent<SkyVisitStartDetail>(SKY_VISIT_START_EVENT, { fromUrl: fromUrl.href, toUrl: finalUrl.href, scope, trigger: 'form', sourceEl: form });
   const sync = (window as HistoryHost).__browserSyncUiHistoryState;
@@ -388,6 +392,13 @@ export async function submitFormVisit(form: HTMLFormElement, submitter?: HTMLEle
   }
   const applied = syncIncomingProtocolToDom(document, incomingDoc, scope);
   seoHeadModule?.syncDocumentSeoHead(incomingDoc.head, document.head);
+  if (formTrackerConfig && formTrackerModule) {
+    formTrackerModule.sendHaloTrackerCounter(formTrackerConfig, {
+      url: `${finalUrl.pathname}${finalUrl.search}`,
+      referrer: `${fromUrl.pathname}${fromUrl.search}`,
+      win: window,
+    });
+  }
   const alpineAfterForm = (window as Window & {
     Alpine?: {
       initTree?: (el: Element) => void;
@@ -459,6 +470,21 @@ function capturePostTitle(source: Element | null, toUrl: URL) {
 // Inert head data belongs to the parsed response, even on overlapping visits.
 export const onlinePrivatePages = new WeakMap<Document, boolean>();
 export const contactFormHeads = new WeakMap<Document, string[]>();
+const haloTrackerConfigs = new WeakMap<Document, HaloTrackerConfig | null>();
+const TRACKER_SELECTOR = 'script[src*="/halo-tracker.js"]';
+let haloTrackerModule: typeof import('./halo-tracker.ts') | null = null;
+function loadHaloTracker() {
+  if (haloTrackerModule) return Promise.resolve(haloTrackerModule);
+  return import('./halo-tracker.ts').then((m) => { haloTrackerModule = m; return m; }).catch(() => null);
+}
+function disarmTrackerHistory(win: any) {
+  if (!win?.haloTracker || !win.history) return;
+  for (const m of ['pushState', 'replaceState']) {
+    if (Object.prototype.hasOwnProperty.call(win.history, m)) {
+      try { delete win.history[m]; } catch { /* ignore */ }
+    }
+  }
+}
 async function loadPluginHead() {
   // The optional helpers must not hold a visit open on a failed or stalled load.
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -478,6 +504,28 @@ export function initNavigation(adapters: NavigationAdapters = {}): Swup {
   runtimeAdapters = { ...runtimeAdapters, ...adapters };
   if (activeSwup)
     return activeSwup;
+  if ((window as any).haloTracker) {
+    disarmTrackerHistory(window);
+  } else {
+    const trackerScript = document.querySelector<HTMLScriptElement>(TRACKER_SELECTOR);
+    if (trackerScript) {
+      const origAuto = (trackerScript.getAttribute('data-auto-track') || '').trim().toLowerCase();
+      trackerScript.setAttribute('data-auto-track', 'false');
+      if (origAuto !== 'false') {
+        void loadHaloTracker().then((m) => {
+          const cfg = m?.readHaloTrackerConfig(document);
+          if (cfg) {
+            cfg.autoTrack = true;
+            m!.sendHaloTrackerCounter(cfg, {
+              url: `${window.location.pathname}${window.location.search}`,
+              referrer: document.referrer || '',
+              win: window,
+            });
+          }
+        });
+      }
+    }
+  }
   if (!commentGuardInstalled && typeof window !== 'undefined' && typeof document !== 'undefined') {
     commentGuardInstalled = true;
     browserLeaveGuards.register(createOfficialCommentDraftGuard(window, document));
@@ -613,6 +661,12 @@ export function initNavigation(adapters: NavigationAdapters = {}): Swup {
             return;
           }
           plugin?.normalizeSeoHead(incomingHead);
+          if (visit.to.document.querySelector(TRACKER_SELECTOR)) {
+            const trackerMod = await loadHaloTracker();
+            haloTrackerConfigs.set(visit.to.document, trackerMod?.readHaloTrackerConfig(visit.to.document) ?? null);
+          } else {
+            haloTrackerConfigs.set(visit.to.document, null);
+          }
           incomingHead.querySelectorAll('#shell-core-style, [data-app-css], [data-app-script], [data-initial-app-script], [data-shell-core-preload], [data-docsme-layout-preference], link[rel="modulepreload"]').forEach((node) => node.remove());
           const forms: string[] = [];
           incomingHead.querySelectorAll('script').forEach((script) => {
@@ -718,6 +772,7 @@ export function initNavigation(adapters: NavigationAdapters = {}): Swup {
     handleVerdict(verdict);
   }
   swup.hooks.on('visit:start', (visit: any) => {
+    disarmTrackerHistory(window);
     pendingPop = null;
     if (activeVisit) abortVisit(activeVisit.visit);
     // A completed visit can still be animating. Cancel its feedback immediately,
@@ -841,6 +896,15 @@ export function initNavigation(adapters: NavigationAdapters = {}): Swup {
     };
     // A queued popstate can move location before Swup finishes this visit.
     meta.committedUrl = detail.toUrl;
+    const nextTrackerConfig = haloTrackerConfigs.get(incomingDoc);
+    if (nextTrackerConfig && haloTrackerModule) {
+      const committedUrlObj = new URL(detail.toUrl, window.location.origin);
+      haloTrackerModule.sendHaloTrackerCounter(nextTrackerConfig, {
+        url: `${committedUrlObj.pathname}${committedUrlObj.search}`,
+        referrer: `${meta.fromUrl.pathname}${meta.fromUrl.search}`,
+        win: window,
+      });
+    }
     const focusHandled = runtimeAdapters.onAfterSwap?.(detail, {
       signal: visitFeedback?.signal,
       origin: meta.origin,
