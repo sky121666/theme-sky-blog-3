@@ -1,4 +1,4 @@
-/* @halo-contract plugin=plugin-ncm surface=js-api,color-scheme contract=1.0.10 */
+/* @halo-contract plugin=plugin-ncm surface=js-api,color-scheme contract=1.0.12 */
 import { openOverlay } from '../../../../core/overlay/index.ts';
 
 const SAFE_COVER_URL_RE = /^(?:https?:\/\/|\/(?!\/))/i;

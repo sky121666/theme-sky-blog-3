@@ -1,5 +1,5 @@
 /* @halo-contract plugin=shiki surface=code-dom,script-injection contract=1.5.2 */
-/* @halo-contract plugin=plugin-ncm surface=script-injection,custom:music-card contract=1.0.10 */
+/* @halo-contract plugin=plugin-ncm surface=script-injection,custom:music-card contract=1.0.12 */
 import { PJAX_INERT_PLUGIN_SCRIPT_PREFIXES, markInertPjaxPluginScripts } from '../../shared/pjax-plugin-scripts.js';
 export { PJAX_INERT_PLUGIN_SCRIPT_PREFIXES, markInertPjaxPluginScripts };
 const WECHAT_SDK_URL = 'https://res.wx.qq.com/open/js/jweixin-1.6.0.js';
@@ -443,7 +443,7 @@ export function cleanupTransientPluginHosts(doc: Document = document): void {
   const body = doc.body;
   if (!body?.querySelectorAll) return;
   // Only body portals outlive the outgoing app. Inline forms belong to its DOM.
-  body.querySelectorAll(':scope > halo-contact-form-popup, :scope > halo-contact-form-floating, :scope > halo-contact-form-trigger')
+  body.querySelectorAll(':scope > halo-contact-form-popup, :scope > halo-contact-form-floating, :scope > halo-contact-form-trigger, :scope > halo-contact-form-toast, :scope > halo-contact-form-toast-container')
     .forEach(host => host.remove());
   const hosts = body.querySelectorAll<HTMLElement & { open?: boolean; close?: () => void }>(
     ':scope > vote-user-modal, :scope > vote-toast-container, :scope > content-restrict-answer-modal, :scope > content-restrict-base-modal, :scope > content-restrict-loading, :scope > content-restrict-mp-modal, :scope > content-restrict-pay-modal, :scope > content-restrict-toast, :scope > content-restrict-toast-container'

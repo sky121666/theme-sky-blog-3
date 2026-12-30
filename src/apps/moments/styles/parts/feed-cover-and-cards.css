@@ -308,3 +308,69 @@
   display: none;
 }
 
+.moment-emotion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.moment-emotion-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--wc-surface-subtle, rgba(15, 23, 42, 0.05));
+  color: var(--wc-text-muted, var(--content-chrome-muted));
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.dark .moment-emotion-item {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.moment-follow-ups {
+  margin-top: 10px;
+  padding: 8px 12px;
+  border-left: 2px solid var(--wc-border);
+  border-radius: 0 8px 8px 0;
+  background: var(--wc-surface-subtle, rgba(15, 23, 42, 0.03));
+}
+
+.dark .moment-follow-ups {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.moment-follow-ups-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.moment-follow-up-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.moment-follow-up-time {
+  font-size: 11px;
+  color: var(--wc-text-muted, var(--content-chrome-muted));
+}
+
+.moment-follow-up-content {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--wc-text);
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: break-word;
+}
+

@@ -1,7 +1,7 @@
-<!-- plugin-contract: PluginMoments; surface: detail; contract-version: 1.19.0; status: confirmed; source: docs/插件适配契约.md#pc-moments-detail -->
+<!-- plugin-contract: PluginMoments; surface: detail; contract-version: 1.20.0; status: confirmed; source: docs/插件适配契约.md#pc-moments-detail -->
 <!-- plugin-contract: PluginCommentWidget; surface: moments-comments; contract-version: 3.6.0; status: confirmed; source: docs/插件适配契约.md#pc-comment-moments -->
 <!-- plugin-contract: shiki; surface: moments-rich-content; contract-version: 1.5.2; status: confirmed; source: docs/插件适配契约.md#pc-shiki-moments -->
-<!--/* @halo-contract plugin=PluginMoments surface=route,template,rest-api contract=1.19.0 */-->
+<!--/* @halo-contract plugin=PluginMoments surface=route,template,rest-api contract=1.20.0 */-->
 <!--/* @halo-contract plugin=PluginCommentWidget surface=template-tag,permalink contract=3.6.0 */-->
 <!--/* @halo-contract plugin=shiki surface=code-dom,script-injection,color-scheme contract=1.5.2 */-->
 <th:block th:fragment="content"
@@ -13,7 +13,8 @@
                    momentDetailUrl=${!#strings.isEmpty(momentName) ? '/moments/' + momentName : '/moments'},
                    upvoteCount=${moment.stats != null and moment.stats.upvote != null ? moment.stats.upvote : 0},
                    commentCount=${moment.stats != null ? (moment.stats.approvedComment != null ? moment.stats.approvedComment : (moment.stats.totalComment != null ? moment.stats.totalComment : 0)) : 0},
-                   officialComments=${haloCommentEnabled and pluginFinder.available('PluginCommentWidget')}">
+                   officialComments=${haloCommentEnabled and pluginFinder.available('PluginCommentWidget')},
+                   momentsV120=${pluginFinder.available('PluginMoments', '>=1.20.0')}">
   <div class="moments-app moments-app--detail" data-app-root="moments">
     <h1 class="sr-only" th:text="${momentLabel}">瞬间详情</h1>
     <script type="application/json" data-app-props="moments">{"version":1,"appId":"moments","data":{"scene":"detail"}}</script>
@@ -68,6 +69,42 @@
                 </figure>
               </th:block>
             </section>
+            <!-- 情绪/位置/天气与后续记录 -->
+            <th:block th:if="${momentsV120}">
+              <div class="moment-emotion"
+                   th:with="emotion=${moment.spec != null ? moment.spec.emotion : null}"
+                   th:if="${emotion != null and (!#strings.isEmpty(emotion.mood) or !#strings.isEmpty(emotion.location) or !#strings.isEmpty(emotion.weather))}">
+                <span class="moment-emotion-item moment-emotion-mood"
+                      th:if="${!#strings.isEmpty(emotion.mood)}"
+                      th:text="${emotion.mood}"></span>
+                <span class="moment-emotion-item moment-emotion-location"
+                      th:if="${!#strings.isEmpty(emotion.location)}">
+                  <span class="icon-[lucide--map-pin]" aria-hidden="true"></span>
+                  <span th:text="${emotion.location}"></span>
+                </span>
+                <span class="moment-emotion-item moment-emotion-weather"
+                      th:if="${!#strings.isEmpty(emotion.weather)}"
+                      th:title="${emotion.weatherSource == 'open-meteo' ? '天气数据来自 Open-Meteo' : null}">
+                  <span class="icon-[lucide--cloud-sun]" aria-hidden="true"></span>
+                  <span th:text="${emotion.weather}"></span>
+                </span>
+              </div>
+              <section class="moment-follow-ups"
+                       aria-label="后续记录"
+                       th:if="${moment.spec != null and moment.spec.followUps != null and !#lists.isEmpty(moment.spec.followUps)}">
+                <ol class="moment-follow-ups-list">
+                  <li class="moment-follow-up-item" th:each="followUp : ${moment.spec.followUps}">
+                    <time class="moment-follow-up-time"
+                          th:if="${followUp.createdAt != null}"
+                          th:datetime="${#dates.format(followUp.createdAt, 'yyyy-MM-dd''T''HH:mm:ssXXX')}"
+                          th:text="${#dates.format(followUp.createdAt, 'yyyy年MM月dd日 HH:mm')}"></time>
+                    <p class="moment-follow-up-content"
+                       th:if="${!#strings.isEmpty(followUp.content)}"
+                       th:text="${followUp.content}"></p>
+                  </li>
+                </ol>
+              </section>
+            </th:block>
             <!-- 时间 -->
             <div class="moment-detail-time">
               <time th:datetime="${moment.spec.releaseTime != null ? #dates.format(moment.spec.releaseTime, 'yyyy-MM-dd''T''HH:mm:ssXXX') : null}"

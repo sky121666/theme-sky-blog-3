@@ -1,13 +1,13 @@
 <!DOCTYPE html>
-<!-- plugin-contract: PluginMoments; surface: author-moments; contract-version: 1.19.0; status: confirmed; source: docs/插件适配契约.md#pc-moments-author -->
-<!--/* @halo-contract plugin=PluginMoments surface=finder,template contract=1.19.0 */-->
+<!-- plugin-contract: PluginMoments; surface: author-moments; contract-version: 1.20.0; status: confirmed; source: docs/插件适配契约.md#pc-moments-author -->
+<!--/* @halo-contract plugin=PluginMoments surface=finder,template contract=1.20.0 */-->
 <html xmlns:th="https://www.thymeleaf.org"
       th:fragment="page"
       th:replace="~{modules/shell/layout :: html(
         title = ${author.spec.displayName + ' - 作者' + (posts != null and posts.page > 1 ? ' · 第 ' + posts.page + ' 页' : '') + ' - ' + site.title},
         description = ${!#strings.isEmpty(author.spec.bio) ? author.spec.bio : author.spec.displayName + ' 发布的 ' + posts.total + ' 篇内容'},
         ssrContent = ~{modules/browser-explorer/author :: content},
-        canonical = ${(!#strings.isEmpty(author.permalink) ? author.permalink : ('/authors/' + author.metadata.name)) + (posts != null and posts.page > 1 ? '/page/' + posts.page : '')},
+        canonical = ${'/authors/' + author.metadata.name + (posts != null and posts.page > 1 ? '/page/' + posts.page : '')},
         image = ${!#strings.isEmpty(author.spec.avatar) ? author.spec.avatar : site.logo},
         type = 'website',
         seoFallback = 'full',

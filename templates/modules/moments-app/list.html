@@ -1,9 +1,10 @@
-<!-- plugin-contract: PluginMoments; surface: list; contract-version: 1.19.0; status: confirmed; source: docs/插件适配契约.md#pc-moments-list -->
+<!-- plugin-contract: PluginMoments; surface: list; contract-version: 1.20.0; status: confirmed; source: docs/插件适配契约.md#pc-moments-list -->
 <!-- plugin-contract: shiki; surface: moments-rich-content; contract-version: 1.5.2; status: confirmed; source: docs/插件适配契约.md#pc-shiki-moments -->
-<!--/* @halo-contract plugin=PluginMoments surface=route,template,finder,rest-api,rss-feed contract=1.19.0 */-->
+<!--/* @halo-contract plugin=PluginMoments surface=route,template,finder,rest-api,rss-feed contract=1.20.0 */-->
 <!--/* @halo-contract plugin=shiki surface=code-dom,script-injection,color-scheme contract=1.5.2 */-->
 <th:block th:fragment="content"
-          th:with="officialComments=${haloCommentEnabled and pluginFinder.available('PluginCommentWidget')}">
+          th:with="officialComments=${haloCommentEnabled and pluginFinder.available('PluginCommentWidget')},
+                   momentsV120=${pluginFinder.available('PluginMoments', '>=1.20.0')}">
   <div class="moments-app moments-app--feed" data-app-root="moments">
     <h1 class="sr-only">瞬间</h1>
     <script type="application/json" data-app-props="moments">{"version":1,"appId":"moments","data":{"scene":"feed"}}</script>
@@ -74,7 +75,7 @@
         <th:block th:each="tag : ${tags}">
           <a class="moments-tag"
              th:classappend="${param.tag != null and !#lists.isEmpty(param.tag) and param.tag[0] == tag.name ? 'is-active' : ''}"
-             th:href="@{/moments(tag=${tag.name})}"
+             th:href="${tag.permalink != null and !#strings.isEmpty(tag.permalink) ? tag.permalink : '/moments?tag=' + tag.name}"
              th:text="${tag.name}"></a>
         </th:block>
       </div>
@@ -162,10 +163,9 @@
                                 data-moment-photo-type=${media.originType}">
                     <img class="moment-feed-gallery-item"
                          th:src="${thumbnail.gen(media.url, 's')}"
-                         th:data-src="${thumbnail.gen(media.url, 's')}"
-                         th:data-srcset="|${thumbnail.gen(media.url, 's')} 400w,
-                                          ${thumbnail.gen(media.url, 'm')} 800w|"
-                         data-sizes="(max-width: 768px) calc(100vw - 72px), 320px"
+                         th:srcset="|${thumbnail.gen(media.url, 's')} 400w,
+                                     ${thumbnail.gen(media.url, 'm')} 800w|"
+                         sizes="(max-width: 768px) calc(100vw - 72px), 320px"
                          loading="lazy"
                          decoding="async"
                          fetchpriority="low"
@@ -195,6 +195,41 @@
                   </a>
                 </th:block>
               </div>
+            </th:block>
+            <th:block th:if="${momentsV120}">
+              <div class="moment-emotion"
+                   th:with="emotion=${moment.spec != null ? moment.spec.emotion : null}"
+                   th:if="${emotion != null and (!#strings.isEmpty(emotion.mood) or !#strings.isEmpty(emotion.location) or !#strings.isEmpty(emotion.weather))}">
+                <span class="moment-emotion-item moment-emotion-mood"
+                      th:if="${!#strings.isEmpty(emotion.mood)}"
+                      th:text="${emotion.mood}"></span>
+                <span class="moment-emotion-item moment-emotion-location"
+                      th:if="${!#strings.isEmpty(emotion.location)}">
+                  <span class="icon-[lucide--map-pin]" aria-hidden="true"></span>
+                  <span th:text="${emotion.location}"></span>
+                </span>
+                <span class="moment-emotion-item moment-emotion-weather"
+                      th:if="${!#strings.isEmpty(emotion.weather)}"
+                      th:title="${emotion.weatherSource == 'open-meteo' ? '天气数据来自 Open-Meteo' : null}">
+                  <span class="icon-[lucide--cloud-sun]" aria-hidden="true"></span>
+                  <span th:text="${emotion.weather}"></span>
+                </span>
+              </div>
+              <section class="moment-follow-ups"
+                       aria-label="后续记录"
+                       th:if="${moment.spec != null and moment.spec.followUps != null and !#lists.isEmpty(moment.spec.followUps)}">
+                <ol class="moment-follow-ups-list">
+                  <li class="moment-follow-up-item" th:each="followUp : ${moment.spec.followUps}">
+                    <time class="moment-follow-up-time"
+                          th:if="${followUp.createdAt != null}"
+                          th:datetime="${#dates.format(followUp.createdAt, 'yyyy-MM-dd''T''HH:mm:ssXXX')}"
+                          th:text="${#dates.format(followUp.createdAt, 'yyyy年MM月dd日 HH:mm')}"></time>
+                    <p class="moment-follow-up-content"
+                       th:if="${!#strings.isEmpty(followUp.content)}"
+                       th:text="${followUp.content}"></p>
+                  </li>
+                </ol>
+              </section>
             </th:block>
             <div class="moment-feed-footer">
               <div class="moment-feed-meta">

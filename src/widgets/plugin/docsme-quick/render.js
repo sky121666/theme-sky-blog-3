@@ -109,7 +109,7 @@ function renderProjectRowLink({ escapeHtml, mode }, project) {
     href: escapeHtml(project.href),
     app: 'docsme',
     className: 'wg-docsme-row-item',
-    attrs: `aria-label="${escapeHtml(`打开${project.title}`)}"`,
+    attrs: `data-multilingual-ignore aria-label="${escapeHtml(`打开${project.title}`)}"`,
     innerHtml: content
   });
 }
@@ -150,7 +150,7 @@ function renderSmall(context, widget, href, projects, totalDocs) {
     href: targetHref,
     app: 'docsme',
     className: `wg-docsme wg-docsme--small${primary?.disabled ? ' is-disabled' : ''}`,
-    attrs: `aria-label="${escapeHtml(`打开${title}`)}"`,
+    attrs: `${primary && !primary.disabled ? 'data-multilingual-ignore ' : ''}aria-label="${escapeHtml(`打开${title}`)}"`,
     disabled: mode === 'preview' || primary?.disabled,
     innerHtml: `
       <span class="wg-docsme-small-top">

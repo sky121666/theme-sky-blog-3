@@ -1597,7 +1597,7 @@ body[data-page-app="reader"] .macos-window[data-window-narrow="true"] .post-outl
   margin-inline: auto;
 }
 
-/* @halo-contract plugin=plugin-ncm surface=css-vars,custom:music-card contract=1.0.10 */
+/* @halo-contract plugin=plugin-ncm surface=css-vars,custom:music-card contract=1.0.12 */
 #article-content :is(.ncm-card[data-music-card], .music-card[data-music-card], .ncm-card[data-ncm-card]) {
   --ncm-card-accent: var(--theme-accent);
   --ncm-card-radius: 14px;

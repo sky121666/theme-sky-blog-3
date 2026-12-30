@@ -9,9 +9,9 @@ const root = process.cwd();
 // optional plugins remain optional unless --strict-theme is explicitly enabled.
 export const THEME_PLUGIN_MANIFEST = Object.freeze([
   { id: 'plugin-bilibili-bangumi', expectedVersion: '1.5.1', aliases: [] },
-  { id: 'plugin-docsme', expectedVersion: '1.12.0', aliases: [] },
+  { id: 'plugin-docsme', expectedVersion: '1.13.0', aliases: [] },
   { id: 'PluginPhotos', expectedVersion: '2.2.0', aliases: [] },
-  { id: 'PluginMoments', expectedVersion: '1.19.0', aliases: [] },
+  { id: 'PluginMoments', expectedVersion: '1.20.0', aliases: [] },
   { id: 'PluginLinks', expectedVersion: '2.6.0', aliases: ['plugin-links'] },
   { id: 'halo-plugin-steam', expectedVersion: '1.0.0', aliases: ['steam', 'PluginSteam', 'plugin-steam'] },
   { id: 'plugin-equipment', expectedVersion: '1.1.1', aliases: ['equipment'] },
@@ -26,13 +26,13 @@ export const THEME_PLUGIN_MANIFEST = Object.freeze([
   { id: 'plugin-online', expectedVersion: '1.0.5', aliases: ['online'] },
   { id: 'plugin-douban', expectedVersion: '1.2.7', aliases: [] },
   { id: 'PluginFeed', expectedVersion: '1.5.0', aliases: ['plugin-feed'] },
-  { id: 'PluginContactForm', expectedVersion: '2.1.3', aliases: ['plugin-contact-form'] },
+  { id: 'PluginContactForm', expectedVersion: '2.2.0', aliases: ['plugin-contact-form'] },
   { id: 'editor-hyperlink-card', expectedVersion: '1.10.0', aliases: ['plugin-editor-hyperlink-card'] },
   { id: 'lottery', expectedVersion: '1.1.1', aliases: ['plugin-lottery'] },
   { id: 'restricted-reading', expectedVersion: '1.10.0', aliases: ['plugin-restricted-reading'] },
   { id: 'vote', expectedVersion: '1.1.3', aliases: ['plugin-vote'] },
   { id: 'ai-assistant', expectedVersion: '3.1.0', aliases: ['plugin-ai-assistant'] },
-  { id: 'plugin-ncm', expectedVersion: '1.0.10', aliases: ['halo-plugin-ncm'] },
+  { id: 'plugin-ncm', expectedVersion: '1.0.12', aliases: ['halo-plugin-ncm'] },
   { id: 'maintenance', expectedVersion: '1.1.0', aliases: ['plugin-maintenance'] },
   { id: 'plugin-oauth2', expectedVersion: '1.7.2', aliases: [] },
   { id: 'schedule-calendar', expectedVersion: '3.6.0', aliases: ['plugin-schedule-calendar'] }
