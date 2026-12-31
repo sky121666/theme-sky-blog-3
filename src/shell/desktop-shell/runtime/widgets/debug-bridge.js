@@ -2,12 +2,7 @@
  * Debug bridge is only needed during admin/edit flows.
  */
 
-import {
-  enableDesktopDebugStorage,
-  disableDesktopDebugStorage,
-  isDesktopDebugEnabled,
-  setDesktopDebugAccess
-} from './debug-core.js';
+import { setDesktopDebugAccess } from './debug-core.js';
 
 export function installDesktopDebugBridge() {
   if (typeof window === 'undefined' || window.ThemeSkyDesktopDebug) return;
@@ -15,16 +10,12 @@ export function installDesktopDebugBridge() {
 
   window.ThemeSkyDesktopDebug = {
     enable() {
-      enableDesktopDebugStorage();
-      if (isDesktopDebugEnabled()) {
-        console.info('[desktop] debug enabled');
-      }
+      setDesktopDebugAccess(true);
+      console.info('[desktop] debug enabled');
     },
     disable() {
-      disableDesktopDebugStorage();
-      if (window.__THEME_DESKTOP_DEBUG_ALLOWED__ === true) {
-        console.info('[desktop] debug disabled');
-      }
+      setDesktopDebugAccess(false);
+      console.info('[desktop] debug disabled');
     },
     snapshot() {
       if (window.__THEME_DESKTOP_DEBUG_ALLOWED__ !== true) {

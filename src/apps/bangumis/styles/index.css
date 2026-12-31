@@ -364,21 +364,6 @@ html.dark .surface-vibrancy-sidebar .bangumis-sidebar-item.is-active .bangumis-s
   transform: translateY(-2px);
 }
 
-.bangumi-card--injected {
-  animation: bangumi-card-in 0.26s ease both;
-}
-
-@keyframes bangumi-card-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
 .bangumi-cover {
   position: relative;
   min-height: 224px;
@@ -638,13 +623,6 @@ html.dark .surface-vibrancy-sidebar .bangumis-sidebar-item.is-active .bangumis-s
 
 .bangumis-loading-icon {
   animation: bangumis-spin 0.9s linear infinite;
-}
-
-.bangumis-loadmore-error {
-  border-color: rgba(239, 68, 68, 0.2);
-  background: rgba(239, 68, 68, 0.1);
-  color: #dc2626;
-  cursor: pointer;
 }
 
 .bangumis-loadmore-error:focus-visible {
@@ -1064,10 +1042,4 @@ html.dark .surface-vibrancy-sidebar .bangumis-sidebar-item.is-active .bangumis-s
 .dark .bangumis-sidebar-item.is-active, [data-color-scheme="dark"] .bangumis-sidebar-item.is-active {
   background: var(--bangumi-accent-soft);
   color: var(--bangumi-accent-strong);
-}
-
-@container windowframe (max-width: 719px) {
-  .bangumis-grid {
-    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  }
 }

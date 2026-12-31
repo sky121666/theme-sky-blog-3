@@ -6,14 +6,31 @@ let { paymentResponse } = $props();
 const redirectTarget = paymentRedirectTarget(typeof navigator === "undefined" ? "" : navigator.userAgent);
 let responseType = $derived(paymentResponse.payload?.responseType);
 let alipay = $derived(paymentResponse.payload?.payload?.alipay);
+let qrCodeUrl = $derived(typeof alipay?.qrCode?.url === "string" ? alipay.qrCode.url.trim() : "");
+
+function safeHttpUrl(raw) {
+  if (typeof raw !== "string") return "";
+  const value = raw.trim();
+  if (!value) return "";
+  try {
+    const url = new URL(value, typeof window !== "undefined" ? window.location.origin : "https://example.invalid");
+    return url.protocol === "https:" || url.protocol === "http:" ? url.href : "";
+  } catch {
+    return "";
+  }
+}
+
+let safeRedirectUrl = $derived(safeHttpUrl(alipay?.redirectUrl));
 </script>
 
 {#if alipay}
-  {#if responseType === 'QRCODE_URL'}
+  {#if responseType === 'QRCODE_URL' && qrCodeUrl}
     <div class="shop-qrcode-container">
       <div class="shop-qrcode-wrapper">
-        {#await QRCode.toDataURL(alipay?.qrCode?.url) then qrcodeUrl}
+        {#await QRCode.toDataURL(qrCodeUrl) then qrcodeUrl}
           <img loading="eager" decoding="async" src={qrcodeUrl} alt={$i18n.t('common.qrCodeAlt')} class="shop-qrcode-image" />
+        {:catch}
+          <div>{$i18n.t('paymentMethods.alipayUnavailable')}</div>
         {/await}
       </div>
       <div class="shop-qrcode-info">
@@ -49,9 +66,9 @@ let alipay = $derived(paymentResponse.payload?.payload?.alipay);
         </div>
       </div>
     </div>
-  {:else if responseType === 'REDIRECT_URL'}
+  {:else if responseType === 'REDIRECT_URL' && safeRedirectUrl}
     <div class="shop-redirect-container">
-      <a href={alipay.redirectUrl} target={redirectTarget} rel="noopener noreferrer" class="shop-redirect-link">
+      <a href={safeRedirectUrl} target={redirectTarget} rel="noopener noreferrer" class="shop-redirect-link">
         {$i18n.t('paymentMethods.redirectToProvider', {
           provider: $i18n.t('common.providers.alipay'),
         })}

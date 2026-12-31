@@ -1,11 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { buildThemeSettingsDraft, updateThemeSettingsDraft } from '../src/shell/desktop-shell/runtime/desktop/theme-settings-core.js';
-const api = await import('../src/shell/desktop-shell/runtime/desktop/settings-model/save.js').catch((error) => {
-  if (error.code === 'ERR_MODULE_NOT_FOUND') return {};
-  throw error;
-});
-test('配置保存合并检查入口存在', () => assert.equal(typeof api.mergeSettingsChanges, 'function'));
+import * as api from '../src/shell/desktop-shell/runtime/desktop/settings-model/save.js';
 test('其他页面或后台同时修改不覆盖，修改同字段时保留草稿并报告冲突', () => {
   const config = { general: { logo: { title: '原名称' }, developer: { debug_mode: false } } };
   const baseline = buildThemeSettingsDraft(config);

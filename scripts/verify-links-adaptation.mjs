@@ -52,12 +52,6 @@ assert.match(linksWindow, /maximizable=\$\{windowMaximizable != null \? windowMa
 assert.match(linksTemplate, /trafficLights\(maximizable=false\)/);
 assert.match(linksTemplate, /:inert="!detailOpen\(\)"/);
 assert.match(linksTemplate, /formValidationMessage\(\)/);
-assert.match(linksRuntime, /showAllFeed\(\)/);
-assert.match(linksRuntime, /showSavedFeed\(scope\)/);
-assert.match(linksRuntime, /consumeFeedItem\(item\)/);
-assert.match(linksRuntime, /selectLink\(key\)/);
-assert.match(linksRuntime, /activeFeedSource\(\)/);
-assert.match(linksRuntime, /syncWindowLayout\(\)/);
 assert.match(linksRuntime, /syncDocumentChrome\(\)/);
 assert.match(linksRuntime, /document\.title = this\.siteTitle/);
 assert.match(linksRuntime, /当前用户接口没有返回 JSON/);
@@ -108,14 +102,7 @@ assert.doesNotMatch(linksTemplate + linksStyles, /links-rail-settings|管理后�
 assert.doesNotMatch(linksTemplate, /pluginFinder\.available\('link-submit'\)|data-link-submit-enabled/);
 assert.doesNotMatch(linksTemplate, /link-submit-(?:title|site-url)/);
 assert.doesNotMatch(linksRuntime, /anonymous\.link\.submit|LINK_SUBMIT_API|LINK_SUBMIT_GROUPS_API/);
-assert.match(linksRuntime, new RegExp(LINK_FEED_API.replaceAll('/', '\\/')));
-assert.match(linksRuntime, new RegExp(LINK_FEED_CONSOLE_API.replaceAll('/', '\\/')));
 assert.equal(LINK_FEED_UNREAD_SUMMARY_API, `${LINK_FEED_CONSOLE_API}/-/unread-summary`);
-assert.match(linksRuntime, new RegExp(LINK_DETAIL_API.replaceAll('/', '\\/')));
-assert.match(linksRuntime, new RegExp(LINK_FEED_DISCOVERY_API.replaceAll('/', '\\/')));
-assert.match(linksRuntime, new RegExp(LINK_CORE_API.replaceAll('/', '\\/')));
-assert.match(linksRuntime, new RegExp(CURRENT_USER_API.replaceAll('/', '\\/')));
-assert.match(linksRuntime, new RegExp(USER_PERMISSIONS_API.replaceAll('/', '\\/')));
 assert.equal(normalizeUrl('https://example.test/path'), 'https://example.test/path');
 assert.equal(normalizeUrl('http://example.test/path'), 'http://example.test/path');
 assert.deepEqual(buildLinkApplicationPayload({

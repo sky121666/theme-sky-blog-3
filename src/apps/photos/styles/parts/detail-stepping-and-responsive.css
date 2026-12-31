@@ -416,22 +416,22 @@
   }
 }
 
-.photos-window :is(.photos-titlebar-btn, .photos-titlebar-zoom-btn), .photos-zoom-btn, .photos-segmented-btn, .photos-detail-icon-btn {
+.photos-window :is(.photos-titlebar-btn, .photos-titlebar-zoom-btn), .photos-detail-icon-btn {
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
   transition: transform var(--photos-motion-fast) var(--photos-motion-spring), color var(--photos-motion-fast) ease, background-color var(--photos-motion-base) ease, box-shadow var(--photos-motion-base) ease, opacity var(--photos-motion-fast) ease;
 }
 
-.photos-window :is(.photos-titlebar-btn, .photos-titlebar-zoom-btn):active:not(:disabled):not([aria-disabled="true"]), .photos-zoom-btn:active:not(:disabled), .photos-segmented-btn:active:not(:disabled), .photos-detail-icon-btn:active:not(:disabled) {
+.photos-window :is(.photos-titlebar-btn, .photos-titlebar-zoom-btn):active:not(:disabled):not([aria-disabled="true"]), .photos-detail-icon-btn:active:not(:disabled) {
   transform: scale(0.92);
 }
 
-.photos-window :is(.photos-titlebar-btn, .photos-titlebar-zoom-btn):focus-visible, .photos-zoom-btn:focus-visible, .photos-segmented-btn:focus-visible, .photos-detail-icon-btn:focus-visible {
+.photos-window :is(.photos-titlebar-btn, .photos-titlebar-zoom-btn):focus-visible, .photos-detail-icon-btn:focus-visible {
   outline: 2px solid var(--photos-accent);
   outline-offset: 3px;
 }
 
-.photos-window :is(.photos-titlebar-btn, .photos-titlebar-zoom-btn):is(:disabled, [aria-disabled="true"]), .photos-zoom-btn:disabled, .photos-segmented-btn:disabled, .photos-detail-icon-btn:disabled {
+.photos-window :is(.photos-titlebar-btn, .photos-titlebar-zoom-btn):is(:disabled, [aria-disabled="true"]), .photos-detail-icon-btn:disabled {
   cursor: not-allowed;
   opacity: 0.4;
   transform: none;
@@ -490,10 +490,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .photos-window :is(.photos-titlebar-btn, .photos-titlebar-zoom-btn), .photos-zoom-btn, .photos-segmented-btn, .photos-detail-icon-btn, .photos-drawer-enter, .photos-drawer-leave {
+  .photos-window :is(.photos-titlebar-btn, .photos-titlebar-zoom-btn), .photos-detail-icon-btn, .photos-drawer-enter, .photos-drawer-leave {
     transition: none !important;
   }
-  .photos-window :is(.photos-titlebar-btn, .photos-titlebar-zoom-btn):is(:hover, :active), .photos-zoom-btn:active, .photos-segmented-btn:active, .photos-detail-icon-btn:active {
+  .photos-window :is(.photos-titlebar-btn, .photos-titlebar-zoom-btn):is(:hover, :active), .photos-detail-icon-btn:active {
     transform: none !important;
   }
 }

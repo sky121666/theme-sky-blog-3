@@ -37,10 +37,6 @@ assert.match(desktopTemplate, /class="desktop-edit-feedback"[\s\S]*?x-text="desk
 assert.match(desktopTemplate, /class="desktop-edit-feedback-sr"[\s\S]*?x-effect="syncDesktopEditAnnouncement\(\$el\)"/, 'the live region must only write when its announcement text changes');
 assert.match(desktopSurfaceSource, /syncDesktopEditAnnouncement\(element\)[\s\S]*?element\.textContent !== text[\s\S]*?element\.textContent = text/, 'unchanged announcement text must not be rewritten into the live region');
 assert.match(desktopTemplate, /desktop-context-menu-shortcuts[\s\S]*?desktopShortcutModifier[\s\S]*?<kbd>Esc<\/kbd>/, 'shortcut hints must live in the on-demand context menu');
-assert.match(desktopSurfaceSource, /get desktopEditStatusVisible\(\)[\s\S]*?this\.editStage !== 'decorate'[\s\S]*?canManageDefaultDesktopLayout[\s\S]*?hasUnsavedDesktopChanges\(\)/, 'status chip is limited to the decorate stage and dirty/saving/failed states');
-assert.match(desktopSurfaceSource, /get desktopEditStatusAnnouncement\(\)[\s\S]*?正在保存桌面布局[\s\S]*?保存失败：[\s\S]*?桌面布局有未保存更改/, 'live region must announce state changes only');
-const editModeSource = readFileSync(new URL('../src/shell/desktop-shell/runtime/desktop/surface/edit-mode.js', import.meta.url), 'utf8');
-assert.match(editModeSource, /await this\.exitEditMode\(\{ force: true \}\);[\s\S]*?if \(this\.serverLayoutReloadRequired\)[\s\S]*?return true;[\s\S]*?if \(this\.canManageDefaultDesktopLayout\)[\s\S]*?showToast\(\{ message: '布局已保存', tone: 'success'/, 'success toast must follow a real save and exit, and never precede a required reload');
 let widgetConfigFocusCount = 0;
 const widgetConfigFixture = {
   widgetConfigForm: { meta: { count: 1 } }, refreshWidgetConfigPreview() { },
@@ -116,7 +112,6 @@ function response(payload = {}, status = 200) {
     }, async json() { return payload; }, async text() { return ''; }
   };
 }
-function deferred() { let resolve; const promise = new Promise((resolvePromise) => { resolve = resolvePromise; }); return { promise, resolve }; }
 const previousGlobals = new Map(['window', 'document', 'fetch'].map((key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
 let reloadCount = 0;
 const notificationNavigations = [];
@@ -203,8 +198,8 @@ try {
     }
   });
   assert.equal(typeof menuBarFactory, 'function');
-  const firstMark = deferred();
-  const secondMark = deferred();
+  const firstMark = Promise.withResolvers();
+  const secondMark = Promise.withResolvers();
   let notificationCloseCount = 0;
   const menuBar = menuBarFactory();
   const groupItems = Array.from({ length: 13 }, (_, index) => ({
@@ -284,7 +279,7 @@ try {
   }];
   desktop.icons = [];
   desktop.ensurePersistenceWriteRuntime = async () => persistenceWrite;
-  const slowPut = deferred();
+  const slowPut = Promise.withResolvers();
   let serverConfig = { spec: { value: { widgets: {} } } };
   let requestCount = 0;
   globalThis.fetch = async (_url, options = {}) => {

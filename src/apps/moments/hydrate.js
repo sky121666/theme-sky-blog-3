@@ -171,12 +171,6 @@ function resolveMomentNavigation(value = '', baseOrigin = '') {
 }
 function textFromSelector(value = '', selector = '') { const template = document.createElement('template'); template.innerHTML = String(value || ''); return stripHtml(template.content.querySelector(selector)?.innerHTML || ''); }
 function targetTextFromHtml(value = '') { const template = document.createElement('template'); template.innerHTML = String(value || ''); const anchor = template.content.querySelector('a[href]'); return stripHtml(anchor?.innerHTML || ''); }
-function recipientFromNotification(html = '', raw = '') {
-  const honorific = textFromSelector(html, '.honorific');
-  const source = honorific || stripHtml(raw);
-  const match = source.match(/@?([\w\u4e00-\u9fa5.-]+)\s*你好/);
-  return match?.[1]?.trim() || '';
-}
 function interactionFromTitle(title = '', raw = '') {
   const source = `${title} ${stripHtml(raw)}`.replace(/\s+/g, ' ').trim();
   const actorMatch = source.match(/^(.+?)\s*(评论了|回复了|回复)/);
@@ -243,7 +237,7 @@ function normalizeMomentNotification(item = {}) {
   const body = content.replace(/^@?.+?你好：?/, '').replace(/^.+?以下是评论的具体内容：?/, '')
     .replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
   return {
-    id: item.metadata?.name || '', author: interaction.actor, action: interaction.action, object: interaction.object, recipient: recipientFromNotification(html, raw), title,
+    id: item.metadata?.name || '', author: interaction.actor, action: interaction.action, object: interaction.object, title,
     body: body || title, target: targetTextFromHtml(html), url: normalizeMomentHref(firstLinkFromHtml(html)), thumbnail: firstImageFromHtml(html), unread: spec.unread === true, timeText: timeAgo(item.metadata?.creationTimestamp)
   };
 }
@@ -325,12 +319,12 @@ function setupMomentNotifications(root = document) {
         setNotificationState(node, 'empty', '暂无新消息');
       }
     }
-    async function markNotificationAsRead(notificationName, signal) {
+    async function markNotificationAsRead(notificationName, signal, { keepalive = false } = {}) {
       if (!currentUsername || !notificationName || !markReadEndpoint)
         return false;
       try {
         await withRequestDeadline(async (requestSignal) => {
-          const response = await fetch(buildMarkNotificationReadUrl(markReadEndpoint, currentUsername, notificationName), { method: 'PUT', credentials: 'same-origin', headers: { Accept: 'application/json' }, signal: requestSignal });
+          const response = await fetch(buildMarkNotificationReadUrl(markReadEndpoint, currentUsername, notificationName), { method: 'PUT', credentials: 'same-origin', headers: { Accept: 'application/json' }, keepalive, signal: requestSignal });
           if (!response.ok && response.status !== 404)
             throw new Error(`HTTP ${response.status}`);
           await response.text();
@@ -340,7 +334,7 @@ function setupMomentNotifications(root = document) {
       catch (_error) {
         if (_error?.name === 'AbortError' || signal?.aborted)
           return false;
-        if (_error?.name === 'TimeoutError') {
+        if (_error?.name === 'TimeoutError' && !cleaned && node.isConnected) {
           setNotificationState(node, 'error', '已读状态待确认，请刷新消息查看。');
         }
         warnApiCall('moments', '瞬间通知已读标记失败', { notificationName, message: _error?.message || String(_error || ''), action: 'keep-unread-state', hint: '检查通知已读接口、当前登录态和 notificationName 是否仍存在。' });
@@ -404,7 +398,7 @@ function setupMomentNotifications(root = document) {
         if (!response.ok || !isJsonResponse(response)) {
           throw new Error(`HTTP ${response.status}`);
         }
-        const items = Array.isArray(data.items)
+        const items = Array.isArray(data?.items)
           ? data.items.filter(isMomentNotification).map(normalizeMomentNotification).filter((item) => item.unread).slice(0, MOMENT_NOTIFICATION_PAGE_SIZE)
           : [];
         if (!items.length) {
@@ -462,6 +456,38 @@ function setupMomentNotifications(root = document) {
         close({ restoreFocus: true });
       }
     }
+    async function dispatchMarkNotificationRead(anchor, { keepalive = false } = {}) {
+      if (anchor.dataset.notificationReadPending === 'true')
+        return;
+      const notificationName = anchor.dataset.notificationId || '';
+      if (!notificationName)
+        return;
+      anchor.dataset.notificationReadPending = 'true';
+      let operationController = null;
+      let operationGeneration = 0;
+      if (!keepalive) {
+        markReadController?.abort();
+        operationController = new AbortController();
+        operationGeneration = notificationOperationGeneration + 1;
+        notificationOperationGeneration = operationGeneration;
+        markReadController = operationController;
+      }
+      const marked = await markNotificationAsRead(notificationName, operationController?.signal, { keepalive });
+      delete anchor.dataset.notificationReadPending;
+      const isCurrentOperation = !cleaned
+        && node.isConnected
+        && (keepalive || (!operationController.signal.aborted
+          && notificationOperationGeneration === operationGeneration
+          && markReadController === operationController));
+      if (!isCurrentOperation)
+        return;
+      if (!keepalive)
+        markReadController = null;
+      if (marked) {
+        markItemReadLocally(anchor);
+        removeItemLocally(anchor);
+      }
+    }
     async function onNotificationClick(event) {
       const anchor = event.target instanceof Element
         ? event.target.closest('.moments-notification-item[data-notification-id]')
@@ -479,9 +505,14 @@ function setupMomentNotifications(root = document) {
       event.stopImmediatePropagation?.();
       if (navigation?.sameOrigin && isNavigationReady()) {
         let accepted = false;
+        let markReadPromise = null;
         const onAccepted = (acceptedEvent) => {
           try {
-            accepted = new URL(acceptedEvent.detail?.toUrl, window.location.href).href === navigation.url.href;
+            if (new URL(acceptedEvent.detail?.toUrl, window.location.href).href === navigation.url.href) {
+              accepted = true;
+              if (!markReadPromise)
+                markReadPromise = dispatchMarkNotificationRead(anchor, { keepalive: true });
+            }
           }
           catch (_error) { /* Ignore unrelated/malformed navigation events. */ }
         };
@@ -494,34 +525,22 @@ function setupMomentNotifications(root = document) {
         }
         if (!accepted)
           return;
+        if (!cleaned)
+          close();
+        if (!markReadPromise)
+          await dispatchMarkNotificationRead(anchor, { keepalive: true });
+        return;
       }
-      else if (navigation) {
+      if (navigation) {
+        void dispatchMarkNotificationRead(anchor, { keepalive: true });
+        close();
         window.location.assign(navigation.url.href);
+        return;
       }
       close();
-      if (anchor.dataset.notificationReadPending === 'true' || cleaned)
+      if (cleaned)
         return;
-      const notificationName = anchor.dataset.notificationId || '';
-      markReadController?.abort();
-      const operationController = new AbortController();
-      const operationGeneration = notificationOperationGeneration + 1;
-      notificationOperationGeneration = operationGeneration;
-      markReadController = operationController;
-      anchor.dataset.notificationReadPending = 'true';
-      const marked = await markNotificationAsRead(notificationName, operationController.signal);
-      delete anchor.dataset.notificationReadPending;
-      const isCurrentOperation = !cleaned
-        && node.isConnected
-        && !operationController.signal.aborted
-        && notificationOperationGeneration === operationGeneration
-        && markReadController === operationController;
-      if (!isCurrentOperation)
-        return;
-      markReadController = null;
-      if (marked) {
-        markItemReadLocally(anchor);
-        removeItemLocally(anchor);
-      }
+      await dispatchMarkNotificationRead(anchor);
     }
     button?.addEventListener('click', toggle);
     list?.addEventListener('click', onNotificationClick, true);
@@ -548,9 +567,6 @@ function setupMomentNotifications(root = document) {
     cleanups.push(cleanup);
   });
   return () => cleanups.forEach((cleanup) => cleanup());
-}
-if (typeof window !== 'undefined') {
-  window.__momentsScrollSetup = () => setupMomentsScrollChrome(document);
 }
 registerPageAppLifecycle('moments', {
   resolveProtocol: resolveMomentsAppProtocol, hydrate(root) {

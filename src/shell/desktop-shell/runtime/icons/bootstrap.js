@@ -1,3 +1,5 @@
+import { toPositiveInt } from '../../../../shared/utils.js';
+
 export const DESKTOP_ICON_NODE_SPAN = {
   w: 1,
   h: 1
@@ -50,11 +52,6 @@ export function normalizeDesktopIconHref(value, baseOrigin = '') {
   } catch (_error) {
     return { valid: false, href: '#', external: false, pjax: false };
   }
-}
-
-function toPositiveInt(value, fallback = 1) {
-  const parsed = Number.parseInt(value, 10);
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
 }
 
 export function normalizeDesktopIconInstance(instance, fallback = {}) {

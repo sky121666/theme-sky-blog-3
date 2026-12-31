@@ -124,10 +124,6 @@
 
 .photo-card.ph-loaded::before {
   opacity: 0;
-}
-
-.photo-card.ph-loaded::before {
-  opacity: 0;
   transition: opacity 0.3s ease;
 }
 

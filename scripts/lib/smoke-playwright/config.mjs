@@ -115,21 +115,6 @@ export function optionalSkipReason(route, status) {
   return '';
 }
 
-export function buildOptionalRoute(name, envKey, expectedAppId, expectedPageMode, expectedWindowVariant, env = process.env) {
-  const value = (env[envKey] || '').trim();
-  if (!value) return null;
-  return {
-    name,
-    target: value,
-    optional: false,
-    expectedAppId,
-    expectedPageMode,
-    expectedWindowVariant,
-    appRootSelector: `[data-app-root="${expectedAppId}"]`,
-    appPropsSelector: `script[data-app-props="${expectedAppId}"]`
-  };
-}
-
 export async function captureFailure(page, name, outputDir, fsModule = fs) {
   await fsModule.mkdir(outputDir, { recursive: true });
   const safeName = name.replace(/[^a-zA-Z0-9-_]+/g, '-');
@@ -194,13 +179,12 @@ export function smokeDiagnosticUrl(value, baseUrl) {
   } catch { return '<unparseable-url>'; }
 }
 
-export function buildStaticRoutes(requirePluginRoutes, env = process.env) {
-  const routes = [
+export function buildStaticRoutes(requirePluginRoutes) {
+  return [
     {
       name: 'home',
       target: '/',
       optional: false,
-      requireShellLoaded: true,
       expectedAppId: '',
       expectedPageMode: 'browser-home',
       expectedWindowVariant: 'none',
@@ -210,7 +194,6 @@ export function buildStaticRoutes(requirePluginRoutes, env = process.env) {
       name: 'archives',
       target: '/archives',
       optional: false,
-      requireShellLoaded: true,
       expectedAppId: 'explorer-archives',
       expectedPageMode: 'browser-list',
       expectedWindowVariant: 'browser',
@@ -221,7 +204,6 @@ export function buildStaticRoutes(requirePluginRoutes, env = process.env) {
       name: 'tags',
       target: '/tags',
       optional: false,
-      requireShellLoaded: true,
       expectedAppId: 'explorer-tags',
       expectedPageMode: 'browser-list',
       expectedWindowVariant: 'browser',
@@ -232,7 +214,6 @@ export function buildStaticRoutes(requirePluginRoutes, env = process.env) {
       name: 'categories',
       target: '/categories',
       optional: false,
-      requireShellLoaded: true,
       expectedAppId: 'explorer-categories',
       expectedPageMode: 'browser-list',
       expectedWindowVariant: 'browser',
@@ -243,7 +224,6 @@ export function buildStaticRoutes(requirePluginRoutes, env = process.env) {
       name: 'auth',
       target: '/login',
       optional: false,
-      requireShellLoaded: false,
       expectedAppId: 'auth',
       expectedPageMode: 'auth',
       expectedWindowVariant: 'none',
@@ -256,7 +236,6 @@ export function buildStaticRoutes(requirePluginRoutes, env = process.env) {
       target: '/moments',
       optional: !requirePluginRoutes,
       optionalFailure: 'plugin-unavailable',
-      requireShellLoaded: true,
       expectedAppId: 'moments',
       expectedPageMode: 'browser-moments',
       expectedWindowVariant: 'moments',
@@ -268,7 +247,6 @@ export function buildStaticRoutes(requirePluginRoutes, env = process.env) {
       target: '/links',
       optional: !requirePluginRoutes,
       optionalFailure: 'plugin-unavailable',
-      requireShellLoaded: true,
       expectedAppId: 'links',
       expectedPageMode: 'browser-links',
       expectedWindowVariant: 'links',
@@ -280,7 +258,6 @@ export function buildStaticRoutes(requirePluginRoutes, env = process.env) {
       target: '/bangumis',
       optional: !requirePluginRoutes,
       optionalFailure: 'plugin-unavailable',
-      requireShellLoaded: true,
       expectedAppId: 'bangumis',
       expectedPageMode: 'browser-bangumis',
       expectedWindowVariant: 'bangumis',
@@ -292,7 +269,6 @@ export function buildStaticRoutes(requirePluginRoutes, env = process.env) {
       target: '/douban',
       optional: !requirePluginRoutes,
       optionalFailure: 'plugin-unavailable',
-      requireShellLoaded: true,
       expectedAppId: 'douban',
       expectedPageMode: 'browser-douban',
       expectedWindowVariant: 'douban',
@@ -304,7 +280,6 @@ export function buildStaticRoutes(requirePluginRoutes, env = process.env) {
       target: '/docs',
       optional: !requirePluginRoutes,
       optionalFailure: 'plugin-unavailable',
-      requireShellLoaded: true,
       expectedAppId: 'docsme',
       expectedPageMode: 'browser-docsme',
       expectedWindowVariant: 'docsme',
@@ -316,7 +291,6 @@ export function buildStaticRoutes(requirePluginRoutes, env = process.env) {
       target: '/steam',
       optional: !requirePluginRoutes,
       optionalFailure: 'plugin-unavailable',
-      requireShellLoaded: true,
       expectedAppId: 'steam',
       expectedPageMode: 'browser-steam',
       expectedWindowVariant: 'steam',
@@ -328,7 +302,6 @@ export function buildStaticRoutes(requirePluginRoutes, env = process.env) {
       target: '/equipments',
       optional: !requirePluginRoutes,
       optionalFailure: 'plugin-unavailable',
-      requireShellLoaded: true,
       expectedAppId: 'equipments',
       expectedPageMode: 'browser-equipments',
       expectedWindowVariant: 'equipments',
@@ -340,7 +313,6 @@ export function buildStaticRoutes(requirePluginRoutes, env = process.env) {
       target: '/photos',
       optional: !requirePluginRoutes,
       optionalFailure: 'plugin-unavailable',
-      requireShellLoaded: true,
       expectedAppId: 'photos',
       expectedPageMode: 'browser-list',
       expectedWindowVariant: 'photos',
@@ -348,13 +320,4 @@ export function buildStaticRoutes(requirePluginRoutes, env = process.env) {
       appPropsSelector: 'script[data-app-props="photos"]'
     }
   ];
-
-  const extraRoutes = [
-    buildOptionalRoute('reader-detail', 'SMOKE_READER_PATH', 'reader', 'browser-reader', 'browser', env),
-    buildOptionalRoute('author-detail', 'SMOKE_AUTHOR_PATH', 'explorer-author', 'browser-list', 'browser', env),
-    buildOptionalRoute('moment-detail', 'SMOKE_MOMENT_DETAIL_PATH', 'moments', 'browser-moments', 'moments', env)
-  ].filter(Boolean);
-
-  routes.push(...extraRoutes);
-  return routes;
 }

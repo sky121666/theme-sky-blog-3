@@ -71,6 +71,8 @@
     "summaryTitle": "Summary",
     "subtotal": "Subtotal",
     "shipping": "Shipping",
+    "shippingCalculating": "Calculating shipping…",
+    "shippingCalculateFailed": "Failed to calculate shipping",
     "payableTotal": "Amount due",
     "goToPay": "Go to payment",
     "backToCart": "Back to cart",

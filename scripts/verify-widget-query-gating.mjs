@@ -107,7 +107,10 @@ assert.match(desktopTemplate, /JSON\.parse\(payloadNode\.textContent \|\| '\{\}'
 assert.doesNotMatch(desktopTemplate, /\b(?:eval|Function)\s*\(/, 'desktop protocol bootstrap must stay non-executable');
 assert.doesNotMatch(widgetProtocolRuntime, /\b(?:eval|Function)\s*\(/, 'PJAX protocol parsing must use JSON.parse only');
 assert.match(shellRuntime, /onBeforeSwap:\s*\(\{\s*incomingDoc(?:\s*,\s*toUrl)?\s*\}\)\s*=>\s*\{[\s\S]*?syncHomeDesktopWidgetProtocolFromDocument\(incomingDoc/, 'home widget data must hydrate before Swup commits its DOM switch');
-const routeSyncContract = desktopSurface.slice(desktopSurface.indexOf('this.routeSyncHandler = async (event) => {'), desktopSurface.indexOf('this.resizeHandler = () => {'));
+const routeSyncStart = desktopSurface.indexOf('this.routeSyncHandler = async (event) => {');
+const routeSyncEnd = desktopSurface.indexOf('this.resizeHandler = () => {', routeSyncStart);
+assert.ok(routeSyncStart >= 0 && routeSyncEnd > routeSyncStart, 'desktopSurface routeSyncHandler/resizeHandler markers must exist');
+const routeSyncContract = desktopSurface.slice(routeSyncStart, routeSyncEnd);
 assert.doesNotMatch(routeSyncContract, /window\.location\.reload\(\)/, 'home route sync must not hard reload');
 assert.match(desktopSurface, /window\.addEventListener\(SKY_VISIT_READY_EVENT, this\.routeSyncHandler\);/);
 assert.match(desktopSurface, /window\.removeEventListener\(SKY_VISIT_READY_EVENT, this\.routeSyncHandler\);/);

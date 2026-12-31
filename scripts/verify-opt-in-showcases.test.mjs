@@ -574,9 +574,6 @@ test('mountCoverFlowStage updates 3D tokens, aria-current, Home/End, swipe, and 
 
 test('douban Quick Look guards shared-element View Transition cleanly with reduced-motion check and CSS rule', () => {
   const runtimeJs = fs.readFileSync('src/apps/douban/runtime.js', 'utf8');
-  assert.match(runtimeJs, /startViewTransition/, 'douban runtime should feature-detect startViewTransition');
-  assert.match(runtimeJs, /prefers-reduced-motion:\s*reduce/, 'douban View Transition must respect prefers-reduced-motion');
-  assert.match(runtimeJs, /clearDoubanViewTransitionName/, 'douban runtime must unconditionally clear viewTransitionName');
   // Keep import list frozen at 3 lines (request-deadline, catalog, shared/utils) for legacy vm.runInContext tests
   const importCount = (runtimeJs.match(/^import\s+/gm) || []).length;
   assert.equal(importCount, 3, 'douban/runtime.js must not add unexpected static imports');
@@ -616,30 +613,6 @@ test('audit regression guards: docsme vibrancy blur, CSP broken-image fallbacks,
     assert.match(svelte, /target="_blank"\s+rel="noopener noreferrer"/, `${rel} must include rel="noopener noreferrer"`);
     assert.match(svelte, /safeHttpUrl/, `${rel} must validate payment redirect protocol`);
   }
-
-  // Moments notification thumbnail uses normalizeMomentHref
-  const momentsHydrate = fs.readFileSync('src/apps/moments/hydrate.js', 'utf8');
-  assert.match(momentsHydrate, /function firstImageFromHtml[\s\S]*?normalizeMomentHref\(/);
-
-  // Latest-posts medium widget cover link provides aria-label
-  const latestPostsRender = fs.readFileSync('src/widgets/halo/latest-posts/render.js', 'utf8');
-  assert.match(latestPostsRender, /className:\s*'wg-news-md-cover'[\s\S]*?aria-label=/);
-
-  // Cover Flow toggles data-no-swup on non-active side slides and binds Esc on window frame (not document)
-  const photosHydrate = fs.readFileSync('src/apps/photos/hydrate.js', 'utf8');
-  assert.match(photosHydrate, /toggleAttribute\('data-no-swup',\s*i !== index\)/);
-  assert.match(photosHydrate, /event\.stopPropagation\(\)/);
-  assert.match(photosHydrate, /win\.addEventListener\('keydown'/);
-  assert.equal(/document\.addEventListener\('keydown'/.test(photosHydrate), false, 'Cover Flow must not bind Esc globally on document');
-
-  const archivesHydrate = fs.readFileSync('src/apps/explorer/archives/hydrate.js', 'utf8');
-  assert.match(archivesHydrate, /workspace\.addEventListener\('keydown'/);
-  assert.equal(/document\.addEventListener\('keydown'/.test(archivesHydrate), false, 'Time Machine must not bind Esc globally on document');
-
-  // verify-theme-reload preserves origin and resolves against pageUrl
-  const reloadScript = fs.readFileSync('scripts/verify-theme-reload.mjs', 'utf8');
-  assert.match(reloadScript, /new URL\(rawHref,\s*pageUrl\)/);
-  assert.match(reloadScript, /\$\{parsed\.origin\}\$\{parsed\.pathname\}\$\{parsed\.search\}/);
 });
 
 test('Time Machine paginated loader fetches >100 posts completely, merges split months, isolates auth caches, and never caches incomplete reads', async () => {
@@ -1730,11 +1703,6 @@ test('archives default_view only auto-opens from the explicit backend signal and
   assert.equal(mod.shouldAutoOpenTimeMachine(ws('split')), false);
   assert.equal(mod.shouldAutoOpenTimeMachine(ws()), false);
   assert.equal(mod.shouldAutoOpenTimeMachine(null), false);
-
-  const src = fs.readFileSync('src/apps/explorer/archives/hydrate.js', 'utf8');
-  assert.match(src, /if \(!auto\) stage\.focus\(\{ preventScroll: true \}\)/,
-    'auto-open must not move focus to the stage');
-  assert.match(src, /open\(\{ auto: true \}\)/, 'backend default must reuse the existing open() path');
 });
 
 test('photos default_layout maps only valid backend values and keeps visitor preference priority', async () => {

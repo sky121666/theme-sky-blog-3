@@ -1,5 +1,6 @@
 import { sanitizeIconSvg } from './icon-svg.js';
 import { COMMON_ICONS } from './icon-common.js';
+import { withRequestDeadline } from '../../../../../shared/request-deadline.js';
 
 const API_ORIGIN = 'https://api.iconify.design';
 const RESULT_LIMIT = 50;
@@ -45,21 +46,12 @@ const validIcon = (value) => typeof value === 'string' && value.length <= 180 &&
 
 async function boundedRequest(signal, operation) {
   if (signal?.aborted) throw aborted();
-  const controller = new AbortController();
-  const abort = () => controller.abort(aborted());
-  signal?.addEventListener('abort', abort, { once: true });
-  let rejectAbort;
-  const interrupted = new Promise((_resolve, reject) => { rejectAbort = reject; });
-  const onAbort = () => rejectAbort(controller.signal.reason);
-  controller.signal.addEventListener('abort', onAbort, { once: true });
-  const timer = setTimeout(() => controller.abort(iconError('图标加载超时，请重试。', 'ICON_TIMEOUT', 'TimeoutError')), REQUEST_TIMEOUT_MS);
   try {
-    return await Promise.race([operation(controller.signal), interrupted]);
-  } finally {
-    clearTimeout(timer);
-    signal?.removeEventListener('abort', abort);
-    controller.signal.removeEventListener('abort', onAbort);
-    controller.abort(aborted());
+    return await withRequestDeadline(operation, { signal, timeoutMs: REQUEST_TIMEOUT_MS });
+  } catch (error) {
+    if (signal?.aborted) throw aborted();
+    if (error?.name === 'TimeoutError') throw iconError('图标加载超时，请重试。', 'ICON_TIMEOUT', 'TimeoutError');
+    throw error;
   }
 }
 

@@ -1,6 +1,4 @@
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
 import { THEME_PLUGIN_MANIFEST, assertCompatibilityPins, assertStrictThemeInventory, buildPluginAliasIndex, normalizePluginInventory, parseCliArgs, resolvePluginId } from './audit-plugin-inventory.mjs';
 const root = process.cwd();
 function pluginFixture(entry, override = {}) {

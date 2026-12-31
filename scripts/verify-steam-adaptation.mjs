@@ -440,11 +440,12 @@ try {
   reinitialized.watched[1]();
   assert.equal(orderingCount, 1, 'only the current generation sort watcher may update cards');
 
+  observerCount = 0;
   const detached = createLifecycleFixture();
   detached.model.init();
   detached.model.$root.isConnected = false;
   detached.queued.shift()();
-  assert.equal(observerCount, 1, 'a detached root must not receive new observers');
+  assert.equal(observerCount, 0, 'a detached root must not receive new observers');
 
   const queuedPagination = createLifecycleFixture();
   queuedPagination.model.activeView = 'library';

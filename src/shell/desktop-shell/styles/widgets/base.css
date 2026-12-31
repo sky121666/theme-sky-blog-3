@@ -225,24 +225,6 @@
   font-weight: 600;
 }
 
-.desktop-widget-pin {
-  flex: none;
-  margin-top: 2px;
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: var(--widget-card-chip-bg);
-  color: var(--widget-card-chip-text);
-  font-size: 11px;
-  line-height: 1;
-}
-
-.desktop-widgets-grid .desktop-widget-card.is-small .desktop-widget-pin,
-.desktop-widgets-grid .desktop-widget-card.is-medium .desktop-widget-pin {
-  margin-top: 0;
-  padding: 2px 6px;
-  font-size: 10px;
-}
-
 .desktop-widget-body {
   flex: 1;
   min-height: 0;
@@ -441,13 +423,6 @@
   height: 100%;
 }
 
-.desktop-widget-calendar--compact {
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-start;
-  gap: 2px;
-}
-
 /* ── Calendar Widget: Small (Mini) ── */
 .desktop-widget-calendar--mini {
   display: flex;
@@ -606,10 +581,6 @@
 
 .desktop-widget-calendar--large .desktop-widget-calendar-header-year {
   font-size: 18px;
-}
-
-.desktop-widget-calendar-grid.is-large .desktop-widget-calendar-weekday {
-  font-size: 13px;
 }
 
 .desktop-widget-calendar-grid.is-large .desktop-widget-calendar-weekday,

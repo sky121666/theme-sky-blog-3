@@ -2,14 +2,6 @@ import assert from 'node:assert/strict';
 import { registerBangumisExplorer } from '../src/apps/bangumis/runtime.js';
 import { registerEquipmentsExplorer } from '../src/apps/equipments/runtime.js';
 
-function deferred() {
-  let resolve;
-  const promise = new Promise((resolvePromise) => {
-    resolve = resolvePromise;
-  });
-  return { promise, resolve };
-}
-
 function captureFactory(register, expectedName) {
   let factory = null;
   register({
@@ -205,7 +197,7 @@ const originalDocumentDescriptor = Object.getOwnPropertyDescriptor(globalThis, '
 
 try {
   for (const fixture of fixtures) {
-    const request = deferred();
+    const request = Promise.withResolvers();
     let requestSignal = null;
     let appendCount = 0;
     let paginationUpdateCount = 0;

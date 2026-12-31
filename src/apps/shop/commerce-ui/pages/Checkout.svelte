@@ -407,8 +407,6 @@ $effect(() => {
     {#each contextQuery.data?.items ?? [] as item, index}
       <input type="hidden" name="items[{index}].productVariantId" value={item.productVariant?.id} />
       <input type="hidden" name="items[{index}].quantity" value={item.quantity} />
-      <!-- TODO: 选择配送方式 -->
-      <!-- <input type="hidden" name="items[{index}].selectedShippingRateId" value=0 /> -->
     {/each}
 
     <div class="shop-checkout__form">
@@ -650,9 +648,9 @@ $effect(() => {
           <div class="shop-order-summary__row">
             <span>{$i18n.t('checkout.shipping')}</span>
             {#if shippingPending}
-              <span role="status">运费计算中…</span>
+              <span role="status">{$i18n.t('checkout.shippingCalculating')}</span>
             {:else if shippingFailed}
-              <span role="alert">运费计算失败
+              <span role="alert">{$i18n.t('checkout.shippingCalculateFailed')}
                 <button type="button" class="shop-btn shop-btn-secondary" onclick={() => recalculateShipping(lastShippingPayload)}>{$i18n.t('common.retry')}</button>
               </span>
             {:else}

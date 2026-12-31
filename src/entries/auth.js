@@ -11,14 +11,6 @@ function isWindowsPlatform() {
   return /win/i.test(platform);
 }
 
-function resolveTheme(root = document.documentElement) {
-  return resolveThemeMode(root);
-}
-
-function isDarkTheme(theme) {
-  return isDarkThemeMode(theme);
-}
-
 function applyTheme(theme, root = document.documentElement) {
   const nextTheme = normalizeThemeMode(theme || 'system');
   const dark = applyRootThemeMode(nextTheme, undefined, root);
@@ -43,8 +35,8 @@ export function initAuthThemeToggle(root = document) {
   const systemThemeQuery = window.matchMedia('(prefers-color-scheme: dark)');
 
   const onClick = () => {
-    const current = resolveTheme(document.documentElement);
-    const next = isDarkTheme(current) ? 'light' : 'dark';
+    const current = resolveThemeMode(document.documentElement);
+    const next = isDarkThemeMode(current) ? 'light' : 'dark';
     persistThemeMode(next);
     applyTheme(next, document.documentElement);
   };
@@ -56,23 +48,15 @@ export function initAuthThemeToggle(root = document) {
   });
 
   const onSystemThemeChange = () => {
-    if (resolveTheme(document.documentElement) !== 'system') return;
+    if (resolveThemeMode(document.documentElement) !== 'system') return;
     applyTheme('system', document.documentElement);
   };
-  if (typeof systemThemeQuery.addEventListener === 'function') {
-    systemThemeQuery.addEventListener('change', onSystemThemeChange);
-  } else {
-    systemThemeQuery.addListener?.(onSystemThemeChange);
-  }
+  systemThemeQuery.addEventListener('change', onSystemThemeChange);
 
-  applyTheme(resolveTheme(document.documentElement), document.documentElement);
+  applyTheme(resolveThemeMode(document.documentElement), document.documentElement);
 
   return () => {
-    if (typeof systemThemeQuery.removeEventListener === 'function') {
-      systemThemeQuery.removeEventListener('change', onSystemThemeChange);
-    } else {
-      systemThemeQuery.removeListener?.(onSystemThemeChange);
-    }
+    systemThemeQuery.removeEventListener('change', onSystemThemeChange);
     buttons.forEach((button) => {
       if (button.dataset.themeToggleBound !== 'true') return;
       button.dataset.themeToggleBound = 'false';
@@ -377,6 +361,7 @@ export function initAuthScrollbars(root = document) {
   addCleanup(() => document.removeEventListener('focusin', onFocusIn));
 
   const onPointerDown = (event) => {
+    if (event.isPrimary === false || (typeof event.button === 'number' && event.button !== 0)) return;
     const thumb = event.target instanceof Element
       ? event.target.closest('.auth-scrollbar-thumb')
       : null;
@@ -402,7 +387,11 @@ export function initAuthScrollbars(root = document) {
       maxThumbTop
     };
 
-    thumb.setPointerCapture?.(event.pointerId);
+    try {
+      thumb.setPointerCapture?.(event.pointerId);
+    } catch {
+      /* Ignore synthetic or invalid pointerId capture failures. */
+    }
     document.body.style.userSelect = 'none';
     document.body.style.cursor = 'grabbing';
     markActive();

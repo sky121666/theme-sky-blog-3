@@ -272,9 +272,6 @@ export function registerPhotosExplorer(Alpine) {
       const onZoomOut = () => this.adjustZoom(-0.1);
       const onInfoToggle = () => this.toggleInfo();
       const onCommentsToggle = () => this.toggleComments();
-      const onCommentsClose = () => {
-        this.setCommentsOpen(false, { restoreFocus: true });
-      };
 
       surface.addEventListener('click', onControlClick);
       surface.addEventListener('input', onControlInput);
@@ -288,7 +285,6 @@ export function registerPhotosExplorer(Alpine) {
       surface.addEventListener('photos:zoom-out', onZoomOut);
       surface.addEventListener('photos:info-toggle', onInfoToggle);
       surface.addEventListener('photos:comments-toggle', onCommentsToggle);
-      surface.addEventListener('photos:comments-close', onCommentsClose);
 
       engine.surfaceCleanup = () => {
         surface.removeEventListener('click', onControlClick);
@@ -303,7 +299,6 @@ export function registerPhotosExplorer(Alpine) {
         surface.removeEventListener('photos:zoom-out', onZoomOut);
         surface.removeEventListener('photos:info-toggle', onInfoToggle);
         surface.removeEventListener('photos:comments-toggle', onCommentsToggle);
-        surface.removeEventListener('photos:comments-close', onCommentsClose);
       };
     },
 
@@ -1438,6 +1433,7 @@ export function registerPhotosExplorer(Alpine) {
       this._clearLoadingSkeletons(true);
 
       if (this.layoutMode === 'aspect' && engine.columns.length) {
+        this._syncColumnHeights();
         cards.forEach((card) => {
           const columnIndex = this._findShortestColumnIndex();
           const column = engine.columns[columnIndex];

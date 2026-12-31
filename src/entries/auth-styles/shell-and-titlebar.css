@@ -161,28 +161,6 @@ html.dark body.auth-gateway-page .auth-titlebar-back:hover {
   color: rgba(255, 255, 255, 0.9);
 }
 
-@media (prefers-color-scheme: dark) {
-  html.system body.auth-gateway-page .mac-traffic-light {
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
-  }
-
-  html.system body.auth-gateway-page .auth-theme-toggle {
-    color: rgba(255, 255, 255, 0.52);
-  }
-
-  html.system body.auth-gateway-page .auth-titlebar-back {
-    color: rgba(255, 255, 255, 0.52);
-  }
-
-  html.system body.auth-gateway-page .auth-theme-toggle:hover {
-    color: rgba(255, 255, 255, 0.9);
-  }
-
-  html.system body.auth-gateway-page .auth-titlebar-back:hover {
-    color: rgba(255, 255, 255, 0.9);
-  }
-}
-
 .mac-traffic-light.close,
 .mac-traffic-lights i.close,
 .mac-traffic-lights i:nth-child(1) {

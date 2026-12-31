@@ -65,10 +65,6 @@
 .theme-settings-wallpaper-current > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .theme-settings-wallpaper-summary-copy { min-width: 0; }
 .theme-settings-wallpaper-summary-copy .theme-settings-group { margin: 0; }
-.theme-settings-wallpaper-summary-copy p { margin: 7px 2px 0; color: var(--ts-text-secondary); font-size: 11px; line-height: 1.5; }
-.theme-settings-wallpaper-name { min-height: 36px; padding-top: 8px; padding-bottom: 8px; font-size: 12px; }
-.theme-settings-wallpaper-name > strong { font-weight: 500; }
-.theme-settings-wallpaper-name > span { color: var(--ts-text-tertiary); font-size: 11px; }
 .theme-settings-pane-wallpaper > .theme-settings-section { margin-bottom: 25px; }
 .theme-settings-pane-wallpaper .theme-settings-section-heading { margin-bottom: 9px; }
 .theme-settings-gallery-toggle { padding: 0; color: var(--ts-text-secondary); font-size: 11px; }
@@ -147,8 +143,6 @@
 .theme-settings-image-row { flex-wrap: wrap; }
 .theme-settings-image-row > .theme-settings-copy { flex: 1; }
 .theme-settings-image-thumbnail { width: 52px; height: 34px; flex: 0 0 52px; object-fit: cover; border-radius: 5px; background: var(--ts-field); }
-.theme-settings-icon-sample { display: inline-flex; align-items: center; justify-content: center; width: 27px; height: 27px; flex: 0 0 27px; margin-left: auto; color: var(--ts-text); }
-.theme-settings-icon-sample svg { width: 22px; height: 22px; max-width: 22px; max-height: 22px; }
 .theme-settings-input-row.is-textarea { align-items: flex-start; }
 .theme-settings-input-row textarea { width: 230px; max-width: 55%; min-height: 48px; padding: 6px 8px; color: var(--ts-text); background: var(--ts-field); border: 0.5px solid var(--ts-field-border); border-radius: 6px; font: inherit; font-size: 12px; line-height: 1.45; resize: vertical; }
 .theme-settings-input-row textarea::placeholder { color: var(--ts-text-tertiary); opacity: 1; }
@@ -190,7 +184,6 @@
 .theme-settings-group.is-preconfig:focus-within {
   opacity: 1;
 }
-.theme-settings-app-unavailable { margin: -1px 2px 9px; }
 .theme-settings-app-list .theme-settings-section-note { margin-bottom: 12px; }
 .theme-settings-app-entry { min-height: 49px; }
 .theme-settings-app-entry + .theme-settings-app-entry { border-top: 0.5px solid var(--ts-hairline); }
@@ -206,8 +199,6 @@
   .theme-settings-accent-row .theme-settings-row-heading { flex-direction: row; align-items: center; width: 100%; padding-top: 0; }
   .theme-settings-accent-row .theme-settings-swatches { justify-content: flex-start; }
   .theme-settings-wallpaper-summary { grid-template-columns: 120px minmax(0, 1fr); gap: 13px; padding-bottom: 18px; margin-bottom: 18px; }
-  .theme-settings-wallpaper-summary-copy h3 { margin-bottom: 4px; font-size: 12px; }
-  .theme-settings-wallpaper-summary-copy p { font-size: 10.5px; }
   .theme-settings-wallpapers, .theme-settings-photo-library { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 9px; }
   .theme-settings-solid-colors { gap: 10px; }
   .theme-settings-solid-swatch, .theme-settings-custom-wallpaper-color { width: 36px; height: 36px; flex-basis: 36px; }

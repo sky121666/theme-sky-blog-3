@@ -571,7 +571,7 @@ export function registerThemeSettings(Alpine, runtimePreview = null) {
         'widgets.weather.city_name',
         value
       );
-      runtimePreview.applyWidgetPreview(previewDraft, 'widgets.weather.city_name');
+      runtimePreview?.applyWidgetPreview(previewDraft, 'widgets.weather.city_name');
     },
 
     syncRadioGroupTabStops() {

@@ -1,6 +1,26 @@
 import { normalizeUrl, sanitizePlainText } from '../site-text.js';
 import { currentFilterKey } from './shared.js';
 
+function normalizeAssetUrl(value) {
+  const raw = String(value || '').trim();
+  if (!raw || /[\u0000-\u001f\u007f]/.test(raw))
+    return '';
+  if (raw.startsWith('/') && !raw.startsWith('//')) {
+    const base = typeof window !== 'undefined' && window.location?.origin
+      ? window.location.origin
+      : 'http://localhost';
+    try {
+      const url = new URL(raw, base);
+      if (url.protocol === 'http:' || url.protocol === 'https:')
+        return `${url.pathname}${url.search}${url.hash}`;
+    }
+    catch {
+      return '';
+    }
+  }
+  return normalizeUrl(raw);
+}
+
 export function readExplorerDataset(explorer) {
   const groupNodes = Array.from(explorer.$root.querySelectorAll('[data-links-group]'));
   const linkNodes = Array.from(explorer.$root.querySelectorAll('[data-link-card]'));
@@ -39,7 +59,7 @@ export function readExplorerDataset(explorer) {
       name: sanitizePlainText(rawName),
       description,
       url: node.dataset.linkUrl || '',
-      logo: normalizeUrl(rawLogo),
+      logo: normalizeAssetUrl(rawLogo),
       priority: Number(node.dataset.linkPriority || 0),
       createdAt: node.dataset.linkCreated || ''
     };
@@ -75,7 +95,7 @@ export function readExplorerDataset(explorer) {
         key,
         label: sanitizePlainText(rawLabel),
         description,
-        logo: normalizeUrl(rawLogo),
+        logo: normalizeAssetUrl(rawLogo),
         url: normalizeUrl(node.dataset.feedLinkUrl || '')
       };
     });

@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { parseThemeIdentity } from './lib/theme-identity.mjs';
 
 const root = process.cwd();
 
@@ -46,43 +47,6 @@ const ESSENTIAL_ROOT_FILES = [
 
 function assert(condition, message) {
   if (!condition) throw new Error(message);
-}
-
-function parseYamlScalar(value) {
-  const input = value.trim();
-  if (input.startsWith('"')) {
-    try {
-      return JSON.parse(input);
-    } catch {
-      throw new Error(`无法解析 theme.yaml 字符串: ${input}`);
-    }
-  }
-  if (input.startsWith("'") && input.endsWith("'")) {
-    return input.slice(1, -1).replace(/''/g, "'");
-  }
-  return input.replace(/\s+#.*$/, '').trim();
-}
-
-function parseThemeIdentity(yaml) {
-  let section = '';
-  let name = '';
-  let version = '';
-
-  for (const line of yaml.split(/\r?\n/)) {
-    const topLevel = line.match(/^([A-Za-z][A-Za-z0-9_-]*):(?:\s|$)/);
-    if (topLevel) {
-      section = topLevel[1];
-      continue;
-    }
-    const field = line.match(/^\s+([A-Za-z][A-Za-z0-9_-]*):\s*(.+?)\s*$/);
-    if (!field) continue;
-    if (section === 'metadata' && field[1] === 'name') name = parseYamlScalar(field[2]);
-    if (section === 'spec' && field[1] === 'version') version = parseYamlScalar(field[2]);
-  }
-
-  assert(name, 'theme.yaml 缺少 metadata.name');
-  assert(version, 'theme.yaml 缺少 spec.version');
-  return { name, version };
 }
 
 function isIgnoredEntry(relPath) {

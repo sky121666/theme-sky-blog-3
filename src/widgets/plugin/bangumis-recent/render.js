@@ -189,10 +189,6 @@ function episodeProgress(item) {
   return Math.max(0, Math.min(100, Math.round(item.progress)));
 }
 
-function readableProgressCount(item) {
-  return '追看中';
-}
-
 function stageProgress(item) {
   if (!item) return { value: 0, label: '暂无进度', state: 'idle' };
   if (item.status === 'done') {
@@ -205,7 +201,7 @@ function stageProgress(item) {
   const progress = episodeProgress(item);
   return {
     value: progress,
-    label: progress === null ? '在看 · 进度未知' : `进度 ${readableProgressCount(item)}`,
+    label: progress === null ? '在看 · 进度未知' : '进度 追看中',
     state: progress >= 100 ? 'success' : 'active'
   };
 }
@@ -219,7 +215,7 @@ function renderProgress(item, escapeHtml, compact = false) {
   return `
     <span class="wg-bangumis-progress" aria-label="${escapeHtml(`观看进度 ${progress}%`)}">
       <span class="wg-bangumis-progress-copy">
-        <span>${escapeHtml(compact ? readableProgressCount(item) : `进度 ${readableProgressCount(item)}`)}</span>
+        <span>${escapeHtml(compact ? '追看中' : '进度 追看中')}</span>
         <b>${escapeHtml(String(progress))}%</b>
       </span>
       <span class="wg-bangumis-progress-track">

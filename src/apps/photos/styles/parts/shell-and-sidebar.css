@@ -137,15 +137,6 @@ html.dark .surface-vibrancy-sidebar .photos-sidebar-item.is-active .photos-sideb
   flex-shrink: 0;
 }
 
-.photos-sidebar-thumb {
-  width: 20px;
-  height: 20px;
-  border-radius: 4px;
-  object-fit: cover;
-  flex-shrink: 0;
-  background: var(--photos-row-hover);
-}
-
 .photos-main {
   flex: 1;
   min-width: 0;
@@ -153,116 +144,6 @@ html.dark .surface-vibrancy-sidebar .photos-sidebar-item.is-active .photos-sideb
   flex-direction: column;
   height: 100%;
   overflow: hidden;
-}
-
-.photos-pane-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 56px;
-  padding: 10px 18px;
-  flex-shrink: 0;
-  border-bottom: 0.5px solid var(--photos-border);
-  background: color-mix(in srgb, var(--photos-bg) 94%, transparent);
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-}
-
-.photos-pane-scope {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.photos-pane-kicker {
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--photos-text-muted);
-}
-
-.photos-pane-title {
-  font-size: 17px;
-  font-weight: 680;
-  letter-spacing: -0.02em;
-  color: var(--photos-text);
-  margin: 0;
-  user-select: none;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.photos-zoom-controls {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  background: var(--photos-control-bg);
-  border-radius: 99px;
-  padding: 3px 5px;
-  border: none;
-}
-
-.photos-zoom-btn {
-  width: 28px;
-  height: 22px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: transparent;
-  border: none;
-  color: var(--photos-text);
-  cursor: pointer;
-  border-radius: 99px;
-  transition: background 0.1s;
-  font: inherit;
-  flex-shrink: 0;
-}
-
-.photos-zoom-btn:hover:not(:disabled) {
-  background: var(--photos-control-bg-hover);
-}
-
-.photos-layout-toggles {
-  display: flex;
-  align-items: center;
-  background: var(--photos-control-bg);
-  border-radius: 6px;
-  padding: 2px;
-  box-shadow: inset 0 0 0 1px var(--photos-control-ring);
-}
-
-.photos-segmented-btn {
-  background: transparent;
-  border: none;
-  border-radius: 4px;
-  padding: 3px 6px;
-  width: 28px;
-  height: 22px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  color: var(--photos-text);
-  opacity: 0.6;
-  transition: transform 0.2s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.2s cubic-bezier(0.25, 1, 0.5, 1), background-color 0.2s cubic-bezier(0.25, 1, 0.5, 1), border-color 0.2s cubic-bezier(0.25, 1, 0.5, 1), color 0.2s cubic-bezier(0.25, 1, 0.5, 1);
-}
-
-.photos-segmented-btn:hover {
-  opacity: 1;
-}
-
-.photos-segmented-btn.is-active {
-  background: var(--photos-bg);
-  box-shadow: var(--photos-titlebar-segment-rest-shadow);
-  opacity: 1;
-}
-
-.photos-zoom-btn:disabled {
-  opacity: 0.25;
-  cursor: not-allowed;
 }
 
 .photos-albums-view {

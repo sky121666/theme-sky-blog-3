@@ -21,7 +21,6 @@ import {
 } from './window-manager/header-time.js';
 import {
   buildUserNotificationUrl,
-  formatNotificationActionFailure,
   formatNotificationTime,
   isNotificationPjaxHref,
   normalizeNotificationHref
@@ -32,7 +31,6 @@ import { createWindowManagerStore } from './window-manager/window-store.js';
 
 export {
   buildUserNotificationUrl,
-  formatNotificationActionFailure,
   formatNotificationTime,
   isNotificationPjaxHref,
   normalizeNotificationHref

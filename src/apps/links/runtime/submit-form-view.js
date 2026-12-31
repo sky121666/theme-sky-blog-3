@@ -80,6 +80,10 @@ export const submitFormViewMethods = {
       return false;
     if (!String(this.form.description || '').trim())
       return false;
+    if (this.form.logo && !normalizeUrl(this.form.logo))
+      return false;
+    if (this.form.rssUrl && !normalizeUrl(this.form.rssUrl))
+      return false;
     if (this.isUpdateMode() && !String(this.form.updateDescription || '').trim())
       return false;
     return true;

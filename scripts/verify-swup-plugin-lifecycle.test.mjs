@@ -266,7 +266,6 @@ test('text-diagram 1.6.0 honors root data-theme precedence, rejects Mermaid 13 e
 
     let active = 0;
     let maxConcurrent = 0;
-    const seenThemes = [];
     const seenProcessed = [];
     let currentTheme = '';
     const runtime = {
@@ -275,7 +274,6 @@ test('text-diagram 1.6.0 honors root data-theme precedence, rejects Mermaid 13 e
         active += 1;
         maxConcurrent = Math.max(maxConcurrent, active);
         seenProcessed.push(target.hasAttribute('data-processed'));
-        seenThemes.push(currentTheme);
         await new Promise(resolve => setTimeout(resolve, 10));
         target.innerHTML = `<svg id="mermaid-0" class="mermaid mermaid-flowchart" data-theme="${currentTheme}"><text>flowchart label</text></svg>`;
         target.setAttribute('data-processed', 'true');
@@ -315,7 +313,7 @@ test('text-diagram 1.6.0 honors root data-theme precedence, rejects Mermaid 13 e
 
     return {
       selectorHasQuote, lightOverridesDark, darkOverridesLight, fallbackDark,
-      rejectsV13ErrorSvg, maxConcurrent, seenThemes, seenProcessed,
+      rejectsV13ErrorSvg, maxConcurrent, seenProcessed,
       fingerprintAfterRender, redrawFailed,
       finalTheme, finalProcessed, finalSvgCount,
       inertMarked, headScripts
@@ -555,15 +553,22 @@ test('beginPageSession and bindRichContentPlugins uniformly mark inert PJAX merm
 test('captureColdMermaidSources preserves source before DOMContentLoaded so late reader hydrate still redraws on theme switch', async (t) => {
   const { chromium } = await import('playwright');
   const { build } = await import('esbuild');
-  const { readFileSync } = await import('node:fs');
   const richBundle = await build({ entryPoints: ['src/shared/rich-content-plugins.js'], bundle: true, write: false, format: 'iife', globalName: 'rich' });
+  const entryBundle = await build({
+    stdin: { contents: "export { captureColdMermaidSources } from './src/shell-core/entry.js';", resolveDir: process.cwd() },
+    bundle: true, write: false, format: 'iife', globalName: 'shellEntry',
+    plugins: [{
+      name: 'stub-desktop-shell',
+      setup(b) {
+        b.onResolve({ filter: /entry-main\.js$/ }, () => ({ path: 'stub', namespace: 'stub' }));
+        b.onLoad({ filter: /.*/, namespace: 'stub' }, () => ({ contents: '' }));
+      }
+    }]
+  });
   const browser = await chromium.launch({ headless: true });
   t.after(() => browser.close());
   const page = await browser.newPage({ offline: true });
-  const entrySource = readFileSync('src/shell-core/entry.js', 'utf8');
-  const fnMatch = entrySource.match(/export function captureColdMermaidSources[\s\S]*?\n\}/)?.[0];
-  assert.ok(fnMatch, 'src/shell-core/entry.js must export captureColdMermaidSources');
-  await page.addScriptTag({ content: `${fnMatch.replace(/^export /, '')}\nwindow.captureColdMermaidSources = captureColdMermaidSources;` });
+  await page.addScriptTag({ content: `${entryBundle.outputFiles[0].text}\nwindow.captureColdMermaidSources = shellEntry.captureColdMermaidSources;` });
   await page.addScriptTag({ content: richBundle.outputFiles[0].text });
 
   const result = await page.evaluate(async () => {

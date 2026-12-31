@@ -61,9 +61,14 @@ export function renderWidget({ sources, escapeHtml, mode }, widget) {
             <strong data-douban-heading>正在读取收藏</strong>
           </div>
         </div>
-        <a class="wg-douban-link" href="${href}" aria-label="打开豆瓣归档">
-          <span class="icon-[lucide--arrow-up-right]" aria-hidden="true"></span>
-        </a>
+        ${buildWidgetPjaxLink({
+          href,
+          app: 'douban',
+          className: 'wg-douban-link',
+          attrs: 'aria-label="打开豆瓣归档"',
+          disabled: mode === 'preview',
+          innerHtml: '<span class="icon-[lucide--arrow-up-right]" aria-hidden="true"></span>'
+        })}
       </header>
 
       ${mainContent}

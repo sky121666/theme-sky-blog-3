@@ -16,13 +16,6 @@ afterEach(() => {
   globalThis.document = originalDocument;
 });
 
-function deferred() {
-  let resolve;
-  let reject;
-  const promise = new Promise((yes, no) => { resolve = yes; reject = no; });
-  return { promise, resolve, reject };
-}
-
 function desktopFixture() {
   let factory;
   registerDesktopSurface({ data(_name, value) { factory = value; }, store() { return {}; } });
@@ -182,7 +175,7 @@ test('Shift+F10 anchors to focus, skips hidden and disabled actions, wraps and r
 
 test('a replaced render and navigation cannot refocus or reopen the menu', async () => {
   const { surface, menu, event } = contextMenuFixture();
-  const tick = deferred();
+  const tick = Promise.withResolvers();
   surface.$nextTick = () => tick.promise;
   const old = surface.handleDesktopKeydown(event('F10'));
   await new Promise((resolve) => setImmediate(resolve));
@@ -205,7 +198,7 @@ test('a replaced render and navigation cannot refocus or reopen the menu', async
 test('escape, outside press, navigation and destruction invalidate a still-loading editor', async () => {
   for (const reason of ['Escape', 'pointerdown', 'sky:visit:start', 'destroy']) {
     const { surface, menu, event } = contextMenuFixture();
-    const runtime = deferred();
+    const runtime = Promise.withResolvers();
     surface.ensureEditingRuntime = () => runtime.promise;
     surface.setDesktopIconSelection(new Set(['app']));
     const pending = surface.handleDesktopKeydown(event('F10'));
@@ -225,8 +218,8 @@ test('cancelled permission reads cannot overwrite a newer denial or resurrect a 
   const { surface, menu } = contextMenuFixture();
   surface.themeJsonConfigEndpoint = '/mock-config';
   surface.serverLayoutAccessReady = surface.canManageDefaultDesktopLayout = false;
-  const started = deferred();
-  const oldResponse = deferred();
+  const started = Promise.withResolvers();
+  const oldResponse = Promise.withResolvers();
   let firstSignal;
   t.mock.method(globalThis, 'fetch', async (_url, { signal }) => {
     if (firstSignal) return new Response(null, { status: 403 });
@@ -261,7 +254,7 @@ test('desktop feedback can render before the editor runtime loads', () => {
 
 test('a pending weather request leaves the added widget immediately saveable', async () => {
   const surface = desktopFixture();
-  const request = deferred();
+  const request = Promise.withResolvers();
   surface.loadWeather = () => request.promise;
   const pending = surface._doAddWidget('system.weather', 'small');
   assert.equal(surface.widgets.length, 1);
@@ -286,7 +279,7 @@ test('a pending weather request leaves the added widget immediately saveable', a
 
 test('discarding a weather draft during its request is not reversed on completion', async () => {
   const surface = desktopFixture();
-  const request = deferred();
+  const request = Promise.withResolvers();
   surface.loadWeather = () => request.promise;
   const pending = surface._doAddWidget('system.weather', 'small');
   assert.equal(await surface.exitEditMode(), true);
@@ -398,7 +391,7 @@ test('only actionable failures offer retry', () => {
 test('discarding recommendations during a real weather add cannot resume adding into the restored layout', async () => {
   const surface = desktopFixture();
   surface.isHome = true;
-  const weather = deferred();
+  const weather = Promise.withResolvers();
   surface.loadWeather = () => weather.promise;
   const applying = surface.applyRecommendedWidgetLayout();
   await new Promise((resolve) => setImmediate(resolve));
@@ -416,7 +409,7 @@ test('discarding recommendations during a real weather add cannot resume adding 
 test('an old recommendation waiting for weather cannot modify a newly entered editing session', async () => {
   const surface = desktopFixture();
   surface.isHome = true;
-  const weather = deferred();
+  const weather = Promise.withResolvers();
   surface.loadWeather = () => weather.promise;
   const applying = surface.applyRecommendedWidgetLayout();
   await new Promise((resolve) => setImmediate(resolve));
@@ -440,7 +433,7 @@ test('weather as the last missing recommendation cannot mark the discarded layou
     .map((widget, index) => ({ key: `saved-${index}`, widget, size: 'small', meta: {} }));
   surface.defaultWidgets = structuredClone(surface.widgets);
   const savedLayout = structuredClone(surface.defaultWidgets);
-  const weather = deferred();
+  const weather = Promise.withResolvers();
   surface.loadWeather = () => weather.promise;
   const applying = surface.applyRecommendedWidgetLayout();
   await new Promise((resolve) => setImmediate(resolve));

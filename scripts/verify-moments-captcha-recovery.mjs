@@ -17,9 +17,11 @@ const interactions = await fs.readFile(path.join(root, 'src/apps/moments/interac
 const permalink = await fs.readFile(path.join(root, 'src/shared/comment-permalink.js'), 'utf8');
 const pageUrl = await fs.readFile(path.join(root, 'src/shared/comment-page-url.js'), 'utf8');
 const permalinkModule = permalink.replace("from './comment-page-url.js'", `from 'data:text/javascript;base64,${Buffer.from(pageUrl).toString('base64')}'`);
+const utils = await fs.readFile(path.join(root, 'src/shared/utils.js'), 'utf8');
 const deadline = await fs.readFile(path.join(root, 'src/shared/request-deadline.js'), 'utf8');
 const navigation = await fs.readFile(path.join(root, 'src/core/navigation/client.js'), 'utf8');
 const moduleSource = interactions
+  .replace("from '../../shared/utils.js'", `from 'data:text/javascript;base64,${Buffer.from(utils).toString('base64')}'`)
   .replace("from '../../core/navigation/client.js'", `from 'data:text/javascript;base64,${Buffer.from(navigation).toString('base64')}'`)
   .replace("from '../../shared/request-deadline.js'", `from 'data:text/javascript;base64,${Buffer.from(deadline).toString('base64')}'`)
   .replace("from '../../shared/comment-permalink.js'", `from 'data:text/javascript;base64,${Buffer.from(permalinkModule).toString('base64')}'`);

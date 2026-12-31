@@ -20,9 +20,6 @@ export function createPrng(seed = 0x5eed1234) {
 }
 
 export const arb = {
-  constant(value) {
-    return { generate: () => value, shrink: () => [] };
-  },
   bool() {
     return {
       generate: (rng) => rng.nextFloat() < 0.5,

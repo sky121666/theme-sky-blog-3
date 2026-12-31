@@ -15,12 +15,6 @@ import {
 const globals = new Map(['fetch', 'window', 'document'].map((key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
 const setGlobal = (key, value) => Object.defineProperty(globalThis, key, { value, configurable: true, writable: true });
 const tick = () => new Promise((resolve) => setImmediate(resolve));
-const deferred = () => {
-  let resolve;
-  let reject;
-  const promise = new Promise((yes, no) => { resolve = yes; reject = no; });
-  return { promise, resolve, reject };
-};
 const post = (name, category) => ({
   metadata: { name }, spec: { title: name, categories: [category] }, status: { permalink: `/archives/${name}` }
 });
@@ -45,7 +39,7 @@ try {
   setGlobal('fetch', (url, options) => {
     calls.push({ url: String(url), options });
     const name = decodeURIComponent(String(url).match(/categories\/([^/]+)\/posts/)[1]);
-    const task = deferred();
+    const task = Promise.withResolvers();
     requests.set(name, task);
     return task.promise;
   });
@@ -124,8 +118,8 @@ try {
 
   mock.timers.enable({ apis: ['setTimeout'] });
   for (const stage of ['fetch', 'json']) {
-    const late = deferred();
-    const fresh = deferred();
+    const late = Promise.withResolvers();
+    const fresh = Promise.withResolvers();
     const signals = [];
     setGlobal('fetch', (_url, { signal }) => {
       signals.push(signal);
@@ -198,7 +192,7 @@ try {
     const load = notificationHost ? 'loadNotificationWeather' : 'loadWeather';
     const ensure = notificationHost ? 'ensureNotificationWeatherRuntime' : 'ensureWeatherRuntime';
     const widgetsKey = notificationHost ? 'notificationWidgets' : 'widgets';
-    const cityRequests = new Map([['A', deferred()], ['B', deferred()], ['dispose', deferred()]]);
+    const cityRequests = new Map([['A', Promise.withResolvers()], ['B', Promise.withResolvers()], ['dispose', Promise.withResolvers()]]);
     const runtime = {
       loadCachedDesktopWidgetWeather: () => null, saveDesktopWidgetWeather() {},
       fetchDesktopWidgetWeather: (city) => cityRequests.get(city).promise
@@ -231,7 +225,7 @@ try {
     assert.equal(host[`${prefix}State`], stateBeforeDestroy, '销毁后迟到天气不能写宿主状态');
 
     const pendingRuntimeHost = notificationHost ? menuBarFactory() : desktopFactory();
-    const runtimeReady = deferred();
+    const runtimeReady = Promise.withResolvers();
     let apiCalls = 0;
     pendingRuntimeHost[widgetsKey] = [{ key: 'weather', widget: 'system.weather', meta: { cityName: 'A' } }];
     pendingRuntimeHost[ensure] = () => runtimeReady.promise;
@@ -301,7 +295,7 @@ try {
   defaultsMenuBar.notificationWeatherDefaults = { cityName: 'A', refreshMinutes: 30 };
   const defaultCityWidget = { key: 'weather', widget: 'system.weather', size: 'medium', surface: 'notification-center', meta: {} };
   defaultsMenuBar.notificationWidgets = [defaultCityWidget];
-  const defaultCityRequests = new Map([['A', deferred()], ['B', deferred()]]);
+  const defaultCityRequests = new Map([['A', Promise.withResolvers()], ['B', Promise.withResolvers()]]);
   const requestedDefaults = [];
   defaultsMenuBar.ensureNotificationWeatherRuntime = async () => ({
     loadCachedDesktopWidgetWeather: () => null, saveDesktopWidgetWeather() {},

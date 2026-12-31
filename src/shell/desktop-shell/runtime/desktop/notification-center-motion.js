@@ -441,10 +441,16 @@ export function createNotificationCenterMotion() {
 
         const anim = item.animate(keyframes, timing);
         activeContentAnimations.push(anim);
-
+        const prune = () => {
+          const idx = activeContentAnimations.indexOf(anim);
+          if (idx !== -1) activeContentAnimations.splice(idx, 1);
+        };
+        anim.oncancel = prune;
         anim.onfinish = () => {
           item.style.opacity = '1';
           item.style.transform = 'none';
+          anim.cancel();
+          prune();
         };
       });
     },
@@ -688,9 +694,16 @@ export function createNotificationCenterMotion() {
           fill: 'forwards'
         });
         activeContentAnimations.push(anim);
+        const prune = () => {
+          const idx = activeContentAnimations.indexOf(anim);
+          if (idx !== -1) activeContentAnimations.splice(idx, 1);
+        };
+        anim.oncancel = prune;
         anim.onfinish = () => {
           item.style.opacity = '1';
           item.style.transform = 'none';
+          anim.cancel();
+          prune();
         };
       });
     },

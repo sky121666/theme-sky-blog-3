@@ -59,17 +59,6 @@ export function paymentPollingInterval({ startedAt, now = Date.now(), status, ac
 }
 
 export async function readHttpErrorBody(error) {
-  if (error?.data !== undefined) {
-    if (typeof error.data === 'object' && error.data !== null) return error.data;
-    if (typeof error.data === 'string') {
-      try {
-        return JSON.parse(error.data);
-      } catch {
-        return null;
-      }
-    }
-    return null;
-  }
   if (error?.response && !error.response.bodyUsed && typeof error.response.json === 'function') {
     return await error.response.json();
   }

@@ -262,6 +262,7 @@ try {
       assert.equal(new URL(page.url()).pathname, '/fixture/228');
     });
   }
+  const shippingPath = `/shop/checkout/${fixture.contextId}/shipping`;
   register('signed-in-checkout-address-switch', { tag: 'shop-page-checkout', shipping: true, authenticated: true, }, async ({ page, requests }) => {
     const address = page.locator('#address-selector');
     await address.waitFor();
@@ -283,7 +284,6 @@ try {
     assert.equal(await page.locator('[name="saveAsNewAddress"]').inputValue(), 'false');
   });
   const delayedShipping = Promise.withResolvers();
-  const shippingPath = `/shop/checkout/${fixture.contextId}/shipping`;
   register('shipping-228-address-province-retry', {
     tag: 'shop-page-checkout', shipping: true, authenticated: true,
     async route({ entry, requests, respond }) {

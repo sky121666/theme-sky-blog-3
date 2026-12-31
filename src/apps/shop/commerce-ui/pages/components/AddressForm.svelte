@@ -4,7 +4,7 @@ import { createQuery, QueryClient } from "@tanstack/svelte-query";
 import http from "../../utils/http.js";
 import i18n, { getLocale } from "../../i18n";
 const queryClient = new QueryClient();
-const lifecycle = createCommerceScope(queryClient);
+createCommerceScope(queryClient);
 let { onProvinceChange, disabled = false } = $props();
 let provinceCode = $state("");
 let cityCode = $state("");
@@ -59,16 +59,16 @@ function resetArea() {
 <div class="shop-checkout__form-row">
   <div class="shop-form-group">
     <label class="shop-label" for="lastName">{$i18n.t('addressForm.lastName')}</label>
-    <input type="text" class="shop-input" id="lastName" name="userAddress.lastName" required />
+    <input type="text" class="shop-input" id="lastName" name="userAddress.lastName" {disabled} required />
   </div>
   <div class="shop-form-group">
     <label class="shop-label" for="firstName">{$i18n.t('addressForm.firstName')}</label>
-    <input type="text" class="shop-input" id="firstName" name="userAddress.firstName" required />
+    <input type="text" class="shop-input" id="firstName" name="userAddress.firstName" {disabled} required />
   </div>
 </div>
 <div class="shop-form-group">
   <label class="shop-label" for="contactPhone">{$i18n.t('addressForm.contactPhone')}</label>
-  <input type="tel" class="shop-input" id="contactPhone" name="userAddress.contactPhone" required />
+  <input type="tel" class="shop-input" id="contactPhone" name="userAddress.contactPhone" {disabled} required />
 </div>
 <div class="shop-checkout__form-row">
   <div class="shop-form-group">
@@ -109,7 +109,7 @@ function resetArea() {
       name="userAddress.cityCode"
       bind:value={cityCode}
       onchange={resetArea}
-      disabled={!provinceCode}
+      disabled={disabled || !provinceCode}
       aria-busy={cityQuery.isFetching}
       aria-describedby={cityQuery.isError ? "city-error" : undefined}
       required
@@ -137,7 +137,7 @@ function resetArea() {
       class="shop-select"
       name="userAddress.districtCode"
       bind:value={areaCode}
-      disabled={!cityCode}
+      disabled={disabled || !cityCode}
       aria-busy={areaQuery.isFetching}
       aria-describedby={areaQuery.isError ? "district-error" : undefined}
       required
@@ -163,6 +163,7 @@ function resetArea() {
       class="shop-input"
       id="postalCode"
       name="userAddress.postalCode"
+      {disabled}
       required
       placeholder={$i18n.t('addressForm.postalCodePlaceholder')}
     />
@@ -188,6 +189,7 @@ function resetArea() {
     rows="3"
     placeholder={$i18n.t('addressForm.addressPlaceholder')}
     name="userAddress.streetAddress"
+    {disabled}
     required
   ></textarea>
 </div>

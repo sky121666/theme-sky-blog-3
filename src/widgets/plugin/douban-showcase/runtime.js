@@ -1,4 +1,5 @@
 import { createLogger } from '../../../shell/desktop-shell/runtime/shared/debug.js';
+import { withRequestDeadline } from '../../../shared/request-deadline.js';
 import { escapeHtml } from '../../../shared/utils.js';
 
 const TYPE_LABELS = {
@@ -88,38 +89,14 @@ function writeStoredCache(cacheKey, data) {
 }
 
 async function fetchJson(path, params = {}, signal) {
-  if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
-  const controller = new AbortController();
-  let timer;
-  let cancel;
-  try {
-    return await Promise.race([
-      (async () => {
-        const response = await fetch(withParams(path, params), {
-          headers: { Accept: 'application/json' },
-          signal: controller.signal
-        });
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        return response.json();
-      })(),
-      new Promise((_, reject) => {
-        cancel = () => {
-          controller.abort();
-          reject(new DOMException('Aborted', 'AbortError'));
-        };
-        signal?.addEventListener('abort', cancel, { once: true });
-        timer = window.setTimeout(() => {
-          const error = new DOMException('Douban request timed out', 'TimeoutError');
-          controller.abort(error);
-          reject(error);
-        }, REQUEST_TIMEOUT_MS);
-        if (signal?.aborted) cancel();
-      })
-    ]);
-  } finally {
-    window.clearTimeout(timer);
-    signal?.removeEventListener('abort', cancel);
-  }
+  return withRequestDeadline(async (requestSignal) => {
+    const response = await fetch(withParams(path, params), {
+      headers: { Accept: 'application/json' },
+      signal: requestSignal
+    });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return response.json();
+  }, { signal, timeoutMs: REQUEST_TIMEOUT_MS });
 }
 
 function pageItems(page) {
@@ -204,7 +181,7 @@ function renderRail(items, activeIndex) {
   `).join('');
 }
 
-async function resolveType(root, apiBase, configuredType, signal) {
+async function resolveType(apiBase, configuredType, signal) {
   if (configuredType && configuredType !== 'auto') return configuredType;
   const types = await fetchJson(`${apiBase}/-/types`, {}, signal).catch((error) => {
     if (signal?.aborted || ['AbortError', 'TimeoutError'].includes(error?.name)) throw error;
@@ -285,7 +262,7 @@ async function loadShowcaseData(apiBase, configuredType, configuredStatus, signa
 
   const entry = { consumers: new Set(), controller: new AbortController(), settled: false, time: now };
   entry.promise = (async () => {
-    const type = await resolveType(null, apiBase, configuredType, entry.controller.signal);
+    const type = await resolveType(apiBase, configuredType, entry.controller.signal);
     const result = await fetchCollection(apiBase, type, configuredStatus, entry.controller.signal);
     return {
       type,

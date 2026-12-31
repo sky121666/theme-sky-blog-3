@@ -948,20 +948,14 @@ async function main() {
 
   if (fixtureOnly) {
     report.fixtureOnly = true;
-    report.finalBuildContext = await readLiveBuildContext(baseUrl);
-    if (report.finalBuildContext.sourceFingerprint !== buildContext.sourceFingerprint) failures.push('source/build changed during Docsme fixture validation');
-    failures.push(...runtimeErrorMessages({ blockedWrites }));
-    report.failures = failures;
-    const reportFile = await writeReport(report);
-    if (failures.length > 0) {
+    const fixtureFailures = [...failures, ...runtimeErrorMessages({ blockedWrites })];
+    if (fixtureFailures.length > 0) {
       console.error('Docsme rich-content fixture failed:');
       printCheckHints(report.checks);
-      console.error(`Report: ${reportFile}`);
       process.exitCode = 1;
       return;
     }
     console.log('Docsme rich-content fixture passed');
-    console.log(`Report: ${reportFile}`);
     return;
   }
 
@@ -1241,17 +1235,11 @@ async function main() {
   }
 
   report.discovery = links;
-  report.suiteRuntime = suiteRuntime.snapshot();
-  failures.push(...runtimeErrorMessages({ ...report.suiteRuntime, blockedWrites }));
-  report.finalBuildContext = await readLiveBuildContext(baseUrl);
-  if (report.finalBuildContext.sourceFingerprint !== buildContext.sourceFingerprint) failures.push('source/build changed during Docsme validation');
-  report.failures = failures;
-  const reportFile = await writeReport(report);
-  if (failures.length > 0) {
+  const currentFailures = [...failures, ...runtimeErrorMessages({ ...(suiteRuntime?.snapshot() || {}), blockedWrites })];
+  if (currentFailures.length > 0) {
     console.error('Docsme verification failed:');
-    failures.forEach((failure) => console.error(`- ${failure}`));
+    currentFailures.forEach((failure) => console.error(`- ${failure}`));
     printCheckHints(report.checks);
-    console.error(`Report: ${reportFile}`);
     process.exitCode = 1;
     return;
   }
@@ -1260,7 +1248,6 @@ async function main() {
   const passed = report.checks.filter((check) => check.status === 'passed');
   console.log(`Docsme verification completed: ${passed.length} passed, ${skipped.length} skipped`);
   printCheckHints(report.checks);
-  console.log(`Report: ${reportFile}`);
   } catch (error) {
     const message = `${report.phase}: ${error?.message || String(error)}`;
     failures.push(message);

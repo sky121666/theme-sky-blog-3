@@ -7,14 +7,7 @@ const loaderPath = path.join(process.cwd(), 'src/shell/desktop-shell/runtime/sha
 assert.ok(fs.existsSync(loaderPath), '主题配置客户端需要独立的按需加载边界');
 const { createBoundedModuleLoader, showThemeConfigRecovery } = await import(pathToFileURL(loaderPath).href);
 
-const deferred = () => {
-  let resolve;
-  let reject;
-  const promise = new Promise((yes, no) => { resolve = yes; reject = no; });
-  return { promise, resolve, reject };
-};
-
-const pending = deferred();
+const pending = Promise.withResolvers();
 let attempts = 0;
 const loadStalledClient = createBoundedModuleLoader(() => {
   attempts += 1;

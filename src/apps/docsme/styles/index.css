@@ -195,10 +195,6 @@
   gap: 8px;
 }
 
-.docsme-project-card__body {
-  flex: 1;
-}
-
 .docsme-shell--reading {
   grid-template-columns: 248px minmax(0, 1fr) 220px;
 }
@@ -716,22 +712,18 @@
 }
 
 .docsme-icon-button {
-  display: inline-flex;
+  display: none;
   align-items: center;
   justify-content: center;
+  width: 32px;
+  height: 32px;
   border: 1px solid var(--docsme-border);
+  border-radius: 8px;
   background: color-mix(in srgb, var(--docsme-surface) 84%, transparent);
   color: var(--docsme-muted);
   font-weight: 750;
   cursor: pointer;
   transition: border-color 0.18s ease, color 0.18s ease, background 0.18s ease, transform 0.18s ease;
-}
-
-.docsme-icon-button {
-  display: none;
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
 }
 
 .docsme-icon-button:hover {
@@ -2306,9 +2298,6 @@
 }
 
 @container windowframe (max-width: 719px) {
-  .docsme-app-shell, .docsme-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
   .docsme-main {
     min-width: 0;
     max-width: 100%;

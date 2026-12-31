@@ -2,7 +2,7 @@
  * Bootstrap and read-path desktop layout helpers.
  */
 
-import { toPositiveInt } from '../shared/utils.js';
+import { toPositiveInt } from '../../../../shared/utils.js';
 import { desktopDebugWarn, DESKTOP_LAYOUT_STORAGE_SCHEMA_VERSION } from './debug-core.js';
 import { isKnownWidgetType, normalizeWidgetInstance } from './catalog-core.js';
 import { normalizeDesktopWidgetProtocol } from './protocol.js';
@@ -123,24 +123,6 @@ export function mergeDesktopWidgetLayout(defaultWidgets, savedLayout) {
     return savedLayout.instances
       .filter((instance) => isKnownWidgetType(instance?.realNode?.widget ?? instance?.widget))
       .map((instance, index) => normalizeWidgetInstance(instance, index));
-  }
-
-  if (typeof savedLayout.placements === 'object' && savedLayout.placements) {
-    return defaultWidgets.map((widget) => {
-      const saved = savedLayout.placements[widget.key];
-      if (!saved) return widget;
-
-      return {
-        ...widget,
-        baseX: toPositiveInt(saved.x, widget.baseX ?? widget.x),
-        baseY: toPositiveInt(saved.y, widget.baseY ?? widget.y),
-        x: toPositiveInt(saved.x, widget.x),
-        y: toPositiveInt(saved.y, widget.y),
-        w: toPositiveInt(saved.w, widget.w),
-        h: toPositiveInt(saved.h, widget.h),
-        hidden: saved.hidden === true
-      };
-    });
   }
 
   return defaultWidgets;

@@ -295,10 +295,6 @@
   isolation: isolate;
 }
 
-.equipment-hero-card--injected {
-  animation: equipmentsFadeIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
 .equipment-hero-backdrop {
   position: absolute;
   inset: 0;
@@ -563,17 +559,6 @@
 @keyframes equipmentsSpin {
   to {
     transform: rotate(360deg);
-  }
-}
-
-@keyframes equipmentsFadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(18px) scale(0.985);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
   }
 }
 

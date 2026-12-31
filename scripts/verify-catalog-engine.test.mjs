@@ -34,7 +34,6 @@ test('aborts in-flight page-2 load when filter changes so stale items never appe
 test('transitions cleanly across no-results and recoverable error StatePlaceholders', async () => {
   const { createCatalogController } = await import('../src/core/catalog/index.ts');
   let shouldFail = true;
-  const states = [];
   const controller = createCatalogController({
     initialPage: 1, initialHasNext: true, fetchPage: async ({ filter }) => {
       if (shouldFail)
@@ -42,7 +41,7 @@ test('transitions cleanly across no-results and recoverable error StatePlacehold
       if (filter.keyword === 'nonexistent')
         return { items: [], hasNext: false };
       return { items: [{ id: 'ok-1' }], hasNext: false };
-    }, onStateChange: (s) => states.push(s.kind)
+    }
   });
   await controller.loadNextPage();
   assert.equal(controller.getState().kind, 'error');

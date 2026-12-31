@@ -4,9 +4,6 @@
 
 .theme-settings-section-title {
   margin: 0 2px 6px;
-  color: var(--ts-text-secondary);
-  font-size: 13px;
-  font-weight: 600;
   line-height: 1.25;
 }
 
@@ -407,8 +404,7 @@ label.theme-settings-group-row:has(.theme-settings-switch-input:disabled),
   text-align: center;
 }
 
-.theme-settings-custom-colors input[type="color"],
-.theme-settings-color-well {
+.theme-settings-custom-colors input[type="color"] {
   width: 34px;
   height: 25px;
   padding: 2px;

@@ -1,4 +1,4 @@
-import{r as c}from"../../halo/author-card/render.js?v=1.1.5&r=ead6881ff0f4";var v=new Set(["auto","movie","book","music","game","drama"]),g=new Set(["auto","all","mark","doing","done"]);function e(d,a,t){const n=String(d||"").trim();return a.has(n)?n:t}function h({sources:d,escapeHtml:a,mode:t},n){if(!d.doubanAvailable)return'<div class="desktop-widget-empty">未安装豆瓣插件。</div>';const s=n?.meta||{},i=e(s.type,v,"auto"),r=e(s.status,g,"auto"),u=a(d.doubanApiBase||"/apis/api.douban.moony.la/v1alpha1/doubanmovies"),o=a(d.doubanUrl||"/douban"),b=a(n?.title||"豆瓣"),l=t==="preview"?"true":"false",p=c({href:o,app:"douban",className:"wg-douban-main",attrs:`data-douban-content aria-label="${a("打开豆瓣归档")}"`,disabled:t==="preview",innerHtml:`
+import{r as e}from"../../halo/author-card/render.js?v=1.1.6&r=097bb1bca8b6";var v=new Set(["auto","movie","book","music","game","drama"]),g=new Set(["auto","all","mark","doing","done"]);function i(d,a,n){const t=String(d||"").trim();return a.has(t)?t:n}function h({sources:d,escapeHtml:a,mode:n},t){if(!d.doubanAvailable)return'<div class="desktop-widget-empty">未安装豆瓣插件。</div>';const s=t?.meta||{},r=i(s.type,v,"auto"),u=i(s.status,g,"auto"),b=a(d.doubanApiBase||"/apis/api.douban.moony.la/v1alpha1/doubanmovies"),o=a(d.doubanUrl||"/douban"),l=a(t?.title||"豆瓣"),p=n==="preview"?"true":"false",c=e({href:o,app:"douban",className:"wg-douban-main",attrs:`data-douban-content aria-label="${a("打开豆瓣归档")}"`,disabled:n==="preview",innerHtml:`
       <div class="wg-douban-poster is-loading" data-douban-poster>
         <span class="icon-[lucide--image]" aria-hidden="true"></span>
       </div>
@@ -20,12 +20,12 @@ import{r as c}from"../../halo/author-card/render.js?v=1.1.5&r=ead6881ff0f4";var 
              data-douban-showcase
              data-preserve-hydrated
              data-preserve-hydrated-keys="doubanType,doubanStatus,doubanApi,doubanUrl,doubanPreview"
-             data-douban-type="${a(i)}"
-             data-douban-status="${a(r)}"
-             data-douban-api="${u}"
+             data-douban-type="${a(r)}"
+             data-douban-status="${a(u)}"
+             data-douban-api="${b}"
              data-douban-url="${o}"
-             data-douban-preview="${l}"
-             aria-label="${b}">
+             data-douban-preview="${p}"
+             aria-label="${l}">
       <div class="wg-douban-bg" data-douban-bg></div>
       <div class="wg-douban-glow" aria-hidden="true"></div>
 
@@ -37,12 +37,10 @@ import{r as c}from"../../halo/author-card/render.js?v=1.1.5&r=ead6881ff0f4";var 
             <strong data-douban-heading>正在读取收藏</strong>
           </div>
         </div>
-        <a class="wg-douban-link" href="${o}" aria-label="打开豆瓣归档">
-          <span class="icon-[lucide--arrow-up-right]" aria-hidden="true"></span>
-        </a>
+        ${e({href:o,app:"douban",className:"wg-douban-link",attrs:'aria-label="打开豆瓣归档"',disabled:n==="preview",innerHtml:'<span class="icon-[lucide--arrow-up-right]" aria-hidden="true"></span>'})}
       </header>
 
-      ${p}
+      ${c}
 
       <footer class="wg-douban-foot">
         <div class="wg-douban-rail" data-douban-rail aria-label="收藏条目"></div>

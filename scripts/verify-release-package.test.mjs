@@ -35,7 +35,7 @@ function fixture(t) {
   write('ui-plugin/dist/main.fixture.js', 'export default { components: {} };\n');
   write('ui-plugin/vite.config.ts', 'export default {};\n');
   write('src/app.js', 'export const source = 1;\n');
-  for (const name of ['lib/build-identity.mjs', 'verify-current-build.mjs', 'package-theme.mjs', 'finalize-theme-package.mjs', 'verify-release-package.mjs']) {
+  for (const name of ['lib/build-identity.mjs', 'lib/theme-identity.mjs', 'verify-current-build.mjs', 'package-theme.mjs', 'finalize-theme-package.mjs', 'verify-release-package.mjs']) {
     write(`scripts/${name}`, fs.readFileSync(path.join(repo, 'scripts', name)));
   }
   const revision = computeBuildRevision(root);

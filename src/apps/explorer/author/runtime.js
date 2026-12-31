@@ -89,7 +89,6 @@ export function registerAuthorPostsExplorer(Alpine) {
       this.momentPage = 1;
       this.renderedMomentPage = 1;
       this.cacheMomentElements();
-      this.normalizeMomentText();
       this.bindMomentControls();
 
       this.checkPreviewVisible();
@@ -293,15 +292,6 @@ export function registerAuthorPostsExplorer(Alpine) {
       if (!this.momentPreviewEl) return;
       this.momentPreviewEl.querySelectorAll('[data-author-moment-panel]').forEach((panel) => {
         panel.style.display = this.activeSource === 'moments' && panel.dataset.momentKey === this.activeMomentKey ? '' : 'none';
-      });
-    },
-
-    normalizeMomentText() {
-      this.$root.querySelectorAll('[data-moment-text-raw]').forEach((el) => {
-        const raw = el.dataset.momentTextRaw || '';
-        if (!raw) return;
-        el.innerHTML = escapeHtml(raw).replace(/\n/g, '<br>');
-        el.removeAttribute('data-moment-text-raw');
       });
     },
 

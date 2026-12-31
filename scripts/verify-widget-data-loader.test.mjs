@@ -33,19 +33,12 @@ function testWindow() {
   return target;
 }
 
-function deferred() {
-  let resolve;
-  let reject;
-  const promise = new Promise((onResolve, onReject) => { resolve = onResolve; reject = onReject; });
-  return { promise, resolve, reject };
-}
-
 const nextTurn = () => new Promise((resolve) => setImmediate(resolve));
 const firstPost = (protocol) => protocol.sources.latestPosts[0].metadata.name;
 
 test('concurrent callers fetch one same-origin home page and publish its inert protocol once', async () => {
   const target = testWindow();
-  const pending = deferred();
+  const pending = Promise.withResolvers();
   const calls = [];
   const events = [];
   target.addEventListener(DESKTOP_WIDGET_PROTOCOL_EVENT, (event) => events.push(event.detail.protocol));
@@ -102,7 +95,7 @@ test('missing, malformed, non-web and network-path home URLs safely fall back to
 
 test('one caller cancelling does not abort the request needed by another caller', async () => {
   const target = testWindow();
-  const pending = deferred();
+  const pending = Promise.withResolvers();
   let requestSignal;
   const load = createDesktopWidgetDataLoader(target, { fetchImpl: (_url, options) => {
     requestSignal = options.signal;
@@ -124,7 +117,7 @@ test('all callers cancelling aborts the shared request and a later call starts a
   const target = testWindow();
   const calls = [];
   const load = createDesktopWidgetDataLoader(target, { fetchImpl: (_url, options) => {
-    const pending = deferred();
+    const pending = Promise.withResolvers();
     calls.push({ ...pending, signal: options.signal });
     return pending.promise;
   } });
@@ -163,7 +156,7 @@ test('an already aborted caller cannot start or join a request', async () => {
 test('a hung response times out for every consumer and can be retried', async () => {
   const target = testWindow();
   const calls = [];
-  const pending = deferred();
+  const pending = Promise.withResolvers();
   const load = createDesktopWidgetDataLoader(target, { timeoutMs: 25, fetchImpl: (_url, options) => {
     calls.push(options);
     return calls.length === 1 ? pending.promise : Promise.resolve(responseFor(homePayload('after-timeout')));
@@ -183,7 +176,7 @@ test('a hung response times out for every consumer and can be retried', async ()
 
 test('timeout also covers reading the response body', async () => {
   const target = testWindow();
-  const body = deferred();
+  const body = Promise.withResolvers();
   let signal;
   const load = createDesktopWidgetDataLoader(target, { timeoutMs: 25, fetchImpl: async (_url, options) => {
     signal = options.signal;
@@ -225,7 +218,7 @@ for (const [label, fail] of [
 
 test('a protocol hydrated by PJAX wins over an older background response', async () => {
   const target = testWindow();
-  const body = deferred();
+  const body = Promise.withResolvers();
   let events = 0;
   target.addEventListener(DESKTOP_WIDGET_PROTOCOL_EVENT, () => { events += 1; });
   const load = createDesktopWidgetDataLoader(target, { fetchImpl: async () => ({ ok: true, text: () => body.promise }) });
@@ -242,7 +235,7 @@ test('the default entry shares one loader per window and never shares data betwe
   const previousWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
   const firstTarget = testWindow();
   const secondTarget = testWindow();
-  const pending = deferred();
+  const pending = Promise.withResolvers();
   let firstCalls = 0;
   let secondCalls = 0;
   firstTarget.fetch = () => { firstCalls += 1; return pending.promise; };

@@ -1,60 +1,6 @@
-/* 10 Shared macOS 27 UI Primitives */
+/* Shared macOS 27 UI Primitives */
 
-/* 1. WindowSplitLayout */
-.sky-split-layout {
-  display: grid;
-  grid-template-columns: minmax(200px, 248px) minmax(0, 1fr);
-  min-height: 0;
-  height: 100%;
-  container: windowframe / inline-size;
-}
-
-@container windowframe (max-width: 719px) {
-  .sky-split-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-/* 2. SidebarNav */
-.sky-sidebar-nav {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 8px;
-}
-
-.sky-sidebar-nav__item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 32px;
-  padding: 5px 10px;
-  border-radius: var(--radius-control, 7px);
-  font-size: 13px;
-  transition: background-color var(--duration-fast, 150ms) var(--ease-out), color var(--duration-fast, 150ms) var(--ease-out);
-}
-
-/* 3. CollapsibleWindowHeader */
-.sky-window-subheader {
-  position: sticky;
-  top: 0;
-  z-index: 12;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 18px;
-  background-color: var(--sky-canvas-primary);
-  border-bottom: 1px solid var(--sky-canvas-border);
-  transition: padding var(--duration-fast, 150ms) var(--ease-out), box-shadow var(--duration-fast, 150ms) var(--ease-out);
-}
-
-.sky-window-subheader[data-condensed='true'] {
-  padding-block: 6px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
-}
-
-/* 4. SegmentedControl — zero width shift across font-weight changes */
+/* SegmentedControl — zero width shift across font-weight changes */
 .sky-segmented {
   display: inline-flex;
   align-items: center;
@@ -214,35 +160,7 @@
   background: rgba(120, 120, 128, 0.22);
 }
 
-/* 8. StatePlaceholder (017 4 loading states & 022 empty/no-results/error) */
-:where(.sky-state-placeholder) {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  padding: 40px 20px;
-  text-align: center;
-  color: var(--sky-canvas-muted);
-}
-
-:where(.sky-state-placeholder) > :where(h2, h3) {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--sky-canvas-ink);
-  letter-spacing: -0.01em;
-}
-
-:where(.sky-state-placeholder) > :where(p) {
-  margin: 0;
-  max-width: 38ch;
-  font-size: 13px;
-  line-height: 1.55;
-  color: var(--sky-canvas-muted);
-}
-
-/* 9. MediaFrame — aspect-ratio locked + 024 soft optical decode reveal */
+/* MediaFrame — aspect-ratio locked + 024 soft optical decode reveal */
 :where(.sky-media-frame) {
   position: relative;
   overflow: hidden;
@@ -275,16 +193,6 @@
   transition: opacity 160ms var(--ease-out);
 }
 
-/* 10. FilterToolbar */
-.sky-filter-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 10px 16px;
-}
-
 /* Hover lift gated strictly to fine pointers */
 @media (hover: hover) and (pointer: fine) {
   .sky-btn:hover:not(:disabled) {
@@ -295,8 +203,7 @@
 /* 023 Coarse pointer >= 44x44px hit targets */
 @media (pointer: coarse) {
   .sky-btn,
-  .sky-segmented__item,
-  .sky-sidebar-nav__item {
+  .sky-segmented__item {
     min-height: 44px;
     min-width: 44px;
   }

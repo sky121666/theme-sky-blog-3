@@ -9,7 +9,7 @@ export function normalizeText(value) {
   return String(value || '').trim().toLowerCase();
 }
 
-export function textValue(value, maxLength = 0) {
+function textValue(value, maxLength = 0) {
   const text = sanitizePlainText(value);
   return maxLength > 0 ? text.slice(0, maxLength) : text;
 }
@@ -98,7 +98,7 @@ export function statusError(response, message = '') {
   return error;
 }
 
-export function abortError() {
+function abortError() {
   return new DOMException('操作已取消', 'AbortError');
 }
 
@@ -113,7 +113,7 @@ export function withTimeout(controller, timeoutMs) {
   }, timeoutMs);
 }
 
-export function normalizeCursor(value) {
+function normalizeCursor(value) {
   return String(value || '').trim();
 }
 

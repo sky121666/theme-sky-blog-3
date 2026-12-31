@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -8,8 +8,15 @@ import { chromium } from 'playwright';
 import { build } from 'esbuild';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const pluginJar = process.env.CONTACT_FORM_PLUGIN_JAR
-  || path.resolve(root, '../../plugins/PluginContactForm-2.1.1.jar');
+async function resolvePluginJar() {
+  if (process.env.CONTACT_FORM_PLUGIN_JAR) return process.env.CONTACT_FORM_PLUGIN_JAR;
+  const pluginsDir = path.resolve(root, '../../plugins');
+  const entries = await readdir(pluginsDir).catch(() => []);
+  const jars = entries.filter((name) => /^PluginContactForm-.*\.jar$/.test(name)).sort();
+  assert.ok(jars.length > 0, `未找到 ContactForm 插件 JAR（请设置 CONTACT_FORM_PLUGIN_JAR 或将 JAR 放入 ${pluginsDir}）`);
+  return path.join(pluginsDir, jars.at(-1));
+}
+const pluginJar = await resolvePluginJar();
 const pluginManifest = execFileSync('unzip', ['-p', pluginJar, 'plugin.yaml'], { encoding: 'utf8' });
 assert.match(pluginManifest, /name:\s*["']?PluginContactForm["']?\s/);
 const pluginVersion = pluginManifest.match(/\bversion:\s*["']?([^\s"']+)/)?.[1];

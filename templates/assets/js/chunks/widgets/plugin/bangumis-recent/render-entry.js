@@ -1,36 +1,36 @@
-import{n as k,r as M}from"../../halo/author-card/render.js?v=1.1.5&r=ead6881ff0f4";var o={wish:"想看",watching:"在看",done:"已看"},v=["watching","wish","done"],P=["anime","drama"];function h(a,s){return`is-${a==="drama"?"drama":"anime"} is-${s||"watching"}`}function q(a){const s=String(a??"").trim().replace(/分$/,"").trim();return!s||s==="0"||s==="0.0"?"":s}function S(a={}){return{typeNum:["1","2"].includes(String(a.typeNum||""))?String(a.typeNum):"",status:["auto","watching","wish","done"].includes(String(a.status||""))?String(a.status||""):"auto"}}function c(a){return Array.isArray(a)?a:Array.isArray(a?.items)?a.items:[]}function B(a){return a==="1"?["anime"]:a==="2"?["drama"]:P}function p(a,s,i){const n=a?.spec||{},e=String(n.title||a?.metadata?.name||"追番记录").trim(),t=n.progress??n.progressPercent??n.currentProgress,r=t==null||String(t).trim()===""?NaN:Number(t);return{key:a?.metadata?.name||`${i}-${s}-${e}`,title:e,cover:String(n.cover||"").trim(),href:String(n.url||"").trim(),score:q(n.score),totalCount:String(n.totalCount||"").trim(),type:String(n.type||"").trim(),area:String(n.area||"").trim(),description:String(n.des||"").replace(/<[^>]*>/g,"").replace(/\s+/g," ").trim(),progress:Number.isFinite(r)&&r>=0?r:null,status:s,statusLabel:o[s]||"追番",typeKey:i,typeLabel:i==="drama"?"追剧":"追番",toneClass:h(i,s)}}function x(a={},s={},i=4){const n=S(s),e=n.status==="auto"?v:[n.status],t=a.bangumisByStatus||{};for(const r of B(n.typeNum)){const u=t[r]||{};for(const g of e){const l=c(u[g]).map(m=>p(m,g,r)).filter(m=>m.title).slice(0,Math.max(i,1));if(l.length)return{items:l,typeKey:r,status:g,typeLabel:r==="drama"?"追剧":"追番",statusLabel:o[g]||"追番"}}}return{items:[],typeKey:n.typeNum==="2"?"drama":"anime",status:n.status==="auto"?"watching":n.status,typeLabel:n.typeNum==="2"?"追剧":"追番",statusLabel:o[n.status]||"在看"}}function A(a={},s="anime",i=4){const n=a.bangumisByStatus?.[s]||{},e={watching:c(n.watching).map(t=>p(t,"watching",s)).filter(t=>t.title),wish:c(n.wish).map(t=>p(t,"wish",s)).filter(t=>t.title),done:c(n.done).map(t=>p(t,"done",s)).filter(t=>t.title)};return{all:v.flatMap(t=>e[t]).slice(0,Math.max(i,1)),watching:e.watching.slice(0,Math.max(i,1)),wish:e.wish.slice(0,Math.max(i,1))}}function b(a,s,i){return a.cover?`<img class="${i}" src="${s(a.cover)}" alt="" loading="lazy" decoding="async" fetchpriority="low" referrerpolicy="no-referrer">`:`
+import{n as k,r as C}from"../../halo/author-card/render.js?v=1.1.6&r=097bb1bca8b6";var o={wish:"想看",watching:"在看",done:"已看"},y=["watching","wish","done"],M=["anime","drama"];function $(a,s){return`is-${a==="drama"?"drama":"anime"} is-${s||"watching"}`}function q(a){const s=String(a??"").trim().replace(/分$/,"").trim();return!s||s==="0"||s==="0.0"?"":s}function v(a={}){return{typeNum:["1","2"].includes(String(a.typeNum||""))?String(a.typeNum):"",status:["auto","watching","wish","done"].includes(String(a.status||""))?String(a.status||""):"auto"}}function c(a){return Array.isArray(a)?a:Array.isArray(a?.items)?a.items:[]}function B(a){return a==="1"?["anime"]:a==="2"?["drama"]:M}function p(a,s,i){const n=a?.spec||{},e=String(n.title||a?.metadata?.name||"追番记录").trim(),t=n.progress??n.progressPercent??n.currentProgress,r=t==null||String(t).trim()===""?NaN:Number(t);return{key:a?.metadata?.name||`${i}-${s}-${e}`,title:e,cover:String(n.cover||"").trim(),href:String(n.url||"").trim(),score:q(n.score),totalCount:String(n.totalCount||"").trim(),type:String(n.type||"").trim(),area:String(n.area||"").trim(),description:String(n.des||"").replace(/<[^>]*>/g,"").replace(/\s+/g," ").trim(),progress:Number.isFinite(r)&&r>=0?r:null,status:s,statusLabel:o[s]||"追番",typeKey:i,typeLabel:i==="drama"?"追剧":"追番",toneClass:$(i,s)}}function P(a={},s={},i=4){const n=v(s),e=n.status==="auto"?y:[n.status],t=a.bangumisByStatus||{};for(const r of B(n.typeNum)){const u=t[r]||{};for(const g of e){const l=c(u[g]).map(d=>p(d,g,r)).filter(d=>d.title).slice(0,Math.max(i,1));if(l.length)return{items:l,typeKey:r,status:g,typeLabel:r==="drama"?"追剧":"追番",statusLabel:o[g]||"追番"}}}return{items:[],typeKey:n.typeNum==="2"?"drama":"anime",status:n.status==="auto"?"watching":n.status,typeLabel:n.typeNum==="2"?"追剧":"追番",statusLabel:o[n.status]||"在看"}}function x(a={},s="anime",i=4){const n=a.bangumisByStatus?.[s]||{},e={watching:c(n.watching).map(t=>p(t,"watching",s)).filter(t=>t.title),wish:c(n.wish).map(t=>p(t,"wish",s)).filter(t=>t.title),done:c(n.done).map(t=>p(t,"done",s)).filter(t=>t.title)};return{all:y.flatMap(t=>e[t]).slice(0,Math.max(i,1)),watching:e.watching.slice(0,Math.max(i,1)),wish:e.wish.slice(0,Math.max(i,1))}}function b(a,s,i){return a.cover?`<img class="${i}" src="${s(a.cover)}" alt="" loading="lazy" decoding="async" fetchpriority="low" referrerpolicy="no-referrer">`:`
       <span class="${i} is-placeholder">
         <span class="icon-[lucide--tv-minimal]" aria-hidden="true"></span>
       </span>
-    `}function d({item:a,className:s,mode:i,escapeHtml:n,innerHtml:e}){return!a.href||i==="preview"?`<span class="${s}">${e}</span>`:k({href:n(a.href),className:s,attrs:`aria-label="${n(`打开 ${a.title}`)}"`,innerHtml:e})}function L(a,s,i="打开追番"){return M({href:"/bangumis",app:"bangumis",className:"wg-bangumis-open",disabled:s==="preview",innerHtml:`
+    `}function m({item:a,className:s,mode:i,escapeHtml:n,innerHtml:e}){return!a.href||i==="preview"?`<span class="${s}">${e}</span>`:k({href:n(a.href),className:s,attrs:`aria-label="${n(`打开 ${a.title}`)}"`,innerHtml:e})}function S(a,s,i="打开追番"){return C({href:"/bangumis",app:"bangumis",className:"wg-bangumis-open",disabled:s==="preview",innerHtml:`
       <span>${a(i)}</span>
       <span class="icon-[lucide--chevron-right]" aria-hidden="true"></span>
-    `})}function z(a,s){const i=Number(String(a||"").replace(/[^\d.]+/g,"")),n=i>0?Math.max(0,Math.min(5,Math.round(i/2))):0,e=Array.from({length:5},(t,r)=>`
+    `})}function A(a,s){const i=Number(String(a||"").replace(/[^\d.]+/g,"")),n=i>0?Math.max(0,Math.min(5,Math.round(i/2))):0,e=Array.from({length:5},(t,r)=>`
     <i class="${r<n?"is-filled":""}" aria-hidden="true">${r<n?"★":"☆"}</i>
   `).join("");return`
     <span class="wg-bangumis-stage-stars" aria-label="${s(a?`评分 ${a}`:"暂无评分")}">
       ${e}
     </span>
-  `}function f({escapeHtml:a,mode:s,installed:i}){return`
+  `}function h({escapeHtml:a,mode:s,installed:i}){return`
     <div class="wg-bangumis wg-bangumis--empty is-anime is-watching">
       <span class="wg-bangumis-empty-icon">
         <span class="icon-[lucide--tv-minimal]" aria-hidden="true"></span>
       </span>
       <strong>${i?"还没有追番记录":"未安装追番插件"}</strong>
       <p>${i?"记录公开追番追剧后会在这里显示。":"安装 Bilibili 追番插件后可添加小组件。"}</p>
-      ${i?L(a,s,"去看看"):""}
+      ${i?S(a,s,"去看看"):""}
     </div>
-  `}function E(){return'<div class="wg-bangumis wg-bangumis--empty" role="status" aria-live="polite" aria-busy="true"><strong>追番数据加载中</strong><p>正在读取所选类型和状态。</p></div>'}function N(a){return a.status!=="watching"||a.progress===null?null:Math.max(0,Math.min(100,Math.round(a.progress)))}function $(a){return"追看中"}function T(a){if(!a)return{value:0,label:"暂无进度",state:"idle"};if(a.status==="done")return{value:100,label:"已完成",state:"success"};if(a.status==="wish")return{value:null,label:"想看",state:"pending"};const s=N(a);return{value:s,label:s===null?"在看 · 进度未知":`进度 ${$(a)}`,state:s>=100?"success":"active"}}function C(a,s,i=!1){const n=N(a);return n===null?`<span class="wg-bangumis-meta-line">${s(a.status==="watching"?"在看 · 进度未知":a.totalCount||a.type||a.area||a.statusLabel)}</span>`:`
+  `}function z(){return'<div class="wg-bangumis wg-bangumis--empty" role="status" aria-live="polite" aria-busy="true"><strong>追番数据加载中</strong><p>正在读取所选类型和状态。</p></div>'}function L(a){return a.status!=="watching"||a.progress===null?null:Math.max(0,Math.min(100,Math.round(a.progress)))}function E(a){if(!a)return{value:0,label:"暂无进度",state:"idle"};if(a.status==="done")return{value:100,label:"已完成",state:"success"};if(a.status==="wish")return{value:null,label:"想看",state:"pending"};const s=L(a);return{value:s,label:s===null?"在看 · 进度未知":"进度 追看中",state:s>=100?"success":"active"}}function N(a,s,i=!1){const n=L(a);return n===null?`<span class="wg-bangumis-meta-line">${s(a.status==="watching"?"在看 · 进度未知":a.totalCount||a.type||a.area||a.statusLabel)}</span>`:`
     <span class="wg-bangumis-progress" aria-label="${s(`观看进度 ${n}%`)}">
       <span class="wg-bangumis-progress-copy">
-        <span>${s(i?$(a):`进度 ${$(a)}`)}</span>
+        <span>${s(i?"追看中":"进度 追看中")}</span>
         <b>${s(String(n))}%</b>
       </span>
       <span class="wg-bangumis-progress-track">
         <span class="wg-bangumis-progress-fill" style="width:${n}%"></span>
       </span>
     </span>
-  `}function _({item:a,escapeHtml:s,mode:i}){return d({item:a,mode:i,escapeHtml:s,className:`wg-bangumis wg-bangumis--small ${a.toneClass}`,innerHtml:`
+  `}function T({item:a,escapeHtml:s,mode:i}){return m({item:a,mode:i,escapeHtml:s,className:`wg-bangumis wg-bangumis--small ${a.toneClass}`,innerHtml:`
       ${b(a,s,"wg-bangumis-small-cover")}
       <span class="wg-bangumis-scrim"></span>
       <span class="wg-bangumis-small-type">
@@ -40,11 +40,11 @@ import{n as k,r as M}from"../../halo/author-card/render.js?v=1.1.5&r=ead6881ff0f
       <span class="wg-bangumis-small-copy">
         <span class="wg-bangumis-status">${s(a.statusLabel)}</span>
         <strong>${s(a.title)}</strong>
-        ${C(a,s,!0)}
+        ${N(a,s,!0)}
       </span>
-    `})}function j({items:a,summary:s,counts:i,escapeHtml:n,mode:e}){const t=a[0],r=i.watching!==null?"watching":s.status,u=i[r]===null?"数据已同步":`${i[r]} ${o[r]}`;return`
-    <div class="wg-bangumis wg-bangumis--medium ${h(s.typeKey,s.status)}">
-      ${d({item:t,mode:e,escapeHtml:n,className:`wg-bangumis-medium-cover-link ${t.toneClass}`,innerHtml:`
+    `})}function _({items:a,summary:s,counts:i,escapeHtml:n,mode:e}){const t=a[0],r=i.watching!==null?"watching":s.status,u=i[r]===null?"数据已同步":`${i[r]} ${o[r]}`;return`
+    <div class="wg-bangumis wg-bangumis--medium ${$(s.typeKey,s.status)}">
+      ${m({item:t,mode:e,escapeHtml:n,className:`wg-bangumis-medium-cover-link ${t.toneClass}`,innerHtml:`
           ${b(t,n,"wg-bangumis-medium-cover")}
         `})}
       <div class="wg-bangumis-medium-copy">
@@ -59,10 +59,10 @@ import{n as k,r as M}from"../../halo/author-card/render.js?v=1.1.5&r=ead6881ff0f
           <strong>${n(t.title)}</strong>
           <span>${n(t.description||`${t.type||t.area||s.typeLabel} · ${t.totalCount||t.statusLabel}`)}</span>
         </div>
-        ${C(t,n)}
+        ${N(t,n)}
       </div>
     </div>
-  `}function F(a,s,i){const n=a.totalCount||a.area||a.typeLabel;return d({item:a,mode:i,escapeHtml:s,className:`wg-bangumis-queue-item ${a.toneClass}`,innerHtml:`
+  `}function j(a,s,i){const n=a.totalCount||a.area||a.typeLabel;return m({item:a,mode:i,escapeHtml:s,className:`wg-bangumis-queue-item ${a.toneClass}`,innerHtml:`
       ${b(a,s,"wg-bangumis-queue-cover")}
       <span class="wg-bangumis-queue-copy">
         <span>
@@ -77,7 +77,7 @@ import{n as k,r as M}from"../../halo/author-card/render.js?v=1.1.5&r=ead6881ff0f
         </span>
       </span>
       <span class="wg-bangumis-queue-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-    `})}function y(a,s,i="待看空槽"){return`
+    `})}function f(a,s,i="待看空槽"){return`
     <span class="wg-bangumis-queue-item is-placeholder" aria-hidden="true">
       <span class="wg-bangumis-queue-cover is-placeholder">
         <span class="icon-[lucide--tv-minimal]" aria-hidden="true"></span>
@@ -96,12 +96,12 @@ import{n as k,r as M}from"../../halo/author-card/render.js?v=1.1.5&r=ead6881ff0f
           <strong>${i(s)}</strong>
         </div>
         <div class="wg-bangumis-queue">
-          ${Array.from({length:3},(g,l)=>y(l+1,i,s)).join("")}
+          ${Array.from({length:3},(g,l)=>f(l+1,i,s)).join("")}
         </div>
       </section>
-    `;const e=a[0],t=a.slice(1,4),r=T(e),u=[...t.map(g=>F(g,i,n)),...Array.from({length:Math.max(0,3-t.length)},(g,l)=>y(t.length+l+1,i))].join("");return`
+    `;const e=a[0],t=a.slice(1,4),r=E(e),u=[...t.map(g=>j(g,i,n)),...Array.from({length:Math.max(0,3-t.length)},(g,l)=>f(t.length+l+1,i))].join("");return`
     <section class="wg-bangumis-tab-panel">
-      ${d({item:e,mode:n,escapeHtml:i,className:`wg-bangumis-stage ${e.toneClass}`,innerHtml:`
+      ${m({item:e,mode:n,escapeHtml:i,className:`wg-bangumis-stage ${e.toneClass}`,innerHtml:`
           <span class="wg-bangumis-stage-cover-wrap">
             ${b(e,i,"wg-bangumis-stage-cover")}
             <span class="wg-bangumis-stage-corner wg-bangumis-stage-corner--tl"></span>
@@ -122,7 +122,7 @@ import{n as k,r as M}from"../../halo/author-card/render.js?v=1.1.5&r=ead6881ff0f
           <span class="wg-bangumis-stage-copy">
             <strong>${i(e.title)}</strong>
             <span class="wg-bangumis-stage-rating">
-              ${z(e.score,i)}
+              ${A(e.score,i)}
               <em>${i(e.score||"暂无评分")}</em>
             </span>
           </span>
@@ -131,8 +131,8 @@ import{n as k,r as M}from"../../halo/author-card/render.js?v=1.1.5&r=ead6881ff0f
         ${u}
       </div>
     </section>
-  `}function K({groups:a,summary:s,counts:i,selectedStatus:n,escapeHtml:e,mode:t}){const r=n==="auto",u=Math.max(r?(i.watching||0)+(i.wish||0)+(i.done||0):i[n]||0,a.all.length),g=`wg-bangumis-tabs-${s.typeKey}-${s.status}`;return`
-    <div class="wg-bangumis wg-bangumis--large ${h(s.typeKey,s.status)}">
+  `}function F({groups:a,summary:s,counts:i,selectedStatus:n,escapeHtml:e,mode:t}){const r=n==="auto",u=Math.max(r?(i.watching||0)+(i.wish||0)+(i.done||0):i[n]||0,a.all.length),g=`wg-bangumis-tabs-${s.typeKey}-${s.status}`;return`
+    <div class="wg-bangumis wg-bangumis--large ${$(s.typeKey,s.status)}">
       <header class="wg-bangumis-console-head">
         <span class="wg-bangumis-console-title">
           <span class="wg-bangumis-console-mark" aria-hidden="true"><i></i><i></i><i></i></span>
@@ -170,7 +170,7 @@ import{n as k,r as M}from"../../halo/author-card/render.js?v=1.1.5&r=ead6881ff0f
           <span class="icon-[lucide--book-open]" aria-hidden="true"></span>
           ${e(r?`共追了 ${u} 部番剧`:`${o[n]} ${u} 部${s.typeLabel==="追剧"?"剧集":"番剧"}`)}
         </span>
-        ${L(e,t,"进入归档")}
+        ${S(e,t,"进入归档")}
       </footer>
     </div>
-  `}function W(a,s){const i=a.bangumiStatusCounts||{},n=i[s]||i.anime||{};return{wish:Number.isFinite(Number(n.wish))&&n.wish!=null?Number(n.wish):null,watching:Number.isFinite(Number(n.watching))&&n.watching!=null?Number(n.watching):null,done:Number.isFinite(Number(n.done))&&n.done!=null?Number(n.done):null}}function R({sources:a,escapeHtml:s,mode:i},n){if(!a.bangumisAvailable)return f({escapeHtml:s,mode:i,installed:!1});if(a.bangumiWidgetDataState!=="ready"&&!Object.keys(a.bangumisByStatus||{}).length)return E();const e=n?.size||"medium",t=e==="large"?4:2,r=S(n?.meta||{}),u=x(a,r,t),g=W(a,u.typeKey),l=e==="large"?r.status==="auto"?A(a,u.typeKey,t):{all:u.items}:null;return u.items.length?e==="small"?_({item:u.items[0],escapeHtml:s,mode:i}):e==="large"?K({groups:l,summary:u,counts:g,selectedStatus:r.status,escapeHtml:s,mode:i}):j({items:u.items,summary:u,counts:g,escapeHtml:s,mode:i}):f({escapeHtml:s,mode:i,installed:!0})}export{R as renderWidget,x as resolveBangumiWidgetItems};
+  `}function K(a,s){const i=a.bangumiStatusCounts||{},n=i[s]||i.anime||{};return{wish:Number.isFinite(Number(n.wish))&&n.wish!=null?Number(n.wish):null,watching:Number.isFinite(Number(n.watching))&&n.watching!=null?Number(n.watching):null,done:Number.isFinite(Number(n.done))&&n.done!=null?Number(n.done):null}}function I({sources:a,escapeHtml:s,mode:i},n){if(!a.bangumisAvailable)return h({escapeHtml:s,mode:i,installed:!1});if(a.bangumiWidgetDataState!=="ready"&&!Object.keys(a.bangumisByStatus||{}).length)return z();const e=n?.size||"medium",t=e==="large"?4:2,r=v(n?.meta||{}),u=P(a,r,t),g=K(a,u.typeKey),l=e==="large"?r.status==="auto"?x(a,u.typeKey,t):{all:u.items}:null;return u.items.length?e==="small"?T({item:u.items[0],escapeHtml:s,mode:i}):e==="large"?F({groups:l,summary:u,counts:g,selectedStatus:r.status,escapeHtml:s,mode:i}):_({items:u.items,summary:u,counts:g,escapeHtml:s,mode:i}):h({escapeHtml:s,mode:i,installed:!0})}export{I as renderWidget,P as resolveBangumiWidgetItems};

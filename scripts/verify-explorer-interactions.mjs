@@ -10,14 +10,6 @@ import {
 } from '../src/apps/explorer/tags/runtime.js';
 import { registerAuthorPostsExplorer } from '../src/apps/explorer/author/runtime.js';
 
-function deferred() {
-  let resolve;
-  const promise = new Promise((resolvePromise) => {
-    resolve = resolvePromise;
-  });
-  return { promise, resolve };
-}
-
 function createContainer() {
   let chunks = [];
   const parentElement = {
@@ -303,8 +295,8 @@ try {
   racingAuthor.renderMomentPagination = () => {};
   racingAuthor.scrollListToTop = () => {};
   racingAuthor.scrollPreviewToTop = () => {};
-  const pageTwo = deferred();
-  const pageThree = deferred();
+  const pageTwo = Promise.withResolvers();
+  const pageThree = Promise.withResolvers();
   const renderedPages = [];
   racingAuthor.fetchMomentPage = (page) => (page === 2 ? pageTwo.promise : pageThree.promise);
   racingAuthor.renderMomentPage = (items) => renderedPages.push(items[0]?.page);
@@ -338,7 +330,7 @@ try {
     for (const stage of ['fetch', 'json']) {
       sessionEntries.clear();
       const author = makeAuthor();
-      const pending = deferred();
+      const pending = Promise.withResolvers();
       let calls = 0;
       let reads = 0;
       globalThis.fetch = async () => {
@@ -423,8 +415,8 @@ try {
 
     sessionEntries.clear();
     const replacing = makeAuthor();
-    const oldBody = deferred();
-    const latest = deferred();
+    const oldBody = Promise.withResolvers();
+    const latest = Promise.withResolvers();
     globalThis.fetch = async () => ({ ok: true, json: () => oldBody.promise });
     const oldJob = replacing.goToMomentPage(2);
     await tick();
@@ -451,7 +443,7 @@ try {
     // resize cannot abort a pending page turn or start a second fetch.
     const resizing = authorFactory();
     const pane = { offsetWidth: 500 };
-    const response = deferred();
+    const response = Promise.withResolvers();
     let requests = 0;
     Object.assign(resizing, {
       authorName: 'resize', activeSource: 'moments', momentTotalPages: 3,
@@ -525,7 +517,7 @@ try {
     }
 
     const leaving = makeAuthor();
-    const late = deferred();
+    const late = Promise.withResolvers();
     globalThis.fetch = () => late.promise;
     const state = replacedState;
     leaving.renderedMomentPage = 2;

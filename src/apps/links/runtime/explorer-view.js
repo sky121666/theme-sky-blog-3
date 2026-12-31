@@ -53,12 +53,6 @@ export const explorerViewMethods = {
     }
     return this.selectedLink ? readableHost(this.selectedLink.url) : '';
   },
-  isGroupActive(key) {
-    return (this.selectedGroup || '') === (key || '');
-  },
-  isFeedGroupActive(key) {
-    return !this.feedLinkName && this.feedGroupName === String(key || '');
-  },
   isFeedLinkActive(key) {
     return !this.feedGroupName && this.feedLinkName === String(key || '');
   },
@@ -77,17 +71,8 @@ export const explorerViewMethods = {
     const link = this._linkByKey.get(key) || this.links.find((item) => item.key === key);
     return this.matchesLink(link);
   },
-  hasVisibleGroup(groupKey) {
-    return this.links.some((link) => link.groupKey === groupKey && this.matchesLink(link));
-  },
-  groupVisibleCount(groupKey) {
-    return this.links.filter((link) => link.groupKey === groupKey && this.matchesLink(link)).length;
-  },
   visibleCount() {
     return this.links.filter((link) => this.matchesLink(link)).length;
-  },
-  linkHost(el) {
-    return readableHost(el?.dataset?.linkUrl || '');
   },
   sortedVisibleLinks() {
     const cacheKey = `${this.activeView}|${this.selectedGroup}|${this.sortMode}|${this.searchQuery}|${this.links.length}`;
@@ -141,29 +126,6 @@ export const explorerViewMethods = {
     if (this.activeView === 'friends')
       return this.activeFeedLabel();
     return this.activeGroupLabel();
-  },
-  resultSummary() {
-    if (this.activeView === 'apply')
-      return '自动识别当前账号可用的提交方式';
-    if (this.activeView === 'board')
-      return '友链申请与站点留言';
-    if (this.activeView === 'friends') {
-      if (this.feedLoading && this.feedReplacing)
-        return '正在更新动态…';
-      if (this.feedStatus === 'disabled')
-        return '公开 RSS 动态未开启';
-      if (this.feedStatus === 'error')
-        return '动态加载失败';
-      if (this.feedStatus === 'checking')
-        return '正在确认公开状态…';
-      return `${this.feedItemCount} 条动态已加载`;
-    }
-    const count = this.visibleCount();
-    if (this.searchQuery.trim())
-      return `${count} 个搜索结果`;
-    if (this.selectedGroup)
-      return `${count} 个友链`;
-    return `共 ${this.totalLinks} 个友链`;
   },
   emptyTitle() {
     return this.searchQuery.trim() ? '没有匹配的友链' : '该分组暂无友链';

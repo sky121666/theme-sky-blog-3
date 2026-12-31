@@ -115,10 +115,13 @@ function fetchDesktopWidgetWeatherUncached(cityName, timeoutMs) {
 
     const days = ['日', '一', '二', '三', '四', '五', '六'];
     const forecastList = Array.isArray(daily.time) ? daily.time.map((dateStr, i) => {
-      const d = new Date(dateStr);
+      const parts = String(dateStr || '').split('-').map(Number);
+      const weekday = parts.length === 3 && parts.every(Number.isFinite)
+        ? new Date(Date.UTC(parts[0], parts[1] - 1, parts[2])).getUTCDay()
+        : new Date(dateStr).getDay();
       const desc = resolveWeatherDescriptor(Number(Array.isArray(daily.weather_code) ? daily.weather_code[i] : 0));
       return {
-        label: i === 0 ? '今天' : `周${days[d.getDay()]}`,
+        label: i === 0 ? '今天' : `周${days[weekday]}`,
         icon: desc.icon,
         condition: desc.label,
         high: Math.round(Number(Array.isArray(daily.temperature_2m_max) ? daily.temperature_2m_max[i] || 0 : 0)),

@@ -1,4 +1,4 @@
-const covers = '[data-showcase="book-card"], [data-book-card]';
+const covers = '[data-showcase="book-card"]';
 const angle = '--book-open-angle';
 const mounts = new WeakMap<HTMLElement, () => void>();
 
@@ -45,8 +45,6 @@ export function mountBookCards(root: HTMLElement | null | undefined, options: {
   const refresh = () => {
     if (mounts.get(root) !== dispose)
       return;
-    for (const card of root.querySelectorAll<HTMLElement>('[data-book-card]'))
-      card.dataset.showcase = 'book-card';
     sync();
   };
 

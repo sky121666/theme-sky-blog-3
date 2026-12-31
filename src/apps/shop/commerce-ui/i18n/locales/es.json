@@ -71,6 +71,8 @@
     "summaryTitle": "Resumen",
     "subtotal": "Subtotal",
     "shipping": "Envío",
+    "shippingCalculating": "Calculando envío…",
+    "shippingCalculateFailed": "Error al calcular el envío",
     "payableTotal": "Importe a pagar",
     "goToPay": "Ir al pago",
     "backToCart": "Volver al carrito",

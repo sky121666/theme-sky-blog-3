@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { readEnvFile } from './lib/env-file.mjs';
 
 const root = process.cwd();
 
@@ -10,8 +11,8 @@ const root = process.cwd();
 export const THEME_PLUGIN_MANIFEST = Object.freeze([
   { id: 'plugin-bilibili-bangumi', expectedVersion: '1.5.1', aliases: [] },
   { id: 'plugin-docsme', expectedVersion: '1.13.0', aliases: [] },
-  { id: 'PluginPhotos', expectedVersion: '2.2.0', aliases: [] },
-  { id: 'PluginMoments', expectedVersion: '1.20.0', aliases: [] },
+  { id: 'PluginPhotos', expectedVersion: '2.2.1', aliases: [] },
+  { id: 'PluginMoments', expectedVersion: '1.20.1', aliases: [] },
   { id: 'PluginLinks', expectedVersion: '2.6.0', aliases: ['plugin-links'] },
   { id: 'halo-plugin-steam', expectedVersion: '1.0.0', aliases: ['steam', 'PluginSteam', 'plugin-steam'] },
   { id: 'plugin-equipment', expectedVersion: '1.1.1', aliases: ['equipment'] },
@@ -155,23 +156,6 @@ export function parseCliArgs(args) {
     requestedNames.push(arg);
   }
   return { strictTheme, requestedNames };
-}
-
-function readEnvFile(filePath) {
-  if (!fs.existsSync(filePath)) return {};
-  const variables = {};
-  for (const rawLine of fs.readFileSync(filePath, 'utf8').split(/\r?\n/)) {
-    const line = rawLine.trim();
-    if (!line || line.startsWith('#')) continue;
-    const match = line.match(/^([A-Za-z_][A-Za-z0-9_]*)=(.*)$/);
-    if (!match) continue;
-    let value = match[2].trim();
-    if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
-      value = value.slice(1, -1);
-    }
-    variables[match[1]] = value;
-  }
-  return variables;
 }
 
 function normalizeBaseUrl(value) {

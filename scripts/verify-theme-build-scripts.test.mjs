@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import * as mod from './theme-build-scripts.mjs';
+import * as loaderMod from '../src/shell/lazy-panels/loader.ts';
 test('renderBuildScripts emits parallel modulepreloads, synchronous build identity, and zero manifest fetch', async () => {
-  const mod = await import('./theme-build-scripts.mjs').catch(() => ({}));
   assert.equal(typeof mod.renderBuildScripts, 'function', 'renderBuildScripts must be exported');
   const manifest = {
     __meta: { version: '0.9.60', revision: 'abcdef123456', query: 'v=0.9.60&r=abcdef123456' }, 'shell-core': {
@@ -25,7 +26,6 @@ test('renderBuildScripts emits parallel modulepreloads, synchronous build identi
   assert.throws(() => mod.renderBuildScripts({ ...manifest, __meta: { ...manifest.__meta, query: 'v=0.9.60&r=wrong' } }), /identity/i);
 });
 test('openLazyPanel deduplicates concurrent panel loads (single-flight)', async () => {
-  const loaderMod = await import('../src/shell/lazy-panels/loader.ts').catch(() => ({}));
   assert.equal(typeof loaderMod.createLazyPanelLoader, 'function', 'createLazyPanelLoader must be exported');
   let loadCalls = 0;
   const fakeHost = { id: 'theme-settings-host', dataset: {} };

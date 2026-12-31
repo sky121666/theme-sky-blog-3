@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-const schemaModule = await import('../src/config-schema/index.ts').catch(() => null);
-const generatorModule = await import('./generate-settings-yaml.mjs').catch(() => null);
+import * as schemaModule from '../src/config-schema/index.ts';
+import * as generatorModule from './generate-settings-yaml.mjs';
 test('resolves v1.0 6-group ConfigMap strictly, ignores retired v0.9 keys, and keeps read-only default_layout fallback', () => {
   assert.ok(schemaModule, 'src/config-schema/index.ts must exist');
   const { resolveThemeConfig } = schemaModule;

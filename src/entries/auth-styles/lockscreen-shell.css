@@ -75,33 +75,6 @@ html.dark body.auth-gateway-page--lockscreen {
     0 10px 22px -18px color-mix(in srgb, var(--auth-system-shell-dark) 58%, transparent);
 }
 
-@media (prefers-color-scheme: dark) {
-  html.system body.auth-gateway-page--lockscreen {
-    --auth-card-solid: var(--auth-system-shell-dark);
-    --auth-lockscreen-text: color-mix(in srgb, var(--auth-system-shell-light) 100%, transparent);
-    --auth-lockscreen-muted: color-mix(in srgb, var(--auth-system-shell-light) 74%, transparent);
-    --auth-lockscreen-subtle: color-mix(in srgb, var(--auth-system-shell-light) 38%, transparent);
-    --auth-lockscreen-scrim: color-mix(in srgb, var(--auth-system-shell-dark) 27%, transparent);
-    --auth-lockscreen-wallpaper-filter: saturate(0.68);
-    --auth-lockscreen-field-bg: color-mix(in srgb, var(--auth-system-shell-dark) 78%, transparent);
-    --auth-lockscreen-field-hover-bg: color-mix(in srgb, var(--auth-system-shell-dark) 84%, transparent);
-    --auth-lockscreen-field-border: color-mix(in srgb, var(--auth-system-shell-light) 18%, transparent);
-    --auth-lockscreen-field-highlight: color-mix(in srgb, var(--auth-system-shell-light) 13%, transparent);
-    --auth-lockscreen-control-text: var(--theme-accent-contrast, rgba(255, 255, 255, 0.98));
-    --auth-lockscreen-toolbar-bg: color-mix(in srgb, var(--auth-system-shell-dark) 52%, transparent);
-    --auth-lockscreen-toolbar-hover: color-mix(in srgb, var(--auth-system-shell-dark) 68%, transparent);
-    --auth-lockscreen-toolbar-border: color-mix(in srgb, var(--auth-system-shell-light) 17%, transparent);
-    --auth-lockscreen-subtle-surface: color-mix(in srgb, var(--auth-system-shell-dark) 48%, transparent);
-    --auth-lockscreen-focus-ring: color-mix(in srgb, var(--auth-system-accent) 62%, transparent);
-    --auth-lockscreen-lower-text: color-mix(in srgb, var(--auth-system-shell-light) 92%, transparent);
-    --auth-lockscreen-accent-soft: color-mix(in srgb, var(--auth-system-accent) 54%, var(--auth-system-shell-light));
-    --auth-lockscreen-autofill-bg: color-mix(in srgb, var(--auth-system-shell-dark) 88%, var(--auth-system-accent) 12%);
-    --auth-lockscreen-shadow:
-      0 1px 2px color-mix(in srgb, var(--auth-system-shell-dark) 28%, transparent),
-      0 10px 22px -18px color-mix(in srgb, var(--auth-system-shell-dark) 58%, transparent);
-  }
-}
-
 body.auth-gateway-page--lockscreen::before {
   -webkit-backdrop-filter: var(--auth-lockscreen-wallpaper-filter);
   backdrop-filter: var(--auth-lockscreen-wallpaper-filter);

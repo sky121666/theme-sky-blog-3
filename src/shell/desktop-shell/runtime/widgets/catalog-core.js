@@ -2,7 +2,7 @@
  * Widget core definitions and instance normalization.
  */
 
-import { toPositiveInt } from '../shared/utils.js';
+import { toPositiveInt } from '../../../../shared/utils.js';
 import { WIDGET_MANIFEST_MAP } from '../../../../widgets/registry.js';
 
 export const DESKTOP_WIDGET_SIZE_MAP = {

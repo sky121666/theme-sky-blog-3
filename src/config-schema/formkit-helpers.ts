@@ -1,5 +1,4 @@
 import type { FormKitNode } from './types.ts';
-export { defineField, STANDARD_IMAGE_ACCEPTS, TIME_FORMAT_OPTIONS, WALLPAPER_IMAGE_ACCEPTS } from './fields.ts';
 const CONSOLE_SEGMENTS_INLINE_CSS = [
   'form:has(.sky-setting-segments) { --sky-ui-surface:#fff; --sky-ui-track:#f1f3f7; --sky-ui-border:#dce1e9; --sky-ui-text:#202631; --sky-ui-muted:#556175; --sky-ui-accent:#075fc9; --sky-ui-selected:#e4efff; --sky-ui-shadow:0 1px 4px #15294c24; --sky-ui-ring:#3788ff55; --sky-ui-warning:#8a4600; --sky-ui-wash:#fff5dd; }',
   ":is(.dark, [data-theme='dark']) form:has(.sky-setting-segments) { --sky-ui-surface:#30333b; --sky-ui-track:#22252c; --sky-ui-border:#484e59; --sky-ui-text:#f0f3fa; --sky-ui-muted:#bac3d2; --sky-ui-accent:#8fc2ff; --sky-ui-selected:#203f65; --sky-ui-shadow:0 2px 5px #0005; --sky-ui-ring:#75baff70; --sky-ui-warning:#ffce82; --sky-ui-wash:#463521; }",

@@ -1,6 +1,5 @@
 import { parseBangumiIntegerField as integerField, parseBangumiPagePayload } from '../../../shared/bangumi-page-payload.js';
-
-export { parseBangumiPagePayload };
+import { withRequestDeadline } from '../../../shared/request-deadline.js';
 
 export async function fetchBangumiPagePayload(query, options = {}) {
   const expected = {
@@ -12,28 +11,21 @@ export async function fetchBangumiPagePayload(query, options = {}) {
   const url = `/bangumis?typeNum=${expected.typeNum}&status=${expected.status}&size=${expected.size}`;
   const fetchImpl = options.fetchImpl || globalThis.fetch;
   const timeoutMs = Math.max(1, Math.min(30000, Number(options.timeoutMs) || 8000));
-  const controller = new AbortController();
-  let timer;
   try {
-    return await Promise.race([
-      (async () => {
-        const response = await fetchImpl(url, {
-          credentials: 'same-origin',
-          headers: { Accept: 'text/html' },
-          signal: controller.signal
-        });
-        if (!response.ok) throw new Error(`Bangumi widget HTTP ${response.status}`);
-        return parseBangumiPagePayload(await response.text(), expected);
-      })(),
-      new Promise((_, reject) => {
-        timer = setTimeout(() => {
-          controller.abort();
-          reject(new Error('Bangumi widget request timed out'));
-        }, timeoutMs);
-      })
-    ]);
-  } finally {
-    clearTimeout(timer);
+    return await withRequestDeadline(async (signal) => {
+      const response = await fetchImpl(url, {
+        credentials: 'same-origin',
+        headers: { Accept: 'text/html' },
+        signal
+      });
+      if (!response.ok) throw new Error(`Bangumi widget HTTP ${response.status}`);
+      return parseBangumiPagePayload(await response.text(), expected);
+    }, { signal: options.signal, timeoutMs });
+  } catch (error) {
+    if (!options.signal?.aborted && error?.name === 'TimeoutError') {
+      throw new Error('Bangumi widget request timed out');
+    }
+    throw error;
   }
 }
 

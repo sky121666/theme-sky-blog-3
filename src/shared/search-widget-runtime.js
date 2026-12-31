@@ -266,11 +266,6 @@ export function openSearchWidget(options) {
   return true;
 }
 
-export function observeSearchWidget() {
-  if (!observation)
-    startObservation();
-}
-
 function startObservation(open) {
   // A second open can reuse the document observer, but owns its own deadline
   // and post-open frame. Old callbacks must not settle the new attempt.

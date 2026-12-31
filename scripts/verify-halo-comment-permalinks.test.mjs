@@ -45,9 +45,9 @@ class Node extends Target {
   getBoundingClientRect() { return { width: 800, height: 200, top: 400 }; }
   scrollIntoView(options) { this.scrollCalls.push(options); }
 }
-function environment(hash = '', pathname = '/post') {
+function environment(hash = '', pathname = '/post', search = '') {
   const win = new Target();
-  win.location = { origin: 'https://theme.test', pathname, search: '', hash };
+  win.location = { origin: 'https://theme.test', pathname, search, hash };
   const frames = new Map();
   let sequence = 0;
   win.requestAnimationFrame = (callback) => { frames.set(++sequence, callback); return sequence; };
@@ -66,12 +66,9 @@ function environment(hash = '', pathname = '/post') {
     change(nextHash, event = 'hashchange') { win.location.hash = nextHash; win.emit(event); }
   };
 }
-function readerFixture(hash, reason = 'initial-load', { pathname = '/post', pendingTargetUrl } = {}) {
-  const env = environment(hash, pathname);
+function readerFixture(hash, reason = 'initial-load', { pathname = '/post', search = '' } = {}) {
+  const env = environment(hash, pathname, search);
   const root = new Node();
-  const pendingTarget = { dataset: { pjaxTargetUrl: pendingTargetUrl } };
-  root.closest = (selector) => selector === '[data-pjax-target-url]' && pendingTarget.dataset.pjaxTargetUrl
-    ? pendingTarget : null;
   const section = new Node();
   const shell = new Node();
   shell.style.display = 'none';
@@ -80,7 +77,7 @@ function readerFixture(hash, reason = 'initial-load', { pathname = '/post', pend
   section.closest = () => ({ scrollTop: 0, clientHeight: 600 });
   root.nodes.set('#post-comments', section);
   const cleanup = reader.hydrate(root, { reason });
-  return { ...env, root, section, shell, cleanup, pendingTarget };
+  return { ...env, root, section, shell, cleanup };
 }
 test('Halo permalink reveals reader comments on cold and PJAX entry', () => {
   for (const reason of ['initial-load', 'same-variant', 'scene-change', 'history-popstate']) {
@@ -226,12 +223,9 @@ test('changed address, manual scroll and detached pages cancel queued comment sc
     page.cleanup();
   }
 });
-function momentFixture(hash, { pathname = '/moments/moment-a', pendingTargetUrl } = {}) {
+function momentFixture(hash, { pathname = '/moments/moment-a' } = {}) {
   const env = environment(hash, pathname);
   const card = new Node();
-  const pendingTarget = { dataset: { pjaxTargetUrl: pendingTargetUrl } };
-  card.closest = (selector) => selector === '[data-pjax-target-url]' && pendingTarget.dataset.pjaxTargetUrl
-    ? pendingTarget : null;
   card.dataset = { momentName: 'moment-a', commentCount: '0', upvoteCount: '0' };
   card.matches = (selector) => ['[data-moment-card]', '.moment-comments--custom'].includes(selector);
   card.hasAttribute = (name) => name === 'data-moment-detail-comments';
@@ -248,7 +242,7 @@ function momentFixture(hash, { pathname = '/moments/moment-a', pendingTargetUrl 
   const requests = [];
   globalThis.fetch = (_url, options) => new Promise((resolve) => requests.push({ resolve, signal: options.signal }));
   const cleanup = setupMomentInteractions(root);
-  return { ...env, root, card, custom, official, requests, cleanup, pendingTarget };
+  return { ...env, root, card, custom, official, requests, cleanup };
 }
 test('moment permalink delegates precision to the visible official component without fetching list pages', async () => {
   const page = momentFixture('#halo-comment=comment-a&reply=reply-b');
@@ -295,13 +289,10 @@ test('switching from a legacy moment anchor cancels its queued positioning', () 
   assert.equal(page.custom.scrollCalls.length, 0, 'legacy scroll must not override the selected permalink');
   page.cleanup();
 });
-function photosFixture(hash, { pathname = '/photos/photo-a', pendingTargetUrl, commentsOpen = false } = {}) {
+function photosFixture(hash, { pathname = '/photos/photo-a', commentsOpen = false } = {}) {
   const env = environment(hash, pathname);
   const explorer = photosFactory();
   explorer.$el = new Node();
-  const pendingTarget = { dataset: { pjaxTargetUrl: pendingTargetUrl } };
-  explorer.$el.closest = (selector) => selector === '[data-pjax-target-url]' && pendingTarget.dataset.pjaxTargetUrl
-    ? pendingTarget : null;
   explorer.commentsOpen = commentsOpen;
   explorer.$nextTick = (callback) => callback();
   for (const method of ['restorePreferences', 'syncEffectiveColCount', '_installSurfaceControls', '_installDetailViewerControls', 'syncChromeControls', 'syncDetailChromeControls', '_installResizeHandler', '_clearLoadingSkeletons', '_releasePhotoPanSession'])
@@ -309,7 +300,7 @@ function photosFixture(hash, { pathname = '/photos/photo-a', pendingTargetUrl, c
   explorer._isCompactSurface = () => false;
   explorer.isDetailView = () => true;
   explorer.init();
-  return { ...env, explorer, pendingTarget };
+  return { ...env, explorer };
 }
 test('photo permalink opens the drawer initially and on same-page history; destroy removes listeners', () => {
   const page = photosFixture('#halo-comment=comment-a');

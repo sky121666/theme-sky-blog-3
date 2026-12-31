@@ -51,13 +51,13 @@
   margin: 0;
 }
 
-.moments-publish-tool, .moments-publish-plain-btn, .moments-publish-remove, .moments-publish-tag, .moments-publish-row, .moments-publish-cancel {
+.moments-publish-tool, .moments-publish-plain-btn, .moments-publish-remove, .moments-publish-tag, .moments-publish-cancel {
   border: 0;
   cursor: pointer;
   font: inherit;
 }
 
-.moments-publish-tool:active, .moments-publish-submit:active, .moments-publish-plain-btn:active, .moments-publish-cancel:active, .moments-publish-row:active {
+.moments-publish-tool:active, .moments-publish-submit:active, .moments-publish-plain-btn:active, .moments-publish-cancel:active {
   transform: scale(0.96);
 }
 
@@ -293,46 +293,6 @@
   font-size: 13px;
 }
 
-.moments-publish-rows {
-  display: none;
-}
-
-.moments-publish-row {
-  display: grid;
-  grid-template-columns: 24px minmax(0, 1fr) auto 18px;
-  align-items: center;
-  width: 100%;
-  min-height: 52px;
-  color: var(--wc-notification-text);
-  background: transparent;
-  border-top: 1px solid var(--wc-notification-separator);
-  padding: 0;
-  text-align: left;
-}
-
-.moments-publish-row-icon {
-  width: 20px;
-  height: 20px;
-  color: #e8e8ec;
-}
-
-.moments-publish-row strong {
-  font-size: 13px;
-  font-weight: 620;
-}
-
-.moments-publish-row em {
-  color: var(--wc-notification-text-soft);
-  font-style: normal;
-  font-size: 13px;
-}
-
-.moments-publish-row-arrow {
-  width: 17px;
-  height: 17px;
-  color: var(--wc-notification-text-muted);
-}
-
 .moments-publish-actions {
   display: flex;
   align-items: center;
@@ -387,9 +347,5 @@
   width: 16px !important;
   height: 16px !important;
   flex: 0 0 16px;
-}
-
-.moments-mobile-only {
-  display: none !important;
 }
 

@@ -5,20 +5,6 @@
 export const DESKTOP_LAYOUT_STORAGE_SCHEMA_VERSION = 3;
 export const DESKTOP_SHELL_VERSION = '20261207-v1';
 
-const DESKTOP_DEBUG_STORAGE_KEY = 'theme-desktop-debug';
-
-function hasDesktopDebugQuery() {
-  if (typeof window === 'undefined') return false;
-
-  try {
-    const params = new URLSearchParams(window.location.search || '');
-    const value = (params.get('desktop-debug') || '').trim().toLowerCase();
-    return value === '1' || value === 'true' || value === 'yes' || value === 'on';
-  } catch (_error) {
-    return false;
-  }
-}
-
 export function setDesktopDebugAccess(enabled) {
   if (typeof window === 'undefined') return;
   window.__THEME_DESKTOP_DEBUG_ALLOWED__ = !!enabled;
@@ -50,12 +36,4 @@ export function desktopDebugWarn(label, payload) {
   }
 
   console.warn(`[desktop] ${label}`, payload);
-}
-
-export function enableDesktopDebugStorage() {
-  localStorage.setItem(DESKTOP_DEBUG_STORAGE_KEY, '1');
-}
-
-export function disableDesktopDebugStorage() {
-  localStorage.removeItem(DESKTOP_DEBUG_STORAGE_KEY);
 }

@@ -1,4 +1,4 @@
-import { prefersReducedMotion as sharedPrefersReducedMotion } from '../../shared/utils.js';
+export { prefersReducedMotion } from '../../shared/utils.js';
 
 export interface SpringPreset {
   duration: number;
@@ -11,9 +11,6 @@ export const SPRING_PRESETS = Object.freeze({
 });
 function motionQuery() {
   return globalThis.window?.matchMedia?.('(prefers-reduced-motion: reduce)');
-}
-export function prefersReducedMotion(): boolean {
-  return sharedPrefersReducedMotion();
 }
 
 // Internal WAAPI lifetime shared by windows, reorders and feedback. Explicit

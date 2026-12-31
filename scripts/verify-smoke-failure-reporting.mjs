@@ -41,7 +41,7 @@ const functions = {
   validateSearchInteraction: validateSearchInteractionImpl.toString()
 };
 const feedPagingBlock = section('    // Fixture pagination must follow the rendered cards after refresh.', '    const sourceFilterButton =', interactionsSource);
-function harness(functionName, overrides = {}) {
+function harness(overrides = {}) {
   const page = new EventEmitter();
   page.route = async (pattern, handler) => {
     assert.equal(pattern, '**/*');
@@ -57,9 +57,6 @@ function harness(functionName, overrides = {}) {
   cdp.send = async (method) => (method === 'Page.getFrameTree'
     ? { frameTree: { frame: { id: 'main-frame', loaderId: 'loader-current', url: 'https://example.test/' } } }
     : {});
-  if (overrides.document) {
-    globalThis.document = overrides.document;
-  }
   const baseUrl = overrides.baseUrl ?? 'https://example.test';
   const ctx = {
     page,
@@ -164,7 +161,7 @@ for (const name of ['navigate', 'validateLinksInteractions', 'validateSearchInte
   const error = new Error(`${name}: navigation timeout`);
   let h;
   const fail = async () => { emitEvidence(h.page); throw error; };
-  h = harness(name, name === 'validateLinksInteractions' ? { validateRoute: fail }
+  h = harness(name === 'validateLinksInteractions' ? { validateRoute: fail }
     : name === 'validateSearchInteraction' ? { navigate: fail } : {});
   h.page.goto = fail;
   await assert.rejects(h.api[name]({ target: '/links?view=board', waitUntil: 'domcontentloaded' }), (actual) => actual === error);
@@ -194,7 +191,7 @@ for (const name of ['navigate', 'validateLinksInteractions', 'validateSearchInte
   checks.push(`${name}: original exception and pre-failure runtime/network evidence survive cleanup and reporting`);
 }
 {
-  const h = harness('');
+  const h = harness();
   const oldRequest = request('https://example.test/previous-page.js', 'net::ERR_ABORTED');
   h.page.emit('request', oldRequest);
   const collector = h.api.createRuntimeErrorCollector();
@@ -207,7 +204,7 @@ for (const name of ['navigate', 'validateLinksInteractions', 'validateSearchInte
   checks.push('a previous route request cannot be attributed to the next route collector');
 }
 {
-  const h = harness('');
+  const h = harness();
   const collector = h.api.createRuntimeErrorCollector();
   const aborted = request('https://example.test/app.js', 'net::ERR_ABORTED');
   h.page.emit('request', aborted); h.page.emit('requestfailed', aborted);
@@ -217,7 +214,7 @@ for (const name of ['navigate', 'validateLinksInteractions', 'validateSearchInte
   checks.push('an unexplained aborted app request fails the runtime gate');
 }
 {
-  const h = harness('discoverHref');
+  const h = harness();
   const documentRequest = { method: () => 'GET', resourceType: () => 'document',
     url: () => 'https://user:password@example.test/photos?token=private' };
   const pendingRequest = { method: () => 'GET', resourceType: () => 'script',
@@ -260,7 +257,7 @@ for (const name of ['navigate', 'validateLinksInteractions', 'validateSearchInte
   checks.push('sample-discovery timeout remains fatal and preserves sanitized network evidence');
 }
 {
-  const h = harness('');
+  const h = harness();
   const expectedUrl = 'https://example.test/links?group=expected';
   const steps = [];
   let acceptResponse, finishBody, finishSwap;
@@ -303,7 +300,7 @@ for (const name of ['navigate', 'validateLinksInteractions', 'validateSearchInte
 }
 {
   const knownStaleContentUrls = new Set(['https://example.test/old-upload.jpeg']);
-  const h = harness('', { knownStaleContentUrls });
+  const h = harness({ knownStaleContentUrls });
   const collector = h.api.createRuntimeErrorCollector();
   const stale = request('https://example.test/old-upload.jpeg', 'net::ERR_ABORTED');
   h.page.emit('request', stale); h.page.emit('requestfailed', stale);
@@ -314,7 +311,7 @@ for (const name of ['navigate', 'validateLinksInteractions', 'validateSearchInte
 }
 for (const phase of ['settle', 'evaluate']) {
   const error = new Error(`HTTP 200 followed by ${phase} failure`);
-  const h = harness('navigate');
+  const h = harness();
   h.page.goto = async () => ({ status: () => 200 });
   h.page.waitForFunction = async () => {};
   h.page.locator = () => ({ waitFor: async () => {} });
@@ -335,7 +332,7 @@ for (const phase of ['settle', 'evaluate']) {
     collector.stop();
     return { status: 500, ...snapshot };
   };
-  h = harness(['validateRoute', 'validateLinksInteractions'], { navigate });
+  h = harness({ navigate });
   let caught;
   try { await h.api.validateLinksInteractions(); } catch (error) { caught = error; }
   assert.match(caught.message, /^HTTP 500$/);
@@ -347,7 +344,7 @@ for (const phase of ['settle', 'evaluate']) {
 }
 {
   const error = new Error('inner navigate observed 200 then failed');
-  const h = harness(['navigate', 'validateSearchInteraction']);
+  const h = harness();
   h.page.goto = async () => ({ status: () => 200 });
   h.page.waitForFunction = async () => {};
   h.page.locator = () => ({ waitFor: async () => {} });
@@ -360,7 +357,7 @@ for (const phase of ['settle', 'evaluate']) {
   checks.push('nested Search catch cannot replace the inner observed document status with null');
 }
 {
-  const h = harness('validateSearchInteraction', { navigate: async () => ({ status: 500 }) });
+  const h = harness({ navigate: async () => ({ status: 500 }) });
   let caught;
   try { await h.api.validateSearchInteraction(); } catch (error) { caught = error; }
   assert.match(caught.message, /^HTTP 500$/);
@@ -371,7 +368,7 @@ for (const phase of ['settle', 'evaluate']) {
 }
 {
   const error = new Error('screenshot must not mask the timeout');
-  const h = harness('', { captureFailure: async () => { throw new Error('screenshot unavailable'); } });
+  const h = harness({ captureFailure: async () => { throw new Error('screenshot unavailable'); } });
   await h.api.recordCaseFailure('unobserved-api-case', '/api-fixture', error);
   const [result] = h.routeResults;
   assert.equal(result.status, 'failed'); assert.equal(result.error.message, error.message);
@@ -390,7 +387,7 @@ for (const phase of ['settle', 'evaluate']) {
     emitEvidence(h.page); const snapshot = collector.snapshot(); collector.stop();
     return { ...snapshot, status: 500 };
   };
-  h = harness('validateRoute', { navigate });
+  h = harness({ navigate });
   let caught;
   try { await h.api.validateRoute({ target: '/failed' }); } catch (error) { caught = error; }
   assert.match(caught.message, /HTTP 500/);
@@ -401,7 +398,7 @@ for (const phase of ['settle', 'evaluate']) {
 }
 {
   const icon = 'https://liyinwaihe.com/wp-content/uploads/2025/11/cropped-lywh-32x32.png';
-  const h = harness('');
+  const h = harness();
   const collector = h.api.createRuntimeErrorCollector();
   const image = { method: () => 'GET', resourceType: () => 'image', url: () => icon, failure: () => ({ errorText: 'net::ERR_ABORTED' }) };
   h.page.emit('request', image);
@@ -418,7 +415,7 @@ for (const phase of ['settle', 'evaluate']) {
 }
 {
   const icon = 'https://liyinwaihe.com/wp-content/uploads/2025/11/cropped-lywh-32x32.png';
-  const h = harness('');
+  const h = harness();
   const collector = h.api.createRuntimeErrorCollector();
   const image = { method: () => 'GET', resourceType: () => 'image', url: () => icon, failure: () => ({ errorText: 'net::ERR_ABORTED' }) };
   h.page.emit('request', image);
@@ -430,7 +427,7 @@ for (const phase of ['settle', 'evaluate']) {
 }
 {
   const icon = 'https://liyinwaihe.com/wp-content/uploads/2025/11/cropped-lywh-32x32.png';
-  const h = harness('');
+  const h = harness();
   const allowed = await h.api.assertExternalMediaAttribution({ evaluate: async (_fn, { targets }) => targets.map((url) => ({ url, cardCount: 1, linksRootCount: 0, matchingImages: 1, insideCard: 1, insideLinks: 0, fallbackMarkers: 3 })) }, {
     expectedErrors: [{ reason: 'plugin-links-feed-author-logo', value: { url: icon } }]
   });
@@ -444,7 +441,7 @@ for (const phase of ['settle', 'evaluate']) {
   const icon = 'https://liyinwaihe.com/wp-content/uploads/2025/11/cropped-lywh-32x32.png';
   const pageUrl = 'https://example.test/links';
   const cardSelector = 'article.desktop-widget-card.widget--plugin-links-feed';
-  const orbScene = (overrides = {}, h = harness('')) => {
+  const orbScene = (overrides = {}, h = harness()) => {
     const options = {
       status: 404, errorText: 'net::ERR_BLOCKED_BY_ORB', type: 'Image',
       frameId: 'main-frame', loaderId: 'loader-current', redirect: false,
@@ -624,7 +621,7 @@ for (const phase of ['settle', 'evaluate']) {
   assert.throws(() => noFrameTree.collector.assertEmpty('fixture'), /ERR_BLOCKED_BY_ORB/);
   noFrameTree.collector.stop();
 
-  const unregistered = harness('');
+  const unregistered = harness();
   unregistered.page.evaluate = async () => { throw new Error('unregistered URLs must not query the DOM'); };
   const unregisteredCollector = unregistered.api.createRuntimeErrorCollector();
   const other = { method: () => 'GET', resourceType: () => 'image',
@@ -654,7 +651,7 @@ for (const phase of ['settle', 'evaluate']) {
         orbScene({ status }, h).collector.stop();
         return { status: 200 };
       };
-      const h = harness(name, { validateRoute: onLoad, navigate: onLoad, skipped: [] });
+      const h = harness({ validateRoute: onLoad, navigate: onLoad, skipped: [] });
       h.page.locator = () => ({ first: () => ({ count: async () => 0 }) });
       if (status === 404) {
         await h.api[name]();
@@ -676,7 +673,7 @@ for (const phase of ['settle', 'evaluate']) {
   checks.push('search and links interaction gates cannot bypass registered-URL evidence checks');
 }
 {
-  const h = harness('');
+  const h = harness();
   const abort = {
     method: 'GET', resourceType: 'image', url: 'https://example.test/hero.webp',
     errorText: 'net::ERR_ABORTED', phase: 'after-domcontentloaded', responseState: 'unknown', frameUrl: ''
@@ -739,7 +736,7 @@ for (const phase of ['settle', 'evaluate']) {
       };
     })
   });
-  const h = harness('');
+  const h = harness();
   const collector = h.api.createRuntimeErrorCollector();
   beginDocument(h.page);
   emitMedia(h.page);
@@ -759,7 +756,7 @@ for (const phase of ['settle', 'evaluate']) {
   collector.stop();
   checks.push('a loaded media element attributes its own range cancellations and keeps a duplicate re-fetch visible');
 
-  const later = harness('');
+  const later = harness();
   const laterCollector = later.api.createRuntimeErrorCollector();
   beginDocument(later.page);
   emitMedia(later.page, { errorText: '' });
@@ -799,7 +796,7 @@ for (const phase of ['settle', 'evaluate']) {
   checks.push('media abort attribution rejects unloaded, failed, duplicate, old-document and cross-origin requests');
 }
 {
-  const h = harness('');
+  const h = harness();
   const main = { url: () => 'https://example.test/links' };
   h.page.mainFrame = () => main;
   const music = () => ({
@@ -855,7 +852,7 @@ for (const phase of ['settle', 'evaluate']) {
     method: () => 'GET', resourceType: () => resourceType, url: () => url,
     frame: () => ({ url: () => frameUrl }), failure: () => ({ errorText })
   });
-  const h = harness('');
+  const h = harness();
   const collector = h.api.createRuntimeErrorCollector();
   const play = musicRequest('https://example.test/music/v1/play/track1?quality=exhigh', { errorText: 'net::ERR_ABORTED' });
   h.page.emit('request', play); h.page.emit('requestfailed', play);
@@ -937,7 +934,7 @@ for (const phase of ['settle', 'evaluate']) {
 }
 {
   const timers = new Map();
-  const h = harness(null, {
+  const h = harness({
     setTimeout(fn, delay) { timers.set(fn, delay); return fn; },
     clearTimeout(fn) { timers.delete(fn); }
   });
@@ -1148,11 +1145,11 @@ for (const phase of ['settle', 'evaluate']) {
       }
       if (degrade) cardImages.push({ currentSrc: icon, src: icon, getAttribute: () => icon,
         naturalWidth: 0, matches: (selector) => selector === '.is-broken[hidden]' });
-      return { status: 200, waitUntil: 'commit', usedFallback: false, domContentLoaded: true,
+      return { status: 200, waitUntil: 'commit', domContentLoaded: true,
         documentReadyState: 'complete',
         shellState: { appId: 'steam', pageMode: 'browser-steam', windowVariant: 'desktop', mainLoaded: true } };
     };
-    h = harness('validateRoute', { navigate, document });
+    h = harness({ navigate });
     h.cdp.send = async (method) => (method === 'Page.getFrameTree'
       ? { frameTree: { frame: { id: 'main-frame', loaderId: 'loader-current' } } } : {});
     h.page.locator = () => ({ count: async () => 1 });
@@ -1198,7 +1195,13 @@ for (const phase of ['settle', 'evaluate']) {
     naturalWidth: 32, matches: () => false });
   late.h.page.waitForFunction = async (predicate, arg) => {
     lateWaits += 1;
-    assert.equal(predicate(arg), false, 'a healthy card image must keep the wait open');
+    const prev = globalThis.document;
+    globalThis.document = { querySelectorAll: () => late.cardImages };
+    try {
+      assert.equal(predicate(arg), false, 'a healthy card image must keep the wait open');
+    } finally {
+      globalThis.document = prev;
+    }
     throw Object.assign(new Error('page.waitForFunction: Timeout 2000ms exceeded'), { name: 'TimeoutError' });
   };
   await assert.rejects(late.h.api.validateRoute(route), /net::ERR_BLOCKED_BY_ORB/,

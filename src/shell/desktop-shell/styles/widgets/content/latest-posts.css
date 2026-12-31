@@ -1,32 +1,16 @@
-/* ── Latest / Popular Posts: Unified Glass List Box ── */
+/* ── Latest Posts: Unified Glass Tokens & Layout ── */
 .desktop-widget-card.widget--halo-latest_posts,
-.desktop-widget-preview-skin--latest,
-.desktop-widget-news-layout,
-.desktop-widget-charts-layout {
+.desktop-widget-news-layout {
   --widget-news-overlay-primary: rgba(255, 255, 255, 0.96);
-  --widget-news-overlay-muted: rgba(255, 255, 255, 0.72);
-  --widget-news-overlay-soft: rgba(255, 255, 255, 0.56);
-  --widget-news-glass-bg: linear-gradient(180deg, rgba(10, 14, 22, 0.42), rgba(10, 14, 22, 0.24));
-  --widget-news-glass-border: rgba(255, 255, 255, 0.16);
-  --widget-news-glass-shadow: 0 16px 34px rgba(6, 8, 12, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.12);
   --widget-news-chip-bg: color-mix(in srgb, var(--widget-news-accent, var(--mac-accent, #2e5fbd)) 18%, rgba(255, 255, 255, 0.12));
   --widget-news-chip-border: color-mix(in srgb, var(--widget-news-accent, var(--mac-accent, #2e5fbd)) 28%, rgba(255, 255, 255, 0.18));
   --widget-news-chip-text: rgba(255, 255, 255, 0.96);
-  --widget-news-stage-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.03));
-  --widget-news-stage-border: rgba(255, 255, 255, 0.1);
-  --widget-news-stage-shadow: 0 14px 30px rgba(6, 8, 12, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.1);
 }
 
-.desktop-widget-preview-skin--latest,
-.desktop-widget-news-layout,
-.desktop-widget-charts-layout {
+.desktop-widget-news-layout {
   display: flex;
   height: 100%;
   width: 100%;
-}
-
-.desktop-widget-charts-layout {
-  flex-direction: column;
 }
 
 /* ── Latest Posts Custom Layouts ── */
@@ -268,20 +252,6 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.wg-news-md-foot {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-top: auto;
-}
-
-.wg-news-md-date {
-  font-size: 10px;
-  font-weight: 700;
-  color: var(--widget-news-faint, rgba(255,255,255,0.2));
-  font-variant-numeric: tabular-nums;
 }
 
 /* ─────────────────────────────────────────────────

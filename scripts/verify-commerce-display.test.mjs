@@ -1,12 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-let display = {};
-try {
-  display = await import('../src/apps/shop/display-model.js');
-} catch (error) {
-  if (error.code !== 'ERR_MODULE_NOT_FOUND') throw error;
-}
+import * as display from '../src/apps/shop/display-model.js';
 
 test('catalog defaults to medium cards when no valid preference exists', () => {
   assert.equal(typeof display.normalizeShopDisplay, 'function', 'Shop display normalization is implemented');

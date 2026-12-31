@@ -5,7 +5,7 @@
  * 业务逻辑拆分到同目录各 mixin 模块，通过 spread 注入。
  */
 
-import { cloneJsonValue, toPositiveInt } from '../../shared/utils.js';
+import { cloneJsonValue, toPositiveInt } from '../../../../../shared/utils.js';
 import {
   isCoveredNativeBeforeUnload,
   isNavigationReady,
@@ -400,14 +400,6 @@ export function registerDesktopSurface(Alpine) {
 
     setWidgetCenterCategory(categoryId) {
       this.widgetCenterCategory = categoryId;
-    },
-
-    widgetCenterCategoryLabel() {
-      return this.widgetCenterCategories.find((item) => item.id === this.widgetCenterCategory)?.label || '全部';
-    },
-
-    widgetCenterResultText() {
-      return `${this.filteredWidgetCatalog.length} 项`;
     },
 
     async ensureWidgetCenterCatalogReady() {

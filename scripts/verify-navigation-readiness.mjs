@@ -6,7 +6,6 @@ const base = process.env.SMOKE_BASE_URL || 'http://localhost:8090';
 const evidenceDir = process.env.NAVIGATION_EVIDENCE_DIR || 'output/verification/swup-navigation-live';
 const evidencePath = `${evidenceDir}/readiness-results.json`;
 const records = [];
-function deferred() { let resolve; const promise = new Promise((done) => { resolve = done; }); return { promise, resolve }; }
 async function openReadyPage(browser) {
   const page = await browser.newPage();
   await page.goto(new URL('/links', base).href, { waitUntil: 'commit' });
@@ -39,8 +38,8 @@ async function openReadyPage(browser) {
   return page;
 }
 async function gateHtml(page, pathname) {
-  const arrived = deferred();
-  const released = deferred();
+  const arrived = Promise.withResolvers();
+  const released = Promise.withResolvers();
   const requests = [];
   await page.route(new URL(pathname, base).href, async (route) => {
     if (route.request().resourceType() === 'document') {

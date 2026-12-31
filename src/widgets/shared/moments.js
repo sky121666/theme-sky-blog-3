@@ -84,7 +84,6 @@ function resolveMomentAuthor(original, fallback) {
 function renderMomentEmpty(mode) {
   return buildWidgetPjaxLink({
     href: '/moments',
-    app: 'moments',
     className: 'desktop-widget-empty wg-moment-social-empty',
     disabled: mode === 'preview',
     innerHtml: `
@@ -118,10 +117,9 @@ function renderMomentTimePill(time, escapeHtml) {
   return `<span class="wg-moment-social-time-pill">${escapeHtml(time || '最新')}</span>`;
 }
 
-function renderMomentLink({ moment, app = 'moments', className, mode, escapeHtml, innerHtml }) {
+function renderMomentLink({ moment, className, mode, escapeHtml, innerHtml }) {
   return buildWidgetPjaxLink({
     href: escapeHtml(moment?.permalink || '/moments'),
-    app,
     className,
     disabled: mode === 'preview',
     innerHtml

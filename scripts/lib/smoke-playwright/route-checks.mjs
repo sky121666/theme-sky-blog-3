@@ -73,7 +73,7 @@ export async function navigate(ctx, route) {
 
     return {
       status, shellState, ...runtimeErrors.snapshot(),
-      waitUntil: 'commit', usedFallback: false, domContentLoaded, documentReadyState
+      waitUntil: 'commit', domContentLoaded, documentReadyState
     };
   } catch (error) {
     const documentReadyState = observedStatus === null ? null
@@ -108,7 +108,7 @@ export async function validateRoute(ctx, route) {
   let routeSnapshot = null;
   try {
     nav = await navigateFn(route);
-    const { status, shellState, waitUntil, usedFallback, domContentLoaded, documentReadyState } = nav;
+    const { status, shellState, waitUntil, domContentLoaded, documentReadyState } = nav;
 
     if (status >= 400) {
       const skipReason = optionalSkipReason(route, status);
@@ -225,7 +225,6 @@ export async function validateRoute(ctx, route) {
       pageMode: shellState.pageMode,
       windowVariant: shellState.windowVariant,
       waitUntil,
-      usedFallback,
       domContentLoaded,
       documentReadyState,
       pageErrors: routeSnapshot.pageErrors,

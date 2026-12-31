@@ -1,5 +1,4 @@
 import { prefersReducedMotion, SPRING_PRESETS, startMotion } from './springs.ts';
-import { showToast } from './toast.ts';
 
 type AnimatableLike = {
   animate?: (keyframes: Keyframe[], options?: KeyframeAnimationOptions) => any;
@@ -14,10 +13,6 @@ type AnimatableLike = {
 };
 
 const activePulses = new WeakMap<object, () => void>();
-
-export function triggerTactilePulse(el: AnimatableLike | null | undefined, scale = 1.16): void {
-  if (el) pulse(el, scale, SPRING_PRESETS.snappy.duration);
-}
 
 function pulse(el: AnimatableLike, scale: number, duration: number, signal?: AbortSignal): void {
   const previous = activePulses.get(el);
@@ -210,37 +205,4 @@ export function bindCopyMorphFeedback(
       activePulses.get(button)?.();
     }
   }, { signal: binding.signal });
-}
-
-export function animateCardDissolveWithUndo(cardEl: AnimatableLike | null | undefined, opts: {
-  message: string;
-  durationMs?: number;
-  onCommit: () => void | Promise<void>;
-  onUndo?: () => void;
-}): void {
-  if (!cardEl)
-    return;
-  if (!prefersReducedMotion() && typeof cardEl.animate === 'function') {
-    cardEl.animate([
-      { opacity: 1, transform: 'scale(1)', filter: 'blur(0px)' },
-      { opacity: 0, transform: 'scale(0.92)', filter: 'blur(4px)' }
-    ], { duration: 180, easing: 'cubic-bezier(0.32, 0, 0.67, 0)' });
-  }
-  cardEl.hidden = true;
-  showToast({
-    message: opts.message,
-    undoLabel: '撤销',
-    durationMs: opts.durationMs ?? 5000,
-    onUndo: () => {
-      cardEl.hidden = false;
-      if (!prefersReducedMotion() && typeof cardEl.animate === 'function') {
-        cardEl.animate([
-          { opacity: 0, transform: 'scale(0.92)', filter: 'blur(4px)' },
-          { opacity: 1, transform: 'scale(1)', filter: 'blur(0px)' }
-        ], { duration: 240, easing: 'cubic-bezier(0.34, 1.32, 0.64, 1)' });
-      }
-      opts.onUndo?.();
-    },
-    onCommit: () => { void opts.onCommit(); }
-  });
 }

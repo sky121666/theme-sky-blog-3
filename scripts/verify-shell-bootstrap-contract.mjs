@@ -28,12 +28,11 @@ const bootstrap = [...renderedFragment.matchAll(/<script\b[^>]*>([\s\S]*?)<\/scr
   .map((match) => match[1]).find((code) => code.includes('__THEME_BOOTSTRAP_READY__'));
 assert.ok(bootstrap, '无法从 build-scripts.html 提取零瀑布 bootstrap');
 const tick = () => new Promise((resolve) => setImmediate(resolve));
-const deferred = () => { let resolve; let reject; const promise = new Promise((yes, no) => { resolve = yes; reject = no; }); return { promise, resolve, reject }; };
 async function verifyDeferredModuleReadiness() {
   const { chromium } = await import('playwright');
   const browser = await chromium.launch({ headless: true });
-  const parserGate = deferred();
-  const pluginGate = deferred();
+  const parserGate = Promise.withResolvers();
+  const pluginGate = Promise.withResolvers();
   const errors = [];
   const requestedPaths = [];
   try {
@@ -167,7 +166,7 @@ function harness({ withApp = true, appImport = Promise.resolve(), shellImport = 
     }
   };
 }
-const appReady = deferred();
+const appReady = Promise.withResolvers();
 const normal = harness({ appImport: appReady.promise });
 await tick();
 assert.equal(normal.fetches.length, 0, '零瀑布启动必须 0 次 fetch 调用');
@@ -209,7 +208,7 @@ assert.equal(importFailure.imports.length, 1, '应用注册失败后不能抢先
 assert.equal(importFailure.window.__THEME_BOOTSTRAP_ERROR__, 'app failed');
 assert.equal(importFailure.alerts.length, 1);
 for (const stage of ['App', 'Shell']) {
-  const pending = deferred();
+  const pending = Promise.withResolvers();
   const stalled = harness({ withApp: stage === 'App', appImport: pending.promise, shellImport: pending.promise });
   await tick();
   stalled.fireDeadline(15000);

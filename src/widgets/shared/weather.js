@@ -206,6 +206,10 @@ export function renderWeatherWidget({ modules, weatherState, escapeHtml }, widge
     return isSmall ? renderSkeletonSmall() : renderSkeletonMedium();
   }
 
+  if (resolvedWeatherState.error && !resolvedWeatherState.data) {
+    return `<div class="desktop-widget-empty">${escapeHtml(resolvedWeatherState.error)}</div>`;
+  }
+
   const data = buildWeatherData(cityName, resolvedWeatherState);
   return isSmall ? renderSmall(data, escapeHtml) : renderMedium(data, escapeHtml);
 }

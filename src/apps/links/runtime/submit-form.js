@@ -58,7 +58,6 @@ export function createLinkSubmitFormComponent({
     submitted: false,
     formRevision: 0,
     opened: false,
-    markdown: '',
     previewVisible: false,
     fetchingMeta: false,
     autofillController: null,
@@ -332,7 +331,6 @@ export function createLinkSubmitFormComponent({
           logo: this.form.logo,
           rssUrl: this.form.rssUrl
         };
-        this.markdown = this.buildMarkdown(normalized);
       }
       catch (error) {
         if (!isLatest())
@@ -371,7 +369,6 @@ export function createLinkSubmitFormComponent({
         platform: ''
       };
       this.syncFormFromDetail(url, false);
-      this.markdown = this.buildMarkdown(url);
     },
     clearStaleAutofill(url) {
       const snapshot = this.autofillSnapshot;
@@ -397,7 +394,6 @@ export function createLinkSubmitFormComponent({
     onTypeChange() {
       this.submitted = false;
       this.copied = false;
-      this.markdown = this.buildMarkdown(this.form.url);
       return this.ensureApplicationCaptcha();
     },
     async submitApplication() {
@@ -522,7 +518,6 @@ export function createLinkSubmitFormComponent({
       if (!this.canCopyDraft())
         return;
       const markdown = this.buildMarkdown(this.form.url);
-      this.markdown = markdown;
       try {
         const copied = await copyText(markdown);
         this.copied = copied;

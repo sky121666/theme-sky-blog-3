@@ -93,16 +93,7 @@ test('保存冲突保留当前草稿和基线，提示在当前窗口核对且�
   assert.equal(f.s.draft.general.logo.title, '原值');
   assert.equal(f.s.dirtyPaths.length, 0);
 });
-const previewVerifier = fs.readFileSync(new URL('./verify-settings-preview.mjs', import.meta.url), 'utf8');
-const harnessSource = previewVerifier.slice(previewVerifier.indexOf('const root'), previewVerifier.indexOf("test('editing")).replace(/const core = await import\([\s\S]*?\)\.href\);/, '')
-  .replace('const window = {', 'const window = { removeEventListener() {},').replace('  const timers = new Map();', '  let navigationGuard; const timers = new Map();')
-  .replace(/registerLeaveGuard:\s*\(\)\s*=>\s*\(\)\s*=>\s*\{\s*\},/, 'registerLeaveGuard: (guard) => { navigationGuard = guard; return () => {}; },')
-  .replace('store, body, dock, gridShell,', 'guard: () => navigationGuard, store, body, dock, gridShell,');
-const { default: path } = await import('node:path');
-const { pathToFileURL } = await import('node:url');
-const createRealPreviewHarness = vm.runInNewContext(harnessSource + '\ncreateHarness;', {
-  fs, path, pathToFileURL, core, sanitizeWallpaperUrl, assert, vm, process, queueMicrotask, mergeSettingsChanges
-});
+const { createSettingsPreviewHarness: createRealPreviewHarness } = await import('./lib/settings-preview-harness.mjs');
 test('真实预览在关闭中重开后仍还原 Dock 和桌面滚动', async () => {
   const f = createRealPreviewHarness();
   const s = f.store;

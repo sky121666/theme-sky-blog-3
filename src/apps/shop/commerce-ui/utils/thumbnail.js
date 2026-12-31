@@ -5,6 +5,9 @@ const THUMBNAIL_WIDTH_MAP = {
   S: 400
 };
 export function getThumbnailUrl(url, size) {
+  if (typeof url !== 'string' || !url) {
+    return url;
+  }
   const { origin } = location;
   const width = THUMBNAIL_WIDTH_MAP[size];
   if (!width) {

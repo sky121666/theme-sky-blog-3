@@ -144,14 +144,20 @@ export function renderWidget({ sources, escapeHtml, mode }, widget, options = {}
     }).join('');
 
     inner = `
-      <div class="wg-news-lg-cover">
-        ${coverImg}
-        <div class="wg-news-lg-cover-scrim"></div>
-        <div class="wg-news-lg-cover-text">
-          <span class="wg-news-lg-kicker">${escapeHtml(category?.name || (categoryName ? '分类文章' : '最新发布'))}</span>
-          <strong>${heroTitle}</strong>
-        </div>
-      </div>
+      ${buildWidgetPjaxLink({
+        href: escapeHtml(heroPost?.status?.permalink || '#'),
+        app: 'reader',
+        className: 'wg-news-lg-cover',
+        disabled: mode === 'preview',
+        innerHtml: `
+          ${coverImg}
+          <div class="wg-news-lg-cover-scrim"></div>
+          <div class="wg-news-lg-cover-text">
+            <span class="wg-news-lg-kicker">${escapeHtml(category?.name || (categoryName ? '分类文章' : '最新发布'))}</span>
+            <strong>${heroTitle}</strong>
+          </div>
+        `
+      })}
       <div class="wg-news-lg-list">
         ${listHTML}
         ${buildWidgetPjaxLink({

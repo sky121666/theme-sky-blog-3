@@ -19,7 +19,6 @@ test('旧 HEX 和百分比 RGBA 能反解颜色与不透明度', () => {
 });
 
 function colorStore(value) {
-  const path = 'desktop.menubar.dropdown_light_bg';
   const baseline = buildThemeSettingsDraft({ desktop: { menubar: { dropdown_light_bg: value } } });
   return {
     baseline, draft: baseline, validationErrors: {},

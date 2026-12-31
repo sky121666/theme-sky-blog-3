@@ -324,7 +324,7 @@ export function createNotificationWidgetMethods() {
         || document.body.classList.contains('desktop-editing');
     },
     beginNotificationWidgetDrag(widget, event) {
-      if (event?.target?.closest?.('[data-bangumi-widget-retry]'))
+      if (event?.target?.closest?.('[data-bangumi-widget-retry], [data-random-tags-widget-retry], [data-widget-source-retry]'))
         return;
       if (!this.isNotificationWidgetEditingActive() || event.ctrlKey || event.isPrimary === false)
         return;

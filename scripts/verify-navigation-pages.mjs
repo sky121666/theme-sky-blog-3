@@ -55,17 +55,28 @@ async function openCase(browser, profile, record, start) {
         const { toUrl, appId, scope } = event.detail || {};
         const frame = document.getElementById('window-frame-root');
         const contentRoot = document.querySelector('[data-window-content-root]');
+        const overlay = document.getElementById('pjax-loading-overlay') || document.querySelector('[data-pjax-loading-overlay]');
+        const overlayStyle = overlay ? getComputedStyle(overlay) : null;
         events.push({
           type: 'ready', intentId: activeSeq, url: toUrl, appId, mode: scope, observed: {
-            location: location.href, historyUrl: location.href, historyIndex: Number(history.state?.__skyHistIdx ?? 0), bodyAppId: document.body?.dataset.appId || '', bodyPageApp: document.body?.dataset.pageApp || '',
-            pageMode: document.body?.dataset.pageMode || '', rootTag: frame?.tagName || '', rootId: frame?.id || '', rootConnected: frame?.isConnected === true, rootInFrame: Boolean(frame), frameLoading: false,
-            contentBusy: contentRoot?.getAttribute('aria-busy') === 'true', overlayVisible: false
+            location: location.href, historyUrl: location.href,
+            historyIndex: typeof history.state?.__skyHistIdx === 'number' ? history.state.__skyHistIdx : null,
+            bodyAppId: document.body?.dataset.appId || '', bodyPageApp: document.body?.dataset.pageApp || '',
+            pageMode: document.body?.dataset.pageMode || '', rootTag: frame?.tagName || '', rootId: frame?.id || '',
+            rootConnected: frame?.isConnected === true, rootInFrame: Boolean(frame),
+            frameLoading: Boolean(frame?.classList.contains('pjax-loading')),
+            contentBusy: contentRoot?.getAttribute('aria-busy') === 'true',
+            overlayVisible: Boolean(overlay && !overlay.hidden && overlayStyle?.display !== 'none' && overlayStyle?.opacity !== '0')
           }
         });
       });
       document.addEventListener('sky:visit:end', (event) => {
-        const { toUrl } = event.detail || {};
-        events.push({ type: 'settled', intentId: activeSeq, url: toUrl, outcome: 'ready', reason: '' });
+        const { toUrl, outcome, reason } = event.detail || {};
+        events.push({ type: 'settled', intentId: activeSeq, url: toUrl, outcome: outcome || 'ready', reason: reason || '' });
+      });
+      document.addEventListener('sky:visit:abort', (event) => {
+        const { toUrl, reason } = event.detail || {};
+        events.push({ type: 'settled', intentId: activeSeq, url: toUrl, outcome: 'aborted', reason: reason || 'aborted' });
       });
     });
     const page = await context.newPage();

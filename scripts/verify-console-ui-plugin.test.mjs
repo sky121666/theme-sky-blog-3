@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { pluginStatusHints, renderPluginStatus } from '../src/console/plugin-status.ts';
-const helpersMod = await import('../src/console/settings-dom.ts').catch(() => null);
-const visualMod = await import('../src/console/settings-visual.ts').catch(() => null);
+import * as helpersMod from '../src/console/settings-dom.ts';
+import * as visualMod from '../src/console/settings-visual.ts';
 
 test('应用设置仅提示异常，权限不足和不完整列表不误报未安装', () => {
   const list = { last: true, items: [

@@ -43,18 +43,9 @@
     padding-bottom: 2px;
   }
 
-  .desktop-widget-center-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .desktop-widget-center-item,
-  .desktop-widget-center-item-copy,
-  .desktop-widget-center-variant-head {
+  .desktop-widget-center-item-copy {
     min-width: 0;
-  }
-
-  .desktop-widget-center-variant {
-    width: min(100%, 344px);
   }
 }
 

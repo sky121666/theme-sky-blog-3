@@ -330,6 +330,33 @@ async function performDocsmeRichContentRender(app, options = {}, signal) {
   let mermaid = await renderMermaidNodes(app, mermaidRuntime, mermaidTheme, signal);
   if (signal?.aborted)
     return null;
+  const markUnavailableNodes = (bucket, { isRendered, readSource, stateKey, message }) => {
+    let count = 0;
+    bucket.nodes.forEach((node) => {
+      if (isRendered(node))
+        return;
+      const source = readSource(node);
+      if (!source)
+        return;
+      node.dataset[stateKey] = 'unavailable';
+      markRichContentFallback(node, message, source);
+      count += 1;
+    });
+    bucket.result.failed += count;
+    bucket.result.pending = 0;
+  };
+  const katexFallback = {
+    isRendered: hasRenderedKatex,
+    readSource: readKatexSource,
+    stateKey: 'docsmeKatexState',
+    message: '公式渲染插件暂不可用，已显示原始内容。'
+  };
+  const mermaidFallback = {
+    isRendered: hasUsableMermaidSvg,
+    readSource: readMermaidSource,
+    stateKey: 'docsmeMermaidState',
+    message: '图表渲染插件暂不可用，已显示源内容。'
+  };
   if (katex.result.pending > 0 && allowResourceLoad) {
     try {
       katexRuntime = await ensureKatexRuntime();
@@ -340,32 +367,12 @@ async function performDocsmeRichContentRender(app, options = {}, signal) {
     catch (error) {
       if (signal?.aborted)
         return null;
-      const unavailableNodes = katex.nodes.filter((node) => {
-        return !hasRenderedKatex(node) && readKatexSource(node);
-      });
-      unavailableNodes.forEach((node) => {
-        const source = readKatexSource(node);
-        if (!source)
-          return;
-        node.dataset.docsmeKatexState = 'unavailable';
-        markRichContentFallback(node, '公式渲染插件暂不可用，已显示原始内容。', source);
-      });
-      katex.result.failed += unavailableNodes.length;
-      katex.result.pending = 0;
+      markUnavailableNodes(katex, katexFallback);
       warnDocsmeRender('KaTeX 运行时不可用。', { message: error?.message || String(error || '') });
     }
   }
   else if (katex.result.pending > 0) {
-    const unavailableNodes = katex.nodes.filter((node) => { return !hasRenderedKatex(node) && readKatexSource(node); });
-    unavailableNodes.forEach((node) => {
-      const source = readKatexSource(node);
-      if (!source)
-        return;
-      node.dataset.docsmeKatexState = 'unavailable';
-      markRichContentFallback(node, '公式渲染插件暂不可用，已显示原始内容。', source);
-    });
-    katex.result.failed += unavailableNodes.length;
-    katex.result.pending = 0;
+    markUnavailableNodes(katex, katexFallback);
   }
   if (mermaid.result.pending > 0 && allowResourceLoad) {
     try {
@@ -377,32 +384,12 @@ async function performDocsmeRichContentRender(app, options = {}, signal) {
     catch (error) {
       if (signal?.aborted)
         return null;
-      const unavailableNodes = mermaid.nodes.filter((node) => { return !hasUsableMermaidSvg(node) && readMermaidSource(node); });
-      unavailableNodes.forEach((node) => {
-        const source = readMermaidSource(node);
-        if (!source)
-          return;
-        node.dataset.docsmeMermaidState = 'unavailable';
-        markRichContentFallback(node, '图表渲染插件暂不可用，已显示源内容。', source);
-      });
-      mermaid.result.failed += unavailableNodes.length;
-      mermaid.result.pending = 0;
+      markUnavailableNodes(mermaid, mermaidFallback);
       warnDocsmeRender('Mermaid 运行时不可用。', { message: error?.message || String(error || '') });
     }
   }
   else if (mermaid.result.pending > 0) {
-    const unavailableNodes = mermaid.nodes.filter((node) => {
-      return !hasUsableMermaidSvg(node) && readMermaidSource(node);
-    });
-    unavailableNodes.forEach((node) => {
-      const source = readMermaidSource(node);
-      if (!source)
-        return;
-      node.dataset.docsmeMermaidState = 'unavailable';
-      markRichContentFallback(node, '图表渲染插件暂不可用，已显示源内容。', source);
-    });
-    mermaid.result.failed += unavailableNodes.length;
-    mermaid.result.pending = 0;
+    markUnavailableNodes(mermaid, mermaidFallback);
   }
   if (signal?.aborted)
     return null;
@@ -447,7 +434,7 @@ export function bindRichContentPlugins(root, signal, options = {}) {
   render();
   if (!selectMermaidHosts(root).length) return;
   const observer = observeRichContentTheme(doc, render);
-  signal.addEventListener('abort', () => observer.disconnect(), { once: true });
+  signal?.addEventListener('abort', () => observer.disconnect(), { once: true });
 }
 
 export function observeRichContentTheme(doc, render) {

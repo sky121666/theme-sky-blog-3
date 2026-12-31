@@ -1,20 +1,17 @@
 import { getNode } from '@formkit/core';
 import { keepControlVisible } from './settings-dom.ts';
-const CHOICES_SELECTOR = '[data-sky-settings-choices]';
-const LIST_SELECTOR = `[data-sky-settings-array], ${CHOICES_SELECTOR}`;
+const LIST_SELECTOR = '[data-sky-settings-array]';
 const ITEM_SELECTOR = '[data-sky-settings-order-item]';
-const CHIP_SELECTOR = '.select-container .overflow-item:has(.select-item)';
 const CARD_SELECTOR = '[data-sky-settings-array-edit]';
 function readOrder(list: HTMLElement) {
-  const choicesId = list.dataset.skySettingsChoices;
-  const id = choicesId || list.dataset.skySettingsArray || '';
+  const id = list.dataset.skySettingsArray || '';
   const node = id ? getNode(id) : undefined;
-  const items = [...list.querySelectorAll<HTMLElement>(choicesId ? CHIP_SELECTOR : CARD_SELECTOR)];
+  const items = [...list.querySelectorAll<HTMLElement>(CARD_SELECTOR)];
   const sortable = Array.isArray(node?.value) && node.value.length === items.length && items.length > 1 && !node.props.disabled;
-  return { id, node, items, choices: Boolean(choicesId), sortable };
+  return { id, node, items, sortable };
 }
 function syncOrder(list: HTMLElement): void {
-  const { id, items, choices, sortable } = readOrder(list);
+  const { id, items, sortable } = readOrder(list);
   if (!id)
     return;
   const helpId = `${id}-keyboard-order`;
@@ -23,18 +20,13 @@ function syncOrder(list: HTMLElement): void {
     const help = list.ownerDocument.createElement('p');
     help.id = helpId;
     help.className = 'sky-settings-order-help';
-    const instructions = choices ? '← / → 切换已选项。' : '';
-    help.textContent = `${instructions}按 Alt + ↑ / ↓（Windows）或 ⌥ Option + ↑ / ↓（Mac）排序。`;
+    help.textContent = '按 Alt + ↑ / ↓（Windows）或 ⌥ Option + ↑ / ↓（Mac）排序。';
     list.append(help);
   }
   else if (!sortable) {
     previousHelp?.remove();
   }
-  const tabStop = items.find((item) => item.tabIndex === 0) || items[0];
-  if (choices && items.length && items[0].parentElement) {
-    items[0].parentElement.setAttribute('role', 'list');
-  }
-  items.forEach((item, index) => {
+  items.forEach((item) => {
     item.toggleAttribute('data-sky-settings-order-item', sortable);
     if (sortable) {
       item.setAttribute('aria-describedby', helpId);
@@ -43,12 +35,6 @@ function syncOrder(list: HTMLElement): void {
     else if (item.getAttribute('aria-describedby') === helpId) {
       item.removeAttribute('aria-describedby');
       item.removeAttribute('aria-keyshortcuts');
-    }
-    if (choices) {
-      item.setAttribute('role', 'listitem');
-      item.tabIndex = sortable && item === tabStop ? 0 : -1;
-      const label = item.querySelector('.select-item')?.textContent?.trim() || '';
-      item.setAttribute('aria-label', `${label}，第 ${index + 1} 项，共 ${items.length} 项`);
     }
   });
 }
@@ -59,15 +45,10 @@ export function mountKeyboardOrder(root: HTMLElement | null | undefined): (() =>
   const { signal } = controller;
   let frame = 0;
   function moveFocus(list: HTMLElement, index: number) {
-    const { choices, items } = readOrder(list);
+    const { items } = readOrder(list);
     const item = items[index];
     if (!item || !list.isConnected)
       return;
-    if (choices) {
-      items.forEach((choice) => {
-        choice.tabIndex = choice === item ? 0 : -1;
-      });
-    }
     item.focus({ preventScroll: true });
     keepControlVisible(item);
   }
@@ -79,25 +60,19 @@ export function mountKeyboardOrder(root: HTMLElement | null | undefined): (() =>
     const list = item.closest<HTMLElement>(LIST_SELECTOR);
     if (!list)
       return;
-    const { items, node, choices, sortable } = readOrder(list);
+    const { items, node, sortable } = readOrder(list);
     if (item.matches(':disabled') || !sortable || !node || !Array.isArray(node.value))
       return;
     const sort = event.altKey && ['ArrowUp', 'ArrowDown'].includes(event.key);
-    const navigate = choices && !event.altKey && ['ArrowLeft', 'ArrowRight'].includes(event.key);
-    if (!sort && !navigate)
+    if (!sort)
       return;
     event.preventDefault();
     event.stopPropagation();
     const index = items.indexOf(item);
-    const previous = event.key === 'ArrowUp' || event.key === 'ArrowLeft';
-    const next = index + (previous ? -1 : 1);
-    if (index < 0 || next < 0 || next >= items.length || (sort && event.repeat))
+    const next = index + (event.key === 'ArrowUp' ? -1 : 1);
+    if (index < 0 || next < 0 || next >= items.length || event.repeat)
       return;
     cancelAnimationFrame(frame);
-    if (navigate) {
-      moveFocus(list, next);
-      return;
-    }
     const nextArray = node.value.slice();
     const [moved] = nextArray.splice(index, 1);
     nextArray.splice(next, 0, moved);

@@ -37,9 +37,6 @@ export function createCatalogController<T = unknown>(options: CatalogOptions<T>)
     const myGeneration = abortInFlight();
     const controller = new AbortController();
     activeAbort = controller;
-    if (options.signal) {
-      options.signal.addEventListener('abort', () => controller.abort(), { once: true });
-    }
     publishState(replace ? 'filtering' : 'loading-more');
     try {
       const result = await options.fetchPage({ page: targetPage, filter: Object.freeze({ ...filter }), signal: controller.signal });
@@ -69,11 +66,12 @@ export function createCatalogController<T = unknown>(options: CatalogOptions<T>)
       return false;
     }
   };
+  const onExternalAbort = () => {
+    destroyed = true;
+    abortInFlight();
+  };
   if (options.signal) {
-    options.signal.addEventListener('abort', () => {
-      destroyed = true;
-      abortInFlight();
-    }, { once: true });
+    options.signal.addEventListener('abort', onExternalAbort, { once: true });
   }
   return {
     async loadNextPage() {
@@ -96,7 +94,10 @@ export function createCatalogController<T = unknown>(options: CatalogOptions<T>)
       return executeRequest(page + 1, false);
     }, getState, destroy() {
       if (destroyed)
-        return; destroyed = true; abortInFlight();
+        return;
+      destroyed = true;
+      options.signal?.removeEventListener('abort', onExternalAbort);
+      abortInFlight();
     }
   };
 }

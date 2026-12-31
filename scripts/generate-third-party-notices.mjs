@@ -78,20 +78,15 @@ function readLicenseMaterial(packageName, packageDirectory, packageVersion) {
     };
   }
 
-  let sourcePackage = packageName;
-  let sourceDirectory = packageDirectory;
-  let licenseFile = licenseFileFor(sourceDirectory);
+  const licenseFile = licenseFileFor(packageDirectory);
 
   if (!licenseFile) {
     throw new Error(`${packageName} 缺少可随包保留的 LICENSE/COPYING/COPYRIGHT 文件，且未声明固定来源许可覆盖`);
   }
 
-  const sourceMetadata = JSON.parse(fs.readFileSync(path.join(sourceDirectory, 'package.json'), 'utf8'));
-  const licenseText = normalizeText(fs.readFileSync(path.join(sourceDirectory, licenseFile), 'utf8'));
+  const licenseText = normalizeText(fs.readFileSync(path.join(packageDirectory, licenseFile), 'utf8'));
   return {
-    licenseFile: sourcePackage === packageName
-      ? licenseFile
-      : `${sourcePackage}@${sourceMetadata.version}/${licenseFile}`,
+    licenseFile,
     licenseText
   };
 }

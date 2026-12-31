@@ -3,16 +3,6 @@ import assert from 'node:assert/strict';
 import { DoubanApp } from '../src/apps/douban/runtime.js';
 import { enhanceDoubanShowcaseWidgets, itemSummary } from '../src/widgets/plugin/douban-showcase/runtime.js';
 
-function deferred() {
-  let resolve;
-  let reject;
-  const promise = new Promise((resolvePromise, rejectPromise) => {
-    resolve = resolvePromise;
-    reject = rejectPromise;
-  });
-  return { promise, resolve, reject };
-}
-
 function createClassList() {
   const values = new Set();
   return {
@@ -135,7 +125,7 @@ try {
 
     window.location.search = '';
     const sharedRoot = createRoot();
-    const oldTypes = deferred();
+    const oldTypes = Promise.withResolvers();
     let oldSignal;
     globalThis.fetch = async (_url, options) => {
       oldSignal = options.signal;
@@ -187,7 +177,7 @@ try {
     assert.equal(optionalApp.loadError, true, 'list failure must retain the error state');
     assert.equal(observed.node('[data-douban-error]').hidden, false);
 
-    const oldGenres = deferred();
+    const oldGenres = Promise.withResolvers();
     let genreCalls = 0;
     let listCalls = 0;
     let oldGenreSignal;
@@ -312,8 +302,8 @@ try {
     console.log(`douban metadata recovery: ${retryRequests.length} requests across initial failure, selective retry and cache reuse`);
     retryApp.destroy();
 
-    const sharedGenres = deferred();
-    const sharedDone = deferred();
+    const sharedGenres = Promise.withResolvers();
+    const sharedDone = Promise.withResolvers();
     const sharedObserved = createObservedRoot();
     const sharedMetadataApp = new DoubanApp(sharedObserved.root);
     let metadataRequests = 0;
@@ -348,8 +338,8 @@ try {
     assert.equal(sharedObserved.node('[data-douban-stat="done"]').textContent, '9');
     assert.equal(sharedMetadataApp.state.keyword, '当前筛选');
 
-    const invalidatedGenres = deferred();
-    const invalidatedDone = deferred();
+    const invalidatedGenres = Promise.withResolvers();
+    const invalidatedDone = Promise.withResolvers();
     globalThis.fetch = async (url, { signal }) => {
       const request = new URL(url, window.location.origin);
       if (request.searchParams.get('type') === 'movie') {
@@ -381,8 +371,8 @@ try {
     assert.equal(sharedObserved.node('[data-douban-stat="done"]').textContent, '12',
       'late metadata from the previous type must not overwrite the current statistics');
 
-    const destroyedMetadata = deferred();
-    const destroyedCount = deferred();
+    const destroyedMetadata = Promise.withResolvers();
+    const destroyedCount = Promise.withResolvers();
     globalThis.fetch = async (url, { signal }) => {
       const request = new URL(url, window.location.origin);
       if (request.pathname.endsWith('/-/genres')) {
@@ -418,7 +408,7 @@ try {
 
   const root = createRoot();
   const app = new DoubanApp(root);
-  const stalePage = deferred();
+  const stalePage = Promise.withResolvers();
 
   app.state.items = [{ metadata: { name: 'initial' } }];
   app.state.total = 3;
@@ -457,7 +447,7 @@ try {
   assert.equal(app.state.page, 1, 'stale page 2 must not advance the active query');
   assert.equal(root.classList.contains('is-loading-more'), false, 'stale pagination should release its loading state');
 
-  const pendingFirstPage = deferred();
+  const pendingFirstPage = Promise.withResolvers();
   let pageTwoCallsDuringReload = 0;
   app.state.items = [{ metadata: { name: 'previous-filter-item' } }];
   app.state.total = 3;
@@ -520,7 +510,7 @@ try {
     mark: 3
   }, 'one failed count must preserve the other successful counts');
 
-  const slowStats = deferred();
+  const slowStats = Promise.withResolvers();
   const nonBlockingRoot = createObservedRoot();
   const nonBlockingApp = new DoubanApp(nonBlockingRoot.root);
   nonBlockingApp.fetchGenres = async () => [];
@@ -543,7 +533,7 @@ try {
   assert.equal(visibleBeforeStats, true, 'a successful list must render before optional counts finish');
   assert.equal(nonBlockingRoot.node('[data-douban-stat="done"]').textContent, '4');
 
-  const slowGenres = deferred();
+  const slowGenres = Promise.withResolvers();
   const genreObserved = createObservedRoot();
   const nonBlockingGenresApp = new DoubanApp(genreObserved.root);
   nonBlockingGenresApp.fetchGenres = async () => slowGenres.promise;
@@ -565,7 +555,7 @@ try {
   assert.match(genreObserved.node('[data-douban-genres]').innerHTML, /喜剧/,
     'late genre data should update the filter after the list appears');
 
-  const destroyedGenres = deferred();
+  const destroyedGenres = Promise.withResolvers();
   const destroyedObserved = createObservedRoot();
   const destroyedApp = new DoubanApp(destroyedObserved.root);
   destroyedApp.fetchGenres = async () => destroyedGenres.promise;
@@ -741,7 +731,7 @@ try {
   keyboard.dispatch('click', 0);
   assert.equal(title(keyboard), '第二项', 'cleanup removes interactive listeners');
 
-  const pending = deferred();
+  const pending = Promise.withResolvers();
   let sharedSignal;
   let calls = 0;
   globalThis.fetch = (_url, { signal }) => { calls += 1; sharedSignal = signal; return pending.promise; };
@@ -761,8 +751,8 @@ try {
   assert.equal(title(cached), '共享数据');
   assert.equal(calls, 1, 'the successful request remains cached');
 
-  const cancelled = deferred();
-  const replacement = deferred();
+  const cancelled = Promise.withResolvers();
+  const replacement = Promise.withResolvers();
   const signals = [];
   globalThis.fetch = (_url, { signal }) => {
     signals.push(signal);
@@ -787,7 +777,7 @@ try {
   assert.equal(title(another), '当前响应');
 
   roots.forEach((root) => root.__doubanShowcaseCleanup?.());
-  const failed = deferred();
+  const failed = Promise.withResolvers();
   globalThis.fetch = () => failed.promise;
   const failedA = mount('/widget/failure');
   const failedB = mount('/widget/failure');
@@ -827,7 +817,7 @@ try {
   assert.equal(error.querySelector('[data-douban-retry]').hidden, true);
   assert.equal(error.querySelector('[data-douban-score]').hidden, false, 'retry success restores score content');
 
-  const sameNodePending = deferred();
+  const sameNodePending = Promise.withResolvers();
   globalThis.fetch = () => sameNodePending.promise;
   const sameNode = mount('/widget/same-node-reentry');
   await tick();
@@ -842,13 +832,19 @@ try {
 
   const requestTimers = new Map();
   let nextTimer = 0;
-  globalThis.window.setTimeout = (callback, delay) => {
+  const origSetTimeout = globalThis.setTimeout;
+  const origClearTimeout = globalThis.clearTimeout;
+  const fakeSetTimeout = (callback, delay) => {
     const id = ++nextTimer;
     requestTimers.set(id, { callback, delay });
     return id;
   };
-  globalThis.window.clearTimeout = (id) => requestTimers.delete(id);
-  const stalled = deferred();
+  const fakeClearTimeout = (id) => requestTimers.delete(id);
+  globalThis.setTimeout = fakeSetTimeout;
+  globalThis.clearTimeout = fakeClearTimeout;
+  globalThis.window.setTimeout = fakeSetTimeout;
+  globalThis.window.clearTimeout = fakeClearTimeout;
+  const stalled = Promise.withResolvers();
   let stalledSignal;
   let stalledCalls = 0;
   globalThis.fetch = (_url, { signal }) => { stalledCalls += 1; stalledSignal = signal; return stalled.promise; };
@@ -870,6 +866,8 @@ try {
   timedOut.dispatch('click', 'retry');
   await tick();
   assert.equal(title(timedOut), '超时后重试成功');
+  globalThis.setTimeout = origSetTimeout;
+  globalThis.clearTimeout = origClearTimeout;
 
   roots.forEach((root) => root.__doubanShowcaseCleanup?.());
   const intervals = new Map();
@@ -913,7 +911,7 @@ try {
     job.callback();
     assert.equal(intervals.size, 1);
   };
-  const late = deferred();
+  const late = Promise.withResolvers();
   globalThis.fetch = () => late.promise;
   const carousel = mount('/widget/carousel');
   carousel.dispatch('pointerenter');
@@ -1014,7 +1012,7 @@ try {
   idle('detached while paused');
   assert.deepEqual(counts(), [0, 0, 0, 0, 0]);
   assert.equal(carousel.dataset.doubanShowcaseMounted, 'false');
-  const loading = deferred();
+  const loading = Promise.withResolvers();
   let transport;
   globalThis.fetch = (_url, { signal }) => { transport = signal; return loading.promise; };
   const removed = mount('/widget/removed');

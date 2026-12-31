@@ -70,27 +70,21 @@ html, body {
 
 :root {
   --glass-tint: rgba(255, 255, 255, 0.08);
-  --glass-tint-heavy: rgba(255, 255, 255, 0.15);
-  --glass-tint-ultra: rgba(255, 255, 255, 0.28);
   --glass-blur: 80px;
   --glass-saturate: 200%;
   --glass-border: rgba(255, 255, 255, 0.25);
   --glass-border-bottom: rgba(0, 0, 0, 0.06);
   --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
-  --glass-shadow-heavy: 0 20px 48px rgba(0, 0, 0, 0.15);
   --glass-highlight: inset 0 0.5px 0 rgba(255, 255, 255, 0.45);
 }
 
 .dark {
   --glass-tint: rgba(0, 0, 0, 0.2);
-  --glass-tint-heavy: rgba(0, 0, 0, 0.35);
-  --glass-tint-ultra: rgba(0, 0, 0, 0.45);
   --glass-blur: 80px;
   --glass-saturate: 200%;
   --glass-border: rgba(255, 255, 255, 0.08);
   --glass-border-bottom: rgba(0, 0, 0, 0.3);
   --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
-  --glass-shadow-heavy: 0 24px 56px rgba(0, 0, 0, 0.5);
   --glass-highlight: inset 0 0.5px 0 rgba(255, 255, 255, 0.06);
 }
 
@@ -100,22 +94,6 @@ html, body {
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   border: 0.5px solid var(--glass-border);
   box-shadow: var(--glass-shadow), var(--glass-highlight);
-}
-
-.mac-glass-heavy {
-  background: var(--glass-tint-heavy);
-  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  border: 0.5px solid var(--glass-border);
-  box-shadow: var(--glass-shadow-heavy), var(--glass-highlight);
-}
-
-.mac-glass-ultra {
-  background: var(--glass-tint-ultra);
-  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  border: 0.5px solid var(--glass-border);
-  box-shadow: var(--glass-shadow-heavy), var(--glass-highlight);
 }
 
 body {
@@ -302,10 +280,6 @@ body {
   --mac-comment-card-bg: rgba(28, 28, 30, 0.92);
   --mac-comment-card-border: rgba(255, 255, 255, 0.08);
   --mac-comment-text: #f5f5f7;
-  --mac-comment-muted: rgba(245, 245, 247, 0.56);
-  --mac-comment-input-bg: rgba(44, 44, 46, 0.92);
-  --mac-comment-input-border: 1px solid rgba(255, 255, 255, 0.08);
-  --mac-comment-focus-ring: color-mix(in srgb, var(--theme-accent) 28%, transparent);
   --halo-cw-primary-1-color: var(--theme-accent);
   --halo-cw-primary-2-color: var(--theme-accent);
   --halo-cw-primary-3-color: color-mix(in srgb, var(--theme-accent) 22%, transparent);

@@ -4,11 +4,6 @@ import test from 'node:test';
 import vm from 'node:vm';
 
 const source = await readFile(new URL('../src/shared/search-widget.js', import.meta.url), 'utf8');
-function deferred() {
-  let resolve, reject;
-  const promise = new Promise((done, fail) => { resolve = done; reject = fail; });
-  return { promise, resolve, reject };
-}
 function eventTarget(properties = {}) {
   const listeners = new Map();
   return Object.assign(properties, {
@@ -35,7 +30,7 @@ function fixture({ installed = true } = {}) {
   const context = vm.createContext({
     window, document,
     console: { warn: (...args) => warnings.push(args) },
-    __loadSearchRuntime() { const load = deferred(); loads.push(load); return load.promise; },
+    __loadSearchRuntime() { const load = Promise.withResolvers(); loads.push(load); return load.promise; },
   });
   vm.runInContext(source.replace(/^export /gm, '').replace("import('./search-widget-runtime.js')", '__loadSearchRuntime()'), context);
   const runtime = { openSearchWidget(options) { events.push('style-ready'); window.SearchWidget?.open?.(options); } };
@@ -299,7 +294,7 @@ test('synchronous navigation failure unlocks retry and removes visit listeners',
 });
 
 test('late visits cannot close a reopened modal or remove its pending handler', async () => {
-  const f = runtimeFixture(), form = f.replace(true), old = deferred(), current = deferred();
+  const f = runtimeFixture(), form = f.replace(true), old = Promise.withResolvers(), current = Promise.withResolvers();
   f.open();
   f.window.__SKY_NAVIGATE__ = () => old.promise;
   const first = form.handleOpenLink(hit);
@@ -316,7 +311,7 @@ test('late visits cannot close a reopened modal or remove its pending handler', 
 });
 
 test('pagehide cancels unsettled navigation and a detached form cannot close the modal', async () => {
-  const f = runtimeFixture(), form = f.replace(true), visit = deferred();
+  const f = runtimeFixture(), form = f.replace(true), visit = Promise.withResolvers();
   f.open();
   f.window.__SKY_NAVIGATE__ = () => visit.promise;
   const pending = form.handleOpenLink(hit);

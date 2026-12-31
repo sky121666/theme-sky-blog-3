@@ -1,6 +1,6 @@
 import { loadWidgetRenderer } from '../../../../widgets/loaders.js';
-import { escapeHtml } from '../shared/utils.js';
-import { normalizeMomentRecord } from '../shared/moments.js';
+import { escapeHtml } from '../../../../shared/utils.js';
+import { normalizeMomentRecord } from '../../../../shared/moments.js';
 import { resolveLatestPostsSources } from './latest-posts-runtime.js';
 import { widgetNeedsFinderData } from './source-types.js';
 

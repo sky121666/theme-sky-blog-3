@@ -3,14 +3,6 @@ import fs from 'node:fs';
 import { readPhotosTemplateSource } from './lib/photos-template-source.mjs';
 import { registerPhotosExplorer } from '../src/apps/photos/runtime/explorer.js';
 
-function deferred() {
-  let resolve;
-  const promise = new Promise((resolvePromise) => {
-    resolve = resolvePromise;
-  });
-  return { promise, resolve };
-}
-
 function classList(initial = []) {
   const values = new Set(initial);
   return {
@@ -256,7 +248,7 @@ try {
 
   const staleFixture = createFixture();
   const staleExplorer = createExplorer(staleFixture);
-  const staleResponse = deferred();
+  const staleResponse = Promise.withResolvers();
   let staleAppend = 0;
   staleExplorer._appendNewCards = () => { staleAppend += 1; };
   globalThis.fetch = () => staleResponse.promise;

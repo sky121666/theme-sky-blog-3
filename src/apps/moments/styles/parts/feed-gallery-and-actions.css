@@ -47,15 +47,6 @@
   inset: 0;
 }
 
-@keyframes wc-shimmer {
-  0% {
-    background-position: -200% 0;
-  }
-  100% {
-    background-position: 200% 0;
-  }
-}
-
 .moment-feed-gallery[data-count="1"] .moment-feed-gallery-item-wrapper {
   aspect-ratio: auto;
 }

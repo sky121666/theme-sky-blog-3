@@ -30,7 +30,3 @@ export function readCssBundleSync(entryPath, seen = new Set()) {
     return readCssBundleSync(targetPath, seen);
   });
 }
-
-export async function readCssBundle(entryPath) {
-  return readCssBundleSync(entryPath);
-}

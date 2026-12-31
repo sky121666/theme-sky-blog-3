@@ -136,7 +136,6 @@ function normalizeReplies(data = {}) {
       : []
   };
 }
-function initials(name = '') { return String(name || '访').trim().slice(0, 1).toUpperCase() || '访'; }
 function escapeCssIdent(value = '') {
   if (window.CSS?.escape)
     return CSS.escape(value); return String(value).replace(/["\\]/g, '\\$&');
@@ -989,20 +988,6 @@ function closeAllMenus(root = document, exceptCard = null) {
       closeMenu(card);
   });
 }
-function closeComments(root = document, exceptCard = null) {
-  getCards(root).forEach((card) => {
-    if (card === exceptCard)
-      return;
-    const state = getState(card);
-    if (state.isDetail)
-      return;
-    if (!state.commentsOpen)
-      return;
-    state.commentsOpen = false;
-    state.replyTarget = null;
-    renderComments(card);
-  });
-}
 function toggleMenu(card, root) {
   const popover = card.querySelector('[data-moment-action-popover]');
   const button = card.querySelector('[data-moment-action-toggle]');
@@ -1160,7 +1145,7 @@ function drainAutoCommentQueue() {
     const card = autoCommentQueue.shift();
     const state = getState(card);
     state.autoCommentsQueued = false;
-    if (!card.isConnected || state.isDetail || state.commentsLoaded || state.commentsLoading || getCount(card, 'comment') <= 0) {
+    if (state.disposed || !card.isConnected || state.isDetail || state.commentsLoaded || state.commentsLoading || getCount(card, 'comment') <= 0) {
       continue;
     }
     autoCommentActive += 1;
@@ -1170,7 +1155,7 @@ function drainAutoCommentQueue() {
 }
 function enqueueAutoCommentPreview(card) {
   const state = getState(card);
-  if (state.isDetail || state.commentsLoaded || state.commentsLoading || state.autoCommentsQueued)
+  if (state.disposed || state.isDetail || state.commentsLoaded || state.commentsLoading || state.autoCommentsQueued)
     return;
   if (getCount(card, 'comment') <= 0)
     return;
@@ -1771,6 +1756,10 @@ export function setupMomentInteractions(root = document) {
       clearCommentsHashFocus(card);
       const state = getState(card);
       state.disposed = true;
+      state.autoCommentsQueued = false;
+      const queuedIndex = autoCommentQueue.indexOf(card);
+      if (queuedIndex !== -1)
+        autoCommentQueue.splice(queuedIndex, 1);
       state.upvoteController?.abort();
       state.upvoteController = null;
       state.upvoting = false;

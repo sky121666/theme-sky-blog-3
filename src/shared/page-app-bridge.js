@@ -37,11 +37,3 @@ export function registerPageAppLifecycle(appId, lifecycle) {
   if (!normalized || !lifecycle || typeof lifecycle !== 'object') return;
   getRegistry().appLifecycles[normalized] = lifecycle;
 }
-
-/**
- * @param {(...args: any[]) => any} initializer
- */
-export function queuePageInitializer(initializer) {
-  if (typeof initializer !== 'function') return;
-  getRegistry().pageInitializers.push(initializer);
-}

@@ -15,12 +15,6 @@ const globals = {
 };
 afterEach(() => Object.assign(globalThis, globals));
 
-function deferred() {
-  let resolve;
-  const promise = new Promise((done) => { resolve = done; });
-  return { promise, resolve };
-}
-
 function fixture() {
   const frames = [];
   const titlebar = { style: {} };
@@ -90,7 +84,7 @@ test('an immediate restore request is retained while the minimize animation prep
 function notificationFixture() {
   const f = fixture();
   const component = f.components.get('menuBar')();
-  const closeAnimation = deferred();
+  const closeAnimation = Promise.withResolvers();
   const closeButton = {};
   const trigger = {
     isConnected: true,
@@ -132,8 +126,8 @@ test('a closed notification panel keeps the newest layout without loading its re
 test('notification open places keyboard focus inside after an animated entry declines early focus', async () => {
   const f = fixture();
   const menu = f.components.get('menuBar')();
-  const started = deferred();
-  const settled = deferred();
+  const started = Promise.withResolvers();
+  const settled = Promise.withResolvers();
   const trigger = {};
   let canFocus = false;
   const closeButton = { focus() { if (canFocus) document.activeElement = this; } };
@@ -194,7 +188,7 @@ test('opening search hands off an open notification panel without reclaiming sea
     shadowRoot: { addEventListener() {}, getElementById: () => ({}), querySelector: (selector) => selector === 'form' ? {} : null }
   }];
   window.requestAnimationFrame = () => 1;
-  const searchOpened = deferred();
+  const searchOpened = Promise.withResolvers();
   for (const target of [window, document]) {
     const events = new EventTarget();
     target.addEventListener = events.addEventListener.bind(events);
@@ -935,8 +929,8 @@ function lazyNotificationFixture(defaultOpen = false) {
   const f = fixture();
   const menu = f.components.get('menuBar')();
   const calls = [];
-  const styles = deferred();
-  const motion = deferred();
+  const styles = Promise.withResolvers();
+  const motion = Promise.withResolvers();
   const engine = {
     open() { calls.push('enter'); },
     close() { calls.push('exit'); },

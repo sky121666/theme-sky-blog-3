@@ -147,14 +147,13 @@ test('切出自定义开机图片后隐藏字段不阻止应用，已有图片�
 });
 
 test('启动演示使用当前草稿并保持配置与脏字段；取消阻止迟到的模块播放', async () => {
-  const module = await import('../src/shell/desktop-shell/runtime/desktop/settings-model/startup.js').catch(() => null);
-  assert.equal(typeof module?.createStartupSettingsMethods, 'function', '启动设置需要独立演示生命周期');
+  const { createStartupSettingsMethods } = await import('../src/shell/desktop-shell/runtime/desktop/settings-model/startup.js');
   const s = fixture({ general: { startup: { mode: 'boot', frequency: 'every_reload', logo_mode: 'site' } } });
   let received;
   let finish;
   let cancelled = 0;
   const bridge = { previewStartup(config) { received = config; return new Promise((resolve) => { finish = resolve; }); }, cancelStartupPreview() { cancelled += 1; finish?.(); } };
-  Object.assign(s, module.createStartupSettingsMethods(() => Promise.resolve(bridge)));
+  Object.assign(s, createStartupSettingsMethods(() => Promise.resolve(bridge)));
   s.visible = true;
   s.siteLogo = '/site.png';
   s.siteDarkLogo = '/dark.png';
@@ -170,7 +169,7 @@ test('启动演示使用当前草稿并保持配置与脏字段；取消阻止�
   assert.deepEqual({ draft: s.draft, baseline: s.baseline, dirtyPaths: s.dirtyPaths }, before);
   let resolveLoad;
   received = undefined;
-  Object.assign(s, module.createStartupSettingsMethods(() => new Promise((resolve) => { resolveLoad = resolve; })));
+  Object.assign(s, createStartupSettingsMethods(() => new Promise((resolve) => { resolveLoad = resolve; })));
   const late = s.previewStartup();
   s.cancelStartupPreview();
   resolveLoad(bridge);

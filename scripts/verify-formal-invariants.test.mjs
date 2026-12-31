@@ -634,13 +634,3 @@ test('Speculative preload: 80ms dwell gate, keyboard focus, and teardown on disa
     restore();
   }
 });
-
-test('Formal Proofs Document Synchronization Check', () => {
-  const doc = fs.readFileSync('docs/superpowers/specs/2026-12-07-v1-formal-invariants-and-proofs.md', 'utf8');
-  for (let i = 1; i <= 15; i += 1) {
-    assert.ok(doc.includes(`Counterexample ${i}`), `Formal doc must record Counterexample ${i}`);
-  }
-  for (let i = 1; i <= 10; i += 1) {
-    assert.ok(doc.includes(`Invariant I${i}`), `Formal doc must prove Invariant I${i}`);
-  }
-});

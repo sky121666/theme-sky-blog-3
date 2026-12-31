@@ -48,6 +48,7 @@ const ROOT_GROUPS = [
 ];
 
 const EXTRA_COMMANDS = [
+  'node scripts/verify-archive-catalog.mjs',
   'node scripts/verify-weather-runtime.mjs',
   'node scripts/verify-theme-build-styles.test.mjs',
   'node scripts/verify-shell-bootstrap-contract.mjs',

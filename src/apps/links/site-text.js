@@ -18,12 +18,7 @@ function decodeTextEntities(value) {
     const codePoint = Number.parseInt(valueText, radix);
     if (!Number.isFinite(codePoint) || codePoint < 0 || codePoint > 0x10ffff)
       return match;
-    try {
-      return String.fromCodePoint(codePoint);
-    }
-    catch {
-      return match;
-    }
+    return String.fromCodePoint(codePoint);
   })
     .replace(/&(amp|apos|gt|lt|nbsp|quot);/gi, (match, name) => namedEntities[name.toLowerCase()] || match);
 }

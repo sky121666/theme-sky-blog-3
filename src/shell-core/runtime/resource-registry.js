@@ -29,7 +29,7 @@ export function waitForResource(promise, options = {}) {
 function inferThemeAssetBase() {
   if (themeAssetBaseCache)
     return themeAssetBaseCache;
-  const shellCoreCssLink = document.querySelector('link[href*="/css/shell-core/index.css"], link[href*="/shell-core.css"], link[href*="/main.css"]');
+  const shellCoreCssLink = document.querySelector('link[href*="/css/shell-core/index.css"]');
   if (shellCoreCssLink) {
     const href = String(shellCoreCssLink.getAttribute('href') || '').split('?')[0];
     const idx = href.lastIndexOf('/css/');
@@ -38,7 +38,7 @@ function inferThemeAssetBase() {
       return themeAssetBaseCache;
     }
   }
-  const shellCoreJsScript = document.querySelector('script[src*="/js/shell-core/index.js"], script[src*="/shell-core.js"], script[src*="/main.js"]');
+  const shellCoreJsScript = document.querySelector('script[src*="/js/shell-core/index.js"]');
   if (shellCoreJsScript) {
     const src = String(shellCoreJsScript.getAttribute('src') || '').split('?')[0];
     const idx = src.lastIndexOf('/js/');

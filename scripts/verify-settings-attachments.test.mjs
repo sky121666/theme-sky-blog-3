@@ -1,11 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 
-const moduleUrl = new URL('../src/shell/desktop-shell/runtime/desktop/settings-assets/attachment-client.js', import.meta.url);
-const client = await import(moduleUrl.href).catch((error) => {
-  if (error.code === 'ERR_MODULE_NOT_FOUND' && error.url === moduleUrl.href) return {};
-  throw error;
-});
+import * as client from '../src/shell/desktop-shell/runtime/desktop/settings-assets/attachment-client.js';
 const nativeFetch = globalThis.fetch;
 const originalDocument = globalThis.document;
 const originalSetTimeout = globalThis.setTimeout;
@@ -53,12 +49,6 @@ test('GIF 仅在目标字段允许时上传', async () => {
   assert.equal(calls, 0);
   assert.equal((await client.uploadImage(image, { policyName: 'local', accepts: ['image/gif'] })).url, '/image.gif');
   assert.equal(calls, 1);
-});
-
-test('导出附件读取、策略读取和图片上传接口', () => {
-  for (const name of ['listAttachments', 'listUploadPolicies', 'uploadImage']) {
-    assert.equal(typeof client[name], 'function', `${name} 应可调用`);
-  }
 });
 
 test('附件检索使用官方 accepts/keyword 分页，并保留服务端总数', async () => {

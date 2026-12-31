@@ -2,9 +2,7 @@ import { isCompleteHtmlDocument, isHtmlDocumentResponse } from '../../../shared/
 import { withRequestDeadline } from '../../../shared/request-deadline.js';
 import { warnApiCall } from '../../../shell/desktop-shell/runtime/shared/debug.js';
 function toPositiveInteger(value, fallback = 1) { const parsed = Number.parseInt(String(value || ''), 10); return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback; }
-export { buildArchiveCatalog } from './catalog.js';
 import { loadArchiveCatalog as loadSharedArchiveCatalog } from './catalog.js';
-export function initArchiveSidebar() { return null; }
 export function registerArchiveExplorer(Alpine) {
   Alpine.data('archiveExplorer', () => ({
     activeYear: '', activeYearLabel: '', activeMonthKey: '', activeMonthLabel: '', activePostKey: '', activePostTitle: '', activePostDate: '',
@@ -156,16 +154,7 @@ export function registerArchiveExplorer(Alpine) {
       this.activePostAuthor = el.dataset.postAuthor || '';
       this.activePostHref = el.href || el.dataset.postHref || '';
     },
-    clearPost() {
-      this.activePostKey = '';
-      this.activePostTitle = '';
-      this.activePostDate = '';
-      this.activePostComments = '';
-      this.activePostExcerpt = '';
-      this.activePostParentName = '';
-      this.activePostAuthor = '';
-      this.activePostHref = '';
-    }, appendPosts(posts) {
+    appendPosts(posts) {
       const list = this.$root.querySelector('[data-archive-post-list]');
       if (!list || !posts.length)
         return 0;

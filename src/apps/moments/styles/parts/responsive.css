@@ -56,20 +56,6 @@
   .moments-window .window-titlebar .traffic-lights {
     display: none !important;
   }
-  .moments-mobile-only {
-    display: none;
-  }
-  .moments-titlebar-icon-btn.moments-mobile-only, .moments-titlebar-back.moments-mobile-only {
-    display: inline-flex !important;
-    width: 32px;
-    height: 32px;
-    background: none;
-    color: rgba(255, 255, 255, 0.92);
-    filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.45));
-  }
-  .moments-titlebar-icon-btn.moments-mobile-only:active {
-    opacity: 0.65;
-  }
   .moments-notification-popover {
     position: absolute;
     top: calc(100% + 10px);
@@ -325,11 +311,6 @@
     display: inline-flex;
     width: fit-content;
     margin: 0 0 8px auto;
-  }
-  .moment-detail-action {
-    min-width: 76px;
-    height: 36px;
-    font-size: 13px;
   }
   .moment-comments {
     margin-top: 16px;

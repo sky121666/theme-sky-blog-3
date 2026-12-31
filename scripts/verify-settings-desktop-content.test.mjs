@@ -4,11 +4,7 @@ import { applyDesktopLayoutJsonToThemeConfig, buildDesktopLayoutJsonString } fro
 import { parseDesktopLayoutPayload } from '../src/shell/desktop-shell/runtime/widgets/persistence-read.js';
 import { mergeDesktopIconLayout, readDesktopIconsBootstrap, serializeDesktopIconInstance } from '../src/shell/desktop-shell/runtime/icons/bootstrap.js';
 
-const moduleUrl = new URL('../src/shell/desktop-shell/runtime/desktop/settings-model/desktop-content.js', import.meta.url);
-const { syncDesktopSettingsToLayout: sync } = await import(moduleUrl.href).catch((error) => {
-  if (error.code === 'ERR_MODULE_NOT_FOUND' && error.url === moduleUrl.href) return {};
-  throw error;
-});
+import { syncDesktopSettingsToLayout as sync } from '../src/shell/desktop-shell/runtime/desktop/settings-model/desktop-content.js';
 const config = (icons, layout) => ({ widgets: { icons, layout_json: JSON.stringify(layout), future: 'keep' }, custom: { untouched: true } });
 const layoutOf = (value) => JSON.parse(value.widgets.layout_json);
 const full = (icons = [], instances = []) => ({ version: 3, layoutVersion: 'v1', columns: 12, hasFullIconDefs: true, icons, instances, future: { keep: true } });

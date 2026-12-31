@@ -118,9 +118,7 @@
 
 .wg-moment-social-name,
 .wg-moment-social-time,
-.wg-moment-social-content,
-.wg-moment-social-item-title,
-.wg-moment-social-item-meta {
+.wg-moment-social-content {
   overflow: hidden;
   text-overflow: ellipsis;
 }

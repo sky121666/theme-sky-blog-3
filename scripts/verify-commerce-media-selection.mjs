@@ -112,21 +112,19 @@ async function catalog(page, dpr, js, smallScreen) {
     bodyBytes:body.byteLength,timing};
   assert.ok(initialResponse.bodyBytes>0 && initial.decoded,'successful response must also decode as an image');
   const display=[];
-  if (js) {
-    for (const layout of ['list','cards']) for (const size of ['small','medium','large']) {
-      await page.locator('[data-shop-display-layout="'+layout+'"]:visible').click();
-      await page.locator('[data-shop-display-size-select]:visible').selectOption(size);
-      await img.scrollIntoViewIfNeeded();
-      await page.waitForFunction(([sel,layout,size])=>{
-        const app=document.querySelector('[data-app-root="shop"]'),img=document.querySelector(sel);
-        const width=img.getBoundingClientRect().width;
-        const slot=layout==='list' ? parseFloat(getComputedStyle(app).getPropertyValue('--shop-display-row-image'))
-          : img.closest('.shop-catalog-card').getBoundingClientRect().width;
-        return app.dataset.shopLayout===layout && app.dataset.shopSize===size &&
-          Math.abs(width-slot)<1 && img.sizes==='auto, '+Math.ceil(width)+'px';},[selector,layout,size]);
-      await img.evaluate(n=>n.decode());
-      display.push({layout,size,...await img.evaluate(describe)});
-    }
+  for (const layout of ['list','cards']) for (const size of ['small','medium','large']) {
+    await page.locator('[data-shop-display-layout="'+layout+'"]:visible').click();
+    await page.locator('[data-shop-display-size-select]:visible').selectOption(size);
+    await img.scrollIntoViewIfNeeded();
+    await page.waitForFunction(([sel,layout,size])=>{
+      const app=document.querySelector('[data-app-root="shop"]'),img=document.querySelector(sel);
+      const width=img.getBoundingClientRect().width;
+      const slot=layout==='list' ? parseFloat(getComputedStyle(app).getPropertyValue('--shop-display-row-image'))
+        : img.closest('.shop-catalog-card').getBoundingClientRect().width;
+      return app.dataset.shopLayout===layout && app.dataset.shopSize===size &&
+        Math.abs(width-slot)<1 && img.sizes==='auto, '+Math.ceil(width)+'px';},[selector,layout,size]);
+    await img.evaluate(n=>n.decode());
+    display.push({layout,size,...await img.evaluate(describe)});
   }
   results.push({scope:'real catalog',dpr,js,smallScreen,initial,initialResponse,display});
 }

@@ -4,7 +4,7 @@
  * 所有方法通过 spread 注入 Alpine.data，内部使用 this 访问组件状态。
  */
 
-import { sortByDistance } from '../../shared/utils.js';
+import { sortByDistance } from '../../../../../shared/utils.js';
 
 // Icons occupy one cell. Build the valid translations once per gesture, including
 // holes in the selection where a stationary icon or widget may stay in place.
@@ -134,14 +134,13 @@ export const placementMethods = {
   findNearestAvailablePlacementInPlacements(widget, preferredX, preferredY, placements, excludeKey = '', minX = 1) {
     const w = widget.w;
     const h = widget.h;
-    const maxX = Math.max(minX, this.currentColumns - w + 1);
-    if (maxX < minX) {
-      // 组件比可用区域还宽，放弃 minX 约束回退到全宽
-      return this._findPlacementUnconstrained(widget, preferredX, preferredY, placements, excludeKey);
-    }
-    const startX = Math.min(Math.max(preferredX, minX), maxX);
+    const rawMaxX = this.currentColumns - w + 1;
+    // 组件比可用区域还宽时，放弃 minX 约束回退到全宽
+    const effectiveMinX = rawMaxX < minX ? 1 : minX;
+    const maxX = Math.max(effectiveMinX, rawMaxX);
+    const startX = Math.min(Math.max(preferredX, effectiveMinX), maxX);
     const startY = Math.max(preferredY, 1);
-    const xCandidates = sortByDistance(Array.from({ length: maxX - minX + 1 }, (_, index) => index + minX), startX);
+    const xCandidates = sortByDistance(Array.from({ length: maxX - effectiveMinX + 1 }, (_, index) => index + effectiveMinX), startX);
     const maxRow = Math.max(this.maxOccupiedRowInPlacements(placements, excludeKey) + 12, startY + 12);
 
     for (let y = startY; y <= maxRow; y += 1) {
@@ -152,28 +151,7 @@ export const placementMethods = {
       }
     }
 
-    return { x: minX, y: maxRow + 1, w, h };
-  },
-
-  /** minX 约束失败时的无约束回退 */
-  _findPlacementUnconstrained(widget, preferredX, preferredY, placements, excludeKey) {
-    const w = widget.w;
-    const h = widget.h;
-    const maxX = Math.max(1, this.currentColumns - w + 1);
-    const startX = Math.min(Math.max(preferredX, 1), maxX);
-    const startY = Math.max(preferredY, 1);
-    const xCandidates = sortByDistance(Array.from({ length: maxX }, (_, index) => index + 1), startX);
-    const maxRow = Math.max(this.maxOccupiedRowInPlacements(placements, excludeKey) + 12, startY + 12);
-
-    for (let y = startY; y <= maxRow; y += 1) {
-      for (const x of xCandidates) {
-        if (this.canPlaceInPlacements(x, y, w, h, placements, excludeKey)) {
-          return { x, y, w, h };
-        }
-      }
-    }
-
-    return { x: 1, y: maxRow + 1, w, h };
+    return { x: effectiveMinX, y: maxRow + 1, w, h };
   },
 
   findNearestAvailablePlacement(widget, preferredX, preferredY, excludeKey = '') {

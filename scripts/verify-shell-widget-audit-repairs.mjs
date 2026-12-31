@@ -7,7 +7,6 @@ import { createFinderWidgetDataStore } from '../src/shell/desktop-shell/runtime/
 const original = { window: globalThis.window, document: globalThis.document, fetch: globalThis.fetch, setTimeout: globalThis.setTimeout };
 afterEach(() => Object.assign(globalThis, original));
 const turn = () => new Promise((resolve) => setImmediate(resolve));
-const deferred = () => { let resolve; const promise = new Promise((yes) => { resolve = yes; }); return { promise, resolve }; };
 const html = (themeName = 'theme-sky-blog-3', name = 'preview') => `<html><body><script type="application/json" data-theme-desktop-widget-protocol>${JSON.stringify({ themeName, isHome: true, sources: { hydrated: true, loaded: { 'halo.latest_posts': true }, latestPosts: [{ metadata: { name } }] } })}</script></body></html>`;
 function target(search = '?preview-theme=theme-sky-blog-3') {
   const owner = new EventTarget();
@@ -49,7 +48,7 @@ async function settlesWithin(promise, milliseconds = 150) {
 for (const cause of ['deadline', 'parent cancellation'])
   test(`notification ${cause} releases a stalled JSON body without a retry`, async () => {
     const menu = menuFixture();
-    const body = deferred();
+    const body = Promise.withResolvers();
     let requestSignal;
     let calls = 0;
     globalThis.fetch = async (_url, { signal }) => { calls += 1; requestSignal = signal; return { ok: true, status: 200, headers: new Headers({ 'content-type': 'application/json' }), json: () => body.promise, text: async () => JSON.stringify(await body.promise) }; };
@@ -70,7 +69,7 @@ for (const cause of ['deadline', 'parent cancellation'])
   });
 test('exiting editing aborts pending gallery preparation and suppresses a late modal', async () => {
   const host = galleryFixture();
-  const body = deferred();
+  const body = Promise.withResolvers();
   let requestSignal;
   let opens = 0;
   globalThis.fetch = async (_url, { signal }) => { requestSignal = signal; return { ok: true, json: () => body.promise }; };
@@ -86,7 +85,7 @@ test('exiting editing aborts pending gallery preparation and suppresses a late m
 });
 test('gallery body timeout clears the shared pending task and permits an explicit retry', async () => {
   const host = galleryFixture();
-  const body = deferred();
+  const body = Promise.withResolvers();
   let calls = 0;
   let requestSignal;
   globalThis.fetch = async (_url, { signal }) => { calls += 1; requestSignal = signal; return { ok: true, json: () => body.promise }; };
@@ -110,7 +109,7 @@ test('a recommended layout waiting for gallery options cannot modify an exited e
   host.widgets = [];
   host._doAddWidget = async (widget) => { host.widgets.push({ widget }); };
   host.markDesktopLayoutDirty = () => { };
-  const body = deferred();
+  const body = Promise.withResolvers();
   globalThis.fetch = async () => ({ ok: true, json: () => body.promise });
   const applying = host.applyRecommendedWidgetLayout();
   await turn();
@@ -150,7 +149,7 @@ test('Finder rejects a response from a different preview theme', async () => {
 });
 test('a real managed notification anchor delegates immediate Swup visit:start admission while close is pending', async () => {
   const menu = menuFixture();
-  const close = deferred();
+  const close = Promise.withResolvers();
   const events = [];
   menu.markNotificationAsRead = async () => { events.push('read'); };
   menu.closeNotificationCenter = () => { events.push('close'); return close.promise; };

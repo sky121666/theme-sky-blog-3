@@ -80,26 +80,6 @@
   letter-spacing: 0;
 }
 
-@media (max-width: 768px) {
-  .photos-detail-sidebar {
-    width: 100%;
-    flex-basis: 106px;
-    max-height: 106px;
-  }
-  .photos-detail-sidebar .photos-sidebar-section {
-    padding: 8px 12px;
-  }
-  .photos-detail-neighbor {
-    width: 68px;
-    height: 68px;
-    flex-basis: 68px;
-    border-radius: 8px;
-  }
-  .photos-detail-comment-drawer {
-    border-radius: 14px 0 0 0;
-  }
-}
-
 .photos-detail-image {
   filter: saturate(1.02) contrast(1.01);
   transition: transform var(--photos-motion-base) var(--photos-motion-spring), filter var(--photos-motion-base) ease, box-shadow var(--photos-motion-base) ease;
@@ -139,24 +119,6 @@
   transform-origin: right center;
   box-shadow: -24px 0 48px color-mix(in srgb, var(--photos-detail-border) 84%, transparent), inset 1px 0 0 var(--photos-detail-hairline);
   will-change: transform, opacity;
-}
-
-.photos-drawer-enter {
-  transition: opacity var(--photos-motion-panel) var(--photos-motion-soft), transform var(--photos-motion-panel) var(--photos-motion-spring);
-}
-
-.photos-drawer-enter-start, .photos-drawer-leave-end {
-  opacity: 0;
-  transform: translateX(18px) scale(0.985);
-}
-
-.photos-drawer-enter-end, .photos-drawer-leave-start {
-  opacity: 1;
-  transform: translateX(0) scale(1);
-}
-
-.photos-drawer-leave {
-  transition: opacity var(--photos-motion-fast) ease, transform var(--photos-motion-fast) var(--photos-motion-exit);
 }
 
 .photos-detail-neighbor {

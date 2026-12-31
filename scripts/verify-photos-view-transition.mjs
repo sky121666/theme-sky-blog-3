@@ -546,14 +546,16 @@ async function assertDetailStepTransition(page, beforeState, {
 }
 
 async function findPhotoCard(page, { visible }) {
-  await page.waitForFunction((shouldBeVisible) => {
+  const handle = await page.waitForFunction((shouldBeVisible) => {
     const clip = document.querySelector('.photos-grid-scroll');
-    if (!clip) return false;
+    if (!clip) return null;
     const clipRect = clip.getBoundingClientRect();
-    return Array.from(document.querySelectorAll('a.photo-card[data-photo-name]')).some((card) => {
+    const cards = Array.from(document.querySelectorAll('a.photo-card[data-photo-name]'));
+    for (let index = 0; index < cards.length; index += 1) {
+      const card = cards[index];
       const inner = card.querySelector('.photo-card-inner');
       const image = card.querySelector('img');
-      if (!inner) return false;
+      if (!inner) continue;
       const rect = inner.getBoundingClientRect();
       const fullyVisible = rect.width > 0
         && rect.height > 0
@@ -561,39 +563,20 @@ async function findPhotoCard(page, { visible }) {
         && rect.left >= clipRect.left - 1
         && rect.right <= clipRect.right + 1
         && rect.bottom <= clipRect.bottom + 1;
-      if (fullyVisible !== shouldBeVisible) return false;
-      return shouldBeVisible ? Boolean(image?.complete && image.naturalWidth > 0) : true;
-    });
-  }, visible, { timeout: navigationTimeoutMs });
-
-  const cards = page.locator('a.photo-card[data-photo-name]');
-  const count = await cards.count();
-  for (let index = 0; index < count; index += 1) {
-    const state = await cards.nth(index).evaluate((card) => {
-      const inner = card.querySelector('.photo-card-inner');
-      const clip = card.closest('.photos-grid-scroll');
-      const image = card.querySelector('img');
-      if (!inner || !clip) return null;
-      const rect = inner.getBoundingClientRect();
-      const clipRect = clip.getBoundingClientRect();
-      return {
-        href: card.href,
-        photoName: card.dataset.photoName || '',
-        imageReady: Boolean(image?.complete && image.naturalWidth > 0),
-        fullyVisible: rect.width > 0
-          && rect.height > 0
-          && rect.top >= clipRect.top - 1
-          && rect.left >= clipRect.left - 1
-          && rect.right <= clipRect.right + 1
-          && rect.bottom <= clipRect.bottom + 1,
-      };
-    });
-    if (state && state.fullyVisible === visible && (!visible || state.imageReady)) {
-      return { index, ...state };
+      const imageReady = Boolean(image?.complete && image.naturalWidth > 0);
+      if (fullyVisible === shouldBeVisible && (!shouldBeVisible || imageReady)) {
+        return {
+          index,
+          href: card.href,
+          photoName: card.dataset.photoName || '',
+          imageReady,
+          fullyVisible
+        };
+      }
     }
-  }
-
-  throw new Error(`没有找到${visible ? '完整可见且图片已就绪' : '不可见'}的照片卡片`);
+    return null;
+  }, visible, { timeout: navigationTimeoutMs });
+  return handle.jsonValue();
 }
 
 async function findLaterVisiblePhotoCard(page) {
@@ -1044,22 +1027,24 @@ async function readDetailSwitchState(page) {
   });
 }
 
+function seedPhotosWindowMetrics() {
+  window.localStorage.removeItem('theme-photos-explorer-prefs');
+  window.localStorage.setItem('theme-window-metrics-photos', JSON.stringify({
+    x: 66,
+    y: 68,
+    width: 1114,
+    height: 620,
+    isMaximized: false,
+    preMaxX: 0,
+    preMaxY: 0,
+    preMaxWidth: 0,
+    preMaxHeight: 0,
+  }));
+}
+
 async function verifyFilmstripIdleLifecycle(browser, detailHref) {
   const idleContext = await browser.newContext({ viewport: { width: 1245, height: 923 } });
-  await idleContext.addInitScript(() => {
-    window.localStorage.removeItem('theme-photos-explorer-prefs');
-    window.localStorage.setItem('theme-window-metrics-photos', JSON.stringify({
-      x: 66,
-      y: 68,
-      width: 1114,
-      height: 620,
-      isMaximized: false,
-      preMaxX: 0,
-      preMaxY: 0,
-      preMaxWidth: 0,
-      preMaxHeight: 0,
-    }));
-  });
+  await idleContext.addInitScript(seedPhotosWindowMetrics);
 
   const idlePage = await idleContext.newPage();
   const idleErrors = collectRuntimeErrors(idlePage);
@@ -1359,20 +1344,7 @@ async function verifyReducedMotionFallback(browser) {
     viewport: { width: 1245, height: 923 },
     reducedMotion: 'reduce',
   });
-  await reducedContext.addInitScript(() => {
-    window.localStorage.removeItem('theme-photos-explorer-prefs');
-    window.localStorage.setItem('theme-window-metrics-photos', JSON.stringify({
-      x: 66,
-      y: 68,
-      width: 1114,
-      height: 620,
-      isMaximized: false,
-      preMaxX: 0,
-      preMaxY: 0,
-      preMaxWidth: 0,
-      preMaxHeight: 0,
-    }));
-  });
+  await reducedContext.addInitScript(seedPhotosWindowMetrics);
 
   const reducedPage = await reducedContext.newPage();
   const reducedErrors = collectRuntimeErrors(reducedPage);
@@ -1465,20 +1437,7 @@ async function verifyReducedMotionFallback(browser) {
 
 const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext({ viewport: { width: 1245, height: 923 } });
-await context.addInitScript(() => {
-  window.localStorage.removeItem('theme-photos-explorer-prefs');
-  window.localStorage.setItem('theme-window-metrics-photos', JSON.stringify({
-    x: 66,
-    y: 68,
-    width: 1114,
-    height: 620,
-    isMaximized: false,
-    preMaxX: 0,
-    preMaxY: 0,
-    preMaxWidth: 0,
-    preMaxHeight: 0,
-  }));
-});
+await context.addInitScript(seedPhotosWindowMetrics);
 
 const page = await context.newPage();
 const runtimeErrors = collectRuntimeErrors(page);

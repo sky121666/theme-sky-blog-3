@@ -328,7 +328,7 @@
   font-size: 21px;
   font-weight: 800;
   line-height: 1.15;
-  color: #fff;
+  color: var(--photos-text);
   margin: 0 0 3px;
   white-space: nowrap;
   overflow: hidden;

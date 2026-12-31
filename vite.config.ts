@@ -36,14 +36,6 @@ function entryAssetDirName(entryName: string): string {
   return getAppAssetSegment(entryName) || sanitizeChunkSegment(entryName);
 }
 
-function entryJsPath(entryName: string): string {
-  return getEntryJsPath(entryName);
-}
-
-function entryCssPath(entryName: string): string {
-  return getEntryCssPath(entryName);
-}
-
 function normalizeRelPath(filePath: string): string {
   return path.relative(import.meta.dirname, filePath).replace(/\\/g, "/");
 }
@@ -392,7 +384,7 @@ export default defineConfig({
       output: {
         format: "es",
         entryFileNames(chunkInfo) {
-          return entryJsPath(chunkInfo.name);
+          return getEntryJsPath(chunkInfo.name);
         },
         chunkFileNames(chunkInfo) {
           const facadeName = chunkInfo.facadeModuleId
@@ -473,7 +465,7 @@ export default defineConfig({
               return `css/chunks/widget-${baseName}.css`;
             }
             if (entryNames.has(baseName)) {
-              return entryCssPath(baseName);
+              return getEntryCssPath(baseName);
             }
             return `css/chunks/${baseName}.css`;
           }

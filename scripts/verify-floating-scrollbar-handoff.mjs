@@ -9,14 +9,12 @@ const bundledHandoff = await bundleModuleToIife({
   contents: `
     export { initFloatingScrollbars } from './src/shell/desktop-shell/runtime/desktop/shell.js';
     export { reconcileEarlyDesktopSurface } from './src/shell/desktop-shell/runtime/desktop/surface/early-surface.js';
-    export { registerFloatingScrollbarSelectors } from './src/shared/floating-scrollbar-registry.js';
   `,
   sourcefile: 'verify-floating-scrollbar-handoff-entry.js'
 }, {
   globalName: 'scrollbarHandoff'
 });
-const source = `${bundledHandoff}\nconst { initFloatingScrollbars, reconcileEarlyDesktopSurface, registerFloatingScrollbarSelectors } = window.scrollbarHandoff;`;
-const script = source;
+const source = `${bundledHandoff}\nconst { initFloatingScrollbars, reconcileEarlyDesktopSurface } = window.scrollbarHandoff;`;
 const windowCss = await readFile(new URL('../src/shell/desktop-shell/styles/desktop/window.css', import.meta.url), 'utf8');
 const engine = process.env.ENGINE === 'webkit' ? webkit : chromium;
 const browser = await engine.launch({ headless: true });
@@ -115,7 +113,7 @@ async function verifyRemoval(platform) {
   const page = await browser.newPage({ offline: true });
   try {
     await page.setContent('<!doctype html><article id="article-content"><section></section><aside></aside></article>');
-    await page.addScriptTag({ content: script });
+    await page.addScriptTag({ content: source });
     const result = await page.evaluate(async platform => {
       Object.defineProperty(navigator, 'platform', { value: platform });
       Object.defineProperty(navigator, 'userAgentData', { value: undefined });
@@ -207,7 +205,7 @@ try {
           <div id="grid" style="height:500px"><div class="desktop-node-slot" data-desktop-key="fixture-icon" style="left:0px;top:0px;width:64px;height:64px"><div class="desktop-icon"></div></div></div>
         </div></section>
       </div></body></html>`);
-      await page.addScriptTag({ content: script });
+      await page.addScriptTag({ content: source });
       const result = await page.evaluate(async isHome => {
         const { initFloatingScrollbars, reconcileEarlyDesktopSurface } = window.scrollbarHandoff;
         const earlyShell = document.querySelector('[data-early-desktop-grid-shell]');
@@ -390,9 +388,14 @@ try {
     }
   }
   for (const horizontal of [false, true]) {
-    await verifyTrack(horizontal);
-    passed++;
-    console.log(`PASS ${horizontal ? 'horizontal' : 'vertical'} production CSS track, repeat drag and native scrolling`);
+    try {
+      await verifyTrack(horizontal);
+      passed++;
+      console.log(`PASS ${horizontal ? 'horizontal' : 'vertical'} production CSS track, repeat drag and native scrolling`);
+    } catch (error) {
+      failures.push(error);
+      console.error(`FAIL ${horizontal ? 'horizontal' : 'vertical'} track: ${error.message}`);
+    }
   }
 } finally { await browser.close(); }
 if (failures.length) throw new AggregateError(failures, `${failures.length} floating scrollbar handoff scenarios failed`);

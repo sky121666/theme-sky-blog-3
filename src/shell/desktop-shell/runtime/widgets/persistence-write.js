@@ -1,6 +1,6 @@
 /** * Save-path desktop layout helpers.
  */
-import { cloneJsonValue } from '../shared/utils.js';
+import { cloneJsonValue } from '../../../../shared/utils.js';
 import { serializeDesktopIconInstance, normalizeDesktopIconHref, mergeDesktopIconLayout } from '../icons/index.js';
 import { DESKTOP_LAYOUT_STORAGE_SCHEMA_VERSION } from './debug-core.js';
 import { serializeWidgetInstance, createWidgetInstance } from './catalog-core.js';

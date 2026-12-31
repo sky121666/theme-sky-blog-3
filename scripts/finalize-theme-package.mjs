@@ -2,33 +2,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { assertCurrentBuild } from './lib/build-identity.mjs';
+import { parseThemeIdentity } from './lib/theme-identity.mjs';
 
 const root = process.cwd();
 
 function assert(condition, message) {
   if (!condition) throw new Error(message);
-}
-
-function parseThemeIdentity(yaml) {
-  let section = '';
-  let name = '';
-  let version = '';
-
-  for (const line of yaml.split(/\r?\n/)) {
-    const topLevel = line.match(/^([A-Za-z][A-Za-z0-9_-]*):(?:\s|$)/);
-    if (topLevel) {
-      section = topLevel[1];
-      continue;
-    }
-    const field = line.match(/^\s+([A-Za-z][A-Za-z0-9_-]*):\s*["']?([^"'#]+?)["']?\s*(?:#.*)?$/);
-    if (!field) continue;
-    if (section === 'metadata' && field[1] === 'name') name = field[2].trim();
-    if (section === 'spec' && field[1] === 'version') version = field[2].trim();
-  }
-
-  assert(name, 'theme.yaml 缺少 metadata.name');
-  assert(version, 'theme.yaml 缺少 spec.version');
-  return { name, version };
 }
 
 function main() {

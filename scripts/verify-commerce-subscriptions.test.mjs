@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-const purchase = await import('../src/apps/shop/commerce-ui/utils/purchase.js').catch(() => ({}));
-const subscription = await import('../src/apps/shop/commerce-ui/utils/subscription-line.js').catch(() => ({}));
+import * as purchase from '../src/apps/shop/commerce-ui/utils/purchase.js';
+import * as subscription from '../src/apps/shop/commerce-ui/utils/subscription-line.js';
 
 test('库存与单笔限购共同限制数量，未跟踪库存时仍遵守限购', () => {
   assert.equal(typeof purchase.getVariantQuantityLimit, 'function');

@@ -442,13 +442,6 @@ html.dark .auth-gateway-page--lockscreen a[href*="method=passkey"] .auth-provide
   opacity: 0.74;
 }
 
-@media (prefers-color-scheme: dark) {
-  html.system .auth-gateway-page--lockscreen a[href*="method=passkey"] .auth-provider-icon-shell img {
-    filter: brightness(0) invert(1);
-    opacity: 0.74;
-  }
-}
-
 .auth-gateway-page--lockscreen .auth-provider-name {
   display: inline;
 }

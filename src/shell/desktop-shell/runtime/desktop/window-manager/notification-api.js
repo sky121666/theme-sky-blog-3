@@ -113,7 +113,7 @@ export function assertNotificationMutationResponse(response) {
   }
   if (response.status === 404)
     return;
-  if (!response.ok && response.status !== 404) {
+  if (!response.ok) {
     const error = new Error(`HTTP ${response.status}`);
     error.status = response.status;
     throw error;

@@ -32,7 +32,7 @@ function onItemBusyChange(id, busy) {
 }
 const hasPendingItem = $derived(Object.values(busyItems).some(Boolean));
 const queryClient = new QueryClient();
-const lifecycle = createCommerceScope(queryClient);
+createCommerceScope(queryClient);
 setQueryClientContext(queryClient);
 const query = createQuery(
   () => ({

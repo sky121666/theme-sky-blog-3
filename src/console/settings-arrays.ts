@@ -10,7 +10,7 @@ const REMOVE_SELECTOR = '[data-sky-settings-array-remove]';
 const ACTIONS_SELECTOR = `${EDIT_SELECTOR}, ${ADD_SELECTOR}, ${REMOVE_SELECTOR}`;
 function readKnownShopCategoryNames(): Map<string, string> {
   const map = new Map<string, string>();
-  for (const nodeId of ['plugins_shop_sidebar_categories', 'shop_navigation_sidebar_categories', 'plugins_shop_cat_appearance_id']) {
+  for (const nodeId of ['plugins_shop_sidebar_categories', 'plugins_shop_cat_appearance_id']) {
     const node = getNode(nodeId);
     const opts = (node?.props as {
       options?: Array<{
@@ -36,7 +36,6 @@ export function mountSettingsArrays(form: HTMLFormElement): (() => void) | undef
   const { signal } = listeners;
   let modalObserver: MutationObserver | undefined;
   let modalFrame = 0;
-  let disposeModalOrder: (() => void) | undefined;
   let removeFrame = 0;
   function syncCards() {
     const categoryNames = readKnownShopCategoryNames();
@@ -73,16 +72,13 @@ export function mountSettingsArrays(form: HTMLFormElement): (() => void) | undef
       });
     }
   }
-  function stopWatchingDialog() { modalObserver?.disconnect(); cancelAnimationFrame(modalFrame); modalObserver = undefined; disposeModalOrder?.(); disposeModalOrder = undefined; }
+  function stopWatchingDialog() { modalObserver?.disconnect(); cancelAnimationFrame(modalFrame); modalObserver = undefined; }
   function watchDialog(trigger: Element, list: HTMLElement) {
     const index = [...list.querySelectorAll(CARD_SELECTOR)].indexOf(trigger);
     let dialog: HTMLElement | null = null;
     modalObserver = new MutationObserver(() => {
       if (!dialog) {
         dialog = ownerDocument.querySelector<HTMLElement>(EDITOR_SELECTOR);
-        if (dialog) {
-          disposeModalOrder = mountKeyboardOrder(dialog.querySelector('form'));
-        }
       }
       if (!dialog || dialog.isConnected)
         return;

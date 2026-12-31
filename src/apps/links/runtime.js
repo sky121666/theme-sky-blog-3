@@ -35,7 +35,6 @@ export const LINK_FEED_CONSOLE_API = '/apis/console.api.link.halo.run/v1alpha1/r
 export const LINK_FEED_UNREAD_SUMMARY_API = `${LINK_FEED_CONSOLE_API}/-/unread-summary`;
 export const LINK_DETAIL_API = '/apis/console.api.link.halo.run/v1alpha1/links/-/detail';
 export const LINK_FEED_DISCOVERY_API = '/apis/console.api.link.halo.run/v1alpha1/rss/discovery';
-export const LINK_MANAGE_API = '/apis/console.api.link.halo.run/v1alpha1/links';
 export const LINK_CORE_API = '/apis/core.halo.run/v1alpha1/links';
 export const LINK_APPLICATION_API = '/apis/api.link.halo.run/v1alpha1/link-applications';
 export const CURRENT_USER_API = '/apis/uc.api.halo.run/v1alpha1/users/-';

@@ -235,27 +235,6 @@ function dispatchSkyEvent<T>(name: string, detail: T): void {
     return; document.dispatchEvent(new CustomEvent(name, { detail })); window.dispatchEvent(new CustomEvent(name, { detail }));
 }
 export function registerLeaveGuard(guard: LeaveGuard | StructuredLeaveGuard<any>): () => void { return browserLeaveGuards.register(guard); }
-export function onVisitStart(cb: (detail: SkyVisitStartDetail) => void): () => void {
-  if (typeof document === 'undefined')
-    return () => { };
-  const handler = (event: Event) => cb((event as CustomEvent<SkyVisitStartDetail>).detail);
-  document.addEventListener(SKY_VISIT_START_EVENT, handler);
-  return () => document.removeEventListener(SKY_VISIT_START_EVENT, handler);
-}
-export function onVisitReady(cb: (detail: SkyVisitDetail) => void): () => void {
-  if (typeof document === 'undefined')
-    return () => { };
-  const handler = (event: Event) => cb((event as CustomEvent<SkyVisitDetail>).detail);
-  document.addEventListener(SKY_VISIT_READY_EVENT, handler);
-  return () => document.removeEventListener(SKY_VISIT_READY_EVENT, handler);
-}
-export function onVisitEnd(cb: (detail: SkyVisitDetail) => void): () => void {
-  if (typeof document === 'undefined')
-    return () => { };
-  const handler = (event: Event) => cb((event as CustomEvent<SkyVisitDetail>).detail);
-  document.addEventListener(SKY_VISIT_END_EVENT, handler);
-  return () => document.removeEventListener(SKY_VISIT_END_EVENT, handler);
-}
 export function updateLocalHistory(urlLike: string, extraState?: Record<string, unknown>, mode: 'push' | 'replace' = 'push'): void {
   if (typeof window === 'undefined')
     return;
@@ -274,7 +253,6 @@ export function updateLocalHistory(urlLike: string, extraState?: Record<string, 
     window.history.pushState(nextState, '', target.href);
   }
 }
-export function getNavigationSwup(): Swup | null { return activeSwup; }
 export function isNavigationReady(): boolean { return activeSwup !== null; }
 export async function navigate(urlLike: string, options: NavigateOptions = {}): Promise<boolean> {
   if (typeof window === 'undefined')

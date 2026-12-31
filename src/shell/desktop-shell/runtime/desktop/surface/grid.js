@@ -11,18 +11,10 @@
  * 所有方法通过 spread 注入 Alpine.data，内部使用 this 访问组件状态。
  */
 
-import { desktopDebug } from '../../widgets/debug.js';
+import { desktopDebug } from '../../widgets/debug-core.js';
 import { measureDesktopGrid, projectDesktopLayout } from './layout-projection.js';
 
 export const gridMethods = {
-  isWidgetWithinVisibleArea(widget) {
-    return widget.y + widget.h - 1 <= this.maxVisibleRows;
-  },
-
-  isResponsiveVisible(node) {
-    return this.visibleDesktopNodeKeys.includes(node.key);
-  },
-
   syncResponsiveVisibility() {
     this.visibleDesktopNodeKeys = this.placedDesktopNodes
       .filter((node) => node.kind !== 'widget' || !node.hidden)
@@ -35,11 +27,6 @@ export const gridMethods = {
         visibleKeys: this.visibleDesktopNodeKeys
       });
     }
-  },
-
-  isNodeWithinVisibleArea(node) {
-    if (node.kind === 'widget' && node.hidden) return false;
-    return true;
   },
 
   syncDesktopViewportMetrics() {

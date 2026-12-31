@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { parseThemeIdentity } from './lib/theme-identity.mjs';
 const root = process.cwd();
 const forbiddenSegments = new Set([
   '.git', '.agents', 'node_modules', '.codex', '.superpowers', '.playwright-cli',
@@ -14,43 +15,6 @@ const requiredEntries = ['LICENSE', 'THIRD_PARTY_NOTICES.md', 'theme.yaml', 'set
 function assert(condition, message) {
   if (!condition)
     throw new Error(message);
-}
-function parseYamlScalar(value) {
-  const input = value.trim();
-  if (input.startsWith('"')) {
-    try {
-      return JSON.parse(input);
-    }
-    catch {
-      throw new Error(`无法解析 theme.yaml 字符串: ${input}`);
-    }
-  }
-  if (input.startsWith("'") && input.endsWith("'")) {
-    return input.slice(1, -1).replace(/''/g, "'");
-  }
-  return input.replace(/\s+#.*$/, '').trim();
-}
-function readThemeIdentity(yaml) {
-  let section = '';
-  let name = '';
-  let version = '';
-  for (const line of yaml.split(/\r?\n/)) {
-    const topLevel = line.match(/^([A-Za-z][A-Za-z0-9_-]*):(?:\s|$)/);
-    if (topLevel) {
-      section = topLevel[1];
-      continue;
-    }
-    const field = line.match(/^\s+([A-Za-z][A-Za-z0-9_-]*):\s*(.+?)\s*$/);
-    if (!field)
-      continue;
-    if (section === 'metadata' && field[1] === 'name')
-      name = parseYamlScalar(field[2]);
-    if (section === 'spec' && field[1] === 'version')
-      version = parseYamlScalar(field[2]);
-  }
-  assert(name, 'theme.yaml 缺少 metadata.name');
-  assert(version, 'theme.yaml 缺少 spec.version');
-  return { name, version };
 }
 const maxBuffer = 64 * 1024 * 1024;
 function runUnzip(args, encoding = 'utf8') {
@@ -208,7 +172,7 @@ function main() {
     assert(fs.existsSync(requiredPath), `工作区缺少发布校验文件: ${path.relative(root, requiredPath)}`);
   }
   const themeYaml = fs.readFileSync(themePath, 'utf8');
-  const identity = readThemeIdentity(themeYaml);
+  const identity = parseThemeIdentity(themeYaml);
   const packageJson = JSON.parse(fs.readFileSync(packageJsonPath, 'utf8'));
   assert(packageJson.version === identity.version, `package.json ${packageJson.version} 与主题版本 ${identity.version} 不一致`);
   const releaseTag = String(process.env.RELEASE_TAG || '').trim();

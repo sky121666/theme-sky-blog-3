@@ -24,10 +24,8 @@ function normalizeCategoryNames(value) {
 function selectConfiguredCategories(sources, names, limit) {
   if (!names.length) return selectTopCategories(sources.categories, limit);
 
-  const selected = new Set(names);
   const byName = new Map(selectTopCategories(sources.categories, 1000).map((category) => [category.key, category]));
   return names
-    .filter((name) => selected.has(name))
     .map((name) => byName.get(name))
     .filter(Boolean)
     .slice(0, Math.max(limit || 0, 1));

@@ -1,4 +1,4 @@
-import { registerArchiveExplorer, initArchiveSidebar } from './runtime.js';
+import { registerArchiveExplorer } from './runtime.js';
 import { resolveExplorerArchivesProtocol } from './protocol.js';
 import { queuePageAppRegistrar, registerPageAppLifecycle } from '../../../shared/page-app-bridge.js';
 import { invokeAlpineDestroyHooks } from '../../../shared/alpine-destroy.js';
@@ -194,7 +194,10 @@ export async function loadAllArchivePosts(catalogUrl, {
     const endpoint = new URL(catalogUrl, baseOrigin);
     endpoint.searchParams.set('page', String(page));
     endpoint.searchParams.set('size', String(pageSize));
-    endpoint.searchParams.set('sort', 'spec.publishTime,desc');
+    endpoint.searchParams.delete('sort');
+    endpoint.searchParams.append('sort', 'spec.publishTime,desc');
+    endpoint.searchParams.append('sort', 'metadata.name,desc');
+    endpoint.searchParams.append('fieldSelector', 'status.hideFromList!=true');
     const res = await fetchImpl(endpoint.toString(), {
       signal,
       credentials: 'same-origin',
@@ -702,7 +705,7 @@ registerPageAppLifecycle('explorer-archives', {
       attachOptInTimeMachine(root, state);
     }
 
-    return initArchiveSidebar(root);
+    return null;
   },
   dispose(root) {
     cleanupRoot(root);

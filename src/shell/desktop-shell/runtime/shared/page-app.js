@@ -29,15 +29,6 @@ function getPageAppRegistry() {
   return window[PAGE_APP_REGISTRY_KEY];
 }
 
-export function queuePageAppRegistrar(registrar) {
-  if (typeof registrar !== 'function') return;
-  if (window.Alpine && window.__THEME_ALPINE_STARTED__) {
-    registrar(window.Alpine);
-    return;
-  }
-  getPageAppRegistry().appRegistrars.push(registrar);
-}
-
 export function runPageAppRegistrars(Alpine) {
   if (!Alpine) return;
   const registry = getPageAppRegistry();
@@ -51,17 +42,6 @@ function runAllLifecycleSteps(steps, message) {
     try { step(); } catch (error) { errors.push(error); }
   });
   if (errors.length) throw new AggregateError(errors, message);
-}
-
-export function queuePageInitializer(initializer) {
-  if (typeof initializer !== 'function') return;
-  getPageAppRegistry().pageInitializers.push(initializer);
-}
-
-export function registerPageAppLifecycle(appId, lifecycle) {
-  const normalized = typeof appId === 'string' ? appId.trim() : '';
-  if (!normalized || !lifecycle || typeof lifecycle !== 'object') return;
-  getPageAppRegistry().appLifecycles[normalized] = lifecycle;
 }
 
 function buildPageAppContext(appId, protocol, root = document, extra = {}) {

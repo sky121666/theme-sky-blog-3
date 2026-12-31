@@ -19,13 +19,31 @@ export async function waitForLinksHistoryNavigation(page, navigateHistory, expec
     return requested.origin === target.origin && requested.pathname === target.pathname;
   };
   let observedRequest = null;
+  let observedResponse = null;
   const onRequest = (request) => {
-    if (isXhr(request) && matchesUrl(request.url())) observedRequest = request;
+    if (isXhr(request) && matchesUrl(request.url())) {
+      observedRequest = request;
+      observedResponse = null;
+    }
+  };
+  const onResponse = (response) => {
+    if (observedRequest && response.request() === observedRequest) {
+      observedResponse = response;
+    } else if (!observedRequest && isXhr(response.request()) && matchesUrl(response.url())) {
+      observedRequest = response.request();
+      observedResponse = response;
+    }
   };
   page.on('request', onRequest);
+  page.on('response', onResponse);
   const responsePromise = page.waitForResponse((candidate) => (
     matchesUrl(candidate.url()) && isXhr(candidate.request())
   ), { timeout: 30_000 }).catch(() => null);
+  const awaitObservedResponse = () => (
+    observedResponse && observedResponse.request() === observedRequest
+      ? Promise.resolve(observedResponse)
+      : page.waitForResponse((candidate) => candidate.request() === observedRequest, { timeout: 30_000 })
+  );
   try {
     await navigateHistory();
     // Wait briefly for the XHR; a popstate that restores client state never
@@ -36,7 +54,7 @@ export async function waitForLinksHistoryNavigation(page, navigateHistory, expec
     ]);
     let awaited = response;
     if (!awaited && observedRequest) {
-      awaited = await page.waitForResponse((candidate) => candidate.request() === observedRequest, { timeout: 30_000 });
+      awaited = await awaitObservedResponse();
     }
     if (awaited) {
       if (!awaited.ok()) throw new Error(`友链历史导航返回 HTTP ${awaited.status()} (${expectedUrl})`);
@@ -50,13 +68,14 @@ export async function waitForLinksHistoryNavigation(page, navigateHistory, expec
     // A popstate handler can start its fetch after the settle check; finish it
     // before the caller queues the next history action.
     if (!awaited && observedRequest) {
-      const late = await page.waitForResponse((candidate) => candidate.request() === observedRequest, { timeout: 30_000 });
+      const late = await awaitObservedResponse();
       if (!late.ok()) throw new Error(`友链历史导航返回 HTTP ${late.status()} (${expectedUrl})`);
       const lateError = await late.finished();
       if (lateError) throw lateError;
     }
   } finally {
     page.off('request', onRequest);
+    page.off('response', onResponse);
   }
 }
 
@@ -510,8 +529,7 @@ export async function validateSearchInteraction(ctx) {
     const nav = await navigateFn({
       name: 'search-interaction',
       target: '/',
-      optional: false,
-      requireShellLoaded: true
+      optional: false
     });
     observedStatus = nav.status;
     if (nav.status >= 400) throw new Error(`HTTP ${nav.status}`);

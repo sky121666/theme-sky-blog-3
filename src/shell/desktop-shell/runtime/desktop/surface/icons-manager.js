@@ -200,13 +200,6 @@ export const iconsManagerMethods = {
     return this.findIconByKey(key) || this.widgets.find((widget) => widget.key === key) || null;
   },
 
-  getIconStyle(key) {
-    if (!this.iconsManaged) return '';
-    const icon = this.findIconByKey(key);
-    if (!icon) return '';
-    return this.placementToAbsoluteStyle(icon);
-  },
-
   bootstrapDesktopIcons(serverLayout = null) {
     const savedTombstones = Array.isArray(serverLayout?.icons)
       ? serverLayout.icons
@@ -236,18 +229,7 @@ export const iconsManagerMethods = {
     this.defaultIcons = serverDefaultIcons.map((icon) => ({ ...icon }));
     this.defaultIconTombstones = savedTombstones.map((tombstone) => ({ ...tombstone }));
     this.iconTombstones = savedTombstones.map((tombstone) => ({ ...tombstone }));
-    this.icons = serverDefaultIcons.map((icon) => {
-      const sourceIcon = serverDefaultIcons.find((item) => item.key === icon.key);
-      return {
-        ...icon,
-        href: sourceIcon?.href || '#',
-        pjax: sourceIcon?.pjax !== false,
-        pjaxApp: resolveDesktopIconApp(sourceIcon?.href || '#', sourceIcon?.pjaxApp || ''),
-        external: sourceIcon?.external === true,
-        subtype: sourceIcon?.subtype || 'folder',
-        dataId: sourceIcon?.dataId || icon.title
-      };
-    });
+    this.icons = serverDefaultIcons.map((icon) => ({ ...icon }));
     this.iconsManaged = this.icons.length > 0;
     desktopDebug('desktop icons initialized', {
       bootstrapIcons: bootstrapIcons.length,

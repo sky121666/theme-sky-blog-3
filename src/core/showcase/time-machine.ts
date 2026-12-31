@@ -47,7 +47,7 @@ export function mountTimeMachineArchive(root: any, options: {
   wheelCooldownMs?: number;
   onChange?: (index: number, layer: any) => void;
 }): TimeMachineHandle {
-  const layers = Array.from<any>(root?.querySelectorAll?.('[data-time-machine-layer], [data-archive-year-section]') || []);
+  const layers = Array.from<any>(root?.querySelectorAll?.('[data-time-machine-layer]') || []);
   let activeIndex = 0;
   if (Number.isFinite(options.initialIndex) && layers.length > 0) {
     activeIndex = Math.max(0, Math.min(layers.length - 1, Math.trunc(options.initialIndex!)));

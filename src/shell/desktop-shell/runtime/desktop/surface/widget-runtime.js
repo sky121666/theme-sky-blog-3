@@ -3,7 +3,7 @@
  */
 
 import { renderDesktopIconGraphic } from '../../icons/index.js';
-import { toPositiveInt } from '../../shared/utils.js';
+import { toPositiveInt } from '../../../../../shared/utils.js';
 import { initLazyImages } from '../../shared/lazy-media.js';
 import { initLazyComments } from '../../shared/lazy-comment.js';
 import { createLogger } from '../../shared/debug.js';
@@ -108,10 +108,6 @@ export const widgetRuntimeMethods = {
 
   widgetAppearanceValue(widget) {
     return normalizeWidgetAppearance(widget?.appearance);
-  },
-
-  getWidgetStyle(widget) {
-    return this.placementToAbsoluteStyle(widget);
   },
 
   /* ═══ Weather ═══ */

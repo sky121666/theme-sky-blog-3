@@ -10,6 +10,7 @@
 />
 
 <script>
+import { untrack } from "svelte";
 import { createCommerceScope } from "../lifecycle.js";
 import {
   ProductResponseProductTypeEnum
@@ -26,7 +27,7 @@ import i18n from "../i18n";
 let { id, csrfToken } = $props();
 const currentUrl = window.location.href;
 const queryClient = new QueryClient();
-const lifecycle = createCommerceScope(queryClient);
+createCommerceScope(queryClient);
 const productQuery = createQuery(
   () => ({
     queryKey: ["shop:product", id],
@@ -88,12 +89,23 @@ const getInitialSelectedSpecs = () => {
 };
 let selectedSpecs = $state({});
 let quantity = $state(1);
+let initializedProductId;
 $effect(() => {
+  const currentProductId = id;
+  const productChanged = initializedProductId !== currentProductId;
+  const hasSelection = Object.keys(untrack(() => selectedSpecs)).length > 0;
+  if (!productChanged && hasSelection) {
+    return;
+  }
   if (variants.length) {
     const initial = getInitialSelectedSpecs();
     if (Object.keys(initial).length > 0) {
       selectedSpecs = initial;
+      initializedProductId = currentProductId;
     }
+  } else if (productChanged) {
+    selectedSpecs = {};
+    initializedProductId = undefined;
   }
 });
 let selectedVariant = $derived(

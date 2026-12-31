@@ -204,7 +204,6 @@ function genresOf(item) {
   const genres = getSpec(item).genres;
   if (!genres) return [];
   if (Array.isArray(genres)) return genres.map(normalize).filter(Boolean);
-  if (genres instanceof Set) return Array.from(genres).map(normalize).filter(Boolean);
   return String(genres).split(',').map(normalize).filter(Boolean);
 }
 

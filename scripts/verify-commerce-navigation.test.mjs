@@ -79,18 +79,13 @@ test('Pure Swup 4 navigation controller routes Shop transitions in-place and han
   assert.equal(shouldIgnoreVisit(`${origin}/uc/shop/orders`, { currentUrl: `${origin}/shop/products` }), true);
   assert.equal(shouldIgnoreVisit(`${origin}/shop/cart`, { currentUrl: `${origin}/shop/products` }), false);
   const scopes = [];
+  const fetchedPaths = [];
   const nativeAssigned = [];
   const nav = createNavigationController({
     initialUrl: `${origin}/shop/products`,
     initialHtml: makeShopDoc('/shop/products', 'browser-shop-products'), fetchPage: async (url) => {
       const path = new URL(url).pathname;
-      if (path.startsWith('/uc')) {
-        return {
-          status: 200,
-          url: `${origin}/uc/shop/orders`,
-          html: '<!doctype html><html><head><title>UC</title></head><body>UC</body></html>'
-        };
-      }
+      fetchedPaths.push(path);
       return { status: 200, url, html: makeShopDoc(path, path.includes('cart') ? 'browser-shop-cart' : 'browser-shop-product') };
     }, onNativeAssign: (url) => nativeAssigned.push(url)
   });
@@ -101,5 +96,8 @@ test('Pure Swup 4 navigation controller routes Shop transitions in-place and han
   const cartOk = await nav.navigate(`${origin}/shop/cart`);
   assert.equal(cartOk, true);
   assert.deepEqual(scopes, ['content', 'content']);
+  const ucOk = await nav.navigate(`${origin}/uc/shop/orders`);
+  assert.equal(ucOk, false);
+  assert.deepEqual(fetchedPaths, ['/shop/product/demo', '/shop/cart']);
   assert.deepEqual(nativeAssigned, []);
 });

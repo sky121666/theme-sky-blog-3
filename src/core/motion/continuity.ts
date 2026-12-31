@@ -86,36 +86,3 @@ export function morphRectToWindow(options: {
   const timing = opening ? SPRING_PRESETS.windowMorph : { duration: 240, easing: 'cubic-bezier(0.32, 0, 0.67, 0)' };
   return playWindowMotion(windowEl, [from, to], { ...timing, fill: 'none' }, onInteractingChange);
 }
-export async function morphWidgetToWindow(options: {
-  widgetEl: {
-    getBoundingClientRect?: () => RectLike;
-  } | null | undefined;
-  navigateFn: () => Promise<boolean>;
-  getWindowEl?: () => any;
-  onInteractingChange?: (active: boolean) => void;
-}): Promise<boolean> {
-  const sourceRect = options.widgetEl?.getBoundingClientRect?.() ?? null;
-  const ok = await options.navigateFn();
-  if (!ok || !sourceRect)
-    return ok;
-  const windowEl = options.getWindowEl?.() ?? (typeof document !== 'undefined' ? document.querySelector('[data-window-surface]') : null);
-  if (windowEl) {
-    await morphRectToWindow({
-      sourceRect, windowEl, direction: 'open',
-      onInteractingChange: options.onInteractingChange
-    }).done;
-  }
-  return ok;
-}
-export function pulseSpotlightEdge(el: {
-  dataset?: Record<string, string | undefined>;
-  addEventListener?: any;
-} | null | undefined): void {
-  if (!el?.dataset || prefersReducedMotion())
-    return;
-  el.dataset.spotlightPulse = 'true';
-  el.addEventListener?.('animationend', () => {
-    if (el.dataset)
-      delete el.dataset.spotlightPulse;
-  }, { once: true });
-}

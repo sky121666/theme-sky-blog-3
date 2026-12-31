@@ -998,17 +998,6 @@
   gap: 16px;
 }
 
-@keyframes doubanItemIn {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
 @keyframes doubanSkeleton {
   0% {
     background-position: 120% 0;
@@ -1054,21 +1043,6 @@
   }
   .douban-mobile-lights {
     display: none;
-  }
-  .douban-mobile-lights span {
-    width: 12px;
-    height: 12px;
-    flex: 0 0 12px;
-    border-radius: 50%;
-  }
-  .douban-mobile-lights span:nth-child(1) {
-    background: #ff5f56;
-  }
-  .douban-mobile-lights span:nth-child(2) {
-    background: #ffbd2e;
-  }
-  .douban-mobile-lights span:nth-child(3) {
-    background: #27c93f;
   }
   .douban-mobilebar-head strong {
     margin-right: auto;

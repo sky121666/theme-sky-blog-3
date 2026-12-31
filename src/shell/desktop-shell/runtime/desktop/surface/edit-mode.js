@@ -13,7 +13,7 @@ import {
   generateWidgetTitle
 } from '../../widgets/catalog-core.js';
 import { flattenCategoryTree } from '../../../../../widgets/shared/data.js';
-import { cloneJsonValue } from '../../shared/utils.js';
+import { cloneJsonValue } from '../../../../../shared/utils.js';
 import { markStartupRecoveryReload } from '../../../../../shared/startup-signals.js';
 import { withRequestDeadline } from '../../../../../shared/request-deadline.js';
 import { showToast } from '../../../../../core/motion/toast.ts';
@@ -360,10 +360,6 @@ export const editModeMethods = {
 
   /* ── 组件中心 ── */
 
-  setWidgetCenterCategory(categoryId) {
-    this.widgetCenterCategory = categoryId;
-  },
-
   catalogStatusText(entry) {
     return entry.description || (entry.category === 'plugin' ? '来自插件' : '可添加到桌面');
   },
@@ -467,15 +463,6 @@ export const editModeMethods = {
 
   countVisibleWidgetsByType(widgetType) {
     return this.widgets.filter((widget) => widget.widget === widgetType && !widget.hidden).length;
-  },
-
-  widgetCenterCategoryLabel() {
-    return this.widgetCenterCategories.find((item) => item.id === this.widgetCenterCategory)?.label || '全部';
-  },
-
-  widgetCenterResultText() {
-    const count = this.filteredWidgetCatalog.length;
-    return `${count} 项`;
   },
 
   resetLayout() {
@@ -895,6 +882,7 @@ export const editModeMethods = {
       previewWidget: null
     };
     this.refreshWidgetConfigPreview();
+    this.focusDesktopModal?.('widget-config');
   },
 
   closeWidgetConfigForm() {

@@ -3,14 +3,10 @@ import { test } from 'node:test';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 
-const moduleUrl = new URL('../src/shared/request-deadline.js', import.meta.url);
-const runtime = await import(moduleUrl).catch(error => {
-  if (error.code !== 'ERR_MODULE_NOT_FOUND' || !error.message.includes(moduleUrl.pathname)) throw error;
-  return {};
-});
+import { withRequestDeadline } from '../src/shared/request-deadline.js';
+
 function run(work, options) {
-  assert.equal(typeof runtime.withRequestDeadline, 'function', 'bounded request consumption is not implemented');
-  return runtime.withRequestDeadline(work, options);
+  return withRequestDeadline(work, options);
 }
 
 test('a completed read returns its data and does not later abort its signal', async () => {

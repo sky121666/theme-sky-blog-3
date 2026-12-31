@@ -594,15 +594,20 @@ test('PBT #30 (Counterexample #10): scrollHashTargetIntoView never throws on adv
   try {
     delete globalThis.CSS;
     await forAll(arb.string({ minLen: 0, maxLen: 40 }), (rawHash) => {
+      let invalidSelectorThrown = false;
       const fakeDoc = {
         getElementById: () => null,
         querySelector: (sel) => {
-          if (/\[name="[^"\\]*"[^]]/.test(sel)) throw new SyntaxError('invalid selector');
+          if (/\[name="[^"\\]*"[^]]/.test(sel)) {
+            invalidSelectorThrown = true;
+            throw new SyntaxError('invalid selector');
+          }
           return null;
         }
       };
       const found = scrollHashTargetIntoView(`#${rawHash}`, fakeDoc);
-      assert.equal(typeof found, 'boolean');
+      assert.equal(invalidSelectorThrown, false, `scrollHashTargetIntoView produced invalid selector for hash: ${JSON.stringify(rawHash)}`);
+      assert.equal(found, false);
     }, { runs: 220, label: 'hash-scroll-escape-safety' });
   } finally {
     if (prevCss !== undefined) globalThis.CSS = prevCss;

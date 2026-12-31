@@ -488,19 +488,23 @@ try {
   });
   await check('装备平滑滚动中连续点下一件不会丢失目标，滚轮可重新接管', async () => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await page.evaluate(() => {
-      document.body.innerHTML = '<main><button>下一件</button><div class="equipments-stage-scroller" style="position:relative;height:500px;overflow:auto">' + '<article data-equipment-card style="height:500px"></article>'.repeat(3) + '</div></main>';
-      const app = catalogOwners.equipmentsExplorer(); app.$root = document.querySelector('main'); app.readCards(); app.installStageNavigation();
-      document.querySelector('button').onclick = () => app.stepEquipment(1);
-      window.equipmentApp = app;
-    });
-    const next = page.getByRole('button', { name: '下一件' }), scroller = page.locator('.equipments-stage-scroller');
-    await next.click();
-    await page.waitForFunction(() => document.querySelector('.equipments-stage-scroller').scrollTop > 0 && document.querySelector('.equipments-stage-scroller').scrollTop < 250);
-    await next.click();
-    await page.waitForFunction(() => window.equipmentApp.currentIndex === 2 && document.querySelector('.equipments-stage-scroller').scrollTop >= 999, null, { timeout: 2500 });
-    await scroller.hover(); await page.mouse.wheel(0, -500);
-    await page.waitForFunction(() => window.equipmentApp.currentIndex === 1, null, { timeout: 2500 });
+    try {
+      await page.evaluate(() => {
+        document.body.innerHTML = '<main><button>下一件</button><div class="equipments-stage-scroller" style="position:relative;height:500px;overflow:auto">' + '<article data-equipment-card style="height:500px"></article>'.repeat(3) + '</div></main>';
+        const app = catalogOwners.equipmentsExplorer(); app.$root = document.querySelector('main'); app.readCards(); app.installStageNavigation();
+        document.querySelector('button').onclick = () => app.stepEquipment(1);
+        window.equipmentApp = app;
+      });
+      const next = page.getByRole('button', { name: '下一件' }), scroller = page.locator('.equipments-stage-scroller');
+      await next.click();
+      await page.waitForFunction(() => document.querySelector('.equipments-stage-scroller').scrollTop > 0 && document.querySelector('.equipments-stage-scroller').scrollTop < 250);
+      await next.click();
+      await page.waitForFunction(() => window.equipmentApp.currentIndex === 2 && document.querySelector('.equipments-stage-scroller').scrollTop >= 999, null, { timeout: 2500 });
+      await scroller.hover(); await page.mouse.wheel(0, -500);
+      await page.waitForFunction(() => window.equipmentApp.currentIndex === 1, null, { timeout: 2500 });
+    } finally {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+    }
   });
   await check('装备长列表滚动按实时中心选件，翻页和尺寸变化后仍限制每帧查询与测量', async () => {
     const result = await page.evaluate(async () => {

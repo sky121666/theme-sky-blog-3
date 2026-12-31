@@ -71,6 +71,8 @@
     "summaryTitle": "费用汇总",
     "subtotal": "小计",
     "shipping": "运费",
+    "shippingCalculating": "运费计算中…",
+    "shippingCalculateFailed": "运费计算失败",
     "payableTotal": "应付总额",
     "goToPay": "去支付",
     "backToCart": "返回购物车",

@@ -43,27 +43,18 @@
   --wg-bangumis-accent-rgb: 34 211 238;
 }
 
-.wg-bangumis.is-wish,
-.wg-bangumis-feature.is-wish,
-.wg-bangumis-row.is-wish,
-.wg-bangumis-tile.is-wish {
+.wg-bangumis.is-wish {
   --wg-bangumis-accent: #f59e0b;
   --wg-bangumis-accent-rgb: 245 158 11;
 }
 
-.wg-bangumis.is-done,
-.wg-bangumis-feature.is-done,
-.wg-bangumis-row.is-done,
-.wg-bangumis-tile.is-done {
+.wg-bangumis.is-done {
   --wg-bangumis-accent: #a78bfa;
   --wg-bangumis-accent-rgb: 167 139 250;
 }
 
 .wg-bangumis a,
-a.wg-bangumis,
-a.wg-bangumis-feature,
-a.wg-bangumis-row,
-a.wg-bangumis-tile {
+a.wg-bangumis {
   text-decoration: none;
 }
 
@@ -90,10 +81,7 @@ a.wg-bangumis--small:hover .wg-bangumis-small-cover {
   transform: scale(1.035);
 }
 
-.wg-bangumis-small-cover.is-placeholder,
-.wg-bangumis-feature-cover.is-placeholder,
-.wg-bangumis-row-cover.is-placeholder,
-.wg-bangumis-tile-cover.is-placeholder {
+.wg-bangumis-small-cover.is-placeholder {
   display: grid;
   place-items: center;
   background:
@@ -102,10 +90,7 @@ a.wg-bangumis--small:hover .wg-bangumis-small-cover {
   color: var(--wg-bangumis-muted);
 }
 
-.wg-bangumis-small-cover.is-placeholder span,
-.wg-bangumis-feature-cover.is-placeholder span,
-.wg-bangumis-row-cover.is-placeholder span,
-.wg-bangumis-tile-cover.is-placeholder span {
+.wg-bangumis-small-cover.is-placeholder span {
   width: 24px;
   height: 24px;
 }
@@ -411,25 +396,6 @@ a.wg-bangumis--small:hover .wg-bangumis-small-cover {
   background: rgba(255, 255, 255, 0.075);
 }
 
-.wg-bangumis-tabs span {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  min-width: 0;
-  min-height: 22px;
-  border-radius: 5px;
-  color: rgba(226, 232, 240, 0.72);
-  font-size: 11px;
-  font-weight: 760;
-}
-
-.wg-bangumis-tabs span.is-active {
-  background: rgba(255, 255, 255, 0.12);
-  color: var(--wg-bangumis-text);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
-}
-
 .wg-bangumis-tabs i {
   flex: none;
   width: 7px;
@@ -456,33 +422,6 @@ a.wg-bangumis--small:hover .wg-bangumis-small-cover {
   white-space: nowrap;
 }
 
-.wg-bangumis-head,
-.wg-bangumis-segments {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.wg-bangumis-head span:first-child {
-  display: grid;
-  gap: 2px;
-}
-
-.wg-bangumis-head em,
-.wg-bangumis-segments em {
-  color: var(--wg-bangumis-subtle);
-  font-size: 10px;
-  font-style: normal;
-  font-weight: 660;
-}
-
-.wg-bangumis-head strong {
-  color: var(--wg-bangumis-text);
-  font-size: 18px;
-  line-height: 1.12;
-}
-
 .wg-bangumis-open {
   display: inline-flex;
   align-items: center;
@@ -500,35 +439,6 @@ a.wg-bangumis--small:hover .wg-bangumis-small-cover {
 .wg-bangumis-open span[class*="icon-["] {
   width: 13px;
   height: 13px;
-}
-
-.wg-bangumis-segments span {
-  display: grid;
-  flex: 1;
-  gap: 2px;
-  min-width: 0;
-  padding: 6px 8px;
-  border: 0.5px solid var(--wg-bangumis-line);
-  border-radius: 12px;
-  background: var(--wg-bangumis-panel);
-}
-
-.wg-bangumis-segments span.is-watching {
-  --segment-accent: var(--wg-bangumis-watching);
-}
-
-.wg-bangumis-segments span.is-wish {
-  --segment-accent: var(--wg-bangumis-wish);
-}
-
-.wg-bangumis-segments span.is-done {
-  --segment-accent: var(--wg-bangumis-done);
-}
-
-.wg-bangumis-segments b {
-  color: var(--segment-accent, var(--wg-bangumis-text));
-  font-size: 14px;
-  line-height: 1;
 }
 
 .wg-bangumis-stage-layout {
@@ -845,10 +755,22 @@ a.wg-bangumis--small:hover .wg-bangumis-small-cover {
   color: rgba(255, 255, 255, 0.96);
 }
 
+:root:not(.dark) .desktop-widget-card[data-widget-appearance="follow"] .wg-bangumis--small .wg-bangumis-progress-copy,
+.desktop-widget-card[data-widget-appearance="light"] .wg-bangumis--small .wg-bangumis-progress-copy,
+:root:not(.dark) .desktop-widget-card[data-widget-appearance="follow"] .wg-bangumis--small .wg-bangumis-meta-line,
+.desktop-widget-card[data-widget-appearance="light"] .wg-bangumis--small .wg-bangumis-meta-line {
+  color: rgba(226, 232, 240, 0.78);
+}
+
+:root:not(.dark) .desktop-widget-card[data-widget-appearance="follow"] .wg-bangumis--small .wg-bangumis-progress-track,
+.desktop-widget-card[data-widget-appearance="light"] .wg-bangumis--small .wg-bangumis-progress-track {
+  background: rgba(255, 255, 255, 0.18);
+}
+
 /* Bangumis 4x4 follows the submitted macOS dark cabinet prototype exactly. */
-.desktop-widget-card.widget--plugin-bangumis-recent,
-.desktop-widget-card.widget--plugin-bangumis-recent:hover,
-.desktop-widget-card.widget--plugin-bangumis-recent:active {
+.desktop-widget-card.widget--plugin-bangumis-recent.is-large,
+.desktop-widget-card.widget--plugin-bangumis-recent.is-large:hover,
+.desktop-widget-card.widget--plugin-bangumis-recent.is-large:active {
   padding: 0;
   gap: 0;
   overflow: hidden;
@@ -867,12 +789,12 @@ a.wg-bangumis--small:hover .wg-bangumis-small-cover {
   will-change: auto;
 }
 
-.desktop-widget-card.widget--plugin-bangumis-recent * {
+.desktop-widget-card.widget--plugin-bangumis-recent.is-large * {
   animation: none !important;
 }
 
-.desktop-widget-card.widget--plugin-bangumis-recent img,
-.desktop-widget-card.widget--plugin-bangumis-recent a:hover img {
+.desktop-widget-card.widget--plugin-bangumis-recent.is-large img,
+.desktop-widget-card.widget--plugin-bangumis-recent.is-large a:hover img {
   transform: none !important;
   transition: none !important;
 }
@@ -1334,13 +1256,6 @@ a.wg-bangumis--small:hover .wg-bangumis-small-cover {
 
 .wg-bangumis--large .wg-bangumis-queue-dots {
   display: none;
-}
-
-.wg-bangumis--large .wg-bangumis-queue-dots i {
-  width: 4px;
-  height: 4px;
-  border-radius: 999px;
-  background: currentColor;
 }
 
 .wg-bangumis--large .wg-bangumis-large-empty {

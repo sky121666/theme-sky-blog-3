@@ -813,6 +813,15 @@
   animation: steam-shimmer 1.45s ease-in-out infinite;
 }
 
+@keyframes steam-shimmer {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
 .steam-load-card-art, .steam-load-card-title, .steam-load-card-meta {
   position: absolute;
   left: 14px;
@@ -935,15 +944,6 @@
   font-size: 12px;
 }
 
-.steam-loadmore-spinner {
-  width: 14px;
-  height: 14px;
-  border: 2px solid rgba(102, 192, 244, 0.22);
-  border-top-color: var(--steam-blue);
-  border-radius: 999px;
-  animation: steam-spin 0.9s linear infinite;
-}
-
 .steam-loadmore-error {
   border-color: rgba(244, 107, 107, 0.26);
   background: rgba(82, 32, 38, 0.34);
@@ -970,12 +970,6 @@
   border-color: rgba(240, 160, 160, 0.72);
   background: rgba(255, 255, 255, 0.14);
   outline: none;
-}
-
-@keyframes steam-spin {
-  to {
-    transform: rotate(360deg);
-  }
 }
 
 .steam-inline-empty, .steam-empty {
@@ -1045,8 +1039,10 @@
 .steam-badge-card {
   display: grid;
   grid-template-columns: 64px minmax(0, 1fr);
-  gap: 14px;
+  column-gap: 14px;
+  row-gap: 4px;
   align-items: center;
+  align-content: center;
   min-height: 92px;
   padding: 14px;
   border: 1px solid rgba(102, 192, 244, 0.14);
@@ -1055,6 +1051,7 @@
 }
 
 .steam-badge-large {
+  grid-row: 1 / -1;
   width: 64px;
   height: 64px;
   padding: 7px;
@@ -1066,7 +1063,8 @@
 }
 
 .steam-badge-card h3 {
-  margin: 0 0 4px;
+  grid-column: 2;
+  margin: 0;
   overflow: hidden;
   color: #fff;
   font-size: 14px;
@@ -1076,6 +1074,7 @@
 }
 
 .steam-badge-card p {
+  grid-column: 2;
   margin: 0;
   color: var(--steam-muted);
   font-size: 12px;
@@ -1420,10 +1419,6 @@
   overflow-wrap: anywhere;
 }
 
-.steam-profile-copy {
-  min-width: 0;
-}
-
 .steam-profile-name {
   overflow-wrap: anywhere;
 }
@@ -1538,11 +1533,5 @@
   .steam-app :is(a, button, input, img) {
     transition-duration: 0.01ms !important;
     transform: none !important;
-  }
-}
-
-@container windowframe (max-width: 719px) {
-  .steam-games-grid, .steam-overview-grid {
-    grid-template-columns: minmax(0, 1fr);
   }
 }

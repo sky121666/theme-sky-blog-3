@@ -1,32 +1,3 @@
-.desktop-widgets-toolbar {
-  position: absolute;
-  top: 8px;
-  left: 0;
-  z-index: 8;
-  pointer-events: auto;
-}
-
-.desktop-widgets-toolbar.is-editing {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  flex-wrap: nowrap;
-  left: 50%;
-  top: 10px;
-  transform: translateX(-50%);
-  padding: 3px;
-  border-radius: 15px;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.018)),
-    rgba(28, 31, 38, 0.34);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  box-shadow:
-    0 8px 20px rgba(6, 8, 12, 0.09),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  backdrop-filter: blur(16px) saturate(130%);
-  -webkit-backdrop-filter: blur(16px) saturate(130%);
-}
-
 .desktop-context-menu {
   --ctx-bg: rgba(30, 30, 32, 0.65);
   --ctx-border: rgba(255, 255, 255, 0.15);
@@ -192,51 +163,6 @@
   text-align: center;
 }
 
-.desktop-widgets-toolbar-btn {
-  appearance: none;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(255, 255, 255, 0.04);
-  color: rgba(255, 255, 255, 0.92);
-  border-radius: 999px;
-  min-width: 62px;
-  min-height: 26px;
-  padding: 5px 11px;
-  font-size: 10.5px;
-  font-weight: 560;
-  backdrop-filter: blur(12px) saturate(128%);
-  -webkit-backdrop-filter: blur(12px) saturate(128%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  transition: background-color 160ms ease, border-color 160ms ease, box-shadow 180ms ease, transform 160ms ease;
-}
-
-.desktop-widgets-toolbar-btn:hover {
-  background: rgba(38, 40, 48, 0.44);
-}
-
-.desktop-widgets-toolbar-btn:active {
-  transform: translateY(1px);
-}
-
-.desktop-widgets-toolbar-btn--quiet {
-  min-width: 72px;
-  background: rgba(255, 255, 255, 0.02);
-  color: rgba(255, 255, 255, 0.62);
-  border-color: rgba(255, 255, 255, 0.06);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
-}
-
-.desktop-widgets-toolbar-btn--quiet:hover {
-  background: rgba(255, 255, 255, 0.08);
-}
-
-.desktop-widgets-toolbar-btn--primary {
-  background: color-mix(in srgb, var(--theme-accent) 54%, rgba(38, 40, 48, 0.42));
-  border-color: color-mix(in srgb, var(--theme-accent) 48%, rgba(255, 255, 255, 0.12));
-  box-shadow:
-    0 10px 24px color-mix(in srgb, var(--theme-accent) 18%, rgba(6, 8, 12, 0.18)),
-    inset 0 1px 0 rgba(255, 255, 255, 0.14);
-}
-
 .desktop-widget-center-backdrop {
   position: fixed;
   inset: 0;
@@ -337,10 +263,6 @@
   max-width: min(360px, 100%);
 }
 
-.desktop-widget-center-eyebrow {
-  display: none;
-}
-
 .desktop-widget-center-heading h2 {
   margin: 0;
   font-size: clamp(14px, 1.4vw, 16px);
@@ -387,20 +309,6 @@
   flex-wrap: wrap;
   justify-content: flex-end;
   padding: 0;
-}
-
-.desktop-widget-center-step-chip {
-  display: inline-flex;
-  align-items: center;
-  padding: 6px 10px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  color: rgba(255, 255, 255, 0.5);
-  font-size: 10px;
-  font-weight: 580;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .desktop-widget-center-head-action {
@@ -501,25 +409,6 @@
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
 }
 
-.desktop-widget-center-sidebar-note {
-  display: none;
-}
-
-.desktop-widget-center-sidebar-note strong {
-  font-size: 11px;
-  font-weight: 620;
-}
-
-.desktop-widget-center-sidebar-note span,
-.desktop-widget-center-sidebar-note small {
-  color: rgba(255, 255, 255, 0.46);
-  line-height: 1.5;
-}
-
-.desktop-widget-center-sidebar-note small {
-  font-size: 10px;
-}
-
 .desktop-widget-center-content {
   display: flex;
   flex-direction: column;
@@ -550,42 +439,6 @@
   margin: 0;
   font-size: 9.5px;
   color: rgba(255, 255, 255, 0.3);
-}
-
-.desktop-widget-center-controls {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  padding-bottom: 18px;
-}
-
-.desktop-widget-center-segmented {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.07);
-}
-
-.desktop-widget-center-segment {
-  appearance: none;
-  border: 0;
-  background: transparent;
-  color: rgba(255, 255, 255, 0.58);
-  min-width: 60px;
-  padding: 7px 12px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 560;
-}
-
-.desktop-widget-center-segment.is-active {
-  background: rgba(255, 255, 255, 0.12);
-  color: rgba(255, 255, 255, 0.96);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 .desktop-widget-center-search {
@@ -852,16 +705,6 @@
 
 .desktop-widget-center-item-action:hover {
   background: rgba(255, 255, 255, 0.1);
-}
-
-.desktop-widget-center-item-action--quiet {
-  background: rgba(255, 255, 255, 0.04);
-  color: rgba(255, 255, 255, 0.72);
-}
-
-.desktop-widget-center-item-action.is-disabled {
-  opacity: 0.42;
-  pointer-events: none;
 }
 
 /* ── 添加图标 modal ── */
@@ -1320,7 +1163,6 @@
 }
 
 :root:not(.dark) .desktop-widget-center-save-feedback,
-:root:not(.dark) .desktop-widget-center-step-chip,
 :root:not(.dark) .desktop-widget-center-content-count,
 :root:not(.dark) .desktop-widget-center-section-desc,
 :root:not(.dark) .desktop-widget-center-item-meta,
@@ -1330,8 +1172,6 @@
 }
 
 :root:not(.dark) .desktop-widget-center-save-feedback,
-:root:not(.dark) .desktop-widget-center-step-chip,
-:root:not(.dark) .desktop-widget-center-segmented,
 :root:not(.dark) .desktop-widget-center-empty,
 :root:not(.dark) .desktop-widget-center-item,
 :root:not(.dark) .desktop-widget-center-appearance-picker {
@@ -1348,16 +1188,34 @@
   border-color: color-mix(in srgb, var(--theme-accent, var(--mac-accent, #2e5fbd)) 24%, rgba(0, 0, 0, 0.08));
 }
 
-:root:not(.dark) .desktop-widget-center-head-action,
+:root:not(.dark) .desktop-widget-center-save-feedback.is-failed {
+  color: color-mix(in srgb, var(--theme-danger, #ef4444) 76%, #1d1d1f);
+  background: color-mix(in srgb, var(--theme-danger, #ef4444) 12%, white);
+  border-color: color-mix(in srgb, var(--theme-danger, #ef4444) 26%, rgba(0, 0, 0, 0.08));
+}
+
+:root:not(.dark) .desktop-widget-center-head-action:not(.desktop-widget-center-head-action--primary),
 :root:not(.dark) .desktop-widget-center-appearance-option,
-:root:not(.dark) .desktop-widget-center-segment,
 :root:not(.dark) .desktop-widget-center-nav-item {
   color: rgba(60, 60, 67, 0.72);
 }
 
-:root:not(.dark) .desktop-widget-center-head-action {
+:root:not(.dark) .desktop-widget-center-head-action:not(.desktop-widget-center-head-action--primary) {
   background: rgba(118, 118, 128, 0.08);
   border-color: rgba(0, 0, 0, 0.08);
+}
+
+:root:not(.dark) .desktop-widget-center-head-action--primary {
+  color: #fff;
+  background: color-mix(in srgb, var(--theme-accent, var(--mac-accent, #2e5fbd)) 90%, #1d1d1f);
+  border-color: color-mix(in srgb, var(--theme-accent, var(--mac-accent, #2e5fbd)) 78%, rgba(0, 0, 0, 0.12));
+  box-shadow:
+    0 6px 14px color-mix(in srgb, var(--theme-accent, var(--mac-accent, #2e5fbd)) 22%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+:root:not(.dark) .desktop-widget-center-head-action--primary:hover {
+  background: var(--theme-accent, var(--mac-accent, #2e5fbd));
 }
 
 :root:not(.dark) .desktop-widget-center-item-action {
@@ -1366,17 +1224,12 @@
   border-color: rgba(0, 0, 0, 0.11);
 }
 
-:root:not(.dark) .desktop-widget-center-item-action--quiet {
-  color: rgba(60, 60, 67, 0.72);
-  background: rgba(118, 118, 128, 0.06);
-}
-
 :root:not(.dark) .desktop-widget-center-item-action:hover {
   color: #1d1d1f;
   background: rgba(118, 118, 128, 0.16);
 }
 
-:root:not(.dark) .desktop-widget-center-head-action:hover,
+:root:not(.dark) .desktop-widget-center-head-action:not(.desktop-widget-center-head-action--primary):hover,
 :root:not(.dark) .desktop-widget-center-nav-item:hover,
 :root:not(.dark) .desktop-widget-center-appearance-option:hover {
   color: #1d1d1f;
@@ -1384,7 +1237,6 @@
 }
 
 :root:not(.dark) .desktop-widget-center-nav-item.is-active,
-:root:not(.dark) .desktop-widget-center-segment.is-active,
 :root:not(.dark) .desktop-widget-center-appearance-option.is-active {
   color: #1d1d1f;
   background: #fff;

@@ -223,28 +223,10 @@ textarea {
     width: 100%;
   }
 
-  .auth-gateway-avatar {
-    height: 52px;
-    margin-bottom: 14px;
-    width: 52px;
-  }
-
-  .auth-gateway-site-name {
-    font-size: 20px;
-  }
-
-  .auth-panel-title {
-    font-size: 20px;
-  }
-
   .auth-view-title {
     font-size: 20px;
     max-width: 168px;
     min-height: 2.3em;
-  }
-
-  .auth-login-flow {
-    --auth-login-toast-top: 0;
   }
 
   .auth-toast-stack {
@@ -260,13 +242,6 @@ textarea {
     height: 60px;
     margin-bottom: 18px;
     width: 60px;
-  }
-
-  .auth-logout-card {
-    align-items: center;
-    flex-direction: column;
-    gap: 14px;
-    padding: 14px;
   }
 
   .auth-logout-flow {

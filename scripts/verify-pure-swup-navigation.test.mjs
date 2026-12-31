@@ -4,46 +4,6 @@ import { registerArchiveExplorer } from '../src/apps/explorer/archives/runtime.j
 import { registerCategoryPostsExplorer } from '../src/apps/explorer/categories/runtime.js';
 import { registerTagPostsExplorer } from '../src/apps/explorer/tags/runtime.js';
 import { registerAuthorPostsExplorer } from '../src/apps/explorer/author/runtime.js';
-function createMiniDom(initialUrl = 'https://sky.example.test/', initialHtml = '') {
-  const listeners = new Map();
-  const historyStack = [{ url: initialUrl, state: { __skyScrollKey: 'initial' } }];
-  let historyIndex = 0;
-  let assignedUrl = null;
-  function makeEventTarget(targetObj) {
-    const map = new Map();
-    targetObj.addEventListener = (type, fn, opts) => {
-      if (!map.has(type))
-        map.set(type, new Set());
-      const entry = { fn, once: Boolean(opts?.once) };
-      map.get(type).add(entry);
-      if (opts?.signal) {
-        opts.signal.addEventListener('abort', () => map.get(type)?.delete(entry), { once: true });
-      }
-    };
-    targetObj.removeEventListener = (type, fn) => {
-      const set = map.get(type);
-      if (!set)
-        return;
-      for (const item of set) {
-        if (item.fn === fn)
-          set.delete(item);
-      }
-    };
-    targetObj.dispatchEvent = (event) => {
-      const set = map.get(event.type);
-      if (!set)
-        return true;
-      for (const item of [...set]) {
-        if (item.once)
-          set.delete(item);
-        item.fn.call(targetObj, event);
-      }
-      return !event.defaultPrevented;
-    };
-    return map;
-  }
-  return { get assignedUrl() { return assignedUrl; }, setAssignedUrl(u) { assignedUrl = u; }, historyStack, get historyIndex() { return historyIndex; }, setHistoryIndex(idx) { historyIndex = idx; }, listeners, makeEventTarget };
-}
 function buildWindowHtml({ title = 'Sky Blog', pageMode = 'window', windowVariant = 'browser', appId = 'reader', windowTitle = title, windowSubtitle = '', innerContent = '<article data-app-root="reader">Hello</article>' } = {}) {
   if (pageMode === 'auth') {
     return `<!doctype html><html><head><title>${title}</title></head><body data-page-mode="auth" data-app-id="auth"><main class="auth-gateway-card">Login</main></body></html>`;

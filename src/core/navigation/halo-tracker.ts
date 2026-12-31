@@ -38,20 +38,6 @@ export function readHaloTrackerConfig(doc: Document | null | undefined): HaloTra
   };
 }
 
-export function disarmHaloTrackerHistoryHijack(win: any = typeof window !== 'undefined' ? window : undefined): boolean {
-  if (!win?.haloTracker || !win.history) return false;
-  let disarmed = false;
-  for (const method of ['pushState', 'replaceState'] as const) {
-    if (Object.prototype.hasOwnProperty.call(win.history, method)) {
-      try {
-        delete win.history[method];
-        disarmed = true;
-      } catch { /* ignore non-configurable host history */ }
-    }
-  }
-  return disarmed;
-}
-
 function isTrackerDisabledByStorage(win: any): boolean {
   try {
     const val = win?.localStorage?.getItem?.('haloTracker.disabled');
@@ -116,28 +102,4 @@ export function sendHaloTrackerCounter(
   } catch {
     return false;
   }
-}
-
-export function bootstrapInitialHaloTracker(
-  doc: Document | null | undefined = typeof document !== 'undefined' ? document : undefined,
-  win: any = typeof window !== 'undefined' ? window : undefined,
-  fetchImpl?: typeof fetch
-): { sent: boolean; disarmed: boolean } {
-  if (win?.haloTracker) {
-    return { sent: false, disarmed: disarmHaloTrackerHistoryHijack(win) };
-  }
-  const script = doc?.querySelector?.<HTMLScriptElement>(TRACKER_SCRIPT_SELECTOR);
-  if (!script) return { sent: false, disarmed: false };
-
-  const config = readHaloTrackerConfig(doc);
-  script.setAttribute('data-auto-track', 'false');
-  if (!config) return { sent: false, disarmed: false };
-
-  const sent = sendHaloTrackerCounter(config, {
-    url: `${win?.location?.pathname || '/'}${win?.location?.search || ''}`,
-    referrer: doc?.referrer || '',
-    win,
-    fetchImpl,
-  });
-  return { sent, disarmed: false };
 }

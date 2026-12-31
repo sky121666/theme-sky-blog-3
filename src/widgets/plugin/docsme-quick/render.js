@@ -173,7 +173,7 @@ function renderSmall(context, widget, href, projects, totalDocs) {
 }
 
 /* Redesigned Medium List widget (2x4) */
-function renderMedium(context, href, projects, totalDocs) {
+function renderMedium(context, href, projects) {
   const { escapeHtml, mode } = context;
 
   const displayProjects = projects.slice(0, 2);
@@ -268,10 +268,10 @@ export function renderWidget(context, widget) {
   const totalDocs = projects.reduce((sum, project) => sum + project.totalDocs, 0);
 
   if (!projects.length) {
-    return renderNoProjects(escapeHtml, href, mode, size === 'large' ? 'large' : size);
+    return renderNoProjects(escapeHtml, href, mode, size);
   }
 
   if (size === 'large') return renderLarge(context, href, projects, totalDocs);
-  if (size === 'medium') return renderMedium(context, href, projects, totalDocs);
+  if (size === 'medium') return renderMedium(context, href, projects);
   return renderSmall(context, widget, href, projects, totalDocs);
 }

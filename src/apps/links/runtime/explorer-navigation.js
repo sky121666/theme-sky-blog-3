@@ -30,7 +30,7 @@ export function prepareLinksLocalNavigation(root, { url, sourceUrl, historyMode 
 
 export const explorerNavigationMethods = {
   isSavedFeedScope() {
-    return this.feedScope === 'favorite' || this.feedScope === 'later';
+    return this.feedScope === 'unread' || this.feedScope === 'favorite' || this.feedScope === 'later';
   },
   clearFeedSelection() {
     this.selectedFeedItemId = '';
@@ -81,19 +81,6 @@ export const explorerNavigationMethods = {
     else
       this.ensureFeedState();
   },
-  showFeedGroup(key) {
-    const value = String(key || '').trim();
-    this.activeView = 'friends';
-    this.feedScope = '';
-    this.feedGroupName = value;
-    this.feedLinkName = '';
-    this.clearFeedSelection();
-    this.commitNavigation();
-    if (this.feedLoadedKey !== currentFilterKey(value, '', 'all', this.canReadFeed))
-      this.replaceFeed();
-    else
-      this.ensureFeedState();
-  },
   showFeedSource(key) {
     const value = String(key || '').trim();
     if (!value)
@@ -119,9 +106,6 @@ export const explorerNavigationMethods = {
     this.clearFeedSelection();
     this.commitNavigation();
     window.dispatchEvent(new CustomEvent('links:submit-open'));
-  },
-  openSubmitAssistant() {
-    this.showApply();
   },
   showBoard(scrollToTop = true) {
     this.activeView = 'board';

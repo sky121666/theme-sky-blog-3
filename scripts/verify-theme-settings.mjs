@@ -124,9 +124,8 @@ const layoutTemplate = readModularShellSource(root);
 const headerTemplate = read('templates/modules/shell/header.html');
 const settingsTemplate = read('templates/modules/shell/theme-settings.html') + fs.readdirSync(path.join(root, 'templates/modules/shell/settings')).filter((name) => name.endsWith('.html')).map((name) => read(`templates/modules/shell/settings/${name}`)).join('\n');
 const settingsRuntime = read('src/shell/desktop-shell/runtime/desktop/theme-settings.js') + read('src/shell/desktop-shell/runtime/desktop/settings-model/preview.js');
-const probeAccessSource = settingsRuntime.slice(settingsRuntime.indexOf('    async probeAccess() {'), settingsRuntime.indexOf('    async requestOpen() {'));
-assert(probeAccessSource.includes('this.setEntryFeedback('), '必须从真实设置 Store 提取权限错误反馈');
-const probeAccess = vm.runInNewContext(`({ ${probeAccessSource} })`).probeAccess;
+const { createSettingsPreviewHarness } = await import('./lib/settings-preview-harness.mjs');
+const probeAccess = createSettingsPreviewHarness().store.probeAccess;
 for (const [error, expectedFeedback] of [[new DOMException('cancelled', 'AbortError'), '主题设置暂时无法连接，请稍后重试。'], [Object.assign(new Error('配置模块加载失败，请刷新重试。'), { code: 'module-load-failed' }), '配置模块加载失败，请刷新重试。']]) {
   let feedback = '';
   const state = { authenticated: true, endpoint: '/fixture', loading: false, fetchConfig: async () => { throw error; }, setEntryFeedback: (message) => { feedback = message; } };

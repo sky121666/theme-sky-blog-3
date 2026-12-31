@@ -115,7 +115,7 @@ export function mountHoloCards(root: {
 }): void {
   if (!root || typeof root.querySelectorAll !== 'function' || options.signal.aborted)
     return;
-  const selector = '[data-showcase="holo-card"], [data-holo-card]';
+  const selector = '[data-showcase="holo-card"]';
   const cards = options.cards ?? root.querySelectorAll(selector);
   for (const card of cards) {
     if (!card?.dataset || (options.cards && !card.matches(selector)))

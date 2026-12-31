@@ -7,9 +7,8 @@ import { chromium } from 'playwright';
 import { readCssBundleSync } from './lib/read-css-bundle.mjs';
 const source = await readFile(new URL('../src/apps/docsme/runtime.js', import.meta.url), 'utf8');
 const flush = () => new Promise(resolve => setImmediate(resolve));
-function deferred() { let resolve, reject; const promise = new Promise((yes, no) => { resolve = yes; reject = no; }); return { promise, resolve, reject }; }
 function fixture(href = 'https://docs.test/docs/project/v1/chapter?preview-theme=theme-sky-blog-3&lang=zh#section') {
-  const navigation = deferred(), calls = [], attrs = new Map();
+  const navigation = Promise.withResolvers(), calls = [], attrs = new Map();
   const select = new EventTarget();
   Object.assign(select, {
     dataset: { currentLink: '/docs/project/v1' }, disabled: false, isConnected: true,

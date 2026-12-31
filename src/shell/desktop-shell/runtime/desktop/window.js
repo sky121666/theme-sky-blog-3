@@ -1,6 +1,7 @@
 import { constrainDesktopRect, desktopBounds, initialDesktopRect } from './window-placement.js';
 import { cancelWindowMorph, playWindowMotion } from '../../../../core/motion/continuity.ts';
 import { isNavigationReady, navigate, SKY_VISIT_ABORT_EVENT, SKY_VISIT_READY_EVENT, SKY_VISIT_START_EVENT } from '../../../../core/navigation/client.js';
+import { copyText } from '../../../../shared/utils.js';
 function hasPointerPosition(event) {
   return Number.isFinite(event?.clientX) && Number.isFinite(event?.clientY);
 }
@@ -30,28 +31,6 @@ function getShareMetadata() {
     host = window.location.host;
   }
   return { url, title, description, image, host };
-}
-async function copyTextFallback(text) {
-  if (navigator.clipboard?.writeText) {
-    await navigator.clipboard.writeText(text);
-    return true;
-  }
-  const textarea = document.createElement('textarea');
-  textarea.value = text;
-  textarea.setAttribute('readonly', 'readonly');
-  textarea.style.position = 'fixed';
-  textarea.style.top = '-9999px';
-  textarea.style.left = '-9999px';
-  document.body.appendChild(textarea);
-  textarea.select();
-  let copied = false;
-  try {
-    copied = document.execCommand('copy');
-  }
-  finally {
-    textarea.remove();
-  }
-  return copied;
 }
 function createGenieGhost(sourceWindowEl) {
   const ghostWrapper = document.createElement('div');
@@ -271,7 +250,7 @@ export function registerWindowComponents(Alpine) {
       const generation = this.resetShareAction();
       let copied = false;
       try {
-        copied = await copyTextFallback(this.shareMeta.url);
+        copied = await copyText(this.shareMeta.url);
       }
       catch (_error) { }
       if (generation !== this.shareGeneration)
@@ -343,7 +322,7 @@ export function registerWindowComponents(Alpine) {
       const height = 640;
       const left = Math.max(0, Math.round((window.innerWidth - width) / 2));
       const top = Math.max(0, Math.round((window.innerHeight - height) / 2));
-      window.open(url, 'share-panel', `width=${width},height=${height},left=${left},top=${top},menubar=no,toolbar=no,status=no,scrollbars=yes,resizable=yes`);
+      window.open(url, 'share-panel', `width=${width},height=${height},left=${left},top=${top},menubar=no,toolbar=no,status=no,scrollbars=yes,resizable=yes,noopener,noreferrer`);
       this.closeSharePanel();
     }, shareToTelegram() {
       const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(this.shareMeta.url)}`;
@@ -521,7 +500,7 @@ export function registerWindowComponents(Alpine) {
         }
         else {
           this.constrainWindowRectToViewport();
-          this.applyTransform();
+          this.setWindowRect();
         }
       }
       this.syncNarrowState();
@@ -566,7 +545,7 @@ export function registerWindowComponents(Alpine) {
           }
           if (this.isDesktop && !this.isMaximized) {
             this.constrainWindowRectToViewport();
-            this.applyTransform();
+            this.setWindowRect();
           }
           this.applyResizeMode();
         }, 150);
@@ -604,7 +583,7 @@ export function registerWindowComponents(Alpine) {
               }
               this.constrainWindowRectToViewport();
             }
-            this.applyTransform();
+            this.setWindowRect();
             this.syncState();
           }
         }
@@ -677,9 +656,6 @@ export function registerWindowComponents(Alpine) {
         this.y = maxY;
       if (this.y < minY)
         this.y = minY;
-    }, applyTransform() {
-      if (!this.isDesktop)
-        return; this.setWindowRect();
     },
     animateWindowRect(first) {
       const winEl = this.windowEl;
@@ -717,7 +693,7 @@ export function registerWindowComponents(Alpine) {
       cancelWindowMorph(this.windowEl);
       if (this.isMaximized) {
         this.restoreWindowRect();
-        this.applyTransform();
+        this.setWindowRect();
       }
       else {
         this.preMaxWidth = winEl.offsetWidth;
@@ -777,7 +753,7 @@ export function registerWindowComponents(Alpine) {
         this.x = e.clientX - this.width * ratio;
         this.y = e.clientY - offsetY;
         this.clampPositions(viewport);
-        this.applyTransform();
+        this.setWindowRect();
         this.applyResizeMode();
         this.syncNarrowState();
       }

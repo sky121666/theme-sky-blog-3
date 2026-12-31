@@ -207,7 +207,6 @@ await check('moments waterfall: stalled HTML releases loading and preserves curs
   vm.runInContext('globalThis.__waterfall = (' + source + ');', env.context);
   const app = env.context.__waterfall, root = {}, list = {};
   Object.assign(app, { $el: { isConnected: true }, appRoot: () => root, feedList: () => list, currentPath: () => '/moments', routeKey: '/moments', debugLog() { } });
-  hangingResponse(env);
   env.context.fetch = async (_url, { signal }) => ({ ok: true, text: () => new Promise((_, reject) => { signal.addEventListener('abort', () => reject(new DOMException('The operation was aborted', 'AbortError')), { once: true }); }) });
   const task = app.loadNext();
   await flush();

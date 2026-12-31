@@ -1,13 +1,9 @@
 import assert from 'node:assert/strict';
 import { test, afterEach } from 'node:test';
-const api = await import('../src/shell/desktop-shell/runtime/desktop/settings-model/resource-client.js').catch((error) => {
-  if (error.code === 'ERR_MODULE_NOT_FOUND') return {};
-  throw error;
-});
+import * as api from '../src/shell/desktop-shell/runtime/desktop/settings-model/resource-client.js';
 const originalFetch = globalThis.fetch;
 afterEach(() => { globalThis.fetch = originalFetch; });
 const response = (items, overrides = {}) => new Response(JSON.stringify({ items, page: 1, size: 50, total: items.length, ...overrides }), { headers: { 'Content-Type': 'application/json' } });
-test('资源客户端提供独立只读入口', () => assert.equal(typeof api.listSettingResources, 'function'));
 test('菜单使用已核实 core endpoint；分页和会话不变成写入', async () => {
   globalThis.fetch = async (href, options) => {
     const url = new URL(href, 'https://site.test');

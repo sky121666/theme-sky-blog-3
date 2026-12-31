@@ -1,27 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { normalizePluginInventory } from './audit-plugin-inventory.mjs';
+import { readEnvFile } from './lib/env-file.mjs';
 
 const root = process.cwd();
-
-function readEnvFile(filePath) {
-  if (!fs.existsSync(filePath)) return {};
-  const content = fs.readFileSync(filePath, 'utf8');
-  const vars = {};
-  for (const rawLine of content.split(/\r?\n/)) {
-    const line = rawLine.trim();
-    if (!line || line.startsWith('#')) continue;
-    const match = line.match(/^([A-Za-z_][A-Za-z0-9_]*)=(.*)$/);
-    if (!match) continue;
-    let [, key, value] = match;
-    value = value.trim();
-    if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
-      value = value.slice(1, -1);
-    }
-    vars[key] = value;
-  }
-  return vars;
-}
 
 function readThemeName() {
   const themeYaml = fs.readFileSync(path.join(root, 'theme.yaml'), 'utf8');

@@ -35,6 +35,24 @@ function serializeYamlScalar(value, key = '', indent = 0) {
   }
   return JSON.stringify(value);
 }
+function appendYamlEntry(lines, prefix, key, value, childIndent, scalarIndent) {
+  const fk = formatYamlKey(key);
+  if (value !== null && typeof value === 'object') {
+    if (Array.isArray(value) && value.length === 0) {
+      lines.push(`${prefix}${fk}: []`);
+    }
+    else if (!Array.isArray(value) && Object.keys(value).length === 0) {
+      lines.push(`${prefix}${fk}: {}`);
+    }
+    else {
+      lines.push(`${prefix}${fk}:`);
+      lines.push(serializeYamlNode(value, childIndent, key));
+    }
+  }
+  else {
+    lines.push(`${prefix}${fk}: ${serializeYamlScalar(value, key, scalarIndent)}`);
+  }
+}
 function serializeYamlNode(node, indent = 0, parentKey = '') {
   const pad = ' '.repeat(indent);
   if (Array.isArray(node)) {
@@ -49,41 +67,11 @@ function serializeYamlNode(node, indent = 0, parentKey = '') {
           continue;
         }
         const [firstKey, firstVal] = entries[0];
-        const formattedFirstKey = formatYamlKey(firstKey);
-        if (firstVal !== null && typeof firstVal === 'object') {
-          if (Array.isArray(firstVal) && firstVal.length === 0) {
-            lines.push(`${pad}- ${formattedFirstKey}: []`);
-          }
-          else if (!Array.isArray(firstVal) && Object.keys(firstVal).length === 0) {
-            lines.push(`${pad}- ${formattedFirstKey}: {}`);
-          }
-          else {
-            lines.push(`${pad}- ${formattedFirstKey}:`);
-            lines.push(serializeYamlNode(firstVal, indent + 4, firstKey));
-          }
-        }
-        else {
-          lines.push(`${pad}- ${formattedFirstKey}: ${serializeYamlScalar(firstVal, firstKey, indent + 2)}`);
-        }
+        appendYamlEntry(lines, `${pad}- `, firstKey, firstVal, indent + 4, indent + 2);
+        const propPad = ' '.repeat(indent + 2);
         for (let i = 1; i < entries.length; i += 1) {
           const [k, v] = entries[i];
-          const fk = formatYamlKey(k);
-          const propPad = ' '.repeat(indent + 2);
-          if (v !== null && typeof v === 'object') {
-            if (Array.isArray(v) && v.length === 0) {
-              lines.push(`${propPad}${fk}: []`);
-            }
-            else if (!Array.isArray(v) && Object.keys(v).length === 0) {
-              lines.push(`${propPad}${fk}: {}`);
-            }
-            else {
-              lines.push(`${propPad}${fk}:`);
-              lines.push(serializeYamlNode(v, indent + 4, k));
-            }
-          }
-          else {
-            lines.push(`${propPad}${fk}: ${serializeYamlScalar(v, k, indent + 2)}`);
-          }
+          appendYamlEntry(lines, propPad, k, v, indent + 4, indent + 2);
         }
       }
       else {
@@ -98,22 +86,7 @@ function serializeYamlNode(node, indent = 0, parentKey = '') {
       return '{}';
     const lines = [];
     for (const [k, v] of entries) {
-      const fk = formatYamlKey(k);
-      if (v !== null && typeof v === 'object') {
-        if (Array.isArray(v) && v.length === 0) {
-          lines.push(`${pad}${fk}: []`);
-        }
-        else if (!Array.isArray(v) && Object.keys(v).length === 0) {
-          lines.push(`${pad}${fk}: {}`);
-        }
-        else {
-          lines.push(`${pad}${fk}:`);
-          lines.push(serializeYamlNode(v, indent + 2, k));
-        }
-      }
-      else {
-        lines.push(`${pad}${fk}: ${serializeYamlScalar(v, k, indent)}`);
-      }
+      appendYamlEntry(lines, pad, k, v, indent + 2, indent);
     }
     return lines.join('\n');
   }

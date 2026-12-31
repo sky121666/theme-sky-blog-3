@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { chromium } from 'playwright';
@@ -11,11 +12,6 @@ const userApiPattern = /\/apis\/uc\.api\.halo\.run\/v1alpha1\/users\/-(?:\?|$)/;
 const notificationsPattern = /\/apis\/api\.notification\.halo\.run\/v1alpha1\/userspaces\/[^/]+\/notifications/;
 function normalizeBaseUrl(value) {
   return String(value || 'http://localhost:8090').replace(/\/+$/, '');
-}
-function assert(condition, message) {
-  if (!condition) {
-    throw new Error(message);
-  }
 }
 async function ensureOutputDir() { await fs.mkdir(outputDir, { recursive: true }); }
 async function screenshot(page, name) {
@@ -135,6 +131,9 @@ async function login(page) {
       headers: { Accept: 'application/json' }
     });
     assert(response.ok(), `登录页未显示输入框，且当前用户接口返回 ${response.status()}`);
+    const data = await response.json().catch(() => null);
+    const currentName = data?.user?.metadata?.name || data?.metadata?.name || '';
+    assert(currentName && currentName !== 'anonymousUser', '登录页未显示输入框，且当前仍为匿名用户');
     return;
   }
   await usernameInput.fill(username);
@@ -309,7 +308,11 @@ async function main() {
   const context = await browser.newContext({ baseURL: baseUrl, viewport: { width: 1280, height: 800 } });
   const page = await context.newPage();
   const consoleIssues = [];
+  const pageErrors = [];
   const report = { baseUrl, checks: [], skipped: [] };
+  page.on('pageerror', (error) => {
+    pageErrors.push(error?.message || String(error));
+  });
   page.on('console', (message) => {
     if (['error', 'warning'].includes(message.type())) {
       consoleIssues.push(`${message.type()}: ${message.text()}`);
@@ -326,7 +329,9 @@ async function main() {
     else {
       report.skipped.push('未设置 HALO_TEST_USERNAME/HALO_TEST_PASSWORD，跳过登录态、默认展开和退出登录验证');
     }
-    report.consoleIssues = consoleIssues.filter((line) => !/favicon|Failed to load resource.*404/i.test(line));
+    report.pageErrors = pageErrors;
+    report.consoleIssues = consoleIssues.filter((line) => !/favicon/i.test(line));
+    assert(report.pageErrors.length === 0, `存在页面运行时异常: ${report.pageErrors.join(' | ')}`);
     assert(report.consoleIssues.length === 0, `存在相关 console issue: ${report.consoleIssues.join(' | ')}`);
   }
   finally {

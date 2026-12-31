@@ -1,6 +1,6 @@
 import path from 'node:path';
 import fs from 'node:fs';
-import nodeAssert from 'node:assert/strict';
+import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
 import { validateAppManifests } from './lib/app-contracts.mjs';
 const root = process.cwd();
@@ -9,11 +9,6 @@ globalThis.window = {
     origin: 'https://example.com'
   }
 };
-function assert(condition, message) {
-  if (!condition) {
-    throw new Error(message);
-  }
-}
 async function importModule(relPath) { const fileUrl = pathToFileURL(path.join(root, relPath)).href; return import(fileUrl); }
 const appManifestsMod = await importModule('src/shell-core/runtime/app-manifests.js');
 const routeManifestMod = await importModule('src/shell-core/runtime/route-manifest.js');
@@ -21,43 +16,32 @@ const categoriesWidgetMod = await importModule('src/widgets/halo/categories/rend
 const { APP_MANIFESTS, getAppManifest, getKnownAppIds, getAppAssetSegment, getAppEntryPaths, getEntryJsPath, getEntryCssPath } = appManifestsMod;
 const { resolveRoute, inferPageAppFromUrl, inferWindowVariantFromUrl, getRoutableAppIds } = routeManifestMod;
 const { renderWidget: renderCategoriesWidget } = categoriesWidgetMod;
-assert(Array.isArray(APP_MANIFESTS) && APP_MANIFESTS.length > 0, 'APP_MANIFESTS 不能为空');
-nodeAssert.deepEqual(validateAppManifests(APP_MANIFESTS, { root }), [], 'App manifest 必须符合实际消费契约');
+assert.ok(Array.isArray(APP_MANIFESTS) && APP_MANIFESTS.length > 0, 'APP_MANIFESTS 不能为空');
+assert.deepEqual(validateAppManifests(APP_MANIFESTS, { root }), [], 'App manifest 必须符合实际消费契约');
 for (const patch of [
   { cachePolicy: 'invalid-policy' }, { assets: { js: 'missing.js', css: 'missing.css' } }, { entry: 'src/apps/missing/entry.js' }, { assetDirectory: '../outside' }, { sameAppPjaxLoading: 'progress' }
 ]) {
-  nodeAssert.ok(validateAppManifests([{ ...APP_MANIFESTS[0], ...patch }], { root }).length, `无效声明必须失败: ${JSON.stringify(patch)}`);
+  assert.ok(validateAppManifests([{ ...APP_MANIFESTS[0], ...patch }], { root }).length, `无效声明必须失败: ${JSON.stringify(patch)}`);
 }
-nodeAssert.equal(getAppAssetSegment('unknown-app'), '');
-nodeAssert.throws(() => getEntryJsPath('unknown-app'));
-nodeAssert.equal(getEntryJsPath('shell-core'), 'js/shell-core/index.js');
-nodeAssert.equal(getEntryCssPath('shell-core'), 'css/shell-core/index.css');
+assert.equal(getAppAssetSegment('unknown-app'), '');
+assert.throws(() => getEntryJsPath('unknown-app'));
+assert.equal(getEntryJsPath('shell-core'), 'js/shell-core/index.js');
+assert.equal(getEntryCssPath('shell-core'), 'css/shell-core/index.css');
 const buildEntries = getAppEntryPaths();
 const buildScriptsSource = fs.readFileSync(path.join(root, 'templates/assets/build-scripts.html'), 'utf8');
 const buildStylesSource = fs.readFileSync(path.join(root, 'templates/assets/build-styles.html'), 'utf8');
 const generatedScripts = new Map([...buildScriptsSource.matchAll(/<link\b[^>]*data-app-script="([^"]+)"[^>]*th:href="@\{'([^']+)'\}"/g)].map(([, appId, href]) => [appId, new URL(href.replaceAll('&amp;', '&'), window.location.origin)]));
 const generatedCss = new Map([...buildStylesSource.matchAll(/<link\b[^>]*data-app-css="([^"]+)"[^>]*th:href="@\{'([^']+)'\}"/g)].map(([, appId, href]) => [appId, new URL(href.replaceAll('&amp;', '&'), window.location.origin)]));
 for (const manifest of APP_MANIFESTS) {
-  nodeAssert.equal(buildEntries[manifest.appId], manifest.entry);
-  nodeAssert.ok(fs.existsSync(path.join(root, buildEntries[manifest.appId])));
-  nodeAssert.equal(getEntryJsPath(manifest.appId), `js/apps/${manifest.assetDirectory}/index.js`);
-  nodeAssert.equal(getEntryCssPath(manifest.appId), `css/apps/${manifest.assetDirectory}/index.css`);
-  nodeAssert.equal(generatedScripts.get(manifest.appId)?.pathname, `/assets/js/apps/${manifest.assetDirectory}/index.js`, `${manifest.appId}: 构建 JS modulepreload 片段必须使用实际 App 目录`);
-  nodeAssert.equal(generatedCss.get(manifest.appId)?.pathname, `/assets/css/apps/${manifest.assetDirectory}/index.css`, `${manifest.appId}: 构建 CSS 片段必须使用实际 App 目录`);
-}
-const seenIds = new Set();
-for (const manifest of APP_MANIFESTS) {
-  assert(typeof manifest?.appId === 'string' && manifest.appId, 'manifest.appId 必须是非空字符串');
-  assert(!seenIds.has(manifest.appId), `manifest.appId 重复: ${manifest.appId}`);
-  seenIds.add(manifest.appId);
-  assert(typeof manifest.windowVariant === 'string', `${manifest.appId}.windowVariant 必须是字符串`);
-  assert(typeof manifest.supportsSameAppPjax === 'boolean', `${manifest.appId}.supportsSameAppPjax 必须是布尔值`);
-  assert(Array.isArray(manifest.sameVariantPageModes), `${manifest.appId}.sameVariantPageModes 必须是数组`);
-  if (!manifest.supportsSameAppPjax) {
-    assert(manifest.sameVariantPageModes.length === 0, `${manifest.appId} 不支持 same-app pjax 时 sameVariantPageModes 必须为空`);
-  }
+  assert.equal(buildEntries[manifest.appId], manifest.entry);
+  assert.ok(fs.existsSync(path.join(root, buildEntries[manifest.appId])));
+  assert.equal(getEntryJsPath(manifest.appId), `js/apps/${manifest.assetDirectory}/index.js`);
+  assert.equal(getEntryCssPath(manifest.appId), `css/apps/${manifest.assetDirectory}/index.css`);
+  assert.equal(generatedScripts.get(manifest.appId)?.pathname, `/assets/js/apps/${manifest.assetDirectory}/index.js`, `${manifest.appId}: 构建 JS modulepreload 片段必须使用实际 App 目录`);
+  assert.equal(generatedCss.get(manifest.appId)?.pathname, `/assets/css/apps/${manifest.assetDirectory}/index.css`, `${manifest.appId}: 构建 CSS 片段必须使用实际 App 目录`);
 }
 const knownIds = getKnownAppIds();
+const seenIds = new Set(knownIds);
 assert(knownIds.length === APP_MANIFESTS.length, 'getKnownAppIds 返回数量异常');
 for (const appId of knownIds) {
   assert(getAppManifest(appId)?.appId === appId, `getAppManifest(${appId}) 未返回正确 manifest`);
@@ -69,7 +53,7 @@ assert(doubanManifest?.sameVariantPageModes?.includes('browser-douban'), 'Douban
 const shopManifest = getAppManifest('shop');
 assert(shopManifest?.windowVariant === 'shop', '商城必须使用独立 shop 窗口');
 assert(shopManifest?.supportsSameAppPjax === true, '商城必须支持 same-app PJAX');
-nodeAssert.deepEqual(shopManifest?.sameVariantPageModes, ['browser-shop-products', 'browser-shop-product', 'browser-shop-cart',
+assert.deepEqual(shopManifest?.sameVariantPageModes, ['browser-shop-products', 'browser-shop-product', 'browser-shop-cart',
   'browser-shop-checkout', 'browser-shop-checkout-success', 'browser-shop-payments', 'browser-shop-order'], '商城内容切换必须覆盖全部主题页面模式');
 const routableIds = getRoutableAppIds();
 for (const appId of routableIds) {

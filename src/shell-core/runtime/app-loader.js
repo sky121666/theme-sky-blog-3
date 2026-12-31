@@ -345,7 +345,7 @@ export async function ensureAppCssLoaded(appId, options = {}) {
       if (!link) {
         link = document.createElement('link');
         link.rel = 'stylesheet';
-        link.href = normalizedHref || getFallbackCssPath(normalized);
+        link.href = normalizedHref;
         link.dataset.appCss = normalized;
         setAssetState(link, 'css', ASSET_STATE.loading);
         document.head.appendChild(link);
@@ -379,7 +379,7 @@ export async function ensureAppJsLoaded(appId, options = {}) {
       if (!script) {
         script = document.createElement('script');
         script.type = 'module';
-        script.src = normalizedSrc || getFallbackJsPath(normalized);
+        script.src = normalizedSrc;
         script.dataset.appScript = normalized;
         setAssetState(script, 'js', ASSET_STATE.loading);
         document.head.appendChild(script);

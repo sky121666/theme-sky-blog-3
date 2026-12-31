@@ -20,7 +20,6 @@ const opts = (pairs: ReadonlyArray<readonly [
   string | number,
   string
 ]>) => Object.freeze(pairs.map(([value, label]) => Object.freeze({ value, label })));
-export function defineField(descriptor: ConfigFieldDescriptor): ConfigFieldDescriptor { return Object.freeze({ ...descriptor }); }
 const f = (v1Path: string, pane: string, label: string, type: ConfigFieldDescriptor['type'], defaultValue: unknown, extra: Partial<ConfigFieldDescriptor> = {}): ConfigFieldDescriptor => Object.freeze({
   v1Path, pane, label, type, default: defaultValue, writable: extra.writable ?? true,
   consoleOnly: false, ...(v1Path.startsWith('pages.') ? { app: v1Path.split('.')[1] } : {}), ...extra

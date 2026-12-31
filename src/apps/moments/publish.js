@@ -11,7 +11,21 @@ const MEDIA_ACCEPTS = {
 };
 const MEDIA_TYPE_MAP = { image: 'PHOTO', video: 'VIDEO', audio: 'AUDIO' };
 const EMOJI_PRESETS = ['😀', '😄', '😂', '🤣', '😊', '😍', '😘', '😎', '🥳', '😭', '🥺', '😅', '👍', '👏', '🙏', '❤️', '🔥', '✨', '🎉', '🤔', '😴', '😋', '😤', '🙈'];
-function isSafeUrl(value = '') { const raw = String(value || '').trim().toLowerCase(); return !!raw && !raw.startsWith('javascript:') && !raw.startsWith('data:'); }
+function isSafeUrl(value = '') {
+  const raw = String(value || '').trim();
+  if (!raw || /[\u0000-\u001f\u007f]/.test(raw) || raw.startsWith('//'))
+    return false;
+  try {
+    const base = typeof window !== 'undefined' && window.location?.origin
+      ? window.location.origin
+      : 'http://localhost';
+    const url = new URL(raw, base);
+    return url.protocol === 'http:' || url.protocol === 'https:';
+  }
+  catch {
+    return false;
+  }
+}
 function sanitizeTag(value = '') { return String(value || '').replace(/[<>'"&]/g, '').trim(); }
 function createMomentName() { return 'moment-' + (globalThis.crypto?.randomUUID?.() || Date.now() + '-' + Math.random().toString(36).slice(2)); }
 const pendingByAuthor = new Map();
@@ -153,7 +167,11 @@ async function uploadFile(file, category, endpoint, signal, onAttachmentCreated 
   throwIfAborted(signal);
   const form = new FormData();
   form.append('file', file);
-  const response = await fetch(new URL(endpoint, window.location.origin), { method: 'POST', credentials: 'same-origin', body: form, signal });
+  const headers = { Accept: 'application/json' };
+  const token = readXsrfToken();
+  if (token)
+    headers['X-XSRF-TOKEN'] = token;
+  const response = await fetch(new URL(endpoint, window.location.origin), { method: 'POST', credentials: 'same-origin', headers, body: form, signal });
   if (!response.ok) {
     if (response.status === 413)
       throw new Error('文件太大');
@@ -161,7 +179,7 @@ async function uploadFile(file, category, endpoint, signal, onAttachmentCreated 
       throw new Error('无权限上传');
     throw new Error('上传失败');
   }
-  const attachment = await response.json();
+  const attachment = await readJson(response);
   const attachmentName = String(attachment?.metadata?.name || '');
   if (attachmentName)
     onAttachmentCreated?.(attachmentName);
@@ -169,7 +187,7 @@ async function uploadFile(file, category, endpoint, signal, onAttachmentCreated 
   if (!url && attachmentName) {
     for (let index = 0; index < 5; index += 1) {
       await abortableDelay(450, signal);
-      const check = await fetch(`/api/v1alpha1/attachments/${encodeURIComponent(attachmentName)}`, {
+      const check = await fetch(`/apis/storage.halo.run/v1alpha1/attachments/${encodeURIComponent(attachmentName)}`, {
         credentials: 'same-origin', headers: { Accept: 'application/json' }, signal
       });
       if (check.ok) {
@@ -245,9 +263,17 @@ async function publishRequest(endpoint, payload, signal, { check = false } = {})
   if (check)
     url.pathname = url.pathname.replace(/\/$/, '') + '/' + encodeURIComponent(payload.metadata.name);
   const timed = createTimedSignal(signal, check ? 15000 : 30000);
+  const headers = check
+    ? { Accept: 'application/json' }
+    : { 'Content-Type': 'application/json', Accept: 'application/json' };
+  if (!check) {
+    const token = readXsrfToken();
+    if (token)
+      headers['X-XSRF-TOKEN'] = token;
+  }
   try {
     const response = await fetch(url, {
-      method: check ? 'GET' : 'POST', credentials: 'same-origin', cache: 'no-store', redirect: 'error', headers: check ? { Accept: 'application/json' } : { 'Content-Type': 'application/json', Accept: 'application/json' },
+      method: check ? 'GET' : 'POST', credentials: 'same-origin', cache: 'no-store', redirect: 'error', headers,
       ...(!check && { body: JSON.stringify(payload) }), signal: timed.signal
     });
     if (response.redirected || (response.url && new URL(response.url).href !== url.href))
@@ -487,6 +513,8 @@ export function setupMomentPublish(root = document) {
     }
     async function openDialog(event) {
       event?.preventDefault();
+      if (disposed || dialog.open)
+        return;
       returnFocus = event?.currentTarget || document.activeElement;
       try {
         setStatus('正在检查登录状态...');

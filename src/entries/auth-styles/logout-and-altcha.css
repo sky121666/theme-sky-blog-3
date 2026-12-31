@@ -95,18 +95,6 @@
   filter: brightness(1.03);
 }
 
-.auth-logout-actions .auth-btn-secondary {
-  background: var(--auth-btn-secondary-bg);
-  border: 1px solid var(--auth-btn-secondary-border);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
-  color: var(--auth-btn-secondary-text);
-  min-height: 44px;
-}
-
-.auth-logout-actions .auth-btn-secondary:hover {
-  background: var(--auth-btn-secondary-hover);
-}
-
 altcha-widget {
   --altcha-max-width: 100%;
   --altcha-border-radius: 10px;

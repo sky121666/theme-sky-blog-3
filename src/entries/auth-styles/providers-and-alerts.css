@@ -291,44 +291,6 @@
   margin: 0 0 2px;
 }
 
-.auth-user-card {
-  align-items: center;
-  background: var(--auth-btn-secondary-bg);
-  border: 1px solid var(--auth-btn-secondary-border);
-  border-radius: 12px;
-  display: flex;
-  gap: 12px;
-  padding: 14px;
-}
-
-.auth-user-avatar {
-  border-radius: 12px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
-  display: block;
-  height: 48px;
-  object-fit: cover;
-  width: 48px;
-}
-
-.auth-user-info {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.auth-user-name {
-  color: var(--auth-text-primary) !important;
-  font-size: 15px !important;
-  font-weight: 600;
-  margin: 0 !important;
-}
-
-.auth-user-handle {
-  color: var(--auth-text-secondary) !important;
-  font-size: 12px !important;
-  margin: 2px 0 0 !important;
-}
-
 .auth-captcha-wrap {
   width: 100%;
 }

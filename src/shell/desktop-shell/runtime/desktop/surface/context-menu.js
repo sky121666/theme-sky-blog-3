@@ -194,12 +194,6 @@ export const contextMenuMethods = {
       : null;
   },
 
-  desktopContextTargetIcon() {
-    return this.desktopContextMenu.targetKind === 'icon'
-      ? this.desktopContextTargetNode()
-      : null;
-  },
-
   desktopNodeLoopKey(node) {
     if (!node) return '';
     if (this.isWidgetNode(node)) {
@@ -262,11 +256,6 @@ export const contextMenuMethods = {
       'extra-large': '特大'
     };
     return labels[normalizeWidgetSize(size)] || '中';
-  },
-
-  isDesktopContextWidgetSizeActive(size) {
-    const widget = this.desktopContextTargetWidget();
-    return !!widget && normalizeWidgetSize(widget.size) === normalizeWidgetSize(size);
   },
 
   canDesktopContextWidgetMoveToNotification() {
@@ -411,10 +400,11 @@ export const contextMenuMethods = {
   async editDesktopContextWidgetConfig() {
     const widget = this.desktopContextTargetWidget();
     if (!widget || !this.canDesktopContextWidgetConfigure()) return;
+    this.closeDesktopContextMenu();
     const ready = await this.ensureDesktopEditingForAction('decorate');
     if (!ready) return;
+    await this.ensureWidgetConfigOptions?.(widget.widget);
     this.openWidgetConfigFormForExisting(widget);
-    this.closeDesktopContextMenu();
   },
 
   async removeDesktopContextTarget() {

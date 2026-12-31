@@ -132,7 +132,7 @@ if (!window.__THEME_MAIN_LOADED__ && !window.__THEME_BOOTSTRAP_CANCELLED__) {
         }
 
         renderedRoot = renderedHtml = undefined;
-        if (typeof shouldPreserveHydratedWidget === 'function' && shouldPreserveHydratedWidget(el, nextHtml)) return;
+        if (shouldPreserveHydratedWidget(el, nextHtml)) return;
 
         const loadingRoot = el.firstElementChild?.classList?.contains('desktop-widget-loading') === true;
         if (loadingRoot && !nextHtml.includes('desktop-widget-loading')) {

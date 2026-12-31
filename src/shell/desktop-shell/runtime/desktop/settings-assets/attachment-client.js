@@ -1,4 +1,6 @@
 // Halo v2.28: AttachmentEndpoint, SearchRequest, Attachment and Policy APIs.
+import { withRequestDeadline } from '../../../../../shared/request-deadline.js';
+
 const CONSOLE_ATTACHMENTS = '/apis/api.console.halo.run/v1alpha1/attachments';
 const STORAGE_API = '/apis/storage.halo.run/v1alpha1';
 const READ_TIMEOUT = 15_000;
@@ -12,24 +14,13 @@ function requestError(message, code, details = {}) {
 
 // Include response consumption in the deadline: fetch resolves on headers alone.
 async function withDeadline(signal, duration, task) {
-  signal?.throwIfAborted();
-  const controller = new AbortController();
-  const cancel = () => controller.abort(signal.reason);
-  signal?.addEventListener('abort', cancel, { once: true });
-  const timer = globalThis.setTimeout(() => {
-    controller.abort(requestError('附件请求超时，请稍后重试', 'timeout'));
-  }, duration);
-  let onAbort;
-  const aborted = new Promise((_resolve, reject) => {
-    onAbort = () => reject(controller.signal.reason);
-    controller.signal.addEventListener('abort', onAbort, { once: true });
-  });
   try {
-    return await Promise.race([task(controller.signal), aborted]);
-  } finally {
-    globalThis.clearTimeout(timer);
-    signal?.removeEventListener('abort', cancel);
-    controller.signal.removeEventListener('abort', onAbort);
+    return await withRequestDeadline(task, { signal, timeoutMs: duration });
+  } catch (error) {
+    if (!signal?.aborted && error?.name === 'TimeoutError') {
+      throw requestError('附件请求超时，请稍后重试', 'timeout');
+    }
+    throw error;
   }
 }
 

@@ -67,34 +67,8 @@
 }
 
 .shop-app {
-  --color-base-100: var(--shop-bg);
-  --color-base-200: var(--shop-card-bg);
-  --color-base-300: var(--shop-field-bg);
-  --color-base-content: var(--shop-text);
-  --color-primary: var(--shop-accent-strong);
-  --color-primary-content: #fff;
-  --color-secondary: var(--shop-card-bg);
-  --color-secondary-content: var(--shop-text);
-  --color-accent: var(--shop-accent);
-  --color-accent-content: #fff;
-  --color-neutral: var(--shop-text);
-  --color-neutral-content: var(--shop-bg);
-  --color-info: var(--shop-accent);
-  --color-info-content: var(--shop-bg);
-  --color-success: var(--shop-success);
-  --color-success-content: var(--shop-bg);
-  --color-warning: var(--shop-warning);
-  --color-warning-content: var(--shop-bg);
-  --color-error: var(--shop-error);
-  --color-error-content: var(--shop-bg);
   --radius-selector: 0.5rem;
   --radius-field: 0.5rem;
-  --radius-box: 0.75rem;
-  --size-selector: 0.25rem;
-  --size-field: 0.25rem;
-  --border: 1px;
-  --depth: 0;
-  --noise: 0;
   --spacing: 0.25rem;
   --shop-color-base-100: var(--shop-bg);
   --shop-color-base-200: var(--shop-card-bg);
@@ -1910,9 +1884,6 @@
   }
   .shop-app .shop-cart-item__remove {
     width: auto;
-  }
-  .shop-app .shop-cart-item > .shop-quantity {
-    grid-column: 2 / 4;
   }
   .shop-app :is(.shop-checkout__form-row, .shop-payment-methods, .shop-checkout-discount-card__controls) {
     grid-template-columns: minmax(0, 1fr);

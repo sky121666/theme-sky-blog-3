@@ -135,12 +135,13 @@ function addPluginResource(resources, kind, value, documentUrl) {
 }
 
 function extractPluginResources(html, documentUrl) {
+  const markup = html.replace(/<!--[\s\S]*?-->/g, '');
   const resources = [];
   const scriptPattern = /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi;
   const linkPattern = /<link\b([^>]*)>/gi;
   let match;
 
-  while ((match = scriptPattern.exec(html))) {
+  while ((match = scriptPattern.exec(markup))) {
     const [, attributes, body] = match;
     addPluginResource(resources, 'script', readAttribute(attributes, 'src'), documentUrl);
 
@@ -156,7 +157,7 @@ function extractPluginResources(html, documentUrl) {
     }
   }
 
-  while ((match = linkPattern.exec(html))) {
+  while ((match = linkPattern.exec(markup))) {
     addPluginResource(resources, 'link', readAttribute(match[1], 'href'), documentUrl);
   }
 

@@ -25,7 +25,7 @@ export function createSettingsAssetPicker({
     visible: false, kind: 'image', path: '', title: '', tab: 'library',
     query: '', page: 1, totalPages: 1, total: 0, items: [], policies: [], policyName: '',
     busy: false, uploading: false, error: '', notice: '', selectedUrl: '', urlInput: '',
-    iconCollection: '', iconCollections: [], collectionsBusy: false, collectionsError: '', iconPaging: false, iconRequestedPage: 1,
+    iconCollection: '', iconCollections: [], collectionsError: '', iconRequestedPage: 1,
     selectedIcon: null, iconPreview: '', iconPreviewError: '', iconColor: '#ffffff', hasMore: false,
     iconUseColor: false, iconWidth: 24, accepts: [], originalIcon: null,
 
@@ -63,7 +63,7 @@ export function createSettingsAssetPicker({
         visible: true, kind, path, title, tab: 'library', query: '', page: 1,
         totalPages: 1, total: 0, items: [], busy: false, uploading: false,
         error: '', notice: '', selectedUrl: '', selectedIcon: null, iconPreview: '', iconPreviewError: '', hasMore: false,
-        urlInput: '', iconCollection: '', iconCollections: [], collectionsBusy: false, collectionsError: '', iconPaging: false, iconRequestedPage: 1,
+        urlInput: '', iconCollection: '', iconCollections: [], collectionsError: '', iconRequestedPage: 1,
         iconUseColor: false, iconWidth: 24, originalIcon: null
       });
       if (!dialog.open) dialog.showModal();
@@ -107,7 +107,6 @@ export function createSettingsAssetPicker({
       collectionOperation = controller;
       const id = ++collectionGeneration;
       const isCurrent = () => this.visible && this.kind === 'icon' && id === collectionGeneration && !controller.signal.aborted;
-      this.collectionsBusy = true;
       this.collectionsError = '';
       try {
         const client = await loadIconClient();
@@ -116,8 +115,6 @@ export function createSettingsAssetPicker({
         if (isCurrent()) this.iconCollections = result.collections;
       } catch (_error) {
         if (isCurrent()) this.collectionsError = '图标集目录暂时无法加载，仍可搜索或使用当前图标。';
-      } finally {
-        if (isCurrent()) this.collectionsBusy = false;
       }
     },
 
@@ -158,7 +155,6 @@ export function createSettingsAssetPicker({
     async search(nextPage = 1) {
       if (!this.visible || this.uploading || (this.kind === 'image' && this.tab !== 'library')) return;
       const requestedPage = Math.max(1, Number(nextPage) || 1);
-      this.iconPaging = this.page > 1 || this.hasMore;
       if (this.kind === 'icon') this.iconRequestedPage = requestedPage;
       else this.page = requestedPage;
       const task = this.beginOperation();
@@ -299,9 +295,15 @@ export function createSettingsAssetPicker({
       try {
         const formatter = await loadIconFormatter();
         if (!this.visible || id !== previewGeneration) return;
-        this.iconPreview = formatter.makeThemeIcon(this.selectedIcon, {
+        const formatted = formatter.makeThemeIcon(this.selectedIcon, {
           color: this.iconUseColor ? this.iconColor : '', width: this.iconWidth
-        }).value;
+        });
+        if (!formatted || typeof formatted !== 'object' || !formatted.value) {
+          this.iconPreview = '';
+          this.iconPreviewError = '图标格式无效。';
+          return;
+        }
+        this.iconPreview = formatted.value;
         this.iconPreviewError = '';
       } catch (error) { if (this.visible && id === previewGeneration) { this.iconPreview = ''; this.iconPreviewError = error.message || '图标格式无效。'; } }
     },
@@ -327,9 +329,14 @@ export function createSettingsAssetPicker({
         try {
           const formatter = await loadIconFormatter();
           if (!this.visible || id !== generation || settings.saving || !settings.canOpen) return;
-          settings.update(this.path, { ...this.originalIcon, ...formatter.makeThemeIcon(this.selectedIcon, {
+          const formatted = formatter.makeThemeIcon(this.selectedIcon, {
             color: this.iconUseColor ? this.iconColor : '', width: this.iconWidth
-          }) });
+          });
+          if (!formatted || typeof formatted !== 'object' || !formatted.value) {
+            this.iconPreviewError = '图标格式无效。';
+            return;
+          }
+          settings.update(this.path, { ...this.originalIcon, ...formatted });
         } catch (error) {
           if (this.visible && id === generation) this.iconPreviewError = error.message || '图标格式无效。';
           return;
@@ -362,7 +369,6 @@ export function createSettingsAssetPicker({
       this.visible = false;
       this.busy = false;
       this.uploading = false;
-      this.collectionsBusy = false;
       this.items = [];
       getDialog()?.close();
       if (restoreFocus?.isConnected) restoreFocus.focus?.({ preventScroll: true });
