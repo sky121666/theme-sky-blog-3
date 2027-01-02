@@ -1,4 +1,4 @@
-import{r as l}from"../../halo/author-card/render.js?v=1.1.6&r=097bb1bca8b6";function h(s){const e=Number(s||0);return Number.isFinite(e)&&e>0?Math.round(e):0}function f(s={}){const e=s.spec||{},a=s.status||{},i=s.metadata||{},r=String(e.displayName||i.name||"文档项目").trim(),c=String(a.permalink||"").trim(),o=h(a.totalDocs);return{title:r,description:String(e.description||"").trim(),icon:String(e.icon||"").trim(),href:c,totalDocs:o,disabled:!c}}function m(s,e,a=""){return e?.icon?`
+import{r as l}from"../../halo/author-card/render.js?v=1.1.7&r=1171db4b94f2";function h(s){const e=Number(s||0);return Number.isFinite(e)&&e>0?Math.round(e):0}function f(s={}){const e=s.spec||{},a=s.status||{},i=s.metadata||{},r=String(e.displayName||i.name||"文档项目").trim(),c=String(a.permalink||"").trim(),o=h(a.totalDocs);return{title:r,description:String(e.description||"").trim(),icon:String(e.icon||"").trim(),href:c,totalDocs:o,disabled:!c}}function m(s,e,a=""){return e?.icon?`
       <span class="wg-docsme-icon ${a}">
         <img src="${s(e.icon)}" alt="${s(e.title)}" loading="lazy" decoding="async">
       </span>

@@ -1,4 +1,4 @@
-/* @halo-contract plugin=seo-tools surface=script-injection,custom:seo-head contract=1.12.0 */
+/* @halo-contract plugin=seo-tools surface=script-injection,custom:seo-head contract=1.12.1 */
 const SEO_HEAD_SELECTOR = [
   'meta[name="description"]',
   'meta[name="robots"]',

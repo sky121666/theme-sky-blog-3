@@ -1,4 +1,4 @@
-/* @halo-contract plugin=plugin-ncm surface=js-api,custom:swup-bridge contract=1.0.12 */
+/* @halo-contract plugin=plugin-ncm surface=js-api,custom:swup-bridge contract=1.0.13 */
 /* @halo-contract plugin=PluginCommentWidget surface=permalink contract=3.6.0 */
 import Swup, { Location as SwupLocation, type Visit } from 'swup';
 import SwupHeadPlugin from '@swup/head-plugin';

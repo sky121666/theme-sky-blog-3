@@ -1504,7 +1504,7 @@ body[data-page-app="reader"] .macos-window[data-window-narrow="true"] .post-outl
   color: var(--sky-canvas-muted);
 }
 
-/* @halo-contract plugin=plugin-katex surface=dom-selector contract=3.1.0 */
+/* @halo-contract plugin=plugin-katex surface=dom-selector contract=3.1.1 */
 #article-content :is(.katex-block, .katex-display) {
   max-width: 100%;
   overflow-x: auto;
@@ -1529,7 +1529,7 @@ body[data-page-app="reader"] .macos-window[data-window-narrow="true"] .post-outl
   margin-inline: auto;
 }
 
-/* @halo-contract plugin=plugin-ncm surface=css-vars,custom:music-card contract=1.0.12 */
+/* @halo-contract plugin=plugin-ncm surface=css-vars,custom:music-card contract=1.0.13 */
 #article-content :is(.ncm-card[data-music-card], .music-card[data-music-card], .ncm-card[data-ncm-card]) {
   --ncm-card-accent: var(--theme-accent);
   --ncm-card-radius: 14px;

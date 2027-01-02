@@ -207,7 +207,7 @@ test('navigation runtime implements plugin-ncm 1.0.10 Swup 4 continuity', () => 
 
 test('reader styles cover both plugin-ncm 1.0 card DOM generations', () => {
   const css = read('src/apps/reader/styles/post.css');
-  assert.match(css, /@halo-contract plugin=plugin-ncm surface=css-vars,custom:music-card contract=1\.0\.12\s/);
+  assert.match(css, /@halo-contract plugin=plugin-ncm surface=css-vars,custom:music-card contract=1\.0\.13\s/);
   assert.match(css, /\.music-card\[data-music-card\]/, 'new card host must be styled');
   assert.match(css, /\.ncm-card\[data-ncm-card\]/, 'legacy card host must stay styled');
   assert.ok(css.includes('.ncm-card[data-music-card]'));

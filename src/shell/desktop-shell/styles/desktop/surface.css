@@ -150,7 +150,7 @@ body {
   --mac-wallpaper-overlay: rgba(0, 0, 0, 0.12);
   /* @halo-contract plugin=PluginSearchWidget surface=css-vars,color-scheme contract=1.8.0 */
   /* @halo-contract plugin=PluginCommentWidget surface=css-vars,color-scheme contract=3.6.0 */
-  /* @halo-contract plugin=plugin-ncm surface=css-vars,color-scheme contract=1.0.12 */
+  /* @halo-contract plugin=plugin-ncm surface=css-vars,color-scheme contract=1.0.13 */
   --halo-search-widget-base-font-size: 14.5px;
   --halo-search-widget-base-font-family: var(--font-sans);
   --halo-search-widget-base-rounded: 14px;

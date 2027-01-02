@@ -46,7 +46,7 @@ const richResult = {
   thrownFallback: { katex: true, mermaid: true }, unavailableFallback: { katex: true, mermaid: true },
   unavailable: { katex: { pending: 0 }, mermaid: { pending: 0 } },
   actualPluginRuntime: { katexVersion: 'fixture', mermaidAvailable: true,
-    runtimeSources: ['/plugins/plugin-katex/assets/static/katex.min.js?version=3.1.0', '/plugins/text-diagram/assets/static/mermaid.min.js?version=1.6.0'],
+    runtimeSources: ['/plugins/plugin-katex/assets/static/katex.min.js?version=3.1.1', '/plugins/text-diagram/assets/static/mermaid.min.js?version=1.6.0'],
     first: { katex: { rendered: 2 } }, light: { katex: 2, math: 2, svg: 1, mermaidTheme: 'default' }, dark: { svg: 1, mermaidTheme: 'dark' } }
 };
 

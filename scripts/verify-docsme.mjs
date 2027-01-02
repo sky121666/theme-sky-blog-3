@@ -272,7 +272,7 @@ function diagnosticsForCheck(check) {
       katexStates: result.katexStates || [],
       articleTextLength: result.articleTextLength ?? 0,
       consoleErrors: result.consoleErrors || [],
-      hint: '若 KaTeX 失败，检查 3.1.0 输出的 .katex-inline / .katex-block 或 math-* 源节点、KaTeX 资源和回退状态。'
+      hint: '若 KaTeX 失败，检查 3.1.1 输出的 .katex-inline / .katex-block 或 math-* 源节点、KaTeX 资源和回退状态。'
     };
   }
   if (check.name === 'mermaid-sample') {
@@ -902,13 +902,13 @@ async function main() {
       checkFailures.push('runtime fixture: unavailable plugin state remained pending');
     }
     if (!result.actualPluginRuntime?.katexVersion) {
-      checkFailures.push('runtime fixture: KaTeX 3.1.0 browser runtime did not expose a version');
+      checkFailures.push('runtime fixture: KaTeX 3.1.1 browser runtime did not expose a version');
     }
     if (!result.actualPluginRuntime?.mermaidAvailable) {
       checkFailures.push('runtime fixture: Text Diagram 1.6.0 Mermaid runtime was unavailable');
     }
-    if (!result.actualPluginRuntime?.runtimeSources?.some((src) => src.includes('/plugins/plugin-katex/assets/static/katex.min.js?version=3.1.0'))) {
-      checkFailures.push('runtime fixture: cold KaTeX load did not use the versioned 3.1.0 asset');
+    if (!result.actualPluginRuntime?.runtimeSources?.some((src) => src.includes('/plugins/plugin-katex/assets/static/katex.min.js?version=3.1.1'))) {
+      checkFailures.push('runtime fixture: cold KaTeX load did not use the versioned 3.1.1 asset');
     }
     if (!result.actualPluginRuntime?.runtimeSources?.some((src) => src.includes('/plugins/text-diagram/assets/static/mermaid.min.js?version=1.6.0'))) {
       checkFailures.push('runtime fixture: cold Mermaid load did not use the versioned 1.6.0 asset');

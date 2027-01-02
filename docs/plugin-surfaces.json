@@ -36,9 +36,10 @@
         "20261227-shared-stamp-hosts",
         "20261227-three-plugins-upgrade",
         "20261227-rc3-live-all7",
-        "20261230-v116-four-plugins"
+        "20261230-v116-four-plugins",
+        "20270102-v1110-contract-sync"
       ],
-      "checkedDigest": "2a78600d3371b6d7cef797633d42301b4a419dfb720bff8c2e35f745e18269fb"
+      "checkedDigest": "e08bc0715a7bee9011a98d6d68af9d4896c0cf995e18a091b5ab6d809235d253"
     },
     {
       "plugin": "plugin-docsme",
@@ -58,9 +59,10 @@
         "20261227-shared-stamp-hosts",
         "20261227-three-plugins-upgrade",
         "20261227-rc3-live-all7",
-        "20261230-v116-four-plugins"
+        "20261230-v116-four-plugins",
+        "20270102-v1110-contract-sync"
       ],
-      "checkedDigest": "117bfa67842c4d88935224171ba7ac25b816a777d87f14f2f04b832a78bcbd60"
+      "checkedDigest": "aa716e4b94d17e19830ee505db62ce96c731653fc0fa2da9f2f88e7490c3d74a"
     },
     {
       "plugin": "plugin-docsme",
@@ -77,9 +79,10 @@
         "20261227-shared-stamp-hosts",
         "20261227-three-plugins-upgrade",
         "20261227-rc3-live-all7",
-        "20261230-v116-four-plugins"
+        "20261230-v116-four-plugins",
+        "20270102-v1110-contract-sync"
       ],
-      "checkedDigest": "aa1c66f7d29be9911b7e1361acdaf008747a461e9bb240e758ff57016f552ca9"
+      "checkedDigest": "ee307428728bf9688f1803ef4060e3b4573a2fc0637f069a4032a3bc8e6ce2b5"
     },
     {
       "plugin": "plugin-docsme",
@@ -96,9 +99,10 @@
         "20261227-shared-stamp-hosts",
         "20261227-three-plugins-upgrade",
         "20261227-rc3-live-all7",
-        "20261230-v116-four-plugins"
+        "20261230-v116-four-plugins",
+        "20270102-v1110-contract-sync"
       ],
-      "checkedDigest": "9a6ebd7c544450da2f8456c52afe90750740fdf3b48fc1f857c5bd2f5a810cb7"
+      "checkedDigest": "f70b7df1a7a936e12ee94d740bf3d7404b4573e871d0c1eb1644322972997644"
     },
     {
       "plugin": "PluginPhotos",
@@ -331,9 +335,10 @@
         "20261228-seo-geo-full",
         "20261229-halo-tracker-swup",
         "20261230-v116-four-plugins",
-        "20261231-slop-cleanup-and-bugfix"
+        "20261231-slop-cleanup-and-bugfix",
+        "20270102-v1110-contract-sync"
       ],
-      "checkedDigest": "3ebc4582b2dd62bfa09422a6bd55a82ee284d2b595db41a71337d47d87ffce74"
+      "checkedDigest": "a934ae7bda14bb0097580857fd7c50b9f0b26f1e4229e7fa6875a4d7542a8bef"
     },
     {
       "plugin": "PluginCommentWidget",
@@ -367,9 +372,10 @@
         "20261228-seo-geo-full",
         "20261229-halo-tracker-swup",
         "20261230-v116-four-plugins",
-        "20261231-slop-cleanup-and-bugfix"
+        "20261231-slop-cleanup-and-bugfix",
+        "20270102-v1110-contract-sync"
       ],
-      "checkedDigest": "8037f7f47cbb6b1d3e2dfe1744b20a387b54cea789b82042006260dff2f776f7"
+      "checkedDigest": "14c5087b414833c82f9ea9ed8022efcfd36992866bb7df65ecf3bd3c0f6be8b7"
     },
     {
       "plugin": "PluginCommentWidget",
@@ -403,9 +409,10 @@
         "20261228-seo-geo-full",
         "20261229-halo-tracker-swup",
         "20261230-v116-four-plugins",
-        "20261231-slop-cleanup-and-bugfix"
+        "20261231-slop-cleanup-and-bugfix",
+        "20270102-v1110-contract-sync"
       ],
-      "checkedDigest": "1e8d23c2d1e1bf2744ea067056ac661cbc87f0491b238300424d4f2ba52a098b"
+      "checkedDigest": "5c037326de833d0307bf45028eecfb76825660e1e6684a112d954569a8205ed3"
     },
     {
       "plugin": "PluginCommentWidget",
@@ -439,9 +446,10 @@
         "20261228-seo-full-fix",
         "20261229-halo-tracker-swup",
         "20261230-v116-four-plugins",
-        "20261231-slop-cleanup-and-bugfix"
+        "20261231-slop-cleanup-and-bugfix",
+        "20270102-v1110-contract-sync"
       ],
-      "checkedDigest": "7d8172d81fd0a03deed7c2ae2de790765ee5e0c8eb8106fd81f56fe887782366"
+      "checkedDigest": "7f143f98513221f4fa978d1a13aa815f82dcbf70d9c26fe2a3d7470e92593974"
     },
     {
       "plugin": "PluginCommentWidget",
@@ -476,9 +484,10 @@
         "20261228-seo-full-fix",
         "20261229-halo-tracker-swup",
         "20261230-v116-four-plugins",
-        "20261231-slop-cleanup-and-bugfix"
+        "20261231-slop-cleanup-and-bugfix",
+        "20270102-v1110-contract-sync"
       ],
-      "checkedDigest": "c3427989bf618a655e14477f791f4d40613818a984bc0c04cb59eefcb19ee7ca"
+      "checkedDigest": "240e1ffda252ea50c6d0b9f945f6403ab39617c62c45560a325e352608b9b91c"
     },
     {
       "plugin": "PluginCommentWidget",
@@ -512,9 +521,10 @@
         "20261228-seo-geo-full",
         "20261229-halo-tracker-swup",
         "20261230-v116-four-plugins",
-        "20261231-slop-cleanup-and-bugfix"
+        "20261231-slop-cleanup-and-bugfix",
+        "20270102-v1110-contract-sync"
       ],
-      "checkedDigest": "220b24cc25e7c9f8ea1d0ec74cf08ba4b0979e6ba604a72f884cb63a54c3cce6"
+      "checkedDigest": "420e85162238ac48445f1afa489944b8296c857e4cac17874205b27440033d67"
     },
     {
       "plugin": "PluginSearchWidget",
@@ -537,9 +547,10 @@
         "20261221-contracts-markers",
         "20261223-shared-stamp-hosts",
         "20261227-smoke-playwright-recheck",
-        "20261230-v116-four-plugins"
+        "20261230-v116-four-plugins",
+        "20270102-v1110-contract-sync"
       ],
-      "checkedDigest": "59137cbd7aadc21867073f20d638319cdd96f769dda6f594d5d36f0112810dd5"
+      "checkedDigest": "595269cab7bf5c447605a6df2ad1a76bb1f5a628d84f57bb8050ece48bed59ab"
     },
     {
       "plugin": "auth-passkey",
@@ -580,9 +591,10 @@
         "20261227-shared-stamp-hosts",
         "20261228-seo-full-fix",
         "20261228-seo-geo-full",
-        "20261230-v116-four-plugins"
+        "20261230-v116-four-plugins",
+        "20270102-v1110-contract-sync"
       ],
-      "checkedDigest": "73a38098e8cf7b6a7af0c15f3d36a6a8aa224ee5a592e8f7da35349aa53407de"
+      "checkedDigest": "46a4592b4239f3c3550c770f0f3a0ba1b27d27d1f08445208468297fac76e504"
     },
     {
       "plugin": "shiki",
@@ -600,9 +612,10 @@
         "20261227-shared-stamp-hosts",
         "20261228-seo-full-fix",
         "20261228-seo-geo-full",
-        "20261230-v116-four-plugins"
+        "20261230-v116-four-plugins",
+        "20270102-v1110-contract-sync"
       ],
-      "checkedDigest": "275f7f5acae48f8463a6e27a2f6970319789b76757503944e801399d39dab797"
+      "checkedDigest": "e13c8b74f3cc85a65331ebf47ba152e72914a0dce29736ab3365400d7219c963"
     },
     {
       "plugin": "shiki",
@@ -618,9 +631,10 @@
         "20261213-upgrade-hosts",
         "20261221-contracts-markers",
         "20261227-shared-stamp-hosts",
-        "20261230-v116-four-plugins"
+        "20261230-v116-four-plugins",
+        "20270102-v1110-contract-sync"
       ],
-      "checkedDigest": "223dc2434b9a373119b470a9489412ec597be8c1eaf5f8085cc2023f5911baad"
+      "checkedDigest": "47af4f84e5a8dac13346a4348358b667dbcc49c43c710890d2f0e7f6264eb586"
     },
     {
       "plugin": "shiki",
@@ -664,9 +678,10 @@
         "20261227-rc3-live-all7",
         "20261227-rc4-hardening",
         "20261230-v116-four-plugins",
-        "20261231-slop-cleanup-and-bugfix"
+        "20261231-slop-cleanup-and-bugfix",
+        "20270102-v1110-contract-sync"
       ],
-      "checkedDigest": "5d1e662a264349af131f22fce99a34180a95bc2bda7ec5f7b87ac45dd24ed08e"
+      "checkedDigest": "1cd50f7b7ebb75fbac8a7665b555f303849ef18b958b2dcb71cde5ea50b00791"
     },
     {
       "plugin": "text-diagram",
@@ -694,9 +709,10 @@
         "20261227-rc3-live-all7",
         "20261227-rc4-hardening",
         "20261230-v116-four-plugins",
-        "20261231-slop-cleanup-and-bugfix"
+        "20261231-slop-cleanup-and-bugfix",
+        "20270102-v1110-contract-sync"
       ],
-      "checkedDigest": "f1247185e52e01ff54e361a8b3342983dd49daa3bc1d848098e3cc467b60cd19"
+      "checkedDigest": "1432bc219165a781f88cc97ca04a3675d0c45b376025259f07d81de734e41762"
     },
     {
       "plugin": "seo-tools",
@@ -725,9 +741,10 @@
         "20261228-seo-geo-full",
         "20261229-halo-tracker-swup",
         "20261230-v116-four-plugins",
-        "20261231-slop-cleanup-and-bugfix"
+        "20261231-slop-cleanup-and-bugfix",
+        "20270102-v1110-contract-sync"
       ],
-      "checkedDigest": "9755ecccce3078ce5b0cccb6b07205deb754bcc51f13011dffdf6255f486d98e"
+      "checkedDigest": "a25e8e00c49ce36d817f0856b510b6b3002c135fbbac1991694959c087382dea"
     },
     {
       "plugin": "PluginLightGallery",
@@ -746,9 +763,10 @@
         "20261227-shared-stamp-hosts",
         "20261228-shared-stamp-hosts",
         "20261230-v116-four-plugins",
-        "20261231-slop-cleanup-and-bugfix"
+        "20261231-slop-cleanup-and-bugfix",
+        "20270102-v1110-contract-sync"
       ],
-      "checkedDigest": "c96e373e79f53c025bcb34294ea9c2f1c8f60d5ce4b7f7821bd2d7585cc4e6d5"
+      "checkedDigest": "c5b4bf14b86bcd2e01dea5ec357b90be1b2ca72788d86c4cfdc41e6ad47879b3"
     },
     {
       "plugin": "online",
@@ -768,9 +786,10 @@
         "20261227-shared-stamp-hosts",
         "20261228-shared-stamp-hosts",
         "20261230-v116-four-plugins",
-        "20261231-slop-cleanup-and-bugfix"
+        "20261231-slop-cleanup-and-bugfix",
+        "20270102-v1110-contract-sync"
       ],
-      "checkedDigest": "85c642f500d349829b3d986daebbd687859b96bf113065ecb7d719415dadc4e6"
+      "checkedDigest": "a3829c567180136fe47adac9871a3f8177c9b6b99131f221780a34aa430dd60a"
     },
     {
       "plugin": "plugin-douban",
@@ -814,9 +833,10 @@
         "20261228-seo-full-fix",
         "20261228-seo-geo-full",
         "20261230-v116-four-plugins",
-        "20261231-slop-cleanup-and-bugfix"
+        "20261231-slop-cleanup-and-bugfix",
+        "20270102-v1110-contract-sync"
       ],
-      "checkedDigest": "23547272cc4600fcbaef964af626a790737397f0532854ca7815983f748ec123"
+      "checkedDigest": "811adae651aeea11563d875e4ff51403443c889c00804b3a993ffb92a2db3e03"
     },
     {
       "plugin": "PluginContactForm",
@@ -844,9 +864,10 @@
         "20261228-seo-full-fix",
         "20261229-halo-tracker-swup",
         "20261230-v116-four-plugins",
-        "20261231-slop-cleanup-and-bugfix"
+        "20261231-slop-cleanup-and-bugfix",
+        "20270102-v1110-contract-sync"
       ],
-      "checkedDigest": "9e46d5e21a6e439066a18bb42fe3ab753aa270d1dbd71673b1975d86eb94a53e"
+      "checkedDigest": "e82ce8e587b8b7fd0bcba6d6e402b91d783f6bbdc35eb5a76a23a7312cf7fe58"
     },
     {
       "plugin": "editor-hyperlink-card",
@@ -865,9 +886,10 @@
         "20261227-shared-stamp-hosts",
         "20261228-shared-stamp-hosts",
         "20261230-v116-four-plugins",
-        "20261231-slop-cleanup-and-bugfix"
+        "20261231-slop-cleanup-and-bugfix",
+        "20270102-v1110-contract-sync"
       ],
-      "checkedDigest": "0da065f9d0ee68b46c31aa27473c7214d0bb846934739f2cd261ef918967c290"
+      "checkedDigest": "bdad8781236827fde3f97e3df55ce68b96fc60eac90c8be646aac7885394c261"
     },
     {
       "plugin": "lottery",
@@ -887,9 +909,10 @@
         "20261227-rc3-live-all7",
         "20261228-shared-stamp-hosts",
         "20261230-v116-four-plugins",
-        "20261231-slop-cleanup-and-bugfix"
+        "20261231-slop-cleanup-and-bugfix",
+        "20270102-v1110-contract-sync"
       ],
-      "checkedDigest": "416d1200089360f442d12deb2eb6dfa9d74b320e481e89b7b60b7e3d86de2e5a"
+      "checkedDigest": "a007cd8a24056b5fda74094d94877394d1258941d2b41831997f5fb941c04caa"
     },
     {
       "plugin": "restricted-reading",
@@ -919,9 +942,10 @@
         "20261228-seo-full-fix",
         "20261229-halo-tracker-swup",
         "20261230-v116-four-plugins",
-        "20261231-slop-cleanup-and-bugfix"
+        "20261231-slop-cleanup-and-bugfix",
+        "20270102-v1110-contract-sync"
       ],
-      "checkedDigest": "33c2a1011c07aa086cc2e625fa80d4b53c99a30260ec02f560770653f1639e8a"
+      "checkedDigest": "df95b65d087f3040501d6f15cbf43acea0bd0e40dacd5938db274c9760746229"
     },
     {
       "plugin": "vote",
@@ -942,9 +966,10 @@
         "20261227-rc4-hardening",
         "20261228-shared-stamp-hosts",
         "20261230-v116-four-plugins",
-        "20261231-slop-cleanup-and-bugfix"
+        "20261231-slop-cleanup-and-bugfix",
+        "20270102-v1110-contract-sync"
       ],
-      "checkedDigest": "5e1d85fa805ee0c125ea6a9d3902b135a18ebdb11f1dfbc88d9ec87849a016dc",
+      "checkedDigest": "a79b2326d3dc8f4746a0b4bc8b47da86f7c3a8d5ccf7d1c70bd33d45b4001f51",
       "sources": {
         "src/core/navigation/plugin-lifecycle.ts": "cleanupTransientPluginHosts"
       }
@@ -972,9 +997,10 @@
         "20261228-seo-full-fix",
         "20261229-halo-tracker-swup",
         "20261230-v116-four-plugins",
-        "20261231-slop-cleanup-and-bugfix"
+        "20261231-slop-cleanup-and-bugfix",
+        "20270102-v1110-contract-sync"
       ],
-      "checkedDigest": "e2dab9f307d02bc2551b6d63541c3a5b7a94bba1a12fcc6729c1bbb2fd212649"
+      "checkedDigest": "7f2565039d41083d6224f1ac9f3879b11b19fbfb0301596e0215415b1e5685a9"
     },
     {
       "plugin": "editor-hyperlink-card",
@@ -994,9 +1020,10 @@
         "20261227-shared-stamp-hosts",
         "20261228-seo-full-fix",
         "20261228-seo-geo-full",
-        "20261230-v116-four-plugins"
+        "20261230-v116-four-plugins",
+        "20270102-v1110-contract-sync"
       ],
-      "checkedDigest": "9f5b2fb5988571cdd8adc1406b49a43a1062dfaf334410f56de5b059e2335b02"
+      "checkedDigest": "6d652d2fe4f5dfb7d4f630dcf7fde651a094b8e126ac85bd08918c80a783f0d0"
     },
     {
       "plugin": "lottery",
@@ -1019,9 +1046,10 @@
         "20261228-seo-full-fix",
         "20261228-seo-geo-full",
         "20261230-v116-four-plugins",
-        "20261231-slop-cleanup-and-bugfix"
+        "20261231-slop-cleanup-and-bugfix",
+        "20270102-v1110-contract-sync"
       ],
-      "checkedDigest": "84cf7677b0f44eb1623f33ef53c06a9873abd1ac95ec426b002cde5d8e1bb564",
+      "checkedDigest": "e872238efa942e91a2dddbffe3dacd0c7ad589a63a508883852e705795c4d6e4",
       "sources": {
         "src/shell/desktop-shell/styles/desktop/surface.css": "--lottery-bg"
       }
@@ -1044,9 +1072,10 @@
         "20261227-shared-stamp-hosts",
         "20261228-seo-full-fix",
         "20261228-seo-geo-full",
-        "20261230-v116-four-plugins"
+        "20261230-v116-four-plugins",
+        "20270102-v1110-contract-sync"
       ],
-      "checkedDigest": "d73a8da97d968528b6221a2794f386c9a2d97fce29588f2d99f9ac43cca0fc00"
+      "checkedDigest": "6564bcd2536c8ea62dfe1e6c088255fce36756cef454096a7fca26e5597c44da"
     },
     {
       "plugin": "plugin-bilibili-bangumi",
@@ -1067,9 +1096,10 @@
         "20261227-shared-stamp-hosts",
         "20261228-bangumi-photos-upgrade",
         "20261230-v116-four-plugins",
-        "20261231-slop-cleanup-and-bugfix"
+        "20261231-slop-cleanup-and-bugfix",
+        "20270102-v1110-contract-sync"
       ],
-      "checkedDigest": "93e1edf2b00b403014e6491cb90933601be413b7340b87cd70b68548003444f9"
+      "checkedDigest": "387b1b331fa403a291e936fff232809a13bd5df0a84dad00c48a9643beade965"
     },
     {
       "plugin": "plugin-docsme",
@@ -1092,9 +1122,10 @@
         "20261227-rc3-live-all7",
         "20261228-shared-stamp-hosts",
         "20261230-v116-four-plugins",
-        "20261231-slop-cleanup-and-bugfix"
+        "20261231-slop-cleanup-and-bugfix",
+        "20270102-v1110-contract-sync"
       ],
-      "checkedDigest": "85475540f02c14ef296119c5bfe8eaa311b9cc82eafe8da443181f7421339834"
+      "checkedDigest": "566d293894ae113318cc387366cc2312005b4104e8258b04a506c961c5b918dc"
     },
     {
       "plugin": "PluginPhotos",
@@ -1115,9 +1146,10 @@
         "20261227-shared-stamp-hosts",
         "20261228-bangumi-photos-upgrade",
         "20261230-v116-four-plugins",
-        "20261231-slop-cleanup-and-bugfix"
+        "20261231-slop-cleanup-and-bugfix",
+        "20270102-v1110-contract-sync"
       ],
-      "checkedDigest": "89941501b44968398c4de8775a91edf594a662487594b199d9c05d8b120414a8"
+      "checkedDigest": "18a76bc6ef3e9821c8c4f56cbc4a171761e21307a3e040f3d894ce0093b214c5"
     },
     {
       "plugin": "PluginMoments",
@@ -1139,9 +1171,10 @@
         "20261227-shared-stamp-hosts",
         "20261228-shared-stamp-hosts",
         "20261230-v116-four-plugins",
-        "20261231-slop-cleanup-and-bugfix"
+        "20261231-slop-cleanup-and-bugfix",
+        "20270102-v1110-contract-sync"
       ],
-      "checkedDigest": "b8d1f8ec19c17eb4986a41d3341d554acd5ec4f08c95a45ed52d0caa0317e166"
+      "checkedDigest": "5143c6501f60a7041d3243fb13b6ea90bc22d84c5911c37d3b30dd2367d4745d"
     },
     {
       "plugin": "PluginLinks",
@@ -1164,9 +1197,10 @@
         "20261227-shared-stamp-hosts",
         "20261228-shared-stamp-hosts",
         "20261230-v116-four-plugins",
-        "20261231-slop-cleanup-and-bugfix"
+        "20261231-slop-cleanup-and-bugfix",
+        "20270102-v1110-contract-sync"
       ],
-      "checkedDigest": "4650e24fbc4cfa6f63d2ed51928785c686acc9e8cf7e89a4fa8e41d1962cd54a"
+      "checkedDigest": "4aa0b476a4035b247cb75da590bd1f6723586a2a3ad1e0eadee037f4198e0c9d"
     },
     {
       "plugin": "steam",
@@ -1188,9 +1222,10 @@
         "20261227-shared-stamp-hosts",
         "20261228-shared-stamp-hosts",
         "20261230-v116-four-plugins",
-        "20261231-slop-cleanup-and-bugfix"
+        "20261231-slop-cleanup-and-bugfix",
+        "20270102-v1110-contract-sync"
       ],
-      "checkedDigest": "02cb372ed26bae5fda52d7b7001991b0c16253a4f5ef857cc10b67dea38f55f8"
+      "checkedDigest": "9b7bb15bf26370ec438016ffd9d6764135fe4377ec27fe1d3b052c465b87e093"
     },
     {
       "plugin": "plugin-douban",
@@ -1212,9 +1247,10 @@
         "20261227-shared-stamp-hosts",
         "20261228-shared-stamp-hosts",
         "20261230-v116-four-plugins",
-        "20261231-slop-cleanup-and-bugfix"
+        "20261231-slop-cleanup-and-bugfix",
+        "20270102-v1110-contract-sync"
       ],
-      "checkedDigest": "6e919e6cc39eaba060ffb9c19fae7319389f4067dfa5fb5e1cfb51eff0a61692"
+      "checkedDigest": "d60a2c7385df1de9469ea1e07b385430fdceba9553191c5146393a6bda1aad25"
     },
     {
       "plugin": "plugin-ncm",
@@ -1249,9 +1285,10 @@
         "20261228-seo-full-fix",
         "20261229-halo-tracker-swup",
         "20261230-v116-four-plugins",
-        "20261231-slop-cleanup-and-bugfix"
+        "20261231-slop-cleanup-and-bugfix",
+        "20270102-v1110-contract-sync"
       ],
-      "checkedDigest": "02e3316d1f5f0744e8a6850bdb9936170f16c9dafae99869b20ac9676c18944f"
+      "checkedDigest": "99e7ef2a6dc7e5a5b2fd8f17fabd5b73220d8d3f8a58a3122db2e271e4f36c00"
     },
     {
       "plugin": "plugin-ncm",
@@ -1282,9 +1319,10 @@
         "20261228-seo-full-fix",
         "20261228-seo-geo-full",
         "20261230-v116-four-plugins",
-        "20261231-slop-cleanup-and-bugfix"
+        "20261231-slop-cleanup-and-bugfix",
+        "20270102-v1110-contract-sync"
       ],
-      "checkedDigest": "ba853d995e22b2c06b5f5d9d7be45492187784ef62a6d4f322c9fe4a94225382"
+      "checkedDigest": "00d9b5492758a134b0cebf6cd8bf1195e18ab7b4cc501eb48cb681770504aa24"
     },
     {
       "plugin": "maintenance",
@@ -1942,6 +1980,14 @@
       "scope": "全量垃圾代码（AI Slop）清理与真实缺陷修复（6 路并行清理死 CSS/空壳包装/不可达防御/重复逻辑/伪测试并修复 5 项高危与多项中危缺陷，0 改动插件契约接口）",
       "evidence": "1.1.5-rc.1 全量构建、pnpm run check（62 suites + 76 scripts）、HALO_THEME_PREVIEW=1 verify:reload（13/13 HTTP 200）与 scan-theme-stamps.py（88/88 upToDate、stale: 0）全部通过。",
       "exclusions": "仅同步源码清理与缺陷修复触及的共享宿主摘要，不改变插件业务契约或不推进历史 Tested version。"
+    },
+    "20270102-v1110-contract-sync": {
+      "date": "2027-01-02",
+      "kind": "static",
+      "result": "passed",
+      "scope": "halo-plugin-skills v1.1.10 契约适配复核（Halo Core 2.28.2、plugin-katex 3.1.1、plugin-ncm 1.0.13、seo-tools 1.12.1）与 Docsme KaTeX 运行时回退版本号更新",
+      "evidence": "更新 src/shared/rich-content-plugins.js DOCSME_KATEX_ASSET 与 4 份测试脚本断言至 katex.min.js?version=3.1.1，同步 15 处 @halo-contract 印章、6 处模板标记、audit-plugin-inventory.mjs 与 docs/插件适配契约.md；通过 1.1.6-rc.1 全量构建、pnpm run check、HALO_THEME_PREVIEW=1 verify:reload 与 scan-theme-stamps.py（88/88 up-to-date、upgradeAvailableCount: 0、stale: 0）。见 docs/插件适配契约.md#plugins-v1110-20270102。",
+      "exclusions": "仅静态契约适配、离线测试与本机 8090 预览重载，未在真机/真样本上执行 seo-tools 1.12.1 闭源重定向与微信/QQ分享、Docsme 真实公式样本及 ncm 1.0.13 全套音频续播验证，不推进历史 Tested version。"
     }
   }
 }

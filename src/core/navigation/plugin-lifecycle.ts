@@ -1,5 +1,5 @@
 /* @halo-contract plugin=shiki surface=code-dom,script-injection contract=1.5.2 */
-/* @halo-contract plugin=plugin-ncm surface=script-injection,custom:music-card contract=1.0.12 */
+/* @halo-contract plugin=plugin-ncm surface=script-injection,custom:music-card contract=1.0.13 */
 import { PJAX_INERT_PLUGIN_SCRIPT_PREFIXES, markInertPjaxPluginScripts } from '../../shared/pjax-plugin-scripts.js';
 export { PJAX_INERT_PLUGIN_SCRIPT_PREFIXES, markInertPjaxPluginScripts };
 const WECHAT_SDK_URL = 'https://res.wx.qq.com/open/js/jweixin-1.6.0.js';

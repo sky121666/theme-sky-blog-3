@@ -1,4 +1,4 @@
-/* @halo-contract plugin=plugin-katex surface=dom-selector,script-injection contract=3.1.0 */
+/* @halo-contract plugin=plugin-katex surface=dom-selector,script-injection contract=3.1.1 */
 /* @halo-contract plugin=text-diagram surface=dom-selector,script-injection,color-scheme contract=1.6.0 */
 import { isInertPjaxPluginScript, markInertPjaxPluginScripts } from './pjax-plugin-scripts.js';
 function isDocsmeDebugEnabled() { return document.body?.dataset?.debug === 'true'; }
@@ -9,7 +9,7 @@ function warnDocsmeRender(label, payload = {}) {
 }
 const DOCSME_KATEX_SELECTOR = ['.math-inline', '.math-display', '[math-inline]', '[math-display]', '.katex-inline', '.katex-block'].join(', ');
 const DOCSME_MERMAID_SELECTOR = 'text-diagram[data-type="mermaid"], .mermaid:not(svg)';
-const DOCSME_KATEX_ASSET = '/plugins/plugin-katex/assets/static/katex.min.js?version=3.1.0';
+const DOCSME_KATEX_ASSET = '/plugins/plugin-katex/assets/static/katex.min.js?version=3.1.1';
 const DOCSME_MERMAID_ASSET = '/plugins/text-diagram/assets/static/mermaid.min.js?version=1.6.0';
 function selectMermaidHosts(root) {
   if (!root?.querySelectorAll) return [];

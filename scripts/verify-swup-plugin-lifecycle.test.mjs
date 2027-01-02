@@ -502,7 +502,7 @@ test('beginPageSession and bindRichContentPlugins uniformly mark inert PJAX merm
 
   const result = await page.evaluate(async () => {
     const headKatex = document.createElement('script');
-    headKatex.src = '/plugins/plugin-katex/assets/static/katex.min.js?version=3.1.0';
+    headKatex.src = '/plugins/plugin-katex/assets/static/katex.min.js?version=3.1.1';
     headKatex.type = 'text/plain';
     document.head.appendChild(headKatex);
 
@@ -546,7 +546,7 @@ test('beginPageSession and bindRichContentPlugins uniformly mark inert PJAX merm
   assert.deepEqual(result.coldMarked, [undefined, undefined], 'cold start must not mark scripts inert');
   assert.deepEqual(result.pjaxMarked, [true, true, false, false], 'PJAX swap marks mermaid & katex body tags only');
   assert.equal(result.injectedKatex.length, 1, 'inert katex script must trigger fresh head injection');
-  assert.ok(result.injectedKatex[0].includes('/plugins/plugin-katex/assets/static/katex.min.js?version=3.1.0'));
+  assert.ok(result.injectedKatex[0].includes('/plugins/plugin-katex/assets/static/katex.min.js?version=3.1.1'));
   assert.equal(result.katexState, 'rendered');
 });
 
