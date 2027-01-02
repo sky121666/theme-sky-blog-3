@@ -264,10 +264,15 @@ function desktopWindow({ reducedMotion = false, waapi = true } = {}) {
     offsetWidth: { get() { reads.offsets++; return parseFloat(winEl.style.width); } },
     offsetHeight: { get() { reads.offsets++; return parseFloat(winEl.style.height); } }
   });
-  const layout = () => ({
-    left: parseFloat(winEl.style.left), top: parseFloat(winEl.style.top),
-    width: parseFloat(winEl.style.width), height: parseFloat(winEl.style.height)
-  });
+  const layout = () => {
+    const tMatch = String(winEl.style.transform || '').match(/translate3d\(([-\d.]+)px,\s*([-\d.]+)px/);
+    const tx = tMatch ? parseFloat(tMatch[1]) : 0;
+    const ty = tMatch ? parseFloat(tMatch[2]) : 0;
+    return {
+      left: parseFloat(winEl.style.left) + tx, top: parseFloat(winEl.style.top) + ty,
+      width: parseFloat(winEl.style.width), height: parseFloat(winEl.style.height)
+    };
+  };
   winEl.getBoundingClientRect = () => {
     const active = animations.at(-1);
     return active?.visibleRect && !active.cancelled ? active.visibleRect : layout();
@@ -352,13 +357,15 @@ test('dense drag and resize input uses one geometry update per paint and no repe
         ? { left: 120, top: 80, width: 800 + delta, height: 500 + delta / 2 }
         : { left: 120 + delta, top: 80 + delta / 2, width: 800, height: 500 });
       assert.equal(new Set(writes).size, writes.length, 'each geometry property is written at most once');
-      assert.ok(writes.length <= (resize ? 5 : 2));
+      assert.ok(writes.length <= (resize ? 5 : 1));
       assert.deepEqual(reads, initialReads);
       assert.equal(persisted.length, 0);
       writes.length = 0;
     }
     component.onPointerEnd(pointer(x + 200, y + 100, { type: 'pointerup', buttons: 0 }));
-    assert.deepEqual(writes, [], 'release must not replay a painted move');
+    assert.deepEqual(writes, resize ? [] : ['left', 'top', 'transform'], resize
+      ? 'release must not replay a painted resize'
+      : 'release commits GPU-composited drag transform to left/top once');
     assert.equal(persisted.length, 1);
     component.destroy();
   }
@@ -437,7 +444,7 @@ test('a released pointer lands where pointerup says, ahead of a queued or painte
     stale?.();
     assert.equal(writes.length, released, 'stale frame must not write after release');
     assert.deepEqual(layout(), { left: 320, top: 230, width: 800, height: 500 });
-    assert.deepEqual(writes, ['left', 'top']);
+    assert.deepEqual(writes, ['transform', 'left', 'top', 'transform']);
     assert.deepEqual([persisted.at(-1).x, persisted.at(-1).y], [320, 230]);
     component.destroy();
   }
@@ -460,7 +467,7 @@ test('an unchanged release writes nothing and a release without coordinates keep
   still.component.onPointerEnd(pointer(400, 190, { type: 'pointerup', buttons: 0 }));
   assert.deepEqual(cancellations, [], 'a painted frame is no longer pending');
   assert.deepEqual(applications, [], 'the same point in a new event needs no geometry calculation');
-  assert.deepEqual(still.writes, [], 'an identical release position must not rewrite painted geometry');
+  assert.deepEqual(still.writes, ['left', 'top', 'transform'], 'releasing a GPU-composited drag commits final left/top and clears transform once');
   assert.deepEqual(still.layout(), { left: 220, top: 180, width: 800, height: 500 });
   assert.equal(still.persisted.length, 1);
   still.component.destroy();
@@ -497,7 +504,7 @@ test('an unchanged release writes nothing and a release without coordinates keep
   sync.writes.length = 0;
   sync.component.onPointerEnd(pointer(500, 240, { type: 'pointerup', buttons: 0 }));
   assert.deepEqual(sync.layout(), { left: 320, top: 230, width: 800, height: 500 });
-  assert.deepEqual(sync.writes, ['left', 'top']);
+  assert.deepEqual(sync.writes, ['transform', 'left', 'top', 'transform']);
   assert.equal(sync.persisted.length, 1);
   sync.component.destroy();
 });

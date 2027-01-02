@@ -787,6 +787,8 @@ select.links-input option {
   gap: 12px;
   padding: 18px 0;
   border-bottom: 1px solid var(--wx-divider);
+  content-visibility: auto;
+  contain-intrinsic-size: auto 128px;
 }
 
 .links-feed-card.is-unread::before {

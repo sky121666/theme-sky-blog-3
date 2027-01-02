@@ -351,7 +351,15 @@
   padding: 4px;
 }
 
+.desktop-widget-clock-stage {
+  position: relative;
+  height: 100%;
+  max-width: 100%;
+  aspect-ratio: 1;
+}
+
 .desktop-widget-clock-face {
+  display: block;
   width: 100%;
   height: 100%;
 }
@@ -381,11 +389,11 @@
 }
 
 .desktop-widget-clock-hand {
-  stroke-linecap: round;
-  transform-box: view-box;
-  transform-origin: 50px 50px;
-  /* Static angle mirrors the SVG presentation attribute so the hand keeps one
-     rotation center when animation is disabled; keyframes still drive the run. */
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transform-origin: 50% 50%;
+  will-change: transform;
   transform: rotate(var(--desktop-clock-angle, 0deg));
   animation-name: desktop-widget-clock-rotate;
   animation-duration: var(--desktop-clock-duration);
@@ -394,20 +402,52 @@
   animation-iteration-count: infinite;
 }
 
-.desktop-widget-clock-hand.is-hour {
-  stroke: var(--widget-clock-hand);
-  stroke-width: 2.4;
+.desktop-widget-clock-hand::before {
+  content: "";
+  position: absolute;
+  border-radius: 999px;
 }
 
-.desktop-widget-clock-hand.is-minute {
-  stroke: var(--widget-clock-hand);
-  stroke-width: 1.6;
+.desktop-widget-clock-hand.is-hour::before {
+  top: 20.8%;
+  bottom: 48.8%;
+  left: 48.8%;
+  width: 2.4%;
+  background: var(--widget-clock-hand);
+}
+
+.desktop-widget-clock-hand.is-minute::before {
+  top: 13.2%;
+  bottom: 49.2%;
+  left: 49.2%;
+  width: 1.6%;
+  background: var(--widget-clock-hand);
 }
 
 .desktop-widget-clock-hand.is-second {
-  stroke: var(--widget-clock-second);
-  stroke-width: 0.6;
   animation-timing-function: steps(60, end);
+}
+
+.desktop-widget-clock-hand.is-second::before {
+  top: 11.7%;
+  bottom: 43.7%;
+  left: 49.7%;
+  width: 0.6%;
+  background: var(--widget-clock-second);
+}
+
+body[data-page-mode="window"] .desktop-widget-clock-hand {
+  animation-play-state: paused;
+}
+
+body[data-page-mode="window"] .desktop-node-slot,
+body[data-page-mode="window"] .desktop-widget-card {
+  will-change: auto;
+}
+
+body[data-page-mode="window"] .desktop-widget-card {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 @keyframes desktop-widget-clock-rotate {
@@ -416,7 +456,14 @@
 }
 
 .desktop-widget-clock-center {
-  fill: var(--widget-clock-center);
+  position: absolute;
+  left: 47.8%;
+  top: 47.8%;
+  width: 4.4%;
+  height: 4.4%;
+  border-radius: 50%;
+  pointer-events: none;
+  background: var(--widget-clock-center);
 }
 
 .desktop-widget-calendar {

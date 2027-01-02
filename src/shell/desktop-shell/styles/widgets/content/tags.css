@@ -306,8 +306,13 @@
   transform: scale(0.75);
   z-index: 1;
   transition: transform 1s cubic-bezier(0.23, 1, 0.32, 1), opacity 1s cubic-bezier(0.23, 1, 0.32, 1), background-color 1s cubic-bezier(0.23, 1, 0.32, 1), border-color 1s cubic-bezier(0.23, 1, 0.32, 1), color 1s cubic-bezier(0.23, 1, 0.32, 1);
-  will-change: transform, filter, opacity, left, top;
+  will-change: transform, opacity;
   animation: wg-tag-bg-float 8s ease-in-out infinite alternate;
+}
+
+body[data-page-mode="window"] .wg-tag-bg-item {
+  animation-play-state: paused;
+  will-change: auto;
 }
 
 @keyframes wg-tag-bg-float {

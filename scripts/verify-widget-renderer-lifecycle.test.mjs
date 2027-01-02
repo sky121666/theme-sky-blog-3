@@ -138,14 +138,9 @@ function clockHandMarkup(handClass) {
 test('clock hands keep one rotation center when CSS animation is unavailable', () => {
   clockHandClasses.forEach((handClass) => {
     const line = clockHandMarkup(handClass);
-    const nativeAngle = line.match(/transform="rotate\(([\d.]+) 50 50\)"/);
-    assert.ok(nativeAngle, `${handClass} must keep the native SVG static angle around (50 50) so markup stays correct without CSS`);
+    assert.ok(line.includes('<span '), `${handClass} must render as a compositor-eligible HTML span rather than a main-thread SVG line`);
     const staticAngle = line.match(/--desktop-clock-angle:([\d.]+)deg/);
     assert.ok(staticAngle, `${handClass} must seed the CSS static angle that applies when animation resolves to none`);
-    assert.equal(
-      Number(staticAngle[1]), Number(nativeAngle[1]),
-      `${handClass} CSS static angle must equal the native SVG angle; a different angle means the hand pivots about a second center`
-    );
     assert.match(
       line, /--desktop-clock-duration:[\d.]+s;--desktop-clock-delay:-[\d.]+s/,
       `${handClass} must keep the wall-clock-seeded negative delay so running time stays aligned`
@@ -164,8 +159,8 @@ test('clock hand CSS reuses the animation origin for its static fallback', () =>
     staticTransform[1].trim(), 'rotate(var(--desktop-clock-angle, 0deg))',
     'the static transform must not carry its own rotation center; transform-origin is the only center'
   );
-  assert.match(rule, /transform-box:\s*view-box;/);
-  assert.match(rule, /transform-origin:\s*50px 50px;/);
+  assert.match(rule, /transform-origin:\s*50% 50%;/);
+  assert.match(rule, /will-change:\s*transform;/);
   assert.match(rule, /animation-name:\s*desktop-widget-clock-rotate;/);
   assert.match(rule, /animation-duration:\s*var\(--desktop-clock-duration\);/);
   assert.match(rule, /animation-delay:\s*var\(--desktop-clock-delay\);/);

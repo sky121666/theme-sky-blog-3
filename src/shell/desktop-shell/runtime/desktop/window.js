@@ -506,9 +506,25 @@ export function registerWindowComponents(Alpine) {
       this.syncNarrowState();
       this.applyResizeMode();
       if (this.isDesktop && window.ResizeObserver) {
-        this._resizeObserver = new window.ResizeObserver(() => {
-          if (this._resizeReadFrame || this._viewportResizing || !this.isDesktop || this.isMaximized || this.isResizing)
+        this._resizeObserver = new window.ResizeObserver((entries) => {
+          if (this._viewportResizing || !this.isDesktop || this.isMaximized || this.isResizing)
             return;
+          const entry = entries?.[entries.length - 1];
+          const box = entry?.borderBoxSize?.[0];
+          const observedW = box ? Math.round(box.inlineSize) : 0;
+          const observedH = box ? Math.round(box.blockSize) : 0;
+          if (observedW > 0 && observedH > 0) {
+            if (this.width === observedW && this.height === observedH) return;
+            this.width = observedW;
+            this.height = observedH;
+            window.clearTimeout(this._resizeSyncTimer);
+            this._resizeSyncTimer = window.setTimeout(() => {
+              this._resizeSyncTimer = 0;
+              this.syncState();
+            }, 400);
+            return;
+          }
+          if (this._resizeReadFrame) return;
           this._resizeReadFrame = window.requestAnimationFrame(() => {
             this._resizeReadFrame = 0;
             if (!this.windowEl?.isConnected || this._viewportResizing || !this.isDesktop || this.isMaximized || this.isResizing)
@@ -891,7 +907,9 @@ export function registerWindowComponents(Alpine) {
       this.clampPositions(limits);
       if (this.x === prevX && this.y === prevY)
         return;
-      this.applyWindowPosition();
+      // Compositor-only transform during drag: zero Layout per frame; committed to left/top on release.
+      this._dragTransformActive = true;
+      this.windowEl.style.transform = `translate3d(${this.x - this.initialX}px, ${this.y - this.initialY}px, 0)`;
     }, releasePointer(commit = false, event = null) {
       this._pointerMoves?.finish(commit, event);
       this._pointerMoves = null;
@@ -900,6 +918,13 @@ export function registerWindowComponents(Alpine) {
       this.isDragging = false;
       this.isResizing = false;
       this.resizeDirection = '';
+      if (this._dragTransformActive && this.windowEl && this.isDesktop) {
+        this._dragTransformActive = false;
+        this.applyWindowPosition();
+        this.windowEl.style.transform = 'none';
+      } else {
+        this._dragTransformActive = false;
+      }
       if (this._pointerStyles) {
         const { userSelect, cursor, transition } = this._pointerStyles;
         if (document.body) {

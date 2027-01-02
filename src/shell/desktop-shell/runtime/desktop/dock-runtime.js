@@ -33,11 +33,12 @@ export function mountDock(component, hoverGroup) {
   let focusedIcon = null;
   const watchedImages = new WeakSet();
   el.dataset.dockReady = 'false';
-  const getIcons = () => Array.from(dockBar.querySelectorAll('.dock-icon')).filter((icon) => !icon.hidden
+  const getCandidateIcons = () => Array.from(dockBar.querySelectorAll('.dock-icon')).filter((icon) => !icon.hidden
     && !(icon.classList.contains('dock-settings-icon') && el.dataset.settingsEnabled === 'false')
-    && win.getComputedStyle(icon).display !== 'none');
+    && icon.style.display !== 'none');
+  const getIcons = () => getCandidateIcons().filter((icon) => win.getComputedStyle(icon).display !== 'none');
   const getSeparators = () => Array.from(dockBar.querySelectorAll('.dock-separator'));
-  const itemSignature = () => `${getIcons().length}:${getSeparators().length}`;
+  const itemSignature = () => `${getCandidateIcons().length}:${getSeparators().length}`;
   let signature = itemSignature();
   const fallbackIcon = (icon, image = null) => {
     const face = icon.querySelector?.('.dock-icon-face');
@@ -58,7 +59,7 @@ export function mountDock(component, hoverGroup) {
     face.appendChild(fallback);
   };
   const watchIconImages = () => {
-    getIcons().forEach((icon) => {
+    getCandidateIcons().forEach((icon) => {
       const face = icon.querySelector?.('.dock-icon-face');
       if (!face)
         return;
@@ -188,13 +189,16 @@ export function mountDock(component, hoverGroup) {
     shiftsBuf = new Float64Array(count);
     liftsBuf = new Float64Array(count);
   };
-  const cacheRestCenters = () => {
-    cachedIcons = getIcons();
+  const cacheRestCenters = (icons = null) => {
+    cachedIcons = icons ?? getIcons();
     ensureBuffers(cachedIcons.length);
+    const sizePx = `${settings.baseSize}px`;
+    const restTransform = 'translate3d(0px, 0px, 0) scale(1)';
     for (let i = 0; i < cachedIcons.length; i += 1) {
       const icon = cachedIcons[i];
-      icon.style.width = icon.style.height = `${settings.baseSize}px`;
-      icon.style.transform = 'translate3d(0px, 0px, 0) scale(1)';
+      if (icon.style.width !== sizePx) icon.style.width = sizePx;
+      if (icon.style.height !== sizePx) icon.style.height = sizePx;
+      if (icon.style.transform !== restTransform) icon.style.transform = restTransform;
     }
     for (let i = 0; i < cachedIcons.length; i += 1) {
       const rect = cachedIcons[i].getBoundingClientRect();
@@ -214,27 +218,30 @@ export function mountDock(component, hoverGroup) {
     });
   };
   const syncGeometry = () => {
+    // Batch all style/geometry reads before mutating :root custom properties.
     const separatorWidths = getSeparators().map((separator) => {
       const style = win.getComputedStyle(separator);
       return pixels(style.width) + pixels(style.marginLeft) + pixels(style.marginRight);
     });
     const icons = getIcons();
+    const bottomInset = pixels(win.getComputedStyle(el).bottom, 12);
     const geometry = calculateDockGeometry(settings, {
       viewportWidth: win.innerWidth,
-      iconCount: icons.length, separatorWidths, bottomInset: pixels(win.getComputedStyle(el).bottom, 12)
+      iconCount: icons.length, separatorWidths, bottomInset
     });
     fitScale = geometry.fitScale;
     restWidth = geometry.naturalWidth;
     spreadLimit = Math.max(0, (win.innerWidth - 16) / fitScale - restWidth);
-    if (Number(el.style.getPropertyValue('--dock-fit-scale')) !== fitScale) {
+    const currentFitScale = el.style.getPropertyValue('--dock-fit-scale');
+    if (currentFitScale === '' || Number(currentFitScale) !== fitScale) {
       el.style.setProperty('--dock-fit-scale', fitScale);
     }
+    cacheRestCenters(icons);
     const reserve = `${Math.ceil(geometry.desktopReserve)}px`;
     if (rootStyle.getPropertyValue(DESKTOP_RESERVE_PROPERTY) !== reserve) {
       rootStyle.setProperty(DESKTOP_RESERVE_PROPERTY, reserve);
     }
     lastPublishedReserve = reserve;
-    cacheRestCenters();
     if (focusedIcon && !cachedIcons.includes(focusedIcon)) {
       focusedIcon = null;
       setLabel(null);
@@ -272,8 +279,9 @@ export function mountDock(component, hoverGroup) {
       }
     }
     if (mouseX !== lastX) {
+      const enteringHover = lastX === null;
       if (glass && scaleSpan > 0) {
-        if (lastX === null)
+        if (enteringHover)
           glass.classList.remove('dock-animating');
         glass.style.setProperty('--dock-stretch', (1 + Math.min(spread, spreadLimit) / restWidth).toFixed(5));
       }
@@ -283,9 +291,14 @@ export function mountDock(component, hoverGroup) {
         const scale = scalesBuf[i];
         const shift = shiftsBuf[i];
         const lift = liftsBuf[i];
-        icon.classList.remove('dock-animating');
-        icon.style.transform = `translate3d(${shift.toFixed(2)}px, -${lift.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
-        icon.style.zIndex = String(10 + Math.round(scale * 10));
+        if (enteringHover)
+          icon.classList.remove('dock-animating');
+        const nextTransform = `translate3d(${shift.toFixed(2)}px, -${lift.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
+        if (icon.style.transform !== nextTransform)
+          icon.style.transform = nextTransform;
+        const nextZ = String(10 + Math.round(scale * 10));
+        if (icon.style.zIndex !== nextZ)
+          icon.style.zIndex = nextZ;
       }
     }
     const nearestDist = nearestIndex >= 0 ? Math.abs(mouseX - restCenters[nearestIndex]) * invFit : Infinity;
@@ -399,7 +412,7 @@ export function mountDock(component, hoverGroup) {
       }
     }
   };
-  refreshGeometry();
+  queueGeometry();
   readyFrame = win.requestAnimationFrame(() => {
     readyFrame = win.requestAnimationFrame(() => {
       readyFrame = null;

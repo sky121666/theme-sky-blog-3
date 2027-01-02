@@ -254,11 +254,9 @@ export const dragMethods = {
     if (this.dragState.kind === 'icon') return this.previewIconDrop(clientX, clientY);
     const isWidgetDrag = this.dragState.kind === 'widget';
     const panel = isWidgetDrag ? document.getElementById('notification-center-panel') : null;
-    const panelRect = panel?.getBoundingClientRect();
-    const isOverPanel = isWidgetDrag
-      && panel
-      && window.getComputedStyle(panel).display !== 'none'
-      && panelRect
+    const panelVisible = isWidgetDrag && panel && window.getComputedStyle(panel).display !== 'none';
+    const panelRect = panelVisible ? panel.getBoundingClientRect() : null;
+    const isOverPanel = Boolean(panelRect)
       && clientX >= panelRect.left
       && clientX <= panelRect.right
       && clientY >= panelRect.top
@@ -409,22 +407,19 @@ export const dragMethods = {
     };
     const desiredPreview = this.notificationGridPlacementToPreview(desired, metrics);
 
-    const cards = Array.from(list.querySelectorAll('[data-notification-widget-card]'))
-      .filter((card) => card.dataset.notificationWidgetKey !== this.dragState.key)
-      .filter((card) => {
-        const rect = card.getBoundingClientRect();
-        return rect.width > 0 && rect.height > 0;
-      })
-      .map((card) => {
-        const rect = card.getBoundingClientRect();
-        return {
-          key: card.dataset.notificationWidgetKey,
-          card,
-          span: this.resolveNotificationWidgetSpan(null, card),
-          row: Math.max(1, Math.round((rect.top - listRect.top) / (cell + gap)) + 1),
-          col: rect.left - listRect.left > cell / 2 ? 2 : 1
-        };
+    const cards = [];
+    for (const card of list.querySelectorAll('[data-notification-widget-card]')) {
+      if (card.dataset.notificationWidgetKey === this.dragState.key) continue;
+      const rect = card.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) continue;
+      cards.push({
+        key: card.dataset.notificationWidgetKey,
+        card,
+        span: this.resolveNotificationWidgetSpan(null, card),
+        row: Math.max(1, Math.round((rect.top - listRect.top) / (cell + gap)) + 1),
+        col: rect.left - listRect.left > cell / 2 ? 2 : 1
       });
+    }
 
     if (!cards.length) {
       return {

@@ -35,16 +35,16 @@ export const gridMethods = {
     const widthChanged = width !== this.lastGridShellWidth;
     const heightChanged = height !== this.lastGridLayerHeight;
     if (!widthChanged && !heightChanged) return null;
-    this.syncGridMetrics({ normalizeLayout: widthChanged, deferVisibility: true });
+    this.syncGridMetrics({ normalizeLayout: widthChanged, deferVisibility: true, shellWidth: width, shellHeight: height });
     return { widthChanged, heightChanged };
   },
 
   syncGridMetrics(options = {}) {
     if (this.dragState.active && this.dragState.kind !== 'widget') this.resetDesktopIconSelection();
     const { deferVisibility = false, normalizeLayout = true } = options;
-    const shellWidth = this.$refs.gridShell?.clientWidth || window.innerWidth;
+    const shellWidth = options.shellWidth ?? (this.$refs.gridShell?.clientWidth || window.innerWidth);
     this.syncViewportState(shellWidth);
-    const shellHeight = this.$refs.layer?.clientHeight || window.innerHeight;
+    const shellHeight = options.shellHeight ?? (this.$refs.layer?.clientHeight || window.innerHeight);
     const shellStyle = this.$refs.gridShell ? window.getComputedStyle(this.$refs.gridShell) : null;
     const topInset = shellStyle ? parseFloat(shellStyle.paddingTop || '0') : 0;
     this.gridTopOffset = topInset;

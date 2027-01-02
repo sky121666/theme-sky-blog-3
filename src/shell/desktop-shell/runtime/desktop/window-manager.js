@@ -6,7 +6,6 @@ import { disposeLatestPostsSources } from '../widgets/latest-posts-runtime.js';
 import { ensureDesktopWidgetData } from '../widgets/data-loader.js';
 import { registerDock } from './dock.js';
 import { applyMenubarForegroundFromBody } from './settings-model/color-controls.js';
-import { enhanceDoubanShowcaseWidgets } from '../../../../widgets/plugin/douban-showcase/runtime.js';
 import { SKY_VISIT_READY_EVENT, SKY_VISIT_START_EVENT, isNavigationReady, navigate } from '../../../../core/navigation/client.js';
 import { classifyLinkClick } from '../../../../shared/navigation-link-policy.js';
 import { computeAnchoredPosition, createHoverDelayGroup, isPointerInsideSafeTriangle, openOverlay } from '../../../../core/overlay/index.ts';
@@ -832,7 +831,11 @@ export function registerWindowManager(Alpine) {
             const root = this.$refs.notificationCenterPanel;
             if (!root)
               return;
-            enhanceDoubanShowcaseWidgets(root);
+            if (root.querySelector('[data-douban-showcase]')) {
+              void import('../../../../widgets/plugin/douban-showcase/runtime.js')
+                .then((runtime) => runtime.enhanceDoubanShowcaseWidgets?.(root))
+                .catch(() => { });
+            }
             if (root.querySelector('[data-tag-focus]')) {
               void import('../../../../widgets/halo/random-tags/render.js').then((runtime) => runtime.ensureTagFocusRotation?.(root)).catch(() => { });
             }

@@ -7,7 +7,6 @@ import { toPositiveInt } from '../../../../../shared/utils.js';
 import { initLazyImages } from '../../shared/lazy-media.js';
 import { initLazyComments } from '../../shared/lazy-comment.js';
 import { createLogger } from '../../shared/debug.js';
-import { enhanceDoubanShowcaseWidgets } from '../../../../../widgets/plugin/douban-showcase/runtime.js';
 import {
   renderWidgetBodyWithHost,
   widgetNeedsHydratedSources,
@@ -348,8 +347,13 @@ export const widgetRuntimeMethods = {
     bodies.forEach((body) => {
       initLazyImages(body);
       initLazyComments(body);
-      enhanceDoubanShowcaseWidgets(body);
     });
+
+    if (grid.querySelector('[data-douban-showcase]')) {
+      void import('../../../../../widgets/plugin/douban-showcase/runtime.js')
+        .then((runtime) => runtime.enhanceDoubanShowcaseWidgets?.(grid))
+        .catch(() => {});
+    }
 
     if (grid.querySelector('[data-tag-focus]')) {
       void import('../../../../../widgets/halo/random-tags/render.js')

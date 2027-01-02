@@ -83,15 +83,17 @@ export function renderClockWidget({ now }) {
 
   return `
     <div class="desktop-widget-clock">
-      <svg viewBox="0 0 100 100" class="desktop-widget-clock-face">
-        <circle cx="50" cy="50" r="49" class="desktop-widget-clock-dial"/>
-        ${ticks}
-        ${hourNumbers}
-        <line x1="50" y1="50" x2="50" y2="22" transform="rotate(${hourAngle} 50 50)" style="--desktop-clock-duration:43200s;--desktop-clock-delay:-${elapsedHours.toFixed(3)}s;--desktop-clock-angle:${hourAngle}deg" class="desktop-widget-clock-hand is-hour"/>
-        <line x1="50" y1="50" x2="50" y2="14" transform="rotate(${minuteAngle} 50 50)" style="--desktop-clock-duration:3600s;--desktop-clock-delay:-${elapsedMinutes.toFixed(3)}s;--desktop-clock-angle:${minuteAngle}deg" class="desktop-widget-clock-hand is-minute"/>
-        <line x1="50" y1="56" x2="50" y2="12" transform="rotate(${secondAngle} 50 50)" style="--desktop-clock-duration:60s;--desktop-clock-delay:-${elapsedSeconds.toFixed(3)}s;--desktop-clock-angle:${secondAngle}deg" class="desktop-widget-clock-hand is-second"/>
-        <circle cx="50" cy="50" r="2.2" class="desktop-widget-clock-center"/>
-      </svg>
+      <div class="desktop-widget-clock-stage">
+        <svg viewBox="0 0 100 100" class="desktop-widget-clock-face" aria-hidden="true">
+          <circle cx="50" cy="50" r="49" class="desktop-widget-clock-dial"/>
+          ${ticks}
+          ${hourNumbers}
+        </svg>
+        <span style="--desktop-clock-duration:43200s;--desktop-clock-delay:-${elapsedHours.toFixed(3)}s;--desktop-clock-angle:${hourAngle}deg" class="desktop-widget-clock-hand is-hour" aria-hidden="true"></span>
+        <span style="--desktop-clock-duration:3600s;--desktop-clock-delay:-${elapsedMinutes.toFixed(3)}s;--desktop-clock-angle:${minuteAngle}deg" class="desktop-widget-clock-hand is-minute" aria-hidden="true"></span>
+        <span style="--desktop-clock-duration:60s;--desktop-clock-delay:-${elapsedSeconds.toFixed(3)}s;--desktop-clock-angle:${secondAngle}deg" class="desktop-widget-clock-hand is-second" aria-hidden="true"></span>
+        <span class="desktop-widget-clock-center" aria-hidden="true"></span>
+      </div>
     </div>
   `;
 }

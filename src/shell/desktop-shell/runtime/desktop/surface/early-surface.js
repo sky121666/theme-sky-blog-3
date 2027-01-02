@@ -56,6 +56,7 @@ function publishInitialDockGeometry(doc, win) {
   const icons = Array.from(bar.querySelectorAll('.dock-icon')).filter((icon) =>
     !icon.hidden
     && !(icon.classList.contains('dock-settings-icon') && dock.dataset.settingsEnabled === 'false')
+    && icon.style?.display !== 'none'
     && win.getComputedStyle(icon).display !== 'none');
   const separatorWidths = Array.from(bar.querySelectorAll('.dock-separator')).map((separator) => {
     const style = win.getComputedStyle(separator);
